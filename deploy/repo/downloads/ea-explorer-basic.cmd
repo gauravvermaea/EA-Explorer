@@ -1,7 +1,7 @@
 <# : batch part of the EA Explorer basic install, the PowerShell is below
 @echo off
-if /i "%~1"=="/silent" powershell -NoProfile -ExecutionPolicy Bypass -STA -Command "$env:EAX_BASIC_SILENT='1'; $env:EAX_BASIC_FOLDER='%~2'; Invoke-Expression ([IO.File]::ReadAllText('%~f0'))" & exit /b
-start "" /min powershell -NoProfile -ExecutionPolicy Bypass -STA -WindowStyle Hidden -Command "Invoke-Expression ([IO.File]::ReadAllText('%~f0'))"
+if /i "%~1"=="/silent" powershell -NoProfile -ExecutionPolicy Bypass -STA -Command "$env:EAX_BASIC_SILENT='1'; $env:EAX_BASIC_FOLDER='%~2'; try { Invoke-Expression ([IO.File]::ReadAllText('%~f0')) } catch { ($_ | Out-String) | Set-Content (Join-Path $env:TEMP 'ea-explorer-basic-error.log'); Write-Host ('STOPPED: ' + $_.Exception.Message); exit 1 }" & exit /b
+start "" /min powershell -NoProfile -ExecutionPolicy Bypass -STA -WindowStyle Hidden -Command "try { Invoke-Expression ([IO.File]::ReadAllText('%~f0')) } catch { ($_ | Out-String) | Set-Content (Join-Path $env:TEMP 'ea-explorer-basic-error.log'); Add-Type -AssemblyName System.Windows.Forms; [Windows.Forms.MessageBox]::Show('The EA Explorer basic install stopped: ' + $_.Exception.Message + [Environment]::NewLine + [Environment]::NewLine + 'The details: ' + (Join-Path $env:TEMP 'ea-explorer-basic-error.log'), 'EA Explorer') | Out-Null; exit 1 }"
 exit /b
 #>
 # EA Explorer {{VERSION}}: the basic install on this computer (the laptop setup, no questions). Written by EA Explorer's
@@ -109,6 +109,7 @@ function Fail([string]$Text) {
 function Run([string]$Command, [string]$Where = $env:TEMP) {
   $out = Join-Path $env:TEMP "ea-explorer-step.log"; Set-Content $out ""
   $p = Start-Process cmd.exe -ArgumentList "/c $Command > ""$out"" 2>&1" -WorkingDirectory $Where -WindowStyle Hidden -PassThru
+  $null = $p.Handle                                # without it Windows PowerShell never learns the exit code
   $seen = 0; $esc = [char]27
   while ($true) {
     $finished = $p.HasExited
@@ -121,7 +122,8 @@ function Run([string]$Command, [string]$Where = $env:TEMP) {
     if ($finished) { break }
     for ($k = 0; $k -lt 4; $k++) { Pump; Start-Sleep -Milliseconds 80 }
   }
-  return $p.ExitCode
+  $p.WaitForExit()
+  return [int]$p.ExitCode
 }
 function DockerUp { cmd /c "docker info >nul 2>&1"; return ($LASTEXITCODE -eq 0) }
 function Ask([string]$Text, [string]$Title) { if ($Silent) { return $false }; return [Windows.Forms.MessageBox]::Show($form, $Text, $Title, "YesNo", "Question") -eq "Yes" }
@@ -154,7 +156,9 @@ if (-not (DockerUp)) {
 }
 Say "Docker is running."
 # another EA Explorer here (a developer's copy, an earlier install) holds the ports: it is never touched, only named
-$others = @(docker ps --filter "label=com.docker.compose.project" --format "{{.Label \"com.docker.compose.project\"}}" 2>$null | Where-Object { $_ -like "eaexplorer*" -and $_ -notin @("eaexplorer-basic", "eaexplorer-release-test") -and $_ -notlike "*-jenkins" } | Sort-Object -Unique)
+# (the labels as Docker prints them, read here: no quotes passed to docker, which Windows PowerShell would mangle)
+$others = @(cmd /c "docker ps --format {{.Labels}} 2>nul" | ForEach-Object { if ($_ -match "com\.docker\.compose\.project=([^,]+)") { $Matches[1] } } |
+  Where-Object { $_ -like "eaexplorer*" -and $_ -notin @("eaexplorer-basic", "eaexplorer-release-test") -and $_ -notlike "*-jenkins" } | Sort-Object -Unique)
 if ($others.Count) { Fail "Another EA Explorer is running on this computer (Docker project $($others -join ', ')). Stop it first (eax stop in its folder), then run this file again. It is not touched." }
 
 Stage 3 "Getting EA Explorer" "Into $Folder"
