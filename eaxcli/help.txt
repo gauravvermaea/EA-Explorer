@@ -559,6 +559,15 @@ and IT Admins.
           project; it does not touch others'
           (about 20 to 40 minutes). Runs in eax test full after backup-restore. The report:
           work/tests/backup-cases-<time>/report.md. The command line only.
+  release  the release as other people get it, tested the way the DR drill tests a recovery (D980): the release
+          images built here as GitHub Actions builds them (deploy/release/docker-bake.hcl, this machine's processor),
+          the deploy repository made in a folder beside this one (<folder>-release-test, a Docker project of its own),
+          this installation stopped, the basic install run there silently (ea-explorer-basic.cmd /silent on Windows,
+          ea-explorer-basic.sh --silent elsewhere: settings, images, start, the smoke test with the release's test
+          runner), the admin accounts listed, then everything it made removed and this installation started again.
+          --published builds nothing and pulls the published images instead (after Publish images). Runs in eax test
+          full after the DR drill; --no-release leaves it out. About 30 to 60 minutes. The report:
+          work/tests/release-<time>/report.md. The command line only.
   backup-restore  the backup and restore test, on this installation (R5.6-B1; restore is the same): one command
           after another from eax itself, each waited for (no test container, no job queue). A backup B1; a test
           project and models with content of every kind (documents, a KPI, a custom view, tags, an uncommitted change,
@@ -626,6 +635,8 @@ $ {eax} test attack
 $ {eax} test backup
 $ {eax} test backup-restore
 $ {eax} test backup-cases
+$ {eax} test release
+$ {eax} test release --published
 $ {eax} test api GET /api/v1/models --as architect
 $ {eax} test watch
 $ {eax} test watch --browser

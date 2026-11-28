@@ -1,5 +1,10 @@
 # Deploying EA Explorer {{VERSION}}
 
+> **Giving eax a command.** eax runs in its own container. From EA Explorer's folder, log into it first:
+> `./eax shell` (the prompt says `eax:`; `exit` leaves), then type the commands below, as `eax <command>`.
+> One command without logging in: `./eax <command>`. On Windows, eax's container does not run yet: in PowerShell in
+> the folder, `.\eax.cmd <command>` instead.
+
 The deploy page (https://gauravvermaea.github.io/EA-Explorer-Deploy/) writes a script for your case. This guide says
 what the script does, so you can also do it by hand.
 
@@ -17,15 +22,16 @@ what the script does, so you can also do it by hand.
 
 ```bash
 git clone {{DEPLOY_REPO}}.git ea-explorer && cd ea-explorer
-./eax.sh init laptop            # or server: the settings, every password made strong and random
-./eax.sh images pull            # this release's images, from {{REGISTRY}}<image>
-./eax.sh up --wait-all          # start, and wait until everything answers
-./eax.sh logins --admins        # the admin and break-glass passwords, on the screen only
+./eax shell                # log into eax's container (this machine needs only Docker); the prompt says eax:
+eax init laptop            # or server: the settings, every password made strong and random
+eax images pull            # this release's images, from {{REGISTRY}}<image>
+eax up --wait-all          # start, and wait until everything answers
+eax logins --admins        # the admin and break-glass passwords, on the screen only
+exit                       # out of the container; EA Explorer keeps running
 ```
 
-Windows (PowerShell): the same with `.\eax` instead of `./eax.sh`.
-With only Docker on the machine (no bash tools, no Python download): `./eax <the same commands>` runs them in eax's
-container (Linux).
+Windows (PowerShell, Docker Desktop): eax's container does not run on Windows yet, so the same commands as
+`.\eax.cmd init laptop`, `.\eax.cmd images pull` and so on, in the folder.
 
 ## The settings
 
@@ -39,10 +45,10 @@ send it). The ones a deployment usually changes:
 | `EAX_DATA_ROOT` | one folder for every data folder (a mount point) |
 | `EAX_BACKUP_DIR` | where backups go: a local disk, a network share or a cloud file share mounted on the machine |
 | `EAX_IMPORT_DIR`, `EAX_EXPORT_DIR`, `EAX_PACKS_DIR` | the import, export and extra packs folders |
-| An existing or managed PostgreSQL (AWS RDS, Azure Database for PostgreSQL) | your DBA runs `deploy/external-db/prepare.sql` once (`./eax.sh setup external-db --dba` shows the command), then `./eax.sh setup external-db --host <server> [--port 5432]` tests it and saves it; [backups-and-dr.md](backups-and-dr.md) says what changes for backups |
+| An existing or managed PostgreSQL (AWS RDS, Azure Database for PostgreSQL) | your DBA runs `deploy/external-db/prepare.sql` once (`eax setup external-db --dba` shows the command), then `eax setup external-db --host <server> [--port 5432]` tests it and saves it; [backups-and-dr.md](backups-and-dr.md) says what changes for backups |
 | `EAX_IMAGES_REGISTRY` | where the images come from (`{{REGISTRY}}` by default; Docker Hub later) |
 
-After a change: `./eax.sh restart`.
+After a change: `eax restart`.
 
 ## The TOGAF templates (optional, once)
 
@@ -60,12 +66,12 @@ Never commit the files or put them in a shared folder. EA Explorer's own templat
 
 ```bash
 git pull                         # this repository at the new release
-./eax.sh backup before-update    # an infrastructure backup first
-./eax.sh images pull
-./eax.sh up --wait-all
+eax backup before-update    # an infrastructure backup first
+eax images pull
+eax up --wait-all
 ```
 
 ## When something fails
 
-`./eax.sh status` (what runs), `./eax.sh diag` (one file with everything a person helping you needs, passwords masked),
-`./eax.sh logs <service>`. Problems: {{CODE_REPO}}/issues
+`eax status` (what runs), `eax diag` (one file with everything a person helping you needs, passwords masked),
+`eax logs <service>`. Problems: {{CODE_REPO}}/issues

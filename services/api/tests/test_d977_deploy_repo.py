@@ -183,9 +183,9 @@ def test_the_windows_basic_install_is_a_double_clickable_cmd():
     raw = (TEMPLATES / "downloads" / "ea-explorer-basic.cmd").read_bytes()
     assert raw.isascii(), "cmd.exe reads the first lines: no byte-order mark, nothing but ASCII"
     text = raw.decode().replace("\r\n", "\n")
-    head = text.splitlines()[:5]
-    assert head[0].startswith("<# :") and "exit /b" in head and head[4] == "#>", head
-    assert "powershell" in head[2] and "ReadAllText('%~f0')" in head[2]
+    head = text.splitlines()[:6]
+    assert head[0].startswith("<# :") and "exit /b" in head and head[5] == "#>", head
+    assert "powershell" in head[3] and "ReadAllText('%~f0')" in head[3] and "/silent" in head[2]
     for step in ("Docker Desktop", "images pull --missing", "up --wait-all", "test smoke", "logins --admins", "test full"):
         assert step in text, step
     assert "SystemColors" in text, "Windows' own colours"
@@ -198,7 +198,7 @@ def test_the_linux_and_macos_basic_install_is_valid_bash_and_does_every_step():
     ok, why = _bash_ok(text)
     assert ok, why
     for step in ("get.docker.com", "init laptop --password", "images pull --missing", "up --wait-all", "test smoke",
-                 "eax.sh logins", "test full"):
+                 "./eax logins", "test full"):
         assert step in text, step
     assert "echo eaexplorer-basic > work/compose-project" in text and "another EA Explorer is running" in text
 

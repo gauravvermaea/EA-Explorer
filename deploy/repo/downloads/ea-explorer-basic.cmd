@@ -1,18 +1,22 @@
-<# : batch part, the EA Explorer basic install (double-click to run)
+<# : batch part of the EA Explorer basic install, the PowerShell is below
 @echo off
+if /i "%~1"=="/silent" powershell -NoProfile -ExecutionPolicy Bypass -STA -Command "$env:EAX_BASIC_SILENT='1'; $env:EAX_BASIC_FOLDER='%~2'; Invoke-Expression ([IO.File]::ReadAllText('%~f0'))" & exit /b
 start "" /min powershell -NoProfile -ExecutionPolicy Bypass -STA -WindowStyle Hidden -Command "Invoke-Expression ([IO.File]::ReadAllText('%~f0'))"
 exit /b
 #>
 # EA Explorer {{VERSION}}: the basic install on this computer (the laptop setup, no questions). Written by EA Explorer's
 # deploy page ({{DEPLOY_REPO}}); it holds no password. It installs what is missing, gets EA Explorer, starts it, runs
 # the smoke test, shows the passwords and opens the browser; the full test is a button at the end.
+# /silent [folder] (eax test release, D980; a script of your own): no window, no question, no browser; each step
+# written here, the passwords never; the exit code 0 when the smoke test passed, 1 when anything stopped it.
 $ErrorActionPreference = "Stop"
 Add-Type -AssemblyName System.Windows.Forms, System.Drawing
 try { Add-Type -Namespace EaxWin -Name Native -MemberDefinition '[DllImport("user32.dll")] public static extern bool SetProcessDPIAware();'; [EaxWin.Native]::SetProcessDPIAware() | Out-Null } catch { }
 [Windows.Forms.Application]::EnableVisualStyles()
 
 $Version = "{{VERSION}}"
-$Folder = Join-Path $env:USERPROFILE "EA-Explorer"
+$Silent = $env:EAX_BASIC_SILENT -eq "1"
+$Folder = $(if ($env:EAX_BASIC_FOLDER) { $env:EAX_BASIC_FOLDER } else { Join-Path $env:USERPROFILE "EA-Explorer" })
 $Zip = "{{DEPLOY_REPO}}/archive/refs/heads/main.zip"
 $Log = Join-Path $env:TEMP "ea-explorer-basic.log"
 Set-Content $Log "EA Explorer $Version basic install, $(Get-Date)"
@@ -69,7 +73,7 @@ $toggle.Add_LinkClicked({ $logBox.Visible = -not $logBox.Visible; $toggle.Text =
 $body.Controls.AddRange(@($status, $detail, $bar, $toggle, $logBox))
 
 $form.Controls.Add($body); $form.Controls.Add($sep); $form.Controls.Add($side); $form.Controls.Add($head)
-$form.Show(); [Windows.Forms.Application]::DoEvents()
+if (-not $Silent) { $form.Show() }; [Windows.Forms.Application]::DoEvents()
 
 # a button as Windows draws it
 function Button([string]$Text, [int]$X, [int]$Y, [bool]$Primary = $false, [int]$W = 170) {
@@ -82,7 +86,7 @@ function Button([string]$Text, [int]$X, [int]$Y, [bool]$Primary = $false, [int]$
 # ---------------------------------------------------------------- the helpers
 $global:Current = -1
 function Pump { [Windows.Forms.Application]::DoEvents() }
-function Say([string]$Text) { $logBox.AppendText($Text + [Environment]::NewLine); Add-Content $Log $Text; Pump }
+function Say([string]$Text) { $logBox.AppendText($Text + [Environment]::NewLine); Add-Content $Log $Text; if ($Silent) { Write-Host $Text }; Pump }
 function Mark([int]$I, [string]$Sign, $Color, [string]$Style = "Regular") {
   $StepLabels[$I].Text = $Sign + "   " + $StepNames[$I]; $StepLabels[$I].ForeColor = $Color; $StepLabels[$I].Font = Font 11 $Style "Segoe UI Symbol"
 }
@@ -120,7 +124,7 @@ function Run([string]$Command, [string]$Where = $env:TEMP) {
   return $p.ExitCode
 }
 function DockerUp { cmd /c "docker info >nul 2>&1"; return ($LASTEXITCODE -eq 0) }
-function Ask([string]$Text, [string]$Title) { return [Windows.Forms.MessageBox]::Show($form, $Text, $Title, "YesNo", "Question") -eq "Yes" }
+function Ask([string]$Text, [string]$Title) { if ($Silent) { return $false }; return [Windows.Forms.MessageBox]::Show($form, $Text, $Title, "YesNo", "Question") -eq "Yes" }
 
 # ---------------------------------------------------------------- the steps
 Stage 1 "Checking this computer"
@@ -150,7 +154,7 @@ if (-not (DockerUp)) {
 }
 Say "Docker is running."
 # another EA Explorer here (a developer's copy, an earlier install) holds the ports: it is never touched, only named
-$others = @(docker ps --filter "label=com.docker.compose.project" --format "{{.Label \"com.docker.compose.project\"}}" 2>$null | Where-Object { $_ -like "eaexplorer*" -and $_ -ne "eaexplorer-basic" } | Sort-Object -Unique)
+$others = @(docker ps --filter "label=com.docker.compose.project" --format "{{.Label \"com.docker.compose.project\"}}" 2>$null | Where-Object { $_ -like "eaexplorer*" -and $_ -notin @("eaexplorer-basic", "eaexplorer-release-test") -and $_ -notlike "*-jenkins" } | Sort-Object -Unique)
 if ($others.Count) { Fail "Another EA Explorer is running on this computer (Docker project $($others -join ', ')). Stop it first (eax stop in its folder), then run this file again. It is not touched." }
 
 Stage 3 "Getting EA Explorer" "Into $Folder"
@@ -185,6 +189,11 @@ if ((Run "eax.cmd up --wait-all" $Folder) -ne 0) { Fail "EA Explorer did not sta
 
 Stage 7 "The smoke test" "A few minutes: signing in, the screens, a model, a report."
 $smoke = Run "eax.cmd test smoke" $Folder
+if ($Silent) {                                     # the address and the result; the passwords: eax.cmd logins there
+  cmd /c "cd /d ""$Folder"" && eax.cmd url"
+  Write-Host $(if ($smoke -eq 0) { "READY: the smoke test passed. The passwords: eax.cmd logins in $Folder" } else { "READY, but the smoke test failed: its report is in $Folder\work\tests" })
+  exit $(if ($smoke -eq 0) { 0 } else { 1 })
+}
 
 Stage 8 "EA Explorer is ready"
 Mark 7 $Done $Accent "Bold"

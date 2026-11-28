@@ -1,17 +1,24 @@
 #!/usr/bin/env bash
-# eax in a container (D976): this machine needs only Docker. The last resort; Jenkins and the deploy page's scripts are
-# the usual way. Made by EA Explorer's tools/deploy_repo.py: change it there.
+# eax in its container (D976, D981): on Linux and macOS the only way eax runs from the deploy repository; this machine
+# needs only Docker. Jenkins is the everyday way; this is for the commands. Made by EA Explorer's tools/deploy_repo.py:
+# change it there.
 #
-#   ./eax <command>     one eax command (./eax status, ./eax logins --admins, ./eax test full, ./eax backup)
-#   ./eax shell         a shell in the container, eax on the path; leave with exit
+#   ./eax shell         log into eax's container: the prompt says eax:, eax is on the path (eax logins --admins,
+#                       eax status, eax test smoke ...); leave with exit
+#   ./eax <command>     one eax command, without logging in (what the scripts do)
 #
 # The deploy folder is mounted at the same path inside, so the compose files' folders mean the same to Docker, and the
 # machine's Docker is reached through its socket. It runs as you, so what it writes in the folder stays yours.
-# EAX_TOOL_IMAGE: another image (the default is this release's, from GitHub's registry).
+# EAX_TOOL_IMAGE: another image (the default is this release's: eaexplorer/eax:<version> when this machine has it,
+# made by eax test release; else the one in GitHub's registry, pulled the first time).
 set -euo pipefail
 HERE="$(cd "$(dirname "$0")" && pwd)"
 VERSION="$(sed -n 's/^version = "\(.*\)"/\1/p' "$HERE/services/api/version.toml")"
-IMAGE="${EAX_TOOL_IMAGE:-{{REGISTRY}}eax:$VERSION}"
+IMAGE="${EAX_TOOL_IMAGE:-}"
+if [ -z "$IMAGE" ]; then
+  IMAGE="{{REGISTRY}}eax:$VERSION"
+  docker image inspect "eaexplorer/eax:$VERSION" >/dev/null 2>&1 && IMAGE="eaexplorer/eax:$VERSION"
+fi
 SOCK="${DOCKER_SOCK:-/var/run/docker.sock}"
 if ! command -v docker >/dev/null 2>&1; then
   echo "Docker is not installed on this machine. Install it first: https://docs.docker.com/engine/install/"
@@ -33,4 +40,5 @@ exec docker run --rm "${tty[@]}" "${net[@]}" "${group[@]}" \
   --name "eax-$$" --user "$(id -u):$(id -g)" \
   -v "$SOCK:/var/run/docker.sock" -v "$HERE:$HERE" -w "$HERE" \
   -e EAX_HOME="$HERE" -e EAX_HOST_USER="$(id -un)" -e TERM="${TERM:-xterm}" \
+  -e EAX_NONINTERACTIVE -e EAX_NO_BROWSER -e EAX_RUN_BY -e COMPOSE_PROJECT_NAME \
   "$IMAGE" "${args[@]}"

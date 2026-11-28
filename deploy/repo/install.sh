@@ -3,11 +3,10 @@
 # Made by EA Explorer's tools/deploy_repo.py: change it there. The deploy page ({{DEPLOY_REPO}}) writes a script made
 # for your case (a remote server, mount points, a managed database, Jenkins); this one is the plain local install.
 #
-#   ./install.sh [laptop|server] [--container] [--yes]
+#   ./install.sh [laptop|server] [--yes]
 #
 #   laptop       one machine, for one person or a demo (the default)
 #   server       a server for a team: strong passwords, HTTPS with your certificate (guides/deploy.md)
-#   --container  run eax in its container (this machine then needs only Docker); otherwise eax runs here
 #   --yes        ask nothing (the checks still stop it when something is missing)
 #
 # What it does, each step said as it goes: checks this machine (Docker running, Compose, disk, memory, the ports), makes
@@ -15,18 +14,18 @@
 # Explorer and waits until it answers, then shows the admin logins once, on the screen only.
 set -euo pipefail
 cd "$(dirname "$0")"
-KIND=laptop; CONTAINER=""; YES=""
+KIND=laptop; YES=""
 for a in "$@"; do
   case "$a" in
     laptop|server) KIND="$a" ;;
-    --container) CONTAINER=1 ;;
+    --container) ;;                              # the only way now (D981); kept so older notes still work
     --yes) YES=1 ;;
     -h|--help) sed -n '2,17p' "$0"; exit 0 ;;
     *) echo "Unknown: $a (./install.sh --help)"; exit 2 ;;
   esac
 done
 VERSION="$(sed -n 's/^version = "\(.*\)"/\1/p' services/api/version.toml)"
-EAX=(bash ./eax.sh); [ -n "$CONTAINER" ] && EAX=(./eax)
+EAX=(bash ./eax)                                   # eax in its container (D981): this machine needs only Docker
 step() { printf '\n\033[36m== %s\033[0m\n' "$*"; }
 ok() { printf '   ok    %s\n' "$*"; }
 warn() { printf '\033[33m   warn  %s\033[0m\n' "$*"; }
@@ -52,9 +51,6 @@ for port in 80 443; do
     warn "port $port is in use: EA Explorer's front door needs it (EAX_HTTP_PORT / EAX_HTTPS_PORT in the settings change it)"
   else ok "port $port free"; fi
 done
-if [ -z "$CONTAINER" ]; then
-  command -v curl >/dev/null 2>&1 || command -v wget >/dev/null 2>&1 || fail "curl or wget is needed the first time (eax fetches its Python), or use --container."
-fi
 
 step "2. The settings (work/eaexplorer.env)"
 if [ -f work/eaexplorer.env ]; then
@@ -73,13 +69,15 @@ step "4. Starting EA Explorer (the first start takes several minutes: databases,
 step "5. Done"
 "${EAX[@]}" url || true
 "${EAX[@]}" logins --admins --yes
-cat <<TEXT
+cat <<'TEXT'
 
-Save the admin and break-glass passwords in your password manager now. To see them again on this machine:
-  ${EAX[*]} logins --admins     the admin accounts (Super Admin, Keycloak, break-glass, Jenkins)
-  ${EAX[*]} logins              every user name and password
-Next:
-  ${EAX[*]} test smoke          a quick test (minutes);   ${EAX[*]} test full   everything, backups and DR too (hours)
-  ${EAX[*]} jenkins up          Jenkins, to run all of this from a browser
-  ${EAX[*]} help                every command
+Save the admin and break-glass passwords in your password manager now.
+eax runs in its own container. To give it commands, log into it first, from this folder:
+  ./eax shell                 the prompt says eax: ; exit leaves
+Then, in it:
+  eax logins --admins         the admin accounts (Super Admin, Keycloak, break-glass, Jenkins)
+  eax logins                  every user name and password
+  eax test smoke              a quick test (minutes);   eax test full   everything, backups and DR too (hours)
+  eax jenkins up              Jenkins, to run all of this from a browser
+  eax help                    every command
 TEXT

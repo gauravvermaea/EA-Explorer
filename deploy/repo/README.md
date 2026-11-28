@@ -34,16 +34,19 @@ It installs Docker if it is missing, starts EA Explorer at https://localhost, sh
 
 ## After it is up
 
+eax runs in its own container. Log into it from EA Explorer's folder: `./eax shell` (the prompt says `eax:`; `exit`
+leaves), then the commands below. Windows: `.\eax.cmd <command>` in PowerShell, as eax's container does not run there yet.
+
 | | |
 |---|---|
-| The admin passwords | `./eax.sh logins --admins` (Super Admin, Keycloak, break-glass, Jenkins); every login: `./eax.sh logins` |
-| Test it | `./eax.sh test smoke` (minutes), `./eax.sh test full` (everything, with backups and DR; hours) |
-| Jenkins (to run everything from a browser) | `./eax.sh jenkins up` ([guides/jenkins.md](guides/jenkins.md)) |
+| The admin passwords | `eax logins --admins` (Super Admin, Keycloak, break-glass, Jenkins); every login: `eax logins` |
+| Test it | `eax test smoke` (minutes), `eax test full` (everything, with backups and DR; hours) |
+| Jenkins (to run everything from a browser) | `eax jenkins up` ([guides/jenkins.md](guides/jenkins.md)) |
 | Backups, DR, restores | [guides/backups-and-dr.md](guides/backups-and-dr.md) |
-| Update to a newer release | `git pull`, `./eax.sh backup before-update`, `./eax.sh images pull`, `./eax.sh up --wait-all` ([guides/deploy.md](guides/deploy.md#updating-to-a-newer-release)) |
-| Every command | `./eax.sh help` |
+| Update to a newer release | `git pull`, `eax backup before-update`, `eax images pull`, `eax up --wait-all` ([guides/deploy.md](guides/deploy.md#updating-to-a-newer-release)) |
+| Every command | `eax help` |
 | How to use EA Explorer, the books and every guide | the website: https://gauravvermaea.github.io/EA-Explorer/ |
-| eax in a container (this machine needs only Docker; a last resort) | `./eax <command>`, `./eax shell` |
+| Log into eax's container (Linux, macOS) | `./eax shell`; one command without logging in: `./eax <command>` |
 
 **The TOGAF templates** are loaded by each organisation from its own copy: download them from
 <https://publications.opengroup.org/i094>, then **Administration > Project library > Upload the TOGAF zip**

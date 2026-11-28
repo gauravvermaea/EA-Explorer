@@ -90,7 +90,7 @@ const A = { where: "local", from_os: "linux", server_os: "ubuntu", ssh_host: "",
   dr_folder: "", temp_folder: "", drill_smoke: "yes", pack_folder: "", pack_from: "",
   restore_kind: "infrastructure", restore_name: "latest", restore_what: "full", restore_file: "", restore_mode: "new",
   new_name: "", installation: "",
-  admin_task: "status", admin_user: "", console_task: "status", service: "api", shell_kind: "folder", jenkins_task: "open" };
+  admin_task: "status", admin_user: "", console_task: "status", service: "api", shell_kind: "container", jenkins_task: "open" };
 
 const isWin = () => A.from_os === "windows";
 const remote = () => A.where !== "local";
@@ -119,10 +119,8 @@ const F = {
   folder: { label: "EA Explorer's folder", type: "text", placeholder: () => defFolder(),
     hint: () => "Where the deploy repository is (or will be) on the machine, e.g. " + ex("/opt/ea-explorer", "C:\\EA-Explorer") + "." },
   ref: { label: "The release", type: "text", hint: `main is the newest (${VERSION}); a tag such as v${VERSION} keeps to one release.` },
-  runner: { label: "Run it with", type: "choice", hint: "Jenkins keeps a history of every run; eax in its container needs only Docker on the machine (a last resort).",
-    choices: [["eax", "eax"], ["jenkins", "Jenkins (its pipeline)"], ["container", "eax in its container"]] },
-  tool: { label: "Run eax as", type: "choice", hint: "eax in its container needs only Docker on the machine (Linux): ./eax pulls its image the first time it runs.",
-    choices: [["eax", "eax (./eax.sh)"], ["container", "eax in its container (./eax)"]] },
+  runner: { label: "Run it with", type: "choice", hint: "eax runs in its own container (Linux, macOS; on Windows .\\eax.cmd); Jenkins starts the same command as a pipeline and keeps a history of every run.",
+    choices: [["eax", "eax (in its container)"], ["jenkins", "Jenkins (its pipeline)"]] },
   jenkins_url: { label: "Jenkins' address, as the machine sees it", type: "text", show: () => A.runner === "jenkins" },
   jenkins_user: { label: "Your Jenkins user", type: "text", show: () => A.runner === "jenkins", hint: "The script asks for your Jenkins API token when it runs (never stored)." },
 
@@ -211,7 +209,7 @@ const F = {
   service: { label: "The container (its service name)", type: "choice", show: () => ["logs", "restart-one", "exec", "inspect"].includes(A.console_task),
     choices: ["api", "web", "proxy", "db", "keycloak", "jobs", "library", "views", "ops", "reports", "dms", "drawio", "backup"].map((s) => [s, s]) },
   shell_kind: { label: "Which shell", type: "choice",
-    choices: [["folder", "On the machine, in EA Explorer's folder (eax.sh and docker ready)"], ["container", "eax's own container (needs only Docker; eax on the path)"], ["api", "Inside the api container (for support)"], ["psql", "The database (psql)"]] },
+    choices: [["container", "Log into eax's container (eax on the path: eax status, eax logins ...)"], ["folder", "A shell on the machine, in EA Explorer's folder (docker and git)"], ["api", "Inside the api container (for support)"], ["psql", "The database (psql)"]] },
   jenkins_task: { label: "What to do", type: "choice",
     choices: [["open", "Start Jenkins if it is not running, and open it here"], ["start", "Start Jenkins and its agent"], ["status", "Is it running? Its address"], ["pipelines", "Write the pipelines again (after an update)"], ["stop", "Stop Jenkins (its history is kept)"]] },
 };
@@ -281,7 +279,7 @@ const TABS = [
   { group: "Install", id: "test", title: "Test it", lead: "Runs EA Explorer's tests on an installation, with eax or through Jenkins.",
     steps: [["Where", WHERE], ["How", ["runner", "jenkins_url", "jenkins_user", "test"]]], make: makeTest },
   { group: "Run it", id: "admin", title: "Admin commands", lead: "The everyday admin commands: status, the passwords, people locked out, backups, maintenance, updates.",
-    steps: [["Where", WHERE], ["What", ["tool", "admin_task", "admin_user", "logins_which", "logins_file"]]], make: makeAdmin },
+    steps: [["Where", WHERE], ["What", ["admin_task", "admin_user", "logins_which", "logins_file"]]], make: makeAdmin },
   { group: "Run it", id: "console", title: "Docker commands", lead: "Signs in to the machine and runs Docker's own commands for the situation: the containers, one container's log, restarting one, a shell in one, disk space.",
     steps: [["Where", WHERE], ["What", ["console_task", "service"]]], make: makeConsole },
   { group: "Run it", id: "shell", title: "A command shell", lead: "Opens a shell where eax is ready: on the machine in EA Explorer's folder, in eax's own container, in the api container or in the database.",
@@ -434,7 +432,7 @@ const overSsh = () => remote() && MODE === "client";
 const q = (s) => "'" + String(s).replace(/'/g, "'\\''") + "'";
 const pq = (s) => "'" + String(s).replace(/'/g, "''") + "'";
 const val = (k) => A[k] || fn(F[k] && F[k].placeholder);
-const useContainer = () => ["admin", "shell", "console", "jenkins"].includes(tab.id) ? A.tool === "container" : A.runner === "container";
+const useContainer = () => !serverWin();                    // eax runs in its container wherever it can (D981)
 const ANSI = "sed -E 's/\\x1b\\[[0-9;]*[A-Za-z]//g'";
 
 function build() {
@@ -479,7 +477,7 @@ on_quiet() { bash -c "$*"; }
 there() { env "$@" bash -s; }`}
 step() { printf '\\n\\033[36m== %s\\033[0m\\n' "$*"; }
 stop() { printf '\\033[31mSTOPPED: %s\\033[0m\\n' "$*"; exit 1; }
-EAX=${useContainer() ? "./eax" : "'bash ./eax.sh'"}
+EAX=${useContainer() ? "'bash ./eax'" : "'bash ./eax.sh'"}
 # eax(): one eax command in EA Explorer's folder on the machine
 eax() { on "cd $FOLDER && $EAX $*"; }
 `;
@@ -552,7 +550,7 @@ echo "Saved to $LOGINS_FILE (only you can read it). Put the passwords in your pa
 function psSaveLogins(file, which, local) {
   return local
     ? `Push-Location $Folder; try { $out = & .\\eax.cmd ${loginWords(which)} } finally { Pop-Location }\nSave-Private ${pq(file)} $out`
-    : `$out = & ssh @Ssh "$SshUser@$HostName" "cd $Folder && ${useContainer() ? "./eax" : "bash ./eax.sh"} ${loginWords(which)}"\nSave-Private ${pq(file)} $out`;
+    : `$out = & ssh @Ssh "$SshUser@$HostName" "cd $Folder && ${useContainer() ? "bash ./eax" : "bash ./eax.sh"} ${loginWords(which)}"\nSave-Private ${pq(file)} $out`;
 }
 const loginsFile = () => A.logins_file || fn(F.logins_file.placeholder);
 const savesHere = () => MODE === "client" || !remote();     // the bash itself can write the file on this computer
@@ -605,7 +603,7 @@ step "2. The deploy repository (${A.ref})"
 on "if [ -d $FOLDER/.git ]; then cd $FOLDER && git fetch --tags --quiet && git checkout --quiet ${q(A.ref)} && (git pull --quiet || true); else ${remote() ? "sudo mkdir -p $FOLDER && sudo chown \\$USER $FOLDER && " : ""}git clone --quiet --branch ${q(A.ref)} ${DEPLOY_REPO}.git $FOLDER; fi"
 
 step "3. The settings"
-on "cd $FOLDER && if [ -f work/eaexplorer.env ]; then echo '   kept: work/eaexplorer.env is already there'; else EAX_NONINTERACTIVE=1 bash ./eax.sh init ${A.kind} --${A.auth}${A.kind === "server" && A.hostname ? " --hostname " + A.hostname : ""}; fi"
+on "cd $FOLDER && if [ -f work/eaexplorer.env ]; then echo '   kept: work/eaexplorer.env is already there'; else EAX_NONINTERACTIVE=1 $EAX init ${A.kind} --${A.auth}${A.kind === "server" && A.hostname ? " --hostname " + A.hostname : ""}; fi"
 # setting(): one setting written into work/eaexplorer.env
 setting() { on "cd $FOLDER && if grep -q '^$1=' work/eaexplorer.env; then sed -i.bak 's|^$1=.*|$1=$2|' work/eaexplorer.env; else echo '$1=$2' >> work/eaexplorer.env; fi"; }
 ${[["EAX_HOSTNAME", A.kind === "server" ? A.hostname : ""], ["EAX_HTTP_PORT", A.http_port], ["EAX_HTTPS_PORT", A.https_port]].filter(([, v]) => v).map(([k, v]) => `setting ${k} ${q(v)}`).join("\n")}
@@ -620,7 +618,7 @@ network() { case "$1" in nfs*|cifs|smb*|fuse.sshfs|9p|glusterfs|ceph|lustre|davf
 if [ -n "$BASE" ]; then t=$(fstype "$BASE"); if network "$t"; then echo "   warn: the base folder $BASE is on a network share ($t); a local disk is advised."; else echo "   base folder: $BASE ($t, local)"; fi; fi
 if [ -n "$DB" ]; then t=$(fstype "$DB"); if network "$t"; then echo "STOPPED: the databases' folder $DB is on a network share ($t). PostgreSQL needs the machine's own disk: give a local folder."; exit 1; fi; echo "   databases: $DB ($t, local)"; fi
 EOS
-on "cd $FOLDER && bash ./eax.sh folders"` : ""}
+on "cd $FOLDER && $EAX folders"` : ""}
 ${A.db !== "containers" ? `eax setup external-db --host ${q(A.db_host || "$DB_HOST")} --port ${q(A.db_port)} --admin-user ${q(A.db_admin)}` : ""}
 ${services.map((s) => `eax service ${s} off`).join("\n")}
 ${A.passwords === "set" ? `echo "Type the Super Admin's password (it goes into the settings on the machine, nowhere else):"
@@ -638,8 +636,10 @@ eax logins --admins --yes
 ${A.save_logins === "file" && savesHere() ? shSaveLogins(loginsFile(), A.logins_which) : ""}
 cat <<'TEXT'
 
-The passwords again, on the machine:  eax logins --admins   (the admin and break-glass accounts)   eax logins   (every login)
-Test it: eax test smoke  (minutes)   eax test full  (hours)        Jenkins: the deploy page's Jenkins tab opens it
+eax runs in its own container. To give it commands, log into it on the machine:
+  cd ${folder()} && ./eax shell        (the prompt says eax: ; exit leaves)
+Then: eax logins --admins  (the admin and break-glass accounts)   eax logins  (every login)
+      eax test smoke  (minutes)   eax test full  (hours)   Jenkins: the deploy page's Jenkins tab opens it
 The deploy page's other tabs write the scripts to run, test, back up, test DR, make a DR pack, recover and restore.
 TEXT`;
   return { title: "a new deployment", plan, notes, sh, ps: psNewLocal(fs, services), after };
@@ -795,7 +795,7 @@ function makeConsole() {
   const plan = [(remote() ? `Sign in to ${A.ssh_host || "the server"} over SSH, then: ` : "") + t[2]];
   const notes = A.console_task === "stop-all" ? ["Everyone is cut off until it is started again (the data is kept)."] : [];
   // $FOLDER and $EAX are this script's; the rest runs on the machine as it is
-  const onServer = c.replace(/\$FOLDER/g, folder()).replace(/\$EAX/g, useContainer() ? "./eax" : "bash ./eax.sh");
+  const onServer = c.replace(/\$FOLDER/g, folder()).replace(/\$EAX/g, useContainer() ? "bash ./eax" : "bash ./eax.sh");
   const psCmd = onServer.replace(/\$\(docker ps -q --filter label=com\.docker\.compose\.service=(\w+) \| head -1\)/g, "(docker ps -q --filter label=com.docker.compose.service=$1 | Select-Object -First 1)")
     .replace(/^cd [^&]+&& (?:\.\/eax|bash \.\/eax\.sh) ([^\n]+)$/, 'Eax "$1"').replace("df -h | grep -v -E 'tmpfs|overlay'", "Get-PSDrive -PSProvider FileSystem");
   return { title: "Docker console: " + t[1], plan, notes, sh: `step ${q(t[1])}\non ${q(onServer)}`, ps: `Step ${pq(t[1])}\n${psCmd}` };
@@ -803,12 +803,12 @@ function makeConsole() {
 
 function makeShell() {
   const k = A.shell_kind;
-  const plan = [{ folder: "A shell on the machine in EA Explorer's folder, with eax.sh, docker and git ready (exit leaves)",
-    container: "eax's own container (./eax shell): eax on the path, the machine's Docker reached (exit leaves)",
+  const plan = [{ folder: "A shell on the machine in EA Explorer's folder, docker and git there (exit leaves)",
+    container: "Logged into eax's container (./eax shell): eax on the path, the machine's Docker reached (exit leaves)",
     api: "A shell inside the api container (exit leaves)", psql: "psql in the database container (\\q leaves)" }[k]];
   const notes = k === "psql" ? ["The database itself: read freely; change nothing unless support asked you to (take a backup first)."] : [];
-  const c = { folder: `cd ${folder()} && echo 'EA Explorer: ./eax.sh help lists every command' && exec bash -l`,
-    container: `cd ${folder()} && exec ./eax shell`,
+  const c = { folder: `cd ${folder()} && echo 'EA Explorer: ./eax shell logs into eax, where eax help lists every command' && exec bash -l`,
+    container: `cd ${folder()} && exec bash ./eax shell`,
     api: `exec docker exec -it $(docker ps -q --filter label=com.docker.compose.service=api | head -1) bash`,
     psql: `exec docker exec -it $(docker ps -q --filter label=com.docker.compose.service=db | head -1) psql -U postgres` }[k];
   const ps = { folder: `Set-Location $Folder; Write-Host "EA Explorer: .\\eax.cmd help lists every command"; powershell -NoExit`,

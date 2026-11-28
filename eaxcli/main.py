@@ -644,6 +644,9 @@ def dispatch(command: str, rest: list[str], wait_all: bool) -> None:
         if rest[:1] == ["restore"]:     # the others never start anything: "running" must see a stopped installation
             stack.backup_helpers()
         return drill.main(rest)
+    elif command == "test" and rest[:1] == ["release"]:   # the release as people get it, like the DR drill (D980)
+        from . import release_test
+        return release_test.main(rest[1:])
     elif command == "test" and rest[:1] == ["backup-cases"]:   # the backup and restore use cases from the command line (D971)
         from . import backup_cases
         return backup_cases.main(rest[1:])
@@ -668,7 +671,7 @@ def dispatch(command: str, rest: list[str], wait_all: bool) -> None:
             # SonarQube; --no-dev-check and --no-sonar leave one out; then the DR drill (R9.10), --no-dr leaves it out
             steps: list[tuple[str, bool, str]] = []
             began = time.time()                       # each step's files made since then go on the summary page (D825)
-            no_sonar, no_dr = "--no-sonar" in rest, "--no-dr" in rest
+            no_sonar, no_dr, no_release = "--no-sonar" in rest, "--no-dr" in rest, "--no-release" in rest
             part = last and narrowed(rest)            # only part of the self-test: no backup and restore, Sonar or DR
             if part:
                 say("Only part of the self-test was asked for (--suite, --role, --area, --journey or --pages-only): "
@@ -678,7 +681,7 @@ def dispatch(command: str, rest: list[str], wait_all: bool) -> None:
                 preflight.check()
             if last and "--no-dev-check" not in rest:
                 steps.append(full_step("dev check", lambda: dev_cli_main(["check"])))
-            rest = [a for a in rest if a not in ("--no-dev-check", "--no-sonar", "--no-dr")]
+            rest = [a for a in rest if a not in ("--no-dev-check", "--no-sonar", "--no-dr", "--no-release")]
             # always prepare the runner first (D584): seconds when it is current, rebuilt when the code or version changed
             say("Preparing the test runner... (the first time about 5 to 15 minutes; seconds when it is current)")
             if stack.published_images_wanted():       # an installation from the deploy repository: pulled (D973)
@@ -703,6 +706,9 @@ def dispatch(command: str, rest: list[str], wait_all: bool) -> None:
                     steps.append(full_step("SonarQube scan", lambda: sonar_.main([])))
                 if not no_dr and not part:
                     steps.append(full_step("DR drill", dr_drill))
+                if not no_release and not part:   # the release images and the basic install, as people get them (D980)
+                    from . import release_test
+                    steps.append(full_step("release test", lambda: release_test.main([])))
                 return full_summary(steps, began)
             if failed:
                 raise failed

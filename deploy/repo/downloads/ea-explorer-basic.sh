@@ -2,7 +2,10 @@
 # EA Explorer {{VERSION}}: the basic install on this computer (the laptop setup, no questions). Run: bash ea-explorer-basic.sh
 # Written by the deploy page; it holds no password.
 set -euo pipefail
-FOLDER="$HOME/ea-explorer"
+# --silent [folder] (eax test release, D980; a script of your own): no question, no browser, the passwords not shown;
+# the exit code 0 when the smoke test passed, 1 when anything stopped it
+SILENT=""; [ "${1:-}" = "--silent" ] && { SILENT=1; shift; }
+FOLDER="${1:-$HOME/ea-explorer}"
 TARBALL="{{DEPLOY_REPO}}/archive/refs/heads/main.tar.gz"
 step() { printf '\n\033[36m== %s\033[0m\n' "$*"; }
 stop() { printf '\033[31mSTOPPED: %s\033[0m\n' "$*"; exit 1; }
@@ -43,11 +46,11 @@ fi
 $D docker compose version >/dev/null 2>&1 || stop "Docker Compose is missing (the docker-compose-plugin package)."
 echo "   Docker is running."
 # another EA Explorer here (a developer's copy, an earlier install) holds the ports: it is never touched, only named
-others=$($D docker ps --filter label=com.docker.compose.project --format '{{.Label "com.docker.compose.project"}}' 2>/dev/null | grep '^eaexplorer' | grep -vx eaexplorer-basic | sort -u | tr '\n' ' ' || true)
+others=$($D docker ps --filter label=com.docker.compose.project --format '{{.Label "com.docker.compose.project"}}' 2>/dev/null | grep '^eaexplorer' | grep -vx -e eaexplorer-basic -e eaexplorer-release-test | grep -v -- '-jenkins$' | sort -u | tr '\n' ' ' || true)
 [ -z "$others" ] || stop "another EA Explorer is running on this computer (Docker project $others). Stop it first (eax stop in its folder), then run this again. It is not touched."
 
 step "3 of 7: getting EA Explorer"
-if [ ! -f "$FOLDER/eax.sh" ]; then
+if [ ! -f "$FOLDER/eax" ]; then
   mkdir -p "$FOLDER"
   curl -fsSL "$TARBALL" | tar -xz --strip-components=1 -C "$FOLDER"
 else
@@ -59,32 +62,39 @@ export EAX_NONINTERACTIVE=1 EAX_NO_BROWSER=1
 mkdir -p work; [ -f work/compose-project ] || echo eaexplorer-basic > work/compose-project
 
 step "4 of 7: the settings (laptop)"
-[ -f work/eaexplorer.env ] && echo "   kept: the settings are already there" || $D bash ./eax.sh init laptop --password
+[ -f work/eaexplorer.env ] && echo "   kept: the settings are already there" || $D bash ./eax init laptop --password
 
 step "5 of 7: the images (the first time takes a while)"
-$D bash ./eax.sh images pull --missing
+$D bash ./eax images pull --missing
 
 step "6 of 7: starting EA Explorer (several minutes)"
-$D bash ./eax.sh up --wait-all
+$D bash ./eax up --wait-all
 [ -n "$D" ] && sudo chown -R "$USER" "$FOLDER" 2>/dev/null || true
 
 step "7 of 7: the smoke test (a few minutes)"
-if $D bash ./eax.sh test smoke; then echo "   the smoke test passed"; else echo "   the smoke test found a problem: its report is in $FOLDER/work/tests (and on the Self-test screen)"; fi
+if $D bash ./eax test smoke; then SMOKE=0; echo "   the smoke test passed"; else SMOKE=1; echo "   the smoke test found a problem: its report is in $FOLDER/work/tests (and on the Self-test screen)"; fi
+if [ -n "$SILENT" ]; then
+  $D bash ./eax url || true
+  [ "$SMOKE" = 0 ] && echo "READY: the smoke test passed. The passwords: cd $FOLDER && ./eax shell, then eax logins" || echo "READY, but the smoke test failed"
+  exit "$SMOKE"
+fi
 
-URL=$($D bash ./eax.sh url 2>/dev/null | sed -E 's/\x1b\[[0-9;]*[A-Za-z]//g' | grep -oE 'https?://localhost[^ ,)]*' | head -1 || true)
+URL=$($D bash ./eax url 2>/dev/null | sed -E 's/\x1b\[[0-9;]*[A-Za-z]//g' | grep -oE 'https?://localhost[^ ,)]*' | head -1 || true)
 URL="${URL:-https://localhost}"
 printf '\n\033[32mEA Explorer is running at %s\033[0m\n\nSign in with these (laptop passwords: for trying it out only):\n\n' "$URL"
-$D bash ./eax.sh logins
+$D bash ./eax logins
 cat <<TEXT
 
-Later, in $FOLDER:  ./eax.sh stop   ./eax.sh up   ./eax.sh logins
-If the browser warns about the certificate: ./eax.sh trust (once).
+Later: log into eax's container, then give it commands:
+  cd $FOLDER && ./eax shell          (the prompt says eax:; exit leaves)
+  eax stop    eax up    eax logins    eax status    eax help
+If the browser warns about the certificate: eax trust (once), in the container.
 TEXT
 (command -v xdg-open >/dev/null && xdg-open "$URL" >/dev/null 2>&1) || (command -v open >/dev/null && open "$URL") || true
 
 printf '\nRun the full test now? It tests everything, backups and DR included, and takes a few hours. [y/N] '
 read -r ANSWER || ANSWER=n
 case "$ANSWER" in
-  y|Y|yes|YES) $D bash ./eax.sh test full ;;
-  *) echo "Later, in $FOLDER: ./eax.sh test full" ;;
+  y|Y|yes|YES) $D bash ./eax test full ;;
+  *) echo "Later: cd $FOLDER && ./eax shell, then eax test full" ;;
 esac
