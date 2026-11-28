@@ -51,6 +51,7 @@
   .tiles { display:grid; grid-template-columns:repeat(auto-fill, minmax(270px, 1fr)); gap:14px; }
   .tile { background:var(--card); border:1px solid var(--line); border-radius:12px; padding:18px; cursor:pointer; text-align:left;
           font:inherit; color:var(--ink); display:flex; flex-direction:column; gap:6px; }
+  a.tile { text-decoration:none; }
   .tile:hover, .tile:focus { border-color:var(--accent); box-shadow:0 2px 10px rgba(11,110,79,.12); outline:none; }
   .tile b { font-size:16px; } .tile span { color:var(--muted); font-size:14px; }
   .tile.first { border-color:var(--accent); background:var(--accent-soft); }
@@ -261,12 +262,14 @@ const TILES = [
   { id: "commands", title: "Commands", blurb: "The everyday admin commands: status, the passwords, someone locked out, maintenance, restarting, updating.", tabs: ["admin"] },
   { id: "jenkins", title: "Jenkins", blurb: "Start Jenkins and open it in your browser: every eax command as a pipeline, with a history of each run.", tabs: ["jenkins"] },
   { id: "console", title: "Docker console", blurb: "Sign in to the machine and look at the containers: their state, one container's log, restart one, open a shell in one or in the database.", tabs: ["console", "shell"] },
+  { id: "books", title: "Books and guides", blurb: "Download the books and guides as PDFs: deploying, backing up, recovering, and using EA Explorer.", tabs: ["books"] },
   { id: "test", title: "Test an installation", blurb: "The smoke test, the full test, the backup and restore cases or every eax command, with eax or through Jenkins.", tabs: ["test"] },
 ];
 
 const WHERE = ["where", "from_os", "server_os", "ssh_host", "ssh_user", "ssh_port", "ssh_key", "folder"];
 const TABS = [
   { group: "Install", id: "basic", title: "Basic install", quick: true, steps: [], make: null },
+  { group: "Read", id: "books", title: "Books and guides", quick: true, page: () => renderBooks(), steps: [], make: null },
   { group: "Install", id: "new", title: "New deployment", lead: "A new installation: the script checks the machine, installs what is missing, gets the deploy repository, makes the settings and the folders, pulls the images, starts EA Explorer and Jenkins, and gives you the passwords.",
     steps: [["Where", ["where", "from_os", "server_os", "ssh_host", "ssh_user", "ssh_port", "ssh_key", "folder", "ref"]],
             ["New server", ["cloud_name", "region", "size", "ssh_pub", "cloud_db"], cloud],
@@ -335,7 +338,7 @@ function render() {
     $("#main").querySelectorAll("[data-tab]").forEach((b) => b.onclick = () => { tab = TAB(b.dataset.tab); step = 0; render(); });
     return;
   }
-  if (tab.quick) { renderQuick(); return; }
+  if (tab.quick) { tab.page ? tab.page() : renderQuick(); return; }
   const st = steps(), last = step >= st.length;
   const bar = st.map((s, i) => `<span class="${i === step ? "on" : i < step ? "done" : ""}">${esc(s[0])}</span>`).join("") +
     `<span class="${last ? "on" : ""}">Your script</span>`;
@@ -366,6 +369,19 @@ function render() {
     if ($("#back")) $("#back").onclick = () => { step -= 1; render(); };
     $("#next").onclick = () => { step += 1; render(); };
   }
+  bindCrumbs();
+}
+
+// ---------------------------------------------------------------- Books and guides: the PDFs in downloads/books/
+// BOOKS is filled by tools/deploy_repo.py from the PDFs it puts there (D978): [title, file, what it covers]
+const BOOKS = [];
+function renderBooks() {
+  const list = BOOKS.length
+    ? `<div class="picks">${BOOKS.map(([t, f, d]) => `<a class="tile" href="downloads/books/${esc(f)}" download><b>${esc(t)}</b><span>${esc(d)}</span><span>PDF</span></a>`).join("")}</div>`
+    : `<div class="info">The books are on their way: the deploying, backing up and recovering guides as PDFs come with the next release.
+       Meanwhile everything is on the website: <a href="https://gauravvermaea.github.io/EA-Explorer/">gauravvermaea.github.io/EA-Explorer</a>,
+       and each of its pages prints or saves as a PDF.</div>`;
+  $("#main").innerHTML = `${crumbs()}<div class="card"><h2>Books and guides</h2><p class="lead">PDFs to download, read offline or print.</p>${list}</div>`;
   bindCrumbs();
 }
 
