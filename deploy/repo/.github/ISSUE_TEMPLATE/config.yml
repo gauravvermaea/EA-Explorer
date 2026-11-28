@@ -1,0 +1,5 @@
+blank_issues_enabled: false
+contact_links:
+  - name: Report a problem or ask for a feature
+    url: {{CODE_REPO}}/issues
+    about: Everything here is made from the code repository; issues are kept there.
