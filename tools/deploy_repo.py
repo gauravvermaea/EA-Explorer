@@ -33,10 +33,19 @@ COPY = ["eaxcli", "dr", "eax.sh", "eax.ps1", "eax.cmd", "eaxpy.py", "eaxpy.sh", 
         "eax-deploy.sh", "eax-deploy.ps1", "eax-deploy.cmd", "services/api/version.toml",
         "library/templates/togaf/.gitignore", "library/templates/togaf/README.md", "library/templates/own/README.md"]
 # never copied, even when git has them: The Open Group's TOGAF templates (their licence forbids redistributing them)
-NEVER = re.compile(r"^library/templates/togaf/(?!\.gitignore$|README\.md$)|\.(docx|xlsx|pptx|pdf)$", re.IGNORECASE)
+NEVER = re.compile(r"(?:^library/templates/togaf/(?!\.gitignore$|README\.md$))|(?:\.(?:docx|xlsx|pptx|pdf)$)", re.IGNORECASE)
 DEPLOY_SKIP = ("deploy/release/", "deploy/eax/", "deploy/repo/")   # how images are made, and the deploy repo's own pages
 # a mount of what the published images hold (D973): left out of the deploy repository's compose file
-BAKED = re.compile(r"^\s*-\s*\./[^:]+:(/data/docs[^:\s]*|/data/ea-explorer-templates|/data/industry-packs|/testdata)(:ro)?\s*(#.*)?$")
+BAKED_TARGETS = ("/data/docs", "/data/ea-explorer-templates", "/data/industry-packs", "/testdata")
+
+
+def baked(line: str) -> bool:
+    """A compose line that mounts something the published images hold (a "- ./path:/inside[:ro]" volume)."""
+    item = line.split("#", 1)[0].strip()
+    if not item.startswith("- ./") or ":" not in item:
+        return False
+    inside = item[2:].split(":")[1]
+    return inside == "/data/docs" or inside.startswith("/data/docs/") or inside in BAKED_TARGETS
 
 
 def git_files(prefix: str) -> list[str]:
@@ -63,7 +72,7 @@ def compose_for_deploy(text: str) -> str:
             while i < len(lines) and (not lines[i].strip() or len(lines[i]) - len(lines[i].lstrip()) > indent):
                 i += 1
             continue
-        if BAKED.match(line):
+        if baked(line):
             i += 1
             continue
         out.append(line)
@@ -85,6 +94,7 @@ def template_for_deploy(text: str, version: str) -> str:
 
 
 def version() -> str:
+    """This release's version, from services/api/version.toml ("dev" when it cannot be read)."""
     m = re.search(r'^version = "(.*)"', (ROOT / "services/api/version.toml").read_text(encoding="utf-8"), re.M)
     return m.group(1) if m else "dev"
 

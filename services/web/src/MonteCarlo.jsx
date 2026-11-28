@@ -262,7 +262,7 @@ function StudyPage({ project, studyId, base }) {
   const run = () => act(() => apiFetch(`/api/v1/projects/${project}/monte-carlo/${s.id}/run`, { method: "POST", body: JSON.stringify({ runs: Number(runs) }) }), (o) => o.message);
   const remove = () => {
     if (!window.confirm(`Delete the study ${s.name} and its ${s.run_count} run(s)? This cannot be undone.`)) return;
-    act(() => apiFetch(`/api/v1/projects/${project}/monte-carlo/${s.id}`, { method: "DELETE" }), (o) => { window.location.hash = `#/projects/${project}/montecarlo`; return o.message; });
+    void act(() => apiFetch(`/api/v1/projects/${project}/monte-carlo/${s.id}`, { method: "DELETE" }), (o) => { window.location.hash = `#/projects/${project}/montecarlo`; return o.message; });
   };
   const openRun = async (n) => { try { setView(await apiFetch(`/api/v1/projects/${project}/monte-carlo/${s.id}/runs/${n}`)); } catch (e) { setMsg(e.message); } };
   const shown = view || s.latest;

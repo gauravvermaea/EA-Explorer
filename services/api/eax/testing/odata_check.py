@@ -98,7 +98,7 @@ def run(base: str, tokens: dict[str, str], ids: dict[str, str], record: Record, 
 
     if not token or not model:
         rec("the model's feed", None, "the run has no Super Admin or no model")
-        return counts
+        return {**counts}
     log("odata: the run's model through its OData feed, compared with the database")
     feed = f"{ODATA}/models/{model}/"
     t0 = time.time()

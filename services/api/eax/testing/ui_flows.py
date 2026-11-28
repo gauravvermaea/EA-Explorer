@@ -450,7 +450,7 @@ JOURNEYS: list[dict] = [
          {"open": "#/metamodel", "expect": "New model"},
          {"click": "+ New model"},
          {"expect": "ArchiMate version"},
-         {"expect": "ArchiMate 4.0"},
+         {"select": "ArchiMate version", "option": "ArchiMate 4.0"},   # a choice of a drop-down: not text on the page
          {"click": "Cancel", "exact": True},
          {"expect_not": "ArchiMate version"},
      ]},

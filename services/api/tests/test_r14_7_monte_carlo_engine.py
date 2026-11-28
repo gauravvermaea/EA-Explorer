@@ -21,6 +21,7 @@ from __future__ import annotations
 
 import math
 import statistics
+import sys
 import time
 
 import pytest
@@ -267,7 +268,9 @@ def test_mc_e33_ten_thousand_runs_of_two_hundred_packages_in_seconds():
     after = {f"WP{i}": [f"WP{i - 1}", f"WP{i - 7}"] if i >= 7 else ([f"WP{i - 1}"] if i else []) for i in range(200)}
     started = time.perf_counter()
     mc.schedule(packages, after, 10_000, seed=25)
-    assert time.perf_counter() - started < 10         # the proposal: a few seconds, fast enough for a page
+    # the proposal: a few seconds, fast enough for a page; measuring coverage (eax dev check) makes it several times slower
+    limit = 40 if "coverage" in sys.modules else 10
+    assert time.perf_counter() - started < limit
 
 
 # ---------------------------------------------------------------- an option's cost and benefit (MC-E34 to MC-E36)

@@ -128,8 +128,14 @@ def start_later() -> None:
 
 
 def _published() -> bool:
+    """Whether this installation takes EA Explorer's own images from the registry (D973)."""
     from . import images
     return images.published_mode()
+
+
+def published_images_wanted() -> bool:
+    """Whether this installation takes EA Explorer's own images from the registry instead of building them (D973)."""
+    return _published()
 
 
 def published_images_here() -> int:

@@ -18,10 +18,11 @@ $Log = Join-Path $env:TEMP "ea-explorer-basic.log"
 Set-Content $Log "EA Explorer $Version basic install, $(Get-Date)"
 
 # ---------------------------------------------------------------- the look
-$Green = [Drawing.Color]::FromArgb(11, 110, 79)
-$Ink = [Drawing.Color]::FromArgb(29, 36, 51); $Muted = [Drawing.Color]::FromArgb(91, 100, 117)
-$Line = [Drawing.Color]::FromArgb(217, 222, 231); $Paper = [Drawing.Color]::FromArgb(246, 247, 250)
-$Red = [Drawing.Color]::FromArgb(185, 28, 28)
+# Windows' own colours (the person's theme and accent): nothing of EA Explorer's own
+$SC = [Drawing.SystemColors]
+$Accent = $SC::Highlight                                 # the accent: what is done, links
+$Ink = $SC::ControlText; $Muted = $SC::GrayText; $Line = $SC::ControlDark; $Paper = $SC::Control
+$Red = [Drawing.Color]::FromArgb(196, 43, 28)
 function Font([float]$Size, [string]$Style = "Regular", [string]$Name = "Segoe UI") { New-Object Drawing.Font($Name, $Size, [Drawing.FontStyle]$Style) }
 
 $form = New-Object Windows.Forms.Form
@@ -30,15 +31,16 @@ $form.FormBorderStyle = "FixedSingle"; $form.MaximizeBox = $false; $form.BackCol
 $form.AutoScaleMode = "Dpi"
 
 # the header band
-$head = New-Object Windows.Forms.Panel; $head.Dock = "Top"; $head.Height = 84; $head.BackColor = $Green
-$h1 = New-Object Windows.Forms.Label; $h1.Text = "EA Explorer"; $h1.Font = Font 20 "Bold"; $h1.ForeColor = "White"
+$head = New-Object Windows.Forms.Panel; $head.Dock = "Top"; $head.Height = 84; $head.BackColor = $SC::Window
+$h1 = New-Object Windows.Forms.Label; $h1.Text = "EA Explorer"; $h1.Font = Font 20 "Bold"; $h1.ForeColor = $SC::WindowText
 $h1.AutoSize = $true; $h1.Location = New-Object Drawing.Point(28, 12); $h1.BackColor = "Transparent"
 $h2 = New-Object Windows.Forms.Label; $h2.Text = "Basic install on this computer  -  version $Version"; $h2.Font = Font 10.5
-$h2.ForeColor = [Drawing.Color]::FromArgb(214, 236, 228); $h2.AutoSize = $true; $h2.Location = New-Object Drawing.Point(31, 52); $h2.BackColor = "Transparent"
-$head.Controls.AddRange(@($h1, $h2))
+$h2.ForeColor = $SC::GrayText; $h2.AutoSize = $true; $h2.Location = New-Object Drawing.Point(31, 52); $h2.BackColor = "Transparent"
+$headLine = New-Object Windows.Forms.Panel; $headLine.Dock = "Bottom"; $headLine.Height = 1; $headLine.BackColor = $Line
+$head.Controls.AddRange(@($h1, $h2, $headLine))
 
 # the steps, on the left (Segoe UI Symbol has the marks)
-$side = New-Object Windows.Forms.Panel; $side.Dock = "Left"; $side.Width = 270; $side.BackColor = "White"
+$side = New-Object Windows.Forms.Panel; $side.Dock = "Left"; $side.Width = 270; $side.BackColor = $SC::Window
 $StepNames = @("Check this computer", "Docker Desktop", "Get EA Explorer", "Make the settings", "Download the images", "Start EA Explorer", "The smoke test", "Ready")
 $StepLabels = @()
 for ($i = 0; $i -lt $StepNames.Count; $i++) {
@@ -58,23 +60,22 @@ $detail.Location = New-Object Drawing.Point(33, 64); $detail.Size = New-Object D
 $bar = New-Object Windows.Forms.ProgressBar; $bar.Location = New-Object Drawing.Point(33, 116); $bar.Size = New-Object Drawing.Size(530, 10)
 $bar.Style = "Marquee"; $bar.MarqueeAnimationSpeed = 30
 $toggle = New-Object Windows.Forms.LinkLabel; $toggle.Text = "Show details"; $toggle.Location = New-Object Drawing.Point(31, 140); $toggle.AutoSize = $true
-$toggle.LinkColor = $Green; $toggle.ActiveLinkColor = $Green
+$toggle.LinkColor = $Accent; $toggle.ActiveLinkColor = $Accent
 $logBox = New-Object Windows.Forms.TextBox; $logBox.Multiline = $true; $logBox.ReadOnly = $true; $logBox.ScrollBars = "Vertical"
 $logBox.Location = New-Object Drawing.Point(33, 166); $logBox.Size = New-Object Drawing.Size(530, 330); $logBox.Visible = $false
-$logBox.BackColor = [Drawing.Color]::FromArgb(15, 23, 42); $logBox.ForeColor = [Drawing.Color]::FromArgb(226, 232, 240); $logBox.Font = Font 9 "Regular" "Consolas"
-$logBox.BorderStyle = "None"
+$logBox.BackColor = $SC::Window; $logBox.ForeColor = $SC::WindowText; $logBox.Font = Font 9 "Regular" "Consolas"
+$logBox.BorderStyle = "FixedSingle"
 $toggle.Add_LinkClicked({ $logBox.Visible = -not $logBox.Visible; $toggle.Text = $(if ($logBox.Visible) { "Hide details" } else { "Show details" }) })
 $body.Controls.AddRange(@($status, $detail, $bar, $toggle, $logBox))
 
 $form.Controls.Add($body); $form.Controls.Add($sep); $form.Controls.Add($side); $form.Controls.Add($head)
 $form.Show(); [Windows.Forms.Application]::DoEvents()
 
-# a flat button in the page's style
+# a button as Windows draws it
 function Button([string]$Text, [int]$X, [int]$Y, [bool]$Primary = $false, [int]$W = 170) {
   $b = New-Object Windows.Forms.Button; $b.Text = $Text; $b.Location = New-Object Drawing.Point($X, $Y); $b.Size = New-Object Drawing.Size($W, 38)
-  $b.FlatStyle = "Flat"; $b.Font = Font 10 $(if ($Primary) { "Bold" } else { "Regular" }); $b.Cursor = "Hand"
-  if ($Primary) { $b.BackColor = $Green; $b.ForeColor = "White"; $b.FlatAppearance.BorderColor = $Green }
-  else { $b.BackColor = "White"; $b.ForeColor = $Ink; $b.FlatAppearance.BorderColor = $Line }
+  $b.FlatStyle = "System"; $b.Font = Font 10 $(if ($Primary) { "Bold" } else { "Regular" }); $b.UseVisualStyleBackColor = $true
+  if ($Primary) { $form.AcceptButton = $b }               # the default button: Enter presses it
   $body.Controls.Add($b); return $b
 }
 
@@ -86,7 +87,7 @@ function Mark([int]$I, [string]$Sign, $Color, [string]$Style = "Regular") {
   $StepLabels[$I].Text = $Sign + "   " + $StepNames[$I]; $StepLabels[$I].ForeColor = $Color; $StepLabels[$I].Font = Font 11 $Style "Segoe UI Symbol"
 }
 function Stage([int]$N, [string]$Text, [string]$Hint = "") {
-  if ($global:Current -ge 0) { Mark $global:Current $Done $Green }
+  if ($global:Current -ge 0) { Mark $global:Current $Done $Accent }
   $global:Current = $N - 1; Mark $global:Current $Now $Ink "Bold"
   $status.Text = $Text; if ($Hint) { $detail.Text = $Hint }
   Say ""; Say "== $Text"
@@ -179,7 +180,7 @@ Stage 7 "The smoke test" "A few minutes: signing in, the screens, a model, a rep
 $smoke = Run "eax.cmd test smoke" $Folder
 
 Stage 8 "EA Explorer is ready"
-Mark 7 $Done $Green "Bold"
+Mark 7 $Done $Accent "Bold"
 $out = Join-Path $env:TEMP "ea-explorer-logins.txt"
 cmd /c "cd /d ""$Folder"" && eax.cmd url > ""$out"" 2>&1 && eax.cmd logins --admins > ""$out.2"" 2>&1"
 $esc = [char]27
@@ -192,7 +193,7 @@ $url = ([regex]::Match(($urlText -join " "), "https?://localhost[^\s,)]*")).Valu
 $bar.Visible = $false; $logBox.Visible = $false; $toggle.Visible = $false
 $status.Text = "EA Explorer is running"
 $detail.Text = $(if ($smoke -eq 0) { "The smoke test passed. Sign in with the first line below." } else { "Running, but the smoke test found a problem: its report is on the Self-test screen." })
-$link = New-Object Windows.Forms.LinkLabel; $link.Text = $url; $link.Font = Font 12 "Bold"; $link.LinkColor = $Green; $link.AutoSize = $true
+$link = New-Object Windows.Forms.LinkLabel; $link.Text = $url; $link.Font = Font 12 "Bold"; $link.LinkColor = $Accent; $link.AutoSize = $true
 $link.Location = New-Object Drawing.Point(31, 112); $link.Add_LinkClicked({ Start-Process $url }); $body.Controls.Add($link)
 $grid = New-Object Windows.Forms.ListView; $grid.View = "Details"; $grid.FullRowSelect = $true; $grid.HeaderStyle = "Nonclickable"
 $grid.Location = New-Object Drawing.Point(33, 148); $grid.Size = New-Object Drawing.Size(530, 190); $grid.BorderStyle = "FixedSingle"; $grid.Font = Font 10

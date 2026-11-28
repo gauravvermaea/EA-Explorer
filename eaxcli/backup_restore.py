@@ -268,6 +268,9 @@ def run_in(target: list[str], args: list[str], state: dict | None = None, timeou
     out = _json_line(r.stdout)
     if r.returncode and not out.get("error"):
         out["error"] = f"exit {r.returncode}"
+    elif r.returncode and out["error"].startswith("no answer"):   # a crash, or a module the container does not have yet
+        out["error"] += (f" (exit {r.returncode}; the container's own words are above: a container older than this code"
+                         f" is cleared by eax clean-restart)")
     return out
 
 

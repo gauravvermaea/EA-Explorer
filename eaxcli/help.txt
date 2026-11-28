@@ -404,7 +404,7 @@ $ {eax} sign 5.0.0 --key ~/.eax/eax-release-signing
 OK when it is signed by a trusted key and every file is as signed; REFUSED with why otherwise (exit code 1).
 $ {eax} verify 5.0.0
 
-### images [check] [--no-tell]
+### images [check|pull] [--no-tell] [--missing] [--with-tests] [--version <v>]
 > Every image EA Explorer uses: the one here, whether a newer one is published, its fixable findings.
 For our own images, the image each Dockerfile builds on; for the others (PostgreSQL, Keycloak, Superset...), the image
 itself. Each is compared with the one published now under the same name (read from the registry, nothing downloaded),
@@ -412,7 +412,12 @@ with the fixable high and critical findings of the last security test. Nothing i
 clean-restart (it fetches them and builds on them), then test full. A schedule runs it on the first day of every third
 month (System Admin > Command centre > Schedules) and tells the Super Admins and IT Admins when something is newer
 (R9.12); --no-tell does not. The report: work/images/check-<time>.md.
+pull: an installation from the deploy repository takes EA Explorer's own images from the registry instead of building
+them (EAX_IMAGES_FROM=registry, set by its settings; D973): each is pulled as ghcr.io/gauravvermaea/eaexplorer-<name>
+at this release's version and named eaexplorer/<name> here. --missing: only those not here yet. --with-tests: the
+test runner too. --version: another release's (normally the one in the settings). eax up does it by itself.
 $ {eax} images
+$ {eax} images pull --missing
 
 ### update [--status] [--retry] [--channel prod|rc] [--to <version>] [--at <time>] [--url <link>] [--yes]
 > Moves to a newer published GitHub release: a full backup first, then one release at a time.

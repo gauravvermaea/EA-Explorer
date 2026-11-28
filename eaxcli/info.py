@@ -9,7 +9,6 @@ from pathlib import Path
 
 from .core import (
     EAX,
-    ENV_REL,
     LOG_DIR,
     MAC,
     ROOT,

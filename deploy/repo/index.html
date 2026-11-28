@@ -262,7 +262,7 @@ const TILES = [
   { id: "commands", title: "Commands", blurb: "The everyday admin commands: status, the passwords, someone locked out, maintenance, restarting, updating.", tabs: ["admin"] },
   { id: "jenkins", title: "Jenkins", blurb: "Start Jenkins and open it in your browser: every eax command as a pipeline, with a history of each run.", tabs: ["jenkins"] },
   { id: "console", title: "Docker console", blurb: "Sign in to the machine and look at the containers: their state, one container's log, restart one, open a shell in one or in the database.", tabs: ["console", "shell"] },
-  { id: "books", title: "Books and guides", blurb: "Download the books and guides as PDFs: deploying, backing up, recovering, and using EA Explorer.", tabs: ["books"] },
+  { id: "books", title: "Books and guides", blurb: "The books and guides as PDFs, on the website: deploying, backing up, recovering, and using EA Explorer.", tabs: ["books"] },
   { id: "test", title: "Test an installation", blurb: "The smoke test, the full test, the backup and restore cases or every eax command, with eax or through Jenkins.", tabs: ["test"] },
 ];
 
@@ -372,16 +372,14 @@ function render() {
   bindCrumbs();
 }
 
-// ---------------------------------------------------------------- Books and guides: the PDFs in downloads/books/
-// BOOKS is filled by tools/deploy_repo.py from the PDFs it puts there (D978): [title, file, what it covers]
-const BOOKS = [];
+// ---------------------------------------------------------------- Books and guides: the printed guides on the website
+// the website's front page opens that page of its newest release's copy (#to=, D838): the newest guides, always
+const PRINTED_GUIDES = "https://gauravvermaea.github.io/EA-Explorer/index.html#to=printed-guides/index.html";
 function renderBooks() {
-  const list = BOOKS.length
-    ? `<div class="picks">${BOOKS.map(([t, f, d]) => `<a class="tile" href="downloads/books/${esc(f)}" download><b>${esc(t)}</b><span>${esc(d)}</span><span>PDF</span></a>`).join("")}</div>`
-    : `<div class="info">The books are on their way: the deploying, backing up and recovering guides as PDFs come with the next release.
-       Meanwhile everything is on the website: <a href="https://gauravvermaea.github.io/EA-Explorer/">gauravvermaea.github.io/EA-Explorer</a>,
-       and each of its pages prints or saves as a PDF.</div>`;
-  $("#main").innerHTML = `${crumbs()}<div class="card"><h2>Books and guides</h2><p class="lead">PDFs to download, read offline or print.</p>${list}</div>`;
+  $("#main").innerHTML = `${crumbs()}<div class="card"><h2>Books and guides</h2>
+    <p class="lead">EA Explorer's books and guides, as PDFs to download, read offline or print, are on its website.</p>
+    <div class="nav"><a class="primary button" href="${PRINTED_GUIDES}">Open the printed guides</a></div>
+    <p class="small">The newest release's guides; earlier releases' are listed on the website's front page.</p></div>`;
   bindCrumbs();
 }
 
@@ -393,7 +391,7 @@ function renderQuick() {
     laptop setup: for trying it, one person or a demo, never for a team (the server tabs are for that).</p>
     <div class="nav"><a class="primary button" href="downloads/ea-explorer-basic.cmd" download>Download for Windows</a>
       <a class="primary button" href="downloads/ea-explorer-basic.sh" download>Download for Linux or macOS</a></div>
-    <p class="small">Or in a Linux or macOS terminal, in one go:<br><code>curl -fsSLO ${location.origin}${location.pathname.replace(/[^/]*$/, "")}downloads/ea-explorer-basic.sh && bash ea-explorer-basic.sh</code></p>
+    <p class="small">Or in a Linux or macOS terminal, in one go:<br><code>curl -fsSLO ${location.origin}${location.pathname.slice(0, location.pathname.lastIndexOf("/") + 1)}downloads/ea-explorer-basic.sh && bash ea-explorer-basic.sh</code></p>
     <h3>Windows</h3>
     <ul class="check"><li>Double-click <code>ea-explorer-basic.cmd</code>. A window shows each step. If Windows says it protected your PC,
       press <b>More info</b>, then <b>Run anyway</b> (the file is not signed).</li>
@@ -799,7 +797,7 @@ function makeConsole() {
   // $FOLDER and $EAX are this script's; the rest runs on the machine as it is
   const onServer = c.replace(/\$FOLDER/g, folder()).replace(/\$EAX/g, useContainer() ? "./eax" : "bash ./eax.sh");
   const psCmd = onServer.replace(/\$\(docker ps -q --filter label=com\.docker\.compose\.service=(\w+) \| head -1\)/g, "(docker ps -q --filter label=com.docker.compose.service=$1 | Select-Object -First 1)")
-    .replace(/^cd .* && \.\\?\/?(eax|bash \.\/eax\.sh) (.*)$/, 'Eax "$2"').replace("df -h | grep -v -E 'tmpfs|overlay'", "Get-PSDrive -PSProvider FileSystem");
+    .replace(/^cd [^&]+&& (?:\.\/eax|bash \.\/eax\.sh) ([^\n]+)$/, 'Eax "$1"').replace("df -h | grep -v -E 'tmpfs|overlay'", "Get-PSDrive -PSProvider FileSystem");
   return { title: "Docker console: " + t[1], plan, notes, sh: `step ${q(t[1])}\non ${q(onServer)}`, ps: `Step ${pq(t[1])}\n${psCmd}` };
 }
 

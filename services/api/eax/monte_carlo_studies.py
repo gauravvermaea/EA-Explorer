@@ -27,6 +27,7 @@ from __future__ import annotations
 
 import hashlib
 import json
+import math
 from typing import Any
 
 from sqlalchemy import text
@@ -128,7 +129,7 @@ def _num(v: Any, what: str) -> float:
         x = float(v)
     except (TypeError, ValueError) as exc:
         raise EditError(f"{what} must be a number.") from exc
-    if x != x or x in (float("inf"), float("-inf")):
+    if not math.isfinite(x):                      # not a number, or infinite
         raise EditError(f"{what} must be a number.")
     return x
 

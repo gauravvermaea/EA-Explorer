@@ -681,7 +681,10 @@ def dispatch(command: str, rest: list[str], wait_all: bool) -> None:
             rest = [a for a in rest if a not in ("--no-dev-check", "--no-sonar", "--no-dr")]
             # always prepare the runner first (D584): seconds when it is current, rebuilt when the code or version changed
             say("Preparing the test runner... (the first time about 5 to 15 minutes; seconds when it is current)")
-            stack.testrunner_ready()                  # built here, or pulled in a deploy-repository installation (D973)
+            if stack.published_images_wanted():       # an installation from the deploy repository: pulled (D973)
+                stack.testrunner_ready()
+            else:
+                stack.compose(["--profile", "test", "build", "testrunner"])
             stack.backup_helpers()
             failed = None
             try:
