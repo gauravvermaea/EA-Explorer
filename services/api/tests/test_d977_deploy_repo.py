@@ -189,6 +189,8 @@ def test_the_windows_basic_install_is_a_double_clickable_cmd():
     for step in ("Docker Desktop", "images pull --missing", "up --wait-all", "test smoke", "logins --admins", "test full"):
         assert step in text, step
     assert "SystemColors" in text, "Windows' own colours"
+    assert "eaexplorer-basic" in text and "compose-project" in text, "a Docker project of its own"
+    assert "Another EA Explorer is running" in text, "it stops when another one holds the ports"
 
 
 def test_the_linux_and_macos_basic_install_is_valid_bash_and_does_every_step():
@@ -198,6 +200,7 @@ def test_the_linux_and_macos_basic_install_is_valid_bash_and_does_every_step():
     for step in ("get.docker.com", "init laptop --password", "images pull --missing", "up --wait-all", "test smoke",
                  "eax.sh logins", "test full"):
         assert step in text, step
+    assert "echo eaexplorer-basic > work/compose-project" in text and "another EA Explorer is running" in text
 
 
 def test_the_eax_wrapper_and_its_container_are_valid_bash():

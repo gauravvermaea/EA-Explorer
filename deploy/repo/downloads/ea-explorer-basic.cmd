@@ -149,6 +149,9 @@ if (-not (DockerUp)) {
   if (-not (DockerUp)) { Fail "Docker Desktop does not answer. Start it, wait until it says it is running, and run this file again." }
 }
 Say "Docker is running."
+# another EA Explorer here (a developer's copy, an earlier install) holds the ports: it is never touched, only named
+$others = @(docker ps --filter "label=com.docker.compose.project" --format "{{.Label \"com.docker.compose.project\"}}" 2>$null | Where-Object { $_ -like "eaexplorer*" -and $_ -ne "eaexplorer-basic" } | Sort-Object -Unique)
+if ($others.Count) { Fail "Another EA Explorer is running on this computer (Docker project $($others -join ', ')). Stop it first (eax stop in its folder), then run this file again. It is not touched." }
 
 Stage 3 "Getting EA Explorer" "Into $Folder"
 if (-not (Test-Path (Join-Path $Folder "eax.cmd"))) {
@@ -166,6 +169,10 @@ if (-not (Test-Path (Join-Path $Folder "eax.cmd"))) {
 
 Stage 4 "Making the settings" "The laptop settings: simple passwords, for trying it out on this computer."
 $env:EAX_NONINTERACTIVE = "1"; $env:EAX_NO_BROWSER = "1"
+# a Docker project of its own, so it never shares a database with another EA Explorer on this computer
+New-Item -ItemType Directory -Force (Join-Path $Folder "work") | Out-Null
+$proj = Join-Path $Folder "work\compose-project"
+if (-not (Test-Path $proj)) { [IO.File]::WriteAllText($proj, "eaexplorer-basic`n") }
 if (-not (Test-Path (Join-Path $Folder "work\eaexplorer.env"))) {
   if ((Run "eax.cmd init laptop --password" $Folder) -ne 0) { Fail "The settings could not be made: the details say why." }
 } else { Say "Kept: the settings are already there." }

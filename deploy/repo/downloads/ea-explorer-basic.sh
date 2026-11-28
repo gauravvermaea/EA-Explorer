@@ -42,6 +42,9 @@ if docker info >/dev/null 2>&1; then D=""; elif [ "$OS" = Linux ] && sudo docker
 fi
 $D docker compose version >/dev/null 2>&1 || stop "Docker Compose is missing (the docker-compose-plugin package)."
 echo "   Docker is running."
+# another EA Explorer here (a developer's copy, an earlier install) holds the ports: it is never touched, only named
+others=$($D docker ps --filter label=com.docker.compose.project --format '{{.Label "com.docker.compose.project"}}' 2>/dev/null | grep '^eaexplorer' | grep -vx eaexplorer-basic | sort -u | tr '\n' ' ' || true)
+[ -z "$others" ] || stop "another EA Explorer is running on this computer (Docker project $others). Stop it first (eax stop in its folder), then run this again. It is not touched."
 
 step "3 of 7: getting EA Explorer"
 if [ ! -f "$FOLDER/eax.sh" ]; then
@@ -52,6 +55,8 @@ else
 fi
 cd "$FOLDER"
 export EAX_NONINTERACTIVE=1 EAX_NO_BROWSER=1
+# a Docker project of its own, so it never shares a database with another EA Explorer on this computer
+mkdir -p work; [ -f work/compose-project ] || echo eaexplorer-basic > work/compose-project
 
 step "4 of 7: the settings (laptop)"
 [ -f work/eaexplorer.env ] && echo "   kept: the settings are already there" || $D bash ./eax.sh init laptop --password
