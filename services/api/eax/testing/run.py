@@ -1131,6 +1131,8 @@ def cmd_run(args) -> int:
         r.risky = bool(getattr(args, "risky", False)) and not rep_of
         if r.risky:                                  # the risky suite (D927): its API writes and journeys join the plan
             ids = {**ids, "risky": "yes"}
+            r.recorder("risky")("the risky suite is on (--risky)", "passed",
+                                "model restores, deletions and settings put back as they were, then full site replication", 0)
             r.log("the risky suite is on (--risky): model restores, deletions and settings put back as they were; never a "
                   "restart, the installation taken down, the secrets rotated or a full restore")
         p = None
@@ -1222,6 +1224,15 @@ def cmd_run(args) -> int:
             if "attack" in suites:                   # the attack test (R8.2): the scope, then the helper's scanners
                 _attack_suite(r, spec, tokens, ids)
                 keep_open = True
+            if (r.risky or getattr(args, "replication", False)) and not area and not role:
+                # full site replication (owner, 29 Nov 2026, 15:56): the site pairing both ways, content and DR, chosen and
+                # the entire site, the entire site committed back over itself; one of the risky tests (test installations only)
+                from . import replication
+                r.log("full site replication: the simulator in this runner, the site pairing both ways, content and DR, "
+                      "chosen and the entire site (the entire site put back over itself)")
+                with r.dog.allow(3600):
+                    r.counts.update({f"replication {k}": v for k, v in
+                                     replication.run(r.recorder("replication"), r.dir / "replication", r.log).items()})
             if "backup" in suites:                    # backups and trial restores (R2.45)
                 _backup_suite(r, tokens, ids, run_id)
             if "restore" in suites:                   # the very last: back up, change, restore, compare (R3.8)
@@ -1274,7 +1285,8 @@ def _close_access(engine, run_id: int, by: str, repo=None) -> None:
 
 
 SUITE_NAMES = {"smoke": "Smoke", "api": "API", "ui": "Pages and journeys", "db": "Database", "jobs": "Jobs", "mcp": "MCP", "security": "Security", "reports": "Reports",
-               "performance": "Performance", "attack": "Attack", "backup": "Backups", "restore": "Restore"}
+               "performance": "Performance", "attack": "Attack", "backup": "Backups", "restore": "Restore",
+               "risky": "Risky", "replication": "Full site replication"}
 
 
 def local_reader(root: Path):
@@ -1441,6 +1453,9 @@ def main(argv: list[str] | None = None) -> int:
     a.add_argument("--journey", action="append", default=[])
     a.add_argument("--pages-only", action="store_true")
     a.add_argument("--risky", action="store_true", help="the risky suite too (R14.5, D927): only on a test installation")
+    a.add_argument("--replication", action="store_true",
+                   help="full site replication (D999): the site pairing both ways, the entire site put back over itself; "
+                        "only on a test installation (the risky suite runs it too)")
     a.add_argument("--run-id", type=int, default=0)
     a.add_argument("--trigger", default="eax", choices=["web", "eax", "ci"])
     a.add_argument("--by", default="")

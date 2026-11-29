@@ -74,7 +74,10 @@ CASES = {
  ("Site 1: add a person 'sync-test-person' in Keycloak and give them a role; Sync now.", "", "The person and role are on Site 2 (no password: they use Forgot password or the directory)."),
  ("Site 2: the DR pairing › Stop and take over.", "", "Site 2 is no longer read only; the pairing has stopped."),
  ("Fail back: pair the other way (Site 2 sends to Site 1) with DR sync, then switch back.", "", "Site 1 gets Site 2's changes."),
- ("Clean up: on Site 2 .\\eax.cmd down, then delete C:\\EA-Explorer-Site2. On Site 1: Site pairings › remove every pairing these steps made (the sync-sim ones and Site 2); delete the person 'sync-test-person' in Keycloak; "
+ (".\\eax sync-demo out (docs/sync-demo.md). On System Admin › Running › Site pairings › Pair with a site: the address https://localhost:8080, the key it shows, Content sync, The entire site; Read the certificate, tick It matches; Save; Sync now.", "", "The utility says it is paired; the first batch shows every model with what it holds (entities by type, relationships); every SHA-256 right."),
+ ("Still in out: change a value of an application in 'Protea Claims (02 mirror)' (a description, a lifecycle), add a capability, delete an entity; commit each. Then Ctrl+C, remove the pairing, start it again and pair with Chosen models: only that model.", "", "Within 10 seconds of each commit the change shows: ~ with the value before -> after, + added, - removed; with Chosen models only that model comes."),
+ (".\\eax sync-demo in; on Site pairings › Make a key (any name), copy it, paste it in the utility; choose 'Protea Claims (02 mirror)'. Open that model on EA Explorer and refresh it as the lines come.", "", "It says paired and accepted; every 15 seconds a line: the entity and the value changed (committed); the model shows each new value, and Changes a commit by sync:<the key's name>."),
+ ("Clean up: on Site 2 .\\eax.cmd down, then delete C:\\EA-Explorer-Site2. On Site 1: Site pairings › remove every pairing these steps made (the sync-sim ones and Site 2); delete the person 'sync-test-person' in Keycloak; .\\eax sync-demo clean (it removes every pairing with the demo); delete the folders work\\sync-demo and work\\sync-sim; "
   + delete_models("Protea Claims (02 mirror)") + " (Test Sync App goes with it); delete the folder work\\sync-sim.", "",
   "Only Site 1 is left; Site pairings lists none of the test pairings; the model and the person are gone."),
 ]),
@@ -197,6 +200,7 @@ CASES = {
  ("The Self-test page on a narrow window (half the screen).", "", "Usable: nothing cut off."),
  ("System admin › Self-test › Manual tests: pick an area, record Pass with a note on a step, then Fail on the same step.", "", "Both saved; the step shows the newest with '2 results'; the counts at the top change."),
  ("Manual tests › Download the steps (Excel), and Download the pack (zip).", "", "The workbook has this site's results filled in; the zip holds every area's test data, the prompts and that workbook."),
+ ("Model Admin › New model: a name, ArchiMate 4, pick an icon other than the first, Create (the 422 bug of 29 Nov 2026; delete the model after).", "", "The model is made and opens with the icon picked; no 422 UNPROCESSABLE ENTITY."),
  ("Clean up: Documents › the handbook PDF › to the trash, then empty it; " + delete_models("Protea Claims (11 checks)") + " (its view goes with it); "
   "SMTP and the organisation's theme back to what you noted; remove your own CSS; .\\eax jenkins down if Jenkins was not running before; check Keycloak and maintenance are back (step 3, step 12); "
   "delete the printed PDFs and the downloaded workbook and zip. Keep the manual test results: they are the record.", "",

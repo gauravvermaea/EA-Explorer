@@ -229,7 +229,25 @@
     },
     {
      "id": "02-18",
-     "do": "Clean up: on Site 2 .\\eax.cmd down, then delete C:\\EA-Explorer-Site2. On Site 1: Site pairings › remove every pairing these steps made (the sync-sim ones and Site 2); delete the person 'sync-test-person' in Keycloak; Model Admin › 'Protea Claims (02 mirror)' › Delete... (type its name; a package of it is saved first) (Test Sync App goes with it); delete the folder work\\sync-sim.",
+     "do": ".\\eax sync-demo out (docs/sync-demo.md). On System Admin › Running › Site pairings › Pair with a site: the address https://localhost:8080, the key it shows, Content sync, The entire site; Read the certificate, tick It matches; Save; Sync now.",
+     "data": "",
+     "expect": "The utility says it is paired; the first batch shows every model with what it holds (entities by type, relationships); every SHA-256 right."
+    },
+    {
+     "id": "02-19",
+     "do": "Still in out: change a value of an application in 'Protea Claims (02 mirror)' (a description, a lifecycle), add a capability, delete an entity; commit each. Then Ctrl+C, remove the pairing, start it again and pair with Chosen models: only that model.",
+     "data": "",
+     "expect": "Within 10 seconds of each commit the change shows: ~ with the value before -> after, + added, - removed; with Chosen models only that model comes."
+    },
+    {
+     "id": "02-20",
+     "do": ".\\eax sync-demo in; on Site pairings › Make a key (any name), copy it, paste it in the utility; choose 'Protea Claims (02 mirror)'. Open that model on EA Explorer and refresh it as the lines come.",
+     "data": "",
+     "expect": "It says paired and accepted; every 15 seconds a line: the entity and the value changed (committed); the model shows each new value, and Changes a commit by sync:<the key's name>."
+    },
+    {
+     "id": "02-21",
+     "do": "Clean up: on Site 2 .\\eax.cmd down, then delete C:\\EA-Explorer-Site2. On Site 1: Site pairings › remove every pairing these steps made (the sync-sim ones and Site 2); delete the person 'sync-test-person' in Keycloak; .\\eax sync-demo clean (it removes every pairing with the demo); delete the folders work\\sync-demo and work\\sync-sim; Model Admin › 'Protea Claims (02 mirror)' › Delete... (type its name; a package of it is saved first) (Test Sync App goes with it); delete the folder work\\sync-sim.",
      "data": "",
      "expect": "Only Site 1 is left; Site pairings lists none of the test pairings; the model and the person are gone."
     }
@@ -883,6 +901,12 @@
     },
     {
      "id": "11-20",
+     "do": "Model Admin › New model: a name, ArchiMate 4, pick an icon other than the first, Create (the 422 bug of 29 Nov 2026; delete the model after).",
+     "data": "",
+     "expect": "The model is made and opens with the icon picked; no 422 UNPROCESSABLE ENTITY."
+    },
+    {
+     "id": "11-21",
      "do": "Clean up: Documents › the handbook PDF › to the trash, then empty it; Model Admin › 'Protea Claims (11 checks)' › Delete... (type its name; a package of it is saved first) (its view goes with it); SMTP and the organisation's theme back to what you noted; remove your own CSS; .\\eax jenkins down if Jenkins was not running before; check Keycloak and maintenance are back (step 3, step 12); delete the printed PDFs and the downloaded workbook and zip. Keep the manual test results: they are the record.",
      "data": "",
      "expect": "None of this area's model, document, settings or files is left; the manual test results stay."

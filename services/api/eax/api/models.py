@@ -86,7 +86,7 @@ class FreeIn(Schema):
 
 class CreateIn(Schema):
     """The shape of create sent to the API: kind, name, source, parent, copy, version_label, industry, description,
-    owner, framework, wait."""
+    owner, framework, wait, icon."""
     kind = fields.String(load_default="project", metadata={"description": "root, project or library (Library Admins)"})
     name = fields.String(required=True)
     source = fields.String(load_default=None, metadata={"description": "The model to start from (guid or name): a root "
@@ -100,6 +100,9 @@ class CreateIn(Schema):
     owner = fields.String(load_default="")
     framework = fields.String(load_default="", metadata={"description": "Roots: the framework's name (for example ArchiMate)"})
     wait = fields.Boolean(load_default=False, metadata={"description": "Copy the content in this request instead of in the background"})
+    # the New model dialog sends the icon it picked (ModelOps.jsx); without the field every create was refused with 422
+    # (the owner, 29 Nov 2026, 17:26); create_model keeps it (model_ops._create_row(icon=...))
+    icon = fields.String(load_default=None, metadata={"description": "A library icon's name (building, bank, layers ...)"})
 
 
 class CreateOut(Schema):

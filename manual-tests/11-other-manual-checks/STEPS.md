@@ -130,6 +130,12 @@ Made by tools/manual_tests.py from cases.py. Record the results in manual-tests.
 
 ## 11-20
 
+**Do:** Model Admin › New model: a name, ArchiMate 4, pick an icon other than the first, Create (the 422 bug of 29 Nov 2026; delete the model after).
+
+**Should happen:** The model is made and opens with the icon picked; no 422 UNPROCESSABLE ENTITY.
+
+## 11-21
+
 **Do:** Clean up: Documents › the handbook PDF › to the trash, then empty it; Model Admin › 'Protea Claims (11 checks)' › Delete... (type its name; a package of it is saved first) (its view goes with it); SMTP and the organisation's theme back to what you noted; remove your own CSS; .\eax jenkins down if Jenkins was not running before; check Keycloak and maintenance are back (step 3, step 12); delete the printed PDFs and the downloaded workbook and zip. Keep the manual test results: they are the record.
 
 **Should happen:** None of this area's model, document, settings or files is left; the manual test results stay.

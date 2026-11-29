@@ -174,7 +174,7 @@ export default function SelfTest() {
         named <code>self_test_&lt;id&gt;_&lt;n&gt;</code> and tests only inside them, so nothing else changes and runs can be repeated.
         The same runs come from <code>eax test</code> and CI. Fixtures stay until you purge them (Test fixtures).</p>
       <div className="tabs sub" role="tablist" aria-label="Self-test">
-        {[["run", "Run"], ["summary", "Summary"], ["history", "History"], ["security", "Security"], ["performance", "Performance"], ["fixtures", "Test data"], ["harness", "API harness"], ["manual", "Manual tests"]].map(([k, l]) => (
+        {[["run", "Run"], ["summary", "Summary"], ["history", "History"], ["security", "Security"], ["performance", "Performance"], ["fixtures", "Test data"], ["harness", "API harness"], ["manual", "Manual tests"], ["risky", "Risky tests"], ["replication", "Full site replication"]].map(([k, l]) => (
           <button key={k} role="tab" aria-selected={tab === k} className={`tab${tab === k ? " on" : ""}`} onClick={() => setTab(k)}>{l}</button>))}
       </div>
       {err && <p className="status bad">{err}</p>}
@@ -193,6 +193,8 @@ export default function SelfTest() {
       {tab === "fixtures" && <FixturesTab runs={data?.runs || []} />}
       {tab === "harness" && <ApiHarness />}
       {tab === "manual" && <ManualTests />}
+      {tab === "risky" && data && <SuiteRunsTab kind="risky" runner={data.runner || {}} busy={!!live} onStarted={() => { setTab("run"); void load(); }} onOpen={setOpen} />}
+      {tab === "replication" && data && <SuiteRunsTab kind="replication" runner={data.runner || {}} busy={!!live} onStarted={() => { setTab("run"); void load(); }} onOpen={setOpen} />}
       {open && <RunDetail id={open} busy={!!live} onRepeat={repeated} onClose={() => { setOpen(null); void load(); }} />}
       {watchRun !== null && (watchRun || live) && <TestWatch runId={watchRun || live.id} live
         onClose={() => { setWatchRun(null); window.location.hash = "#/admin/self-test"; }} />}
@@ -297,6 +299,7 @@ function Chooser({ data, onStarted }) {
   const [busy, setBusy] = useState(false);
   const [msg, setMsg] = useState("");
   const [slow, setSlow] = useState(false);
+  const [risky, setRisky] = useState(false);
   const runner = data.runner || {};
   const est = (k) => (k === "smoke" ? data.estimates.smoke
     : SUITES.filter((x) => !x[3]).reduce((a, [s]) => [a[0] + data.estimates[s][0] - 1, a[1] + data.estimates[s][1] - 2], [1, 2]));
@@ -304,7 +307,7 @@ function Chooser({ data, onStarted }) {
     setBusy(true); setMsg("");
     try {
       const r = await apiFetch("/api/v1/admin/tests", { method: "POST", body: JSON.stringify({ ...(ask === "smoke"
-        ? { level: "smoke", suites: [] } : { level: "detailed", suites: SUITES.filter((x) => !x[3]).map(([k]) => k) }), live_slow: slow }) });
+        ? { level: "smoke", suites: [] } : { level: "detailed", suites: SUITES.filter((x) => !x[3]).map(([k]) => k), risky }), live_slow: slow }) });
       setMsg(r.message); setAsk(""); onStarted();
     } catch (e) { setMsg(e.message); setAsk(""); } finally { setBusy(false); }
   };
@@ -361,9 +364,174 @@ function Chooser({ data, onStarted }) {
               the test container</> : ""}.</p>
           <p className="small">It makes the models, project and test accounts it needs (<code>self_test_&lt;id&gt;_&lt;n&gt;</code>) and tests only
             inside them; nothing else changes.</p>
+          {ask === "full" && <label className="check small">
+            <input type="checkbox" checked={risky} disabled={!runner.risky_allowed} onChange={(e) => setRisky(e.target.checked)} /> With
+            the <b>risky tests</b>: model restores, deletions and settings put back, then <b>full site replication</b> (the entire
+            site sent and put back over itself, as content and as DR). About 30 to 60 minutes more.
+            {!runner.risky_allowed && <span className="quiet"> Not on this installation: {runner.risky_why || "a laptop or an installation marked as a test one only"}.</span>}
+          </label>}
           <label className="check small"><input type="checkbox" checked={slow} onChange={(e) => setSlow(e.target.checked)} /> To be watched:
             slow motion, and pause after each step while someone has the Live browser open (Step, Continue); every journey's video and
             trace kept (R5.20). Slower.</label>
+        </Modal>)}
+    </section>
+  );
+}
+
+// the Risky tests and Full site replication tabs (owner, 29 Nov 2026, 15:56: "Make 2 more entries and tabs: Risky test,
+// Full site replication tests"; D999): what each does, whether this installation may run it, Start, and the runs that ran it
+const KINDS = {
+  risky: {
+    title: "Risky tests",
+    intro: "The risky suite runs inside the full test, only when asked, and only on a laptop or an installation marked as a test one: it changes the installation, then puts it back.",
+    does: [
+      "A model put back over itself from its own backup; old job and resource history and old logs deleted; the log settings, the allow list, the web debug log and the alert email tried, then put back as they were.",
+      "Settings exported and imported back, then the import undone; stuck jobs cleared; a person's authenticator set up again (test accounts only).",
+      "Then full site replication (the next tab): the entire site sent and put back over itself, as content and as DR.",
+      "Never a restart, the installation taken down, the secrets rotated or a full restore.",
+    ],
+    start: { level: "detailed", suites: SUITES.filter((x) => !x[3]).map(([k]) => k), risky: true },
+    label: "Start the full test with the risky tests",
+    commands: [
+      ["eax test full --risky", "Everything: the dev check, the self-test with the risky suite (and full site replication), the backup and restore tests, SonarQube, the DR drill, the release and upgrade tests, the site mirror test and every safe eax command."],
+      ["eax test full", "The same without the risky suite: nothing is put back over the site."],
+      ["eax test replication", "Full site replication alone (the next tab)."],
+    ],
+    minutes: "the full test's time plus about 30 to 60 minutes",
+  },
+  replication: {
+    title: "Full site replication",
+    intro: "The site pairing tested both ways, inside the test runner: a simulator plays the other site. Content sync and DR sync, chosen models and the entire site. The entire site is put back over itself, so only on a laptop or an installation marked as a test one.",
+    does: [
+      "Sending, with a model and a project of its own: a gap, a damaged batch, the other site down and back, an incremental sync of only what changed, stopped, resumed, refused, waiting then sent by the minute job, a certificate not trusted, bad input; the organisation; the entire site as content (never the people); the entire site as DR (never a password).",
+      "Receiving: every answer, committed in order only, discarded, the model made again from the batch and a later change over it, stopped, removed, refused, committed by itself.",
+      "The entire site received as content and committed over itself: every model and project checked against what was sent.",
+      "The entire site received as DR, with one test person more, committed by itself: read only while it is a DR copy, every model, project and person checked, then taken over (read only lifted).",
+      "Its own model, project, person and pairings are removed at the end. Content changed on this installation between the sending and the putting back is overwritten.",
+    ],
+    start: { level: "detailed", suites: ["db"], replication: true },
+    label: "Start full site replication",
+    commands: [
+      ["eax test replication", "Full site replication: content and DR, chosen models and the entire site, both ways, the entire site put back over itself (in the test runner; a test installation only)."],
+      ["eax test site-mirror", "The site mirror test on this computer: content and DR, chosen models and the entire site sent, both ways; DR received with this site's own people only, nothing else put back over the site. Sets EAX_REMOTE_SECRET_KEY when it is missing."],
+      ["eax test full --risky", "Everything, with both of the above."],
+      ["eax test full", "Everything, with the site mirror test (--no-mirror leaves it out) and without full site replication."],
+      ["eax sync-demo out", "Site pairing shown live, EA Explorer to the utility: pair with https://localhost:8080, then every change you commit is printed (docs/sync-demo.md)."],
+      ["eax sync-demo in", "Site pairing shown live, the utility to EA Explorer: paste a key made on Site pairings, and random values appear in the model you choose."],
+      ["eax sync-sim sink | source", "The simulator by hand: it plays the other site for the manual test 02 Site mirror."],
+      ["eax sync-demo clean", "Removes every pairing with the demo."],
+    ],
+    minutes: "about 20 to 45 minutes",
+  },
+};
+
+// the site replication demo, from the command line (owner, 29 Nov 2026, 17:22: "add in that tab how to run the site
+// replication demo from command line and test it with details. They need all commands"); docs/sync-demo.md in full
+const DEMO_STEPS = [
+  ["Before you start", [
+    ["", "EA Explorer running on this computer (the api rebuilt with D1001, so https://localhost reaches this computer), you signed in as a Super Admin, and a model with entities: for example Model Admin > New model 'Protea Claims (02 mirror)', then Import and export > Upload manual-tests\\02-site-mirror\\protea-claims-model.zip, and commit."],
+    ["eax test site-mirror", "Once, if site pairing was never used here: it sets EAX_REMOTE_SECRET_KEY (pairings keep their keys with it)."],
+  ]],
+  ["EA Explorer to the utility (out): step 02-18", [
+    ["eax sync-demo out", "1. It listens on port 8080 and shows a key and its certificate's fingerprint."],
+    ["", "2. Site pairings > Pair with a site: the other site's address https://localhost:8080; the pairing key it shows; Content sync; The entire site (or Chosen models and projects, and tick them); press Read for the certificate and tick It matches: trust it; Save."],
+    ["", "3. Sync now on the pairing. The utility says it is paired, then the first batch: every model sent, with what it holds (entities by type, relationships)."],
+  ]],
+  ["Every change shown: step 02-19", [
+    ["", "4. Change something in a model you chose and commit it: a value, a description, an entity added or deleted, a relationship. Within 10 seconds the utility prints it: ~ the value before -> after, + added, - removed."],
+    ["", "5. Ctrl+C; remove the pairing; start it again and pair with Chosen models: only that model comes."],
+    ["--port 8091 --push-every 5", "Another port (then https://localhost:8091); send what changed every 5 seconds."],
+  ]],
+  ["The utility to EA Explorer (in): step 02-20", [
+    ["eax sync-demo in", "1. It asks for a key."],
+    ["", "2. Site pairings > Make a key (any name); copy it (shown once)."],
+    ["", "3. Paste it in the utility; choose the model that gets the values (a number from its list, or the name). It pairs and accepts the pairing for you."],
+    ["", "4. Every 15 seconds it changes one value in that model at random (a number it holds up or down 5 to 25%, else a description), sends it and commits it, and prints the entity and the value."],
+    ["", "5. Open the model on EA Explorer and refresh: each value is there; Changes shows each as a commit by sync:<the key's name>."],
+    ["eax sync-demo in --into \"Protea Claims (02 mirror)\" --every 10 --count 5", "The model named (no question), a value every 10 seconds, five in all."],
+    ["--commit itself", "Let EA Explorer commit each by itself within the minute (the minute job) instead of at once."],
+    ["--seed 42", "The same random values every time."],
+  ]],
+  ["The simulator by hand (also step 02 of the manual test)", [
+    ["eax sync-sim sink --port 8080 --gap-at 2 --damage-at 3", "Plays the other site: pair with https://localhost:8080 and what it prints, then Sync now three times: a gap, then a damaged batch, each sent again."],
+    ["eax sync-sim source --key <key> --replay work/sync-sim/received", "Sends to this site with a key made on Site pairings: every answer, then real batches to commit or discard."],
+  ]],
+  ["Clean up", [
+    ["eax sync-demo clean", "Removes every pairing with the demo, on either side. The values sent stay in the model (each a commit, with a backup and a tag before it): use a test model and delete it afterwards."],
+    ["", "Delete the folders work/sync-demo and work/sync-sim when no longer needed."],
+  ]],
+];
+
+function ReplicationDemo() {
+  return (
+    <section className="card" aria-label="The site replication demo">
+      <h4>The site replication demo, from the command line</h4>
+      <p className="small">Shows site pairing working while you watch: change something in a model on EA Explorer and see it printed
+        on the command line (out); let the utility make random values and see them in a model (in). It plays the other site, so one
+        installation is enough. It is the manual test 02 Site mirror, steps 02-18 to 02-20 (Manual tests tab: record the results
+        there). In full: <a href="#/documentation/sync-demo">Site pairing, shown live (eax sync-demo)</a>.</p>
+      {DEMO_STEPS.map(([title, rows]) => (
+        <div key={title}>
+          <h5>{title}</h5>
+          <table className="grid-table small">
+            <tbody>{rows.map(([c, w], i) => (
+              <tr key={i}><td>{c ? <code>{c}</code> : <span className="quiet">on the screens</span>}</td><td>{w}</td></tr>))}</tbody>
+          </table>
+        </div>))}
+    </section>
+  );
+}
+
+function SuiteRunsTab({ kind, runner, busy, onStarted, onOpen }) {
+  const k = KINDS[kind];
+  const [runs, setRuns] = useState(null);
+  const [ask, setAsk] = useState(false);
+  const [msg, setMsg] = useState("");
+  const [starting, setStarting] = useState(false);
+  const load = async () => { try { setRuns((await apiFetch(`/api/v1/admin/tests/suite-runs/${kind}`)).runs); } catch (e) { setMsg(e.message); } };
+  useEffect(() => { void load(); }, [kind]);
+  const start = async () => {
+    setStarting(true); setMsg("");
+    try {
+      const r = await apiFetch("/api/v1/admin/tests", { method: "POST", body: JSON.stringify(k.start) });
+      setAsk(false); setMsg(r.message); onStarted();
+    } catch (e) { setMsg(e.message); setAsk(false); } finally { setStarting(false); }
+  };
+  return (
+    <section className="self-test-suite-runs" aria-label={k.title}>
+      <h3>{k.title}</h3>
+      <p className="small">{k.intro}</p>
+      <ul className="small">{k.does.map((d) => <li key={d}>{d}</li>)}</ul>
+      {runner.risky_allowed
+        ? <p className="status good small">This installation may run it (a laptop, or one marked as a test installation).</p>
+        : <p className="status warn small">Not on this installation: {runner.risky_why || "a laptop or an installation marked as a test one only"}.</p>}
+      <p><button className="primary" disabled={!runner.risky_allowed || busy || starting} onClick={() => setAsk(true)}>{k.label}</button>
+        {busy && <span className="quiet small"> A run is going on: wait for it.</span>}</p>
+      <h4>From the command line</h4>
+      <p className="quiet small">In the EA Explorer folder: <code>.\eax</code> on Windows, <code>./eax</code> on Linux and macOS.</p>
+      <table className="grid-table small">
+        <thead><tr><th scope="col">Command</th><th scope="col">What it does</th></tr></thead>
+        <tbody>{k.commands.map(([c, w]) => <tr key={c}><td><code>{c}</code></td><td>{w}</td></tr>)}</tbody>
+      </table>
+      {kind === "replication" && <ReplicationDemo />}
+      {msg && <p className="small">{msg}</p>}
+      <h4>Runs</h4>
+      {runs === null ? <p className="quiet small">Loading...</p> : runs.length === 0 ? <p className="quiet small">None yet.</p> : (
+        <table className="grid-table small">
+          <thead><tr><th scope="col">Run</th><th scope="col">State</th><th scope="col" className="num">Passed</th>
+            <th scope="col" className="num">Failed</th><th scope="col">Started</th><th scope="col">By</th></tr></thead>
+          <tbody>{runs.map((r) => (
+            <tr key={r.id}><td><button className="linkish" onClick={() => onOpen(r.id)}>{r.id}</button></td>
+              <td className={cls(r.state)}>{STATE[r.state] || r.state}</td><td className="num">{r.passed}</td>
+              <td className={`num${r.failed ? " bad-text" : ""}`}>{r.failed}</td>
+              <td>{fmtDateTime(r.queued_at)}</td><td>{r.started_by}</td></tr>))}</tbody>
+        </table>)}
+      {ask && (
+        <Modal title={`${k.label}?`} onClose={() => setAsk(false)}
+          actions={<><button onClick={() => setAsk(false)}>Cancel</button>
+            <button className="primary" disabled={starting} onClick={start}>{starting ? "Starting..." : "Start now"}</button></>}>
+          <p>It takes {k.minutes}. It changes this installation and puts it back; content changed by people while it runs may be
+            overwritten. Only on a laptop or a test installation.</p>
         </Modal>)}
     </section>
   );

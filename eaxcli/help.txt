@@ -604,6 +604,12 @@ and IT Admins.
           changed or signed in; --insecure for a certificate this computer does not trust; --folder for the report
           (default work/tests/url-<time>/report.md). Without --url, eax test smoke and full are as they always were.
           The self-test itself needs the database: on a server run it there; in the cloud, ./eax-cloud test.
+  replication  full site replication, in the test runner (D999): the site pairing both ways, content and DR,
+          chosen and the entire site, with the entire site received and committed back over itself (as content,
+          then as DR with one test person more, read only until taken over). A laptop or an installation marked as
+          a test one only. The risky suite (eax test full --risky) runs it too; --replication adds it to any
+          run. Its results: the run's suite Full
+          site replication, and System admin > Self-test > Full site replication.
   site-mirror [--port 8080]  every path of the site pairing, both ways, with the simulator (eax sync-sim), no
           second site: content sync and DR sync, chosen models and the entire site (DR is always the entire site).
           With a model and a project of its own, this installation sends: a gap, a damaged batch, the simulator down
@@ -1005,6 +1011,22 @@ What {eax} screen falls back to when the full screen cannot open. Each option of
 Enter leaves an optional one out. The whole command is shown before it runs, and it runs only when you answer y. Typing
 a command that does not exist shows the nearest ones (did you mean).
 $ {eax} menu
+
+### sync-demo [out|in|clean] [--port 8080] [--push-every N] [--into NAME] [--every N] [--count N] [--commit now|itself] [--seed N]
+> Site pairing shown live: changes in a model appear here, random values made here appear in a model.
+The demonstration of site pairing (owner, 29 Nov 2026; docs/sync-demo.md). out: it listens on --port (8080) and shows a
+key and its certificate; on System Admin > Running > Site pairings > Pair with a site give the address
+https://localhost:8080, the key, the models you choose (or the entire site), Read the certificate and tick It matches;
+then Sync now. The first batch shows what each model holds; from then on every change you commit shows here within
+--push-every seconds (10): entities added, values changed before and after, removed, relationships. in: it asks for a
+key (Site pairings > Make a key) and which model gets the values (--into, or asked; the last is kept), accepts the
+pairing, then every --every seconds (15) changes one value in that model at random (a number it holds, or a
+description), sends it and commits it (--commit itself: EA Explorer commits it within the minute); open the model to
+see it. --count N stops after N; --seed N gives the same values every time. clean removes every pairing with the demo.
+Keys are never written to a file.
+$ {eax} sync-demo out
+$ {eax} sync-demo in --into "Protea Claims (02 mirror)" --every 15 --count 5
+$ {eax} sync-demo clean
 
 ### sync-sim sink [--port 8080] [--wait] [--refuse] [--gap-at N] [--damage-at N] [--stop-after N] [--folder DIR] | source --key KEY [--url URL] [--replay DIR] [--case CASE]
 The site mirror simulator (owner, 29 Nov 2026): it plays the other site of a site pairing so one installation can be

@@ -828,6 +828,7 @@ unknown_command() {
 if [ "$CMD" = "test" ]; then case " $* " in *" test backup-cases "*|*" test release "*|*" test upgrade "*|*" --reset-survival "*|*" backup-restore "*|*" restore "*|*" full "*|*" sonar "*|*" test jenkins "*|*" test commands "*|*" test site-mirror "*|*" --url "*) exec "$BASH" ./eaxpy.sh "$@" ;; esac; fi
 [ "$CMD" = "upgrade" ] && exec "$BASH" ./eaxpy.sh "$@"   # one release up, the safe way (Release 22, D982)
 [ "$CMD" = "sync-sim" ] && exec "$BASH" ./eaxpy.sh "$@"   # the site mirror simulator (owner, 29 Nov 2026)
+[ "$CMD" = "sync-demo" ] && exec "$BASH" ./eaxpy.sh "$@"   # site pairing shown live (owner, 29 Nov 2026, 17:15)
 case "$CMD" in
   help|-h|--help|/\?) show_help "${2:-}" "${3:-}"; exit $? ;;
   document)       shift; document "$@"; exit 0 ;;

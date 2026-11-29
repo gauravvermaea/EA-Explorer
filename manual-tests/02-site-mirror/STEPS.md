@@ -112,6 +112,24 @@ Made by tools/manual_tests.py from cases.py. Record the results in manual-tests.
 
 ## 02-18
 
-**Do:** Clean up: on Site 2 .\eax.cmd down, then delete C:\EA-Explorer-Site2. On Site 1: Site pairings › remove every pairing these steps made (the sync-sim ones and Site 2); delete the person 'sync-test-person' in Keycloak; Model Admin › 'Protea Claims (02 mirror)' › Delete... (type its name; a package of it is saved first) (Test Sync App goes with it); delete the folder work\sync-sim.
+**Do:** .\eax sync-demo out (docs/sync-demo.md). On System Admin › Running › Site pairings › Pair with a site: the address https://localhost:8080, the key it shows, Content sync, The entire site; Read the certificate, tick It matches; Save; Sync now.
+
+**Should happen:** The utility says it is paired; the first batch shows every model with what it holds (entities by type, relationships); every SHA-256 right.
+
+## 02-19
+
+**Do:** Still in out: change a value of an application in 'Protea Claims (02 mirror)' (a description, a lifecycle), add a capability, delete an entity; commit each. Then Ctrl+C, remove the pairing, start it again and pair with Chosen models: only that model.
+
+**Should happen:** Within 10 seconds of each commit the change shows: ~ with the value before -> after, + added, - removed; with Chosen models only that model comes.
+
+## 02-20
+
+**Do:** .\eax sync-demo in; on Site pairings › Make a key (any name), copy it, paste it in the utility; choose 'Protea Claims (02 mirror)'. Open that model on EA Explorer and refresh it as the lines come.
+
+**Should happen:** It says paired and accepted; every 15 seconds a line: the entity and the value changed (committed); the model shows each new value, and Changes a commit by sync:<the key's name>.
+
+## 02-21
+
+**Do:** Clean up: on Site 2 .\eax.cmd down, then delete C:\EA-Explorer-Site2. On Site 1: Site pairings › remove every pairing these steps made (the sync-sim ones and Site 2); delete the person 'sync-test-person' in Keycloak; .\eax sync-demo clean (it removes every pairing with the demo); delete the folders work\sync-demo and work\sync-sim; Model Admin › 'Protea Claims (02 mirror)' › Delete... (type its name; a package of it is saved first) (Test Sync App goes with it); delete the folder work\sync-sim.
 
 **Should happen:** Only Site 1 is left; Site pairings lists none of the test pairings; the model and the person are gone.

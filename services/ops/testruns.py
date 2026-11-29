@@ -131,8 +131,9 @@ def status() -> dict:
         present = image_present(image)
     except RuntimeError as exc:
         return {"image": "", "image_present": False, "running": dict(current), "message": str(exc), **extra}
+    risky_ok, risky_why = attack_allowed()        # the risky suite and full site replication: test installations only
     return {"image": image, "image_present": present, "running": dict(current),
-            "message": "" if present else NOT_BUILT, **extra}
+            "message": "" if present else NOT_BUILT, "risky_allowed": risky_ok, "risky_why": "" if risky_ok else risky_why, **extra}
 
 
 # ---------------------------------------------------------------- building the runner from the page (D570)
@@ -370,7 +371,8 @@ def auto_build_loop() -> None:
 def _runner_args(info: dict, name: str, folder: str, cmd: list[str]) -> list[str]:
     env = [e for e in (info["Config"].get("Env") or []) if not e.startswith(("EAX_ROLE=", "PATH=", "HOME="))]
     args = ["create", "--name", name, "--label", "eaexplorer.test-runner=1"]
-    for e in env + ["EAX_TEST_RESULTS=/results", "EAX_TEST_DATA=/testdata"]:
+    # EAX_RUNNER_NAME: how the installation's containers reach this one (full site replication's simulator, D999)
+    for e in env + ["EAX_TEST_RESULTS=/results", "EAX_TEST_DATA=/testdata", f"EAX_RUNNER_NAME={name}"]:
         args += ["-e", e]
     work = host_work()
     # work/tests read only, the run's own folder writable on it: the run reads what is beside it, the unit tests'
@@ -702,7 +704,7 @@ def _trivy(hostdir: str, images: list[str], say) -> None:
 def run_sequence(level: str, suites: list[str], role: str = "", area: str = "", watch: bool = False, run_id: int = 0,
                  by: str = "", trigger: str = "web", follow=None, journeys: list[str] | None = None,
                  pages_only: bool = False, repeat: int | None = None, warnings: bool = False,
-                 bench: dict | None = None, live_slow: bool = False, risky: bool = False) -> dict:
+                 bench: dict | None = None, live_slow: bool = False, risky: bool = False, replication: bool = False) -> dict:
     """The whole run: the runner, then (detailed with security) ZAP and Trivy, then collect. Returns {run_id, folder, code}."""
     say = follow or (lambda _m: None)
     with _lock:
@@ -712,7 +714,7 @@ def run_sequence(level: str, suites: list[str], role: str = "", area: str = "", 
         current.update(busy=True, started=time.time(), run_id=run_id, level=level, suites=suites, by=by, stop="")
     folder = time.strftime("%Y%m%dT%H%M%SZ", time.gmtime()) + (f"-run{run_id}" if run_id else "")
     beating = memory = None
-    if "attack" in suites:                            # never against a real installation (R8.2)
+    if "attack" in suites or risky or replication:    # never against a real installation (R8.2, D927, D999)
         ok, why = attack_allowed()
         if not ok:
             with _lock:
@@ -747,6 +749,8 @@ def run_sequence(level: str, suites: list[str], role: str = "", area: str = "", 
             cmd.append("--pages-only")
         if risky:                                      # the risky suite too (D927)
             cmd.append("--risky")
+        if replication:                                # full site replication (D999); the risky suite runs it too
+            cmd.append("--replication")
         if live_slow:                                  # slow motion and pause after each step, to be watched (R5.20)
             cmd.append("--live-slow")
         for k, v in (bench or {}).items():             # the benchmark's size, people and minutes (R5.18)
@@ -887,6 +891,7 @@ def start(body: dict) -> dict:
         "pages_only": bool(body.get("pages_only")),
         "repeat": int(body["repeat"]) if body.get("repeat") is not None else None,   # a repeat (R2.36)
         "warnings": bool(body.get("warnings")), "live_slow": bool(body.get("live_slow")),
+        "risky": bool(body.get("risky")), "replication": bool(body.get("replication")),   # D927, D999: checked in run_sequence
         "bench": {k: body.get(f"bench_{k}") for k in ("size", "users", "minutes") if body.get(f"bench_{k}")}}, daemon=True).start()
     return {"run_id": int(body.get("run_id") or 0), "suites": suites, "message": "The self-test is starting."}
 
@@ -902,6 +907,10 @@ def cli(args: list[str]) -> int:
     ops.py test failed [N] [--warnings]: only the checks that failed in run N, or the newest finished run (R2.36, D605)."""
     if args[:1] == ["failed"]:
         return _cli_failed(args[1:])
+    # full site replication alone (D999): eax test replication; the risky suite (--risky) runs it too, --replication adds it
+    replication = "replication" in args or "--replication" in args
+    if "replication" in args:
+        args = [a for a in args if a != "replication"] + ["--suite", "db"]
     full = "full" in args
     if full:
         args = [a for a in args if a != "full"] + ["--detailed"]
@@ -956,6 +965,17 @@ def cli(args: list[str]) -> int:
     # option"): only when asked, and only where the attack test may run (a laptop, or an installation marked as a test
     # one), as it deletes and puts settings back
     risky = "--risky" in args
+    if replication:
+        ok, why = attack_allowed()
+        if not ok:
+            print("Full site replication is left out: " + why.split(":", 1)[0] + ". It puts the entire site back over "
+                  "itself: a laptop or an installation marked as a test one only.", flush=True)
+            replication = False
+            if not [a for a in args if not a.startswith("--") and a != "db"] and _opt(args, "--suite") == "db" and not full:
+                return 2
+        else:
+            print("Full site replication is on: the site pairing both ways, content and DR, chosen and the entire site; the "
+                  "entire site is put back over itself from what it sent minutes before.", flush=True)
     if risky:
         ok, why = attack_allowed()
         if not ok:
@@ -970,7 +990,7 @@ def cli(args: list[str]) -> int:
         return 2
     r = run_sequence(level, suites, role, area, False, by="eax test", trigger="ci" if "--ci" in args else "eax",
                      follow=lambda line: print(line, flush=True), journeys=journeys, pages_only=pages_only, bench=bench,
-                     risky=risky)
+                     risky=risky, replication=replication)
     if r.get("error"):
         print(f"The self-test could not finish: {r['error']}")
         return 1

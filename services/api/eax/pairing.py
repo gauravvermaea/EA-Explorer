@@ -216,7 +216,7 @@ def pair(conn, user, d: dict, call=None) -> dict:
     from . import remote_instances as ri
     _need_super(user)
     name = str(d.get("name") or "").strip()
-    url = str(d.get("url") or "").strip().rstrip("/")
+    url = normal_url(str(d.get("url") or ""))
     key = str(d.get("key") or "").strip()
     kind = str(d.get("kind") or "content")
     if not name or len(name) > 120:
@@ -410,10 +410,55 @@ def _ssl(pin: str) -> ssl.SSLContext:
     return ctx
 
 
+_THIS_COMPUTER = ("localhost", "127.0.0.1", "::1", "[::1]")
+
+
+def host_of_this_computer() -> str:
+    """How the containers reach the computer they run on: host.docker.internal (Docker Desktop), else the default
+    gateway (Linux); "" when neither is found."""
+    try:
+        socket.gethostbyname("host.docker.internal")
+        return "host.docker.internal"
+    except OSError:
+        pass
+    try:
+        import struct
+        with open("/proc/net/route", encoding="utf-8") as f:
+            for line in f.readlines()[1:]:
+                parts = line.split()
+                if parts[1] == "00000000":
+                    return socket.inet_ntoa(struct.pack("<L", int(parts[2], 16)))
+    except (OSError, IndexError, ValueError):
+        pass
+    return ""
+
+
+def reach(url: str) -> str:
+    """The address as the containers reach it (owner, 29 Nov 2026, 17:32: "I put localhost:8080"): localhost means this
+    computer, which inside a container is the container itself, so it goes to the computer instead (a second site or
+    the sync demo on the same laptop). Any other address is left as it is; the pairing keeps the address as typed."""
+    from urllib.parse import urlparse, urlunparse
+    u = urlparse(url)
+    if (u.hostname or "").lower() not in _THIS_COMPUTER:
+        return url
+    host = host_of_this_computer()
+    if not host:
+        return url
+    return urlunparse(u._replace(netloc=f"{host}:{u.port}" if u.port else host))
+
+
+def normal_url(url: str) -> str:
+    """An address as typed made one: localhost:8080 or ea-dr.example.com is https:// ...; no trailing slash."""
+    url = (url or "").strip().rstrip("/")
+    if url and "://" not in url:
+        url = "https://" + url
+    return url
+
+
 def certificate_of(url: str, timeout: int = 10) -> str:
     """The SHA-256 of a site's certificate (for the admin to compare with what Site 2 shows on its pairings page)."""
     from urllib.parse import urlparse
-    u = urlparse(url)
+    u = urlparse(reach(url))
     ctx = ssl.create_default_context()
     ctx.check_hostname = False
     ctx.verify_mode = ssl.CERT_NONE
@@ -433,7 +478,7 @@ def peer_call(p: dict, method: str, path: str, body: dict | None = None, data: b
     if body is not None:
         raw = json.dumps(body, default=str).encode()
         h["Content-Type"] = "application/json"
-    url = f"{p['peer_url'].rstrip('/')}{path}"
+    url = f"{reach(p['peer_url']).rstrip('/')}{path}"     # localhost: this computer, through the host
     pin = str(p.get("peer_pin") or "")
     if pin:
         try:

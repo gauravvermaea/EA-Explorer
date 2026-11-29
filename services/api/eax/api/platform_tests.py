@@ -159,6 +159,10 @@ class Tests(MethodView):
         except ValueError as exc:
             abort(400, message=str(exc))
         watch = bool(data.get("watch")) and level == "detailed" and "ui" in suites
+        # the risky suite (D927) and full site replication (D999): a full (detailed) run only; the operations helper
+        # refuses them on an installation that is not a laptop or marked as a test one
+        risky = bool(data.get("risky")) and level == "detailed"
+        replication = (bool(data.get("replication")) or risky) and level == "detailed"
         # always prepare the runner first (owner, 11 Nov 2026, D584): `docker compose build` is near-instant when the image is
         # current (layer cache) and rebuilds it when the code or version changed, so no one builds it by hand
         build_first = data.get("build_first", True) is not False
@@ -172,10 +176,11 @@ class Tests(MethodView):
                                       journeys=journeys, pages_only=pages_only)
             audit.record(conn, actor=g.user.username, action="selftest.started", object_type="test_run", object_id=str(run_id),
                          details={"level": level, "suites": suites, "role": role, "area": area, "watch": watch,
-                                  "journeys": journeys, "pages_only": pages_only})
+                                  "journeys": journeys, "pages_only": pages_only, "risky": risky, "replication": replication})
         body = {"run_id": run_id, "level": level, "suites": suites, "role": role, "area": area, "watch": watch,
                 "journeys": journeys, "pages_only": pages_only, "by": g.user.username,
                 "live_slow": bool(data.get("live_slow")) and "ui" in suites,      # to be watched (R5.20)
+                "risky": risky, "replication": replication,
                 **{f"bench_{k}": data.get(f"bench_{k}") for k in ("size", "users", "minutes") if data.get(f"bench_{k}")}}
         from ..testing import waiter
         if waiter.platform_managed():          # no Docker socket (R2.44, D635): the always-on runner service takes it
@@ -354,6 +359,29 @@ class TestPrune(MethodView):
                          details={k: v for k, v in out.items() if k not in ("notes", "removed")})
         return {**{k: v for k, v in out.items() if k != "removed"}, "removed": len(out["removed"]),
                 "message": full_tests.message(out)}
+
+
+# ---------------------------------------------------------------- the risky suite and full site replication (D999)
+@blp.route("/tests/suite-runs/<string:suite>")
+class SuiteRuns(MethodView):
+    """/api/v1/admin/tests/suite-runs/<risky|replication>: GET the runs that ran the risky suite or full site
+    replication, newest first, with that suite's own passed and failed (the Self-test page's Risky tests and Full
+    site replication tabs, owner, 29 Nov 2026, 15:56)."""
+    @blp.doc(security=SECURITY)
+    @blp.response(200, Free)
+    @require_auth("system.operate")
+    def get(self, suite):
+        """The runs that ran the risky suite or full site replication, with that suite's results counted"""
+        if suite not in ("risky", "replication"):
+            abort(404, message="risky or replication")
+        with store.engine().connect() as conn:
+            rows = conn.execute(text("""
+                SELECT r.id, r.state, r.started_by, r.trigger, r.queued_at, r.finished_at, r.folder,
+                       count(*) FILTER (WHERE x.outcome = 'passed') AS passed,
+                       count(*) FILTER (WHERE x.outcome = 'failed') AS failed
+                  FROM tests.test_results x JOIN tests.test_runs r ON r.id = x.run_id
+                 WHERE x.suite = :s GROUP BY r.id ORDER BY r.id DESC LIMIT 30"""), {"s": suite}).mappings().all()
+        return {"suite": suite, "runs": [dict(r) for r in rows]}
 
 
 # ---------------------------------------------------------------- the manual tests (owner, 29 Nov 2026, 11:46)

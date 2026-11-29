@@ -848,6 +848,9 @@ def main(argv: list[str]) -> int:
         if command == "sync-sim" or (command == "test" and rest[:1] == ["site-mirror"]):   # the site mirror simulator
             from . import sync_sim                    # and its automated test (owner, 29 Nov 2026, 11:51 and 11:52)
             return sync_sim.main(rest)
+        if command == "sync-demo":               # site pairing shown live (owner, 29 Nov 2026, 17:15; docs/sync-demo.md)
+            from . import sync_demo
+            return sync_demo.main(rest)
         if command == "test" and "--url" in rest:   # checks over an address from here (Release 14.10, D995); without
             from . import remote_test                # --url, eax test is exactly as before (owner, 29 Nov 2026, 09:28)
             return remote_test.main(rest)

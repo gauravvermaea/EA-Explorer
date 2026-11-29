@@ -110,7 +110,7 @@ class PairingCertificate(MethodView):
     def get(self):
         """The SHA-256 of a site's certificate (?url=), to compare with what that site shows before trusting it"""
         _super()
-        url = request.args.get("url", "")
+        url = sp.normal_url(request.args.get("url", ""))     # localhost:8080 is https://localhost:8080
         if not url.startswith("https://"):
             abort(400, message="Sites are paired over HTTPS only.")
         try:

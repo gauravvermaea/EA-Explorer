@@ -17,6 +17,13 @@ sink"; 11:52: "can site mirror be tested in an automated case too"). Run inside 
   python -m eax.testing.site_mirror stop-out|resume-out NAME   this (sending) site's Super Admin stops or resumes its pairing
   python -m eax.testing.site_mirror exists NAME                whether a pairing of that name is here, on either side
   python -m eax.testing.site_mirror dr-copy                    whether this site is a DR copy now, and whether a change is refused
+  python -m eax.testing.site_mirror send-changed-peer GUID     what changed queued and sent, for the pairing sending to GUID
+  python -m eax.testing.site_mirror accept-id GUID [auto]      a receiving pairing accepted, by its id (the key's)
+  python -m eax.testing.site_mirror commit-id GUID SEQ         one received batch of that pairing committed
+  python -m eax.testing.site_mirror demo-pairings              every pairing with the simulator, either side
+  python -m eax.testing.site_mirror models                     every project model: id, name, entities (eax sync-demo)
+  python -m eax.testing.site_mirror model-file GUID            the model's backup file, as a batch carries it (base64)
+  python -m eax.testing.site_mirror census                     every model (entities, relationships), project and person
   python -m eax.testing.site_mirror users-out                  the people and their roles as DR sends them (never a password)
   python -m eax.testing.site_mirror person NAME                one person in Keycloak: there, enabled, roles
   python -m eax.testing.site_mirror drop-person NAME           that person deleted from Keycloak (the test's own only)
@@ -289,6 +296,64 @@ def main(argv: list[str]) -> int:
                 d = sp.dr_copy(core)
             sp.forget_dr()
             return _out({"dr_copy": d, "refused": sp.refused_on_dr("POST", "/api/v1/models") if d else None})
+        if action == "send-changed-peer" and args:  # eax sync-demo out: the pairing that sends to the demo (by its id there)
+            with core_e.begin() as core:
+                r = core.execute(text("SELECT guid FROM core.site_pairings WHERE side = 'sender' AND status = 'accepted' "
+                                      "AND peer_guid = CAST(:g AS uuid) ORDER BY id DESC LIMIT 1"), {"g": args[0]}).first()
+            if not r:
+                return _out({"queued": {"items": 0}, "sent": [], "none": True})
+            with core_e.begin() as core, pc_e.begin() as pc:
+                q = sp.enqueue(core, pc, str(r[0]), WHO, only_changed=True)
+            with core_e.begin() as core:
+                return _out({"queued": q, "sent": sp.send_queued(core)})
+        if action in ("accept-id", "commit-id") and args:   # eax sync-demo in: the pairing its key opens (by its id)
+            with core_e.begin() as core:
+                if action == "accept-id":
+                    mode = "auto" if args[1:2] == ["auto"] else "manual"
+                    return _out(sp.decide(core, who, args[0], "accept", {"commit_mode": mode}))
+                b = [x for x in sp.batches(core, args[0]) if int(x["seq"]) == int(args[1])]
+            if not b:
+                return _out({"error": f"no batch {args[1]}"}) or 1
+            with core_e.begin() as core, pc_e.begin() as pc:
+                return _out(sp.commit(core, pc, b[0]["id"], WHO))
+        if action == "demo-pairings":             # every pairing with the simulator (eax sync-demo clean)
+            with core_e.begin() as core:
+                rows = core.execute(text("SELECT name, side FROM core.site_pairings WHERE peer_name = 'eax sync simulator' "
+                                         "ORDER BY id")).mappings().all()
+            return _out({"pairings": [dict(r) for r in rows]})
+        if action == "models":                     # every model to choose from (eax sync-demo)
+            with core_e.begin() as core:
+                core.execute(text("SELECT set_config('eax.rls_bypass', 'on', true)"))
+                rows = core.execute(text("""SELECT m.guid::text AS id, m.name, m.kind_code AS kind,
+                        (SELECT count(*) FROM core.entities e WHERE e.model_id = m.id AND NOT e.is_deleted) AS entities
+                        FROM core.models m WHERE NOT m.is_deleted AND m.kind_code = 'project'
+                         AND NOT coalesce(m.is_test_data, false) ORDER BY m.name""")).mappings().all()
+            return _out({"models": [dict(r) for r in rows]})
+        if action == "model-file" and args:        # the model's backup file as a sync batch carries it (base64)
+            import base64
+
+            from eax import backups as bk
+            with core_e.begin() as core:
+                core.execute(text("SELECT set_config('eax.rls_bypass', 'on', true)"))
+                data, info = bk.model_file(core, args[0], WHO, "eax sync-demo")
+            return _out({"model": args[0], "name": info["model"]["name"], "file": base64.b64encode(data).decode()})
+        if action == "census":                     # what the site holds, to compare after a replication
+            with core_e.begin() as core:
+                core.execute(text("SELECT set_config('eax.rls_bypass', 'on', true)"))
+                models = core.execute(text("""SELECT m.guid::text AS g, m.name,
+                        (SELECT count(*) FROM core.entities e WHERE e.model_id = m.id AND NOT e.is_deleted) AS e,
+                        (SELECT count(*) FROM core.relationships r WHERE r.model_id = m.id AND NOT r.is_deleted) AS r
+                        FROM core.models m WHERE NOT m.is_deleted AND m.kind_code <> 'template'
+                         AND NOT coalesce(m.is_test_data, false)""")).mappings().all()
+            with pc_e.begin() as pc:
+                projects = [str(x[0]) for x in pc.execute(text(
+                    "SELECT guid FROM proj.projects WHERE NOT coalesce(is_test_data, false)")).all()]
+            try:
+                people = [u["username"] for u in sp.users_out().get("users") or []]
+            except Exception:  # noqa: BLE001 - Keycloak not reachable: the people are left out of the census
+                people = []
+            return _out({"models": {m["g"]: [m["name"], int(m["e"]), int(m["r"])] for m in models}, "projects": projects,
+                         "people": people})
         if action == "users-out":
             return _out(sp.users_out())
         if action in ("person", "drop-person") and args:
