@@ -305,7 +305,7 @@ def make_scenario(pc, project: Any, user, name: str, start: str = "copy", source
     if not name:
         raise EditError("Give the scenario model a name.")
     if start not in ("copy", "child"):
-        raise EditError('start is "copy" (a separate copy) or "child" (a copy that can merge back into its source).')
+        raise EditError('Check what was sent: start is "copy" (a separate copy) or "child" (a copy that can merge back into its source).')
     src = _pick(models, source, "source") if source else baseline_of(models)
     core = pj.core(pc)
     if _one(core, "SELECT 1 AS x FROM core.models WHERE lower(name) = lower(:n) AND NOT is_deleted", n=name):
@@ -577,7 +577,7 @@ def record_assessment(pc, project: Any, user, title: str, scenarios: list[dict],
     if not title:
         raise EditError("Give the assessment a title.")
     if governance not in ("none", "draft", "approval"):
-        raise EditError('governance is "none", "draft" (a decision in the governance log) or "approval" (sent for approval).')
+        raise EditError('Check what was sent: governance is "none", "draft" (a decision in the governance log) or "approval" (sent for approval).')
     if not isinstance(scenarios, list) or not scenarios:
         raise EditError("Give the scenarios assessed: [{model, score (0 to 10), notes}].")
     base = baseline_of(models, baseline)

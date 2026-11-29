@@ -337,8 +337,23 @@ def create_app(testing: bool = False) -> Flask:
             code = (body or {}).get("error_code") if isinstance(body, dict) else None
             code = code or getattr(g, "error_code", None) or errors.for_status(response.status_code)
             response.headers["X-EAX-Error-Code"] = code
+            changed = False
+            # D1007 (owner, 29 Nov 2026, 18:31: "ensure error messages are more user friendly"): a form refused by its
+            # checks (422, or a 400 that lists errors) says in plain words which field and what to do, first in the body
+            if isinstance(body, dict) and response.status_code in (400, 422) and isinstance(body.get("errors"), dict) \
+                    and not body.get("message") and "accept_maintenance" not in body["errors"]:
+                from . import friendly_errors
+                body = {"message": friendly_errors.explain(body["errors"]), "fields": friendly_errors.fields(body["errors"]), **body}
+                changed = True
+            elif isinstance(body, dict) and not body.get("message"):
+                # an answer with only its status (abort(404) and the like) still says what it means and what to do
+                e = errors.get(code) or {}
+                body = {"message": f"{e.get('title') or body.get('status') or 'Refused'}. {e.get('to_do') or ''}".strip(), **body}
+                changed = True
             if isinstance(body, dict) and ("error_code" not in body or "to_do" not in body):
                 errors.stamp(body, code)
+                changed = True
+            if changed:
                 response.set_data(json.dumps(body))
             if not getattr(g, "error_logged", False):
                 (log.warning if response.status_code >= 500 else log.info)(
@@ -415,8 +430,9 @@ def create_app(testing: bool = False) -> Flask:
         """A value the database cannot take as asked (not an identifier, not a date: PostgreSQL's class 22) is the
         caller's mistake: 400 saying which value, never a server error (R5.40, the security scan of 16 Nov 2026: the
         change log with model=model answered 500 DataError)."""
+        from . import friendly_errors
         first = (str(getattr(exc, "orig", exc)).splitlines() or [""])[0][:200]
-        return {"code": 400, "status": "Bad Request", "message": f"A value given is not valid: {first}",
+        return {"code": 400, "status": "Bad Request", "message": friendly_errors.database_value(first),
                 "error_code": "EAX-API-101"}, 400
 
     @app.errorhandler(Exception)
@@ -432,6 +448,7 @@ def create_app(testing: bool = False) -> Flask:
                       extra={"error_code": "EAX-API-500"})
         g.error_logged = True
         return {"code": 500, "status": "Internal Server Error", "error": type(exc).__name__, "request_id": rid, "error_code": "EAX-API-500",
-                "message": f"A server error ({type(exc).__name__}). The API's log has the details under request {rid}."}, 500
+                "message": f"Something went wrong on the server ({type(exc).__name__}); it was not something you did. Try again. If it "
+                           f"happens again, give your System Admin this request id: {rid}. The API's log has the details under request {rid}."}, 500
 
     return app

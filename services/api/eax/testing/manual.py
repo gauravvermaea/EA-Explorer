@@ -108,7 +108,7 @@ def workbook(conn) -> bytes:
                        last.get("tested_by", ""), str(last.get("tested_at") or "")[:16], last.get("version", "")])
             for c in ws[ws.max_row]:
                 c.alignment = wrap
-        for col, w in zip("ABCDEFGHI", (8, 60, 26, 55, 11, 40, 14, 17, 10)):
+        for col, w in zip("ABCDEFGHI", (8, 60, 26, 55, 11, 40, 14, 17, 10), strict=True):
             ws.column_dimensions[col].width = w
         ws.freeze_panes = "B3"
         dv = DataValidation(type="list", formula1='"' + ",".join(RESULTS) + '"', allow_blank=True)

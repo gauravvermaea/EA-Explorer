@@ -546,7 +546,7 @@ def _read_zip(content: bytes) -> dict:
         for e in read_master(z.read(master)):
             n = files.get(e["file"]) or next((files[f] for f in files if f.lower() == e["file"].lower()), None)
             if not n:
-                raise EditError(f"master.csv names {e['file']}, which is not in the .zip.")
+                raise EditError(f"Check what was sent: master.csv names {e['file']}, which is not in the .zip.")
             one = _read_csv(z.read(n), e["file"].rsplit(".", 1)[0])
             one["kind"] = e["kind"]
             one["entity_type"] = e["entity_type"] or None
@@ -569,11 +569,11 @@ def read_master(content: bytes) -> list[dict]:
             continue
         kind = (r.get("kind") or "entities").strip().lower()
         if kind not in ("entities", "relationships"):
-            raise EditError(f"master.csv: {f}: kind is entities or relationships, not {kind!r}.")
+            raise EditError(f"Check what was sent: master.csv: {f}: kind is entities or relationships, not {kind!r}.")
         t = (r.get("entity_type") or r.get("entity_type_name") or "").strip()
         if kind == "entities" and not t:
-            raise EditError(f"master.csv: {f}: give its entity_type (the type's code or name).")
+            raise EditError(f"Check what was sent: master.csv: {f}: give its entity_type (the type's code or name).")
         out.append({"file": f, "kind": kind, "entity_type": t if kind == "entities" else ""})
     if not out:
-        raise EditError("master.csv lists no files.")
+        raise EditError("Check what was sent: master.csv lists no files.")
     return out

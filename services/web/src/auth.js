@@ -2,6 +2,7 @@
 // Roles are given in Keycloak; the API maps them to EA Explorer's eight roles (phase 3.1) and
 // /api/v1/me says which the signed-in person has, what they allow and which models are theirs.
 // When Keycloak is down, the break-glass account signs in through the API instead (D80).
+import { errorText, fields as errorFields } from "./errorText.js";
 import Keycloak from "keycloak-js";
 import { config } from "./config";
 
@@ -82,7 +83,7 @@ export async function breakGlassSignIn(password) {
     method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ password }),
   });
   const body = await r.json().catch(() => ({}));
-  if (!r.ok) throw new Error(body.message || `${r.status} ${r.statusText}`);
+  if (!r.ok) throw new Error(errorText(body, r.status, r.statusText));
   breakGlass = { token: body.access_token };
   try { localStorage.setItem(BG_KEY, JSON.stringify(breakGlass)); } catch { /* page only */ }
   window.location.hash = "#/";
@@ -189,7 +190,7 @@ export async function apiBlob(path, body) {
     headers: await authHeaders({ "Content-Type": "application/json" }) });
   if (!response.ok) {
     const b = await response.json().catch(() => ({}));
-    throw new Error(b.message || `${response.status} ${response.statusText}`);
+    throw new Error(errorText(b, response.status, response.statusText));
   }
   return response.blob();
 }
@@ -198,7 +199,7 @@ export async function apiUpload(path, form) {
   const response = await fetch(path, { method: "POST", body: form, headers: await authHeaders() });
   const body = await response.json().catch(() => ({}));
   if (!response.ok) {
-    const err = new Error(body.message || `${response.status} ${response.statusText}`);
+    const err = new Error(errorText(body, response.status, response.statusText));
     err.status = response.status;
     err.body = body;   // for example the conflicts of a commit (phase 8)
     throw err;
@@ -209,21 +210,21 @@ export async function apiUpload(path, form) {
 // An image the API serves (for example a model's uploaded icon, D247) as an object URL an <img> can show
 export async function apiBlobUrl(path) {
   const response = await fetch(path, { headers: await authHeaders() });
-  if (!response.ok) throw new Error(`${response.status} ${response.statusText}`);
+  if (!response.ok) throw new Error(errorText(await response.json().catch(() => ({})), response.status, response.statusText));
   return URL.createObjectURL(await response.blob());
 }
 
 // A text file the API serves (for example a theme's CSS, R5.7-B1)
 export async function apiText(path) {
   const response = await fetch(path, { headers: await authHeaders() });
-  if (!response.ok) throw new Error(`${response.status} ${response.statusText}`);
+  if (!response.ok) throw new Error(errorText(await response.json().catch(() => ({})), response.status, response.statusText));
   return response.text();
 }
 
 // A binary file the API serves, as bytes (for example a font for the themes, D736)
 export async function apiBytes(path) {
   const response = await fetch(path, { headers: await authHeaders() });
-  if (!response.ok) throw new Error(`${response.status} ${response.statusText}`);
+  if (!response.ok) throw new Error(errorText(await response.json().catch(() => ({})), response.status, response.statusText));
   return response.arrayBuffer();
 }
 
@@ -234,7 +235,7 @@ export async function apiDownload(path, fallbackName = "download", body = undefi
     : { method: "POST", body: JSON.stringify(body), headers: await authHeaders({ "Content-Type": "application/json" }) });
   if (!response.ok) {
     const body = await response.json().catch(() => ({}));
-    throw new Error(body.message || `${response.status} ${response.statusText}`);
+    throw new Error(errorText(body, response.status, response.statusText));
   }
   const disposition = response.headers.get("Content-Disposition") || "";
   const name = (/filename\*?=(?:UTF-8'')?"?([^";]+)"?/i.exec(disposition) || [])[1];
@@ -270,6 +271,8 @@ export async function apiFetch(path, options = {}) {
     await keycloak.updateToken(30).catch(() => keycloak.login());
     headers.Authorization = `Bearer ${keycloak.token}`;
   }
+  const write = !isReadCall(options.method, path);
+  if (write) window.dispatchEvent(new CustomEvent("eax:api-call", { detail: { path } }));   // a pop-up's old message goes (D1007)
   const response = await fetch(path, { ...options, headers });
   if (breakGlass && response.status === 401) {   // the break-glass password was changed: the session is over
     signOut();
@@ -293,12 +296,16 @@ export async function apiFetch(path, options = {}) {
   if (!response.ok) {
     // Release 7.9 (D787): the error's code (EAX-AREA-NNN) shown with the message; what to do kept for the screens
     const code = body.error_code || response.headers.get("X-EAX-Error-Code") || "";
-    const text = body.message || `${response.status} ${response.statusText}`;
+    // D1007: plain words, never a status alone ("422 UNPROCESSABLE ENTITY"): the API's message, else the same words made here
+    const text = errorText(body, response.status, response.statusText);
     const err = new Error(code && !text.includes(code) ? `${text} (${code})` : text);
     err.status = response.status;
     err.code = code;
     err.toDo = body.to_do || "";
+    err.fields = Array.isArray(body.fields) ? body.fields : (body.errors && typeof body.errors === "object" ? errorFields(body.errors) : []);
     err.body = body;   // for example the conflicts of a commit (phase 8): body.errors.conflicts
+    // a refused save shows on top of the open pop-up, its fields marked red (D1007; ModelOps.jsx Modal and Field)
+    if (write && response.status !== 428) window.dispatchEvent(new CustomEvent("eax:api-error", { detail: { message: err.message, fields: err.fields, toDo: err.toDo } }));
     throw err;
   }
   return body;

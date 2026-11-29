@@ -599,7 +599,7 @@ def record_found(conn, user, run: Any, items: list[dict]) -> dict:
             raise EditError("Each item names its element (its name, display ID or guid).", 400)
         kind = it.get("kind") or "entity"
         if kind not in ("entity", "relationship"):
-            raise EditError("kind is entity or relationship.", 400)
+            raise EditError("Check what was sent: kind is entity or relationship.", 400)
         src = _resource_by(conn, p["id"], it.get("source"))
         conn.execute(text("""INSERT INTO core.discovery_found_in (run_id, model_guid, element_kind, element_ref, element_name,
                                                                    resource_id, resource_name, item, place, link)
@@ -784,7 +784,7 @@ def log_decision(core_conn, proj_conn, user, run: Any, d: dict) -> dict:
     r, p = _run_row(core_conn, user, run, open_only=True)
     kind = {"adr": dec.ADR, "dispensation": dec.DISP}.get(str(d.get("kind") or "").strip().lower(), d.get("kind"))
     if kind not in (dec.ADR, dec.DISP):
-        raise EditError("kind is ADR or Dispensation.", 400)
+        raise EditError("Check what was sent: kind is ADR or Dispensation.", 400)
     keep = ("title", "owner", "sponsor", "phase", "record_type", "expires_on", "raised_on", "html", "fields")
     body = {k: d[k] for k in keep if d.get(k) not in (None, "")}
     body.update({"kind": kind, "status": "Draft", "_ai": True,

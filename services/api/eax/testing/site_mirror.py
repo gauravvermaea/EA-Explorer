@@ -131,7 +131,9 @@ def make_model(name: str) -> dict:
     import asyncio
 
     from eax import mcp_build as mb
-    from eax import mcp_server  # noqa: F401 - loads the MCP tools in their order (mcp_build is one of them)
+    from eax import (
+        mcp_server,  # noqa: F401 - loads the MCP tools in their order (mcp_build is one of them)
+    )
     from eax import permissions as perms
 
     def run(coro):

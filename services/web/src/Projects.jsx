@@ -1108,7 +1108,8 @@ function NewModel({ models, start, projectName, onClose, onDone, allowed, defaul
         {step === 1 && (
           <div className="basics">
             <label className="field">{m.start === "empty" ? "Its metamodel comes from" : m.start === "child" ? "The parent model (a project model)" : m.start === "library" ? "The library model" : "Copy from"}
-              <select value={m.from} onChange={(e) => setM((x) => ({ ...x, from: e.target.value, tag: "", tag_name: "" }))}>
+              <select aria-label={m.start === "empty" ? "Its metamodel comes from" : m.start === "child" ? "The parent model" : m.start === "library" ? "The library model" : "Copy from"}
+                value={m.from} onChange={(e) => setM((x) => ({ ...x, from: e.target.value, tag: "", tag_name: "" }))}>
                 <option value="">Choose...</option>
                 {sources.map((x) => <option key={x.id} value={x.id}>{x.name} ({x.kind === "template" ? "root metamodel" : x.kind === "reference" ? "library model" : "project model"})</option>)}
               </select>
@@ -1135,7 +1136,7 @@ function NewModel({ models, start, projectName, onClose, onDone, allowed, defaul
               </div>
             )}
             {m.tag && <p className="small quiet">Its metamodel and content as they were at the tag. A model made from a tag is always a separate copy: it has no parent and does not merge back.</p>}
-            <label className="field">Name{m.auto_suffix ? <span className="small quiet"> (follows the project's name, given in Basics, until you change it)</span> : ""} <input value={m.name} onChange={(e) => setM((x) => ({ ...x, name: e.target.value, auto_suffix: "" }))} placeholder="e.g. Claims target state 2030" /></label>
+            <label className="field">Name{m.auto_suffix ? <span className="small quiet"> (follows the project's name, given in Basics, until you change it)</span> : ""} <input aria-label="Name" value={m.name} onChange={(e) => setM((x) => ({ ...x, name: e.target.value, auto_suffix: "" }))} placeholder="e.g. Claims target state 2030" /></label>
             <label className="field">Description <textarea rows={2} value={m.description || ""} onChange={(e) => up("description", e.target.value)}
               placeholder="e.g. The target state of claims after the transformation" /></label>
             {m.start === "child" && <p className="small quiet">It stays linked to its parent: when the project finishes you can merge it back (or keep it).</p>}

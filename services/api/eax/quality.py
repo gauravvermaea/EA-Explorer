@@ -1655,7 +1655,7 @@ def decide_exemption(conn, model: Any, user, exemption_id: str, decision: str, n
     x = r[0]
     admin = is_model_admin(conn, user, m)
     if decision not in ("approve", "reject", "withdraw"):
-        raise EditError("approve, reject or withdraw.")
+        raise EditError("Not something done here: it is one of approve, reject or withdraw.")
     if decision == "withdraw":
         if not admin and x["requested_by"] != user.username.lower():
             raise EditError("Only the person who asked or a Model Admin withdraws it.", 403)

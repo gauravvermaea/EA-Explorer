@@ -548,5 +548,5 @@ class QualityDecide(MethodView):
     def post(self, data, change_id, decision):
         """Approve (apply) or reject a Model Admin's quality change {note}; they are told (Super Admins)"""
         if decision not in ("approve", "reject"):
-            abort(404, message="approve or reject")
+            abort(404, message="Not something done here: it is one of approve or reject.")
         return _write(lambda c: q.decide(c, g.user, str(change_id), decision == "approve", (data or {}).get("note") or ""))

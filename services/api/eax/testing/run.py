@@ -441,6 +441,30 @@ def negative_tests(r: Run, spec: dict, tokens: dict[str, str], ids: dict[str, st
     return counts
 
 
+def creation_tests(r: Run, tokens: dict[str, str], ids: dict[str, str]) -> dict[str, int]:
+    """Models and projects made every way the screens offer, through the API (creation_check.py, D1007): from scratch,
+    from the library, derived; each recorded as the run's test data, so the end of the run deletes it; and the refusals
+    in plain words."""
+    from . import creation_check
+    token = tokens.get("super-admin", "")
+    if not token:
+        r.recorder("api")("create: models and projects every way", "skipped", "no Super Admin test account", 0)
+        return {}
+
+    def register(kind: str, ident: str, name: str) -> None:
+        with r.engine.begin() as conn:
+            store.add_fixture(conn, r.id, kind, ident, name)
+        if kind == "model":
+            try:
+                fixtures.mark_model(r.repo, ident)
+            except Exception as exc:  # noqa: BLE001 - still removed at the end; only the lists may show it meanwhile
+                r.log(f"create: {name} not marked as test data: {exc}")
+    r.log("API: models and projects made from scratch, from the library and derived (removed at the end)")
+    counts = creation_check.run(API, token, ids, r.recorder("api"), register, r.log)
+    r.counts.update({f"create {k}": v for k, v in counts.items()})
+    return counts
+
+
 def saved_cases(r: Run, tokens: dict[str, str], ids: dict[str, str]) -> int:
     """The API test harness's saved cases (R3.16), each as its role in the run's own test data: "case: <name>"."""
     from .. import api_harness as ah
@@ -1179,6 +1203,8 @@ def cmd_run(args) -> int:
                 r.counts.update({f"writes {k}": v for k, v in api_writes.run(API, test_tokens, ids, r.recorder("api"),
                                                                               area=area).items()})
                 saved_cases(r, tokens, ids)                # the API test harness's saved cases (R3.16)
+                if not area or area in ("models", "projects"):
+                    creation_tests(r, tokens, ids)           # models and projects made every way (D1007)
                 negative_tests(r, spec, tokens, ids, area)   # bad input to every endpoint (R3.9)
                 if not area:                                 # data discovery and ingestion, black-box (R3 epic)
                     from . import discovery_check

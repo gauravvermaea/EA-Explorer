@@ -8,7 +8,7 @@
 //   CopyBanner         "copying the content..." while the background job runs
 //   Drafts, DraftPage  metamodel drafts (made by AI through MCP, or uploaded): review, trim, apply, reject
 // The server decides (and the database enforces) what is allowed; the screens only offer it.
-import { useEffect, useMemo, useState } from "react";
+import { createContext, useContext, useEffect, useMemo, useRef, useState, useSyncExternalStore } from "react";
 import { openHelp } from "./help/help";
 import { createPortal } from "react-dom";
 import { apiDownload, apiFetch, apiUpload, can, canOn, myInfo, needsRole } from "./auth";
@@ -28,12 +28,95 @@ const CREATE_ROLES = ["model-creator", "library-admin"];
 export const isTop = (m) => m.is_top || (m.kind === "template" && !m.source_model_id);
 const label = (m) => `${m.name}${m.version_label ? ` ${m.version_label}` : ""}`;
 
-export function Modal({ title, onClose, children, actions, wide }) {
+// What went wrong, on top of the pop-up, with a red pointer at each field to fix (owner, 29 Nov 2026, 18:35: "when an
+// error happens in UI, we need the error message on top and some sort of red pointer where we need to fix it"; D1007).
+// A refused save (apiFetch's eax:api-error, with the fields the API named) or the form's own check (the problem and
+// problemFields props) shows at the top of the open pop-up; each Field whose label (or name) is named is marked red with
+// what to do; the message goes when the next save starts, and a field's mark when it is changed.
+const Problems = createContext(null);       // a pop-up's; null on a page (the page's come from pageStore)
+const norm = (s) => String(s || "").trim().toLowerCase();
+let openModals = 0;
+// a full page's refused save (no pop-up open): shown on top of the page by PageProblems, its fields marked by Field
+const pageStore = {
+  value: { message: "", fields: [], fixed: [] }, subs: new Set(),
+  set(v) { this.value = v; this.subs.forEach((f) => f()); },
+  subscribe(f) { pageStore.subs.add(f); return () => pageStore.subs.delete(f); },
+  get() { return pageStore.value; },
+};
+
+// On top of every page (App.jsx): a refused save made from the page itself, in plain words, with the fields marked red
+export function PageProblems({ route }) {
+  const v = useSyncExternalStore(pageStore.subscribe, pageStore.get);
+  const top = useRef(null);
+  useEffect(() => {
+    const failed = (e) => { if (openModals === 0) pageStore.set({ message: e.detail?.message || "", fields: e.detail?.fields || [], fixed: [] }); };
+    const started = () => { if (openModals === 0 && pageStore.value.message) pageStore.set({ message: "", fields: [], fixed: [] }); };
+    window.addEventListener("eax:api-error", failed);
+    window.addEventListener("eax:api-call", started);
+    return () => { window.removeEventListener("eax:api-error", failed); window.removeEventListener("eax:api-call", started); };
+  }, []);
+  useEffect(() => { pageStore.set({ message: "", fields: [], fixed: [] }); }, [route]);   // another page: the message goes
+  useEffect(() => { if (v.message && top.current) top.current.scrollIntoView({ block: "nearest" }); }, [v.message]);
+  if (!v.message) return null;
+  const fields = v.fields.filter((f) => !v.fixed.includes(f.label));
+  return (
+    <div ref={top} className="ed-problem page-problem" role="alert"><b>⚠ {v.message}</b>
+      {fields.length > 1 && <ul>{fields.map((f) => <li key={f.field + f.problem}>{f.problem}</li>)}</ul>}
+      {fields.length > 0 && <span className="small"> The fields to fix are marked in red below.</span>}
+      <button className="linkish" aria-label="Close the message" onClick={() => pageStore.set({ message: "", fields: [], fixed: [] })}>✕</button>
+    </div>
+  );
+}
+
+// why a pop-up's main button cannot be pressed, said in words under it (not only when the mouse rests on it): its own
+// title when it has one, else that something above still needs filling in (D1007)
+function useWhyDisabled(ref) {
+  const [why, setWhy] = useState("");
+  useEffect(() => {
+    const el = ref.current;
+    if (!el) return undefined;
+    const look = () => {
+      const b = [...el.querySelectorAll("button.primary, button.danger")].find((x) => x.disabled);
+      const text = (b?.textContent || "").trim();
+      setWhy(!b || /(\.\.\.|…)$/.test(text) ? "" : (b.getAttribute("title") || `Fill in what is needed above to ${text.toLowerCase() || "go on"}.`));
+    };
+    look();
+    const mo = new MutationObserver(look);
+    mo.observe(el, { subtree: true, attributes: true, attributeFilter: ["disabled", "title"], childList: true, characterData: true });
+    return () => mo.disconnect();
+  }, [ref]);
+  return why;
+}
+
+export function problemFor(fields, text, name) {
+  const t = norm(text), n = norm(name);
+  return (fields || []).find((f) => (t && (norm(f.label) === t || norm(f.label).split(" › ")[0] === t)) || (n && norm(f.field) === n));
+}
+
+export function Modal({ title, onClose, children, actions, wide, problem, problemFields }) {
+  const [shown, setShown] = useState(null);   // {message, fields} from a refused save
+  const [fixed, setFixed] = useState([]);     // fields changed since
+  const top = useRef(null);
+  const acts = useRef(null);
+  const why = useWhyDisabled(acts);
+  const depth = useRef(0);
   useEffect(() => {
     const esc = (e) => { if (e.key === "Escape") onClose(); };
     window.addEventListener("keydown", esc);
     return () => window.removeEventListener("keydown", esc);
   }, [onClose]);
+  useEffect(() => {
+    openModals += 1; depth.current = openModals;
+    const failed = (e) => { if (depth.current === openModals) { setShown(e.detail); setFixed([]); } };
+    const started = () => { if (depth.current === openModals) setShown(null); };
+    window.addEventListener("eax:api-error", failed);
+    window.addEventListener("eax:api-call", started);
+    return () => { openModals -= 1; window.removeEventListener("eax:api-error", failed); window.removeEventListener("eax:api-call", started); };
+  }, []);
+  const message = problem || shown?.message || "";
+  const fields = (problem ? problemFields || [] : shown?.fields || []).filter((f) => !fixed.includes(f.label));
+  useEffect(() => { if (message && top.current) top.current.scrollIntoView({ block: "nearest" }); }, [message]);
+  const clear = (labelText) => setFixed((x) => [...x, labelText]);
   // drawn on the page itself, so the styles of wherever the button sits do not reach the dialog
   return createPortal(
     <div className="ed-backdrop" onMouseDown={(e) => { if (e.target === e.currentTarget) onClose(); }}>
@@ -41,20 +124,34 @@ export function Modal({ title, onClose, children, actions, wide }) {
         <div className="ed-head"><h2>{title}</h2>
           <button className="linkish help-q" onClick={() => openHelp({ popup: title })} title="Help for this pop-up (F1)" aria-label="Help for this pop-up">?</button>
           <button className="linkish" onClick={onClose} aria-label="Close">✕</button></div>
-        {children}
-        {actions && <div className="ed-actions">{actions}</div>}
+        <div ref={top}>{message && (
+          <div className="ed-problem" role="alert"><b>⚠ {message}</b>
+            {fields.length > 1 && <ul>{fields.map((f) => <li key={f.field + f.problem}>{f.problem}</li>)}</ul>}
+            {fields.length > 0 && <span className="small"> The fields to fix are marked in red below.</span>}
+          </div>)}</div>
+        <Problems.Provider value={{ fields, clear }}>{children}</Problems.Provider>
+        {actions && why && !message && <p className="ed-why" role="status">{why}</p>}
+        {actions && <div className="ed-actions" ref={acts}>{actions}</div>}
       </div>
     </div>,
     document.body,
   );
 }
 
-// A form field; `tip` is the longer explanation shown when the mouse rests on the label or the ⓘ
-export function Field({ label: text, hint, tip, children }) {
+// A form field; `tip` is the longer explanation shown when the mouse rests on the label or the ⓘ; `name` is the API's
+// field when its label is not the same words; marked red with what to do when a refused save or the form's check names it
+export function Field({ label: text, hint, tip, children, name }) {
+  const modal = useContext(Problems);
+  const page = useSyncExternalStore(pageStore.subscribe, pageStore.get);
+  const fields = modal ? modal.fields : page.fields.filter((f) => !page.fixed.includes(f.label));
+  const clear = modal ? modal.clear : (l) => pageStore.set({ ...pageStore.value, fixed: [...pageStore.value.fixed, l] });
+  const bad = problemFor(fields, typeof text === "string" ? text : "", name);
   return (
-    <label className="ed-field">
+    <label className={bad ? "ed-field bad" : "ed-field"} onInput={bad ? () => clear(bad.label) : undefined}
+      onChange={bad ? () => clear(bad.label) : undefined}>
       <span title={tip}>{text} {tip && <span className="tip" aria-label={tip}>ⓘ</span>} {hint && <span className="quiet">{hint}</span>}</span>
       {children}
+      {bad && <span className="ed-pointer" role="note">▲ {bad.problem}</span>}
     </label>
   );
 }
@@ -120,7 +217,14 @@ export function NewModelDialog({ from, onClose, preset = {}, admin = false, onCr
     : "";
 
   const iconName = icon || { root: "layers", library: "bank", project: "building" }[kind] || "building";
+  // what is still needed, said on top with a red pointer at each field (D1007), not only in a tooltip on a grey button
+  const [needsShown, setNeedsShown] = useState(false);
+  const needs = [
+    !name.trim() && { field: "name", label: "Name", problem: "Give it a name" },
+    kind !== "root" && !source && { field: "source", label: "Start from", problem: "Choose the model to start from" },
+  ].filter(Boolean);
   async function create() {
+    if (needs.length) { setNeedsShown(true); return; }
     setBusy(true); setError("");
     try {
       const out = await post("/api/v1/models", {
@@ -138,10 +242,12 @@ export function NewModelDialog({ from, onClose, preset = {}, admin = false, onCr
 
   return (
     <Modal title={from ? `Create a model from ${from.name}` : "New model"} onClose={onClose}
+      problem={needsShown && needs.length ? `Before it can be created: ${needs.map((n) => n.problem.toLowerCase()).join("; ")}.` : ""}
+      problemFields={needs}
       actions={<>
         <button onClick={onClose}>Cancel</button>
-        <button className="primary" disabled={busy || !!createWhy || !name.trim() || (kind !== "root" && !source)} onClick={create}
-          title={createWhy || (!name.trim() ? "Give it a name" : kind !== "root" && !source ? "Choose the model to start from" : "Create the model and open it")}>
+        <button className="primary" disabled={busy || !!createWhy} onClick={create}
+          title={createWhy || (needs.length ? needs.map((n) => n.problem).join("; ") : "Create the model and open it")}>
           {busy ? "Creating..." : "Create"}</button>
       </>}>
       <div className="ed-form">
@@ -156,7 +262,7 @@ export function NewModelDialog({ from, onClose, preset = {}, admin = false, onCr
             {kind === "library" && ". It starts as not yet published until a Library Admin publishes it."}</span>
           {createWhy && <span className="status bad">{createWhy}</span>}
         </Field>
-        <Field label="Name" tip="Shown everywhere the model is listed. It must not be the same as another model's name."><input value={name} onChange={(e) => setName(e.target.value)} autoFocus /></Field>
+        <Field label="Name" tip="Shown everywhere the model is listed. It must not be the same as another model's name."><input aria-label="Name" value={name} onChange={(e) => setName(e.target.value)} autoFocus /></Field>
         <Field label="ArchiMate version" tip="The version of ArchiMate the model is made for. ArchiMate 4.0 is the one there is for now.">
           <select aria-label="ArchiMate version" value={archimate} onChange={(e) => setArchimate(e.target.value)}>
             {ARCHIMATE_VERSIONS.map(([v, l]) => <option key={v} value={v}>{l}</option>)}
@@ -164,7 +270,7 @@ export function NewModelDialog({ from, onClose, preset = {}, admin = false, onCr
         </Field>
         <Field label="Start from" hint={kind === "root" ? "(empty: a new framework from scratch, under Root)" : "(the metamodel it is built on)"}
           tip="The new model gets a copy of this model's metamodel, and sits under it in the hierarchy. Choose a library model or one of your own models to copy its content too.">
-          <select value={source} onChange={(e) => {
+          <select aria-label="Start from" value={source} onChange={(e) => {
             setSource(e.target.value);
             const s = all.find((m) => m.id === e.target.value);
             if (s && s.kind === "template") setCopy("metamodel");

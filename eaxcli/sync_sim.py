@@ -326,7 +326,9 @@ def helper(*args: str) -> dict:
     the container on standard input, so a test changed since the image was built still finds every action it uses; the
     installed module when the checkout has no copy (the deploy repository)."""
     import subprocess
-    from .core import ROOT as HOME, compose_args
+
+    from .core import ROOT as HOME
+    from .core import compose_args
 
     def run(cmd: list[str], stdin: str | None = None) -> tuple[int, str, str]:
         r = subprocess.run(compose_args(cmd), cwd=HOME, input=stdin, capture_output=True, text=True, encoding="utf-8",

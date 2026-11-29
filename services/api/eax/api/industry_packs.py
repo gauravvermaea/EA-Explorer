@@ -94,6 +94,6 @@ class Load(MethodView):
         """Load a folder of packs into Documents: the shipped packs or the extra folder (EAX_PACKS_DIR)"""
         where = (data or {}).get("folder") or "shipped"
         if where not in ("shipped", "extra"):
-            abort(400, message="folder is 'shipped' (library/industry-packs) or 'extra' (the folder EAX_PACKS_DIR mounts).")
+            abort(400, message="Check what was sent: folder is 'shipped' (library/industry-packs) or 'extra' (the folder EAX_PACKS_DIR mounts).")
         root = ip.PACKS_DIR if where == "shipped" else ip.EXTRA_DIR
         return _run(lambda c: ip.load_folder(c, root, g.user.username, dry_run=bool((data or {}).get("dry_run"))), write=True)

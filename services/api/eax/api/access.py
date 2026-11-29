@@ -337,7 +337,7 @@ class PeopleMfaReset(MethodView):
         from .. import keycloak_upkeep as ku
         names = [str(x).strip().lower() for x in ((data or {}).get("usernames") or []) if str(x).strip()]
         if not names:
-            abort(400, message="usernames: whose authenticator to set up again.")
+            abort(400, message="Check what was sent: usernames: whose authenticator to set up again.")
         if len(names) > 100:
             abort(400, message="At most 100 people at once.")
         at = datetime.now(UTC).strftime("%Y-%m-%d %H:%M")

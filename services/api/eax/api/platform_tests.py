@@ -241,7 +241,7 @@ class TestRunnerBuildRun(MethodView):
         try:
             return _ops_raw("GET", f"/tests/build/{quote(build_id)}?from={int(request.args.get('from', 0) or 0)}", timeout=20)
         except ValueError:
-            abort(400, message="from must be a number.")
+            abort(400, message="Check what was sent: from must be a number.")
         except Exception as exc:  # noqa: BLE001
             abort(404, message=f"No such build: {_ops_message(exc)}")
 
@@ -265,7 +265,7 @@ class TestRunnerSettings(MethodView):
             try:
                 body["keep_days"] = int(data.get("keep_days"))
             except (TypeError, ValueError):
-                abort(400, message="keep_days is a number of days (0 keeps test results always).")
+                abort(400, message="Check what was sent: keep_days is a number of days (0 keeps test results always).")
         try:
             out = _ops_raw("POST", "/tests/settings", body, timeout=20)
         except Exception as exc:  # noqa: BLE001
@@ -373,7 +373,7 @@ class SuiteRuns(MethodView):
     def get(self, suite):
         """The runs that ran the risky suite or full site replication, with that suite's results counted"""
         if suite not in ("risky", "replication"):
-            abort(404, message="risky or replication")
+            abort(404, message="Not something done here: it is one of risky or replication.")
         with store.engine().connect() as conn:
             rows = conn.execute(text("""
                 SELECT r.id, r.state, r.started_by, r.trigger, r.queued_at, r.finished_at, r.folder,
@@ -673,7 +673,7 @@ class TestLive(MethodView):
         try:
             after, start = int(request.args.get("after") or 0), int(request.args.get("from") or 0)
         except ValueError:
-            abort(400, message="after and from are numbers.")
+            abort(400, message="Check what was sent: after and from are numbers.")
         _tidy()
         with store.engine().connect() as conn:
             s = live.snapshot(conn, run_id, after, start, live.file_log_reader(WORK_TESTS))
@@ -927,7 +927,7 @@ class Scaling(MethodView):
         copy first); in auto mode the operations helper applies them every minute"""
         settings = (data or {}).get("settings") or {}
         if not isinstance(settings, dict):
-            abort(400, message="settings is an object of EAX_SCALE_* values.")
+            abort(400, message="Check what was sent: settings is an object of EAX_SCALE_* values.")
         with get_engine().begin() as conn:
             audit.record(conn, actor=g.user.username, action="system.scaling", object_type="system", object_id="api",
                          details={"settings": settings})

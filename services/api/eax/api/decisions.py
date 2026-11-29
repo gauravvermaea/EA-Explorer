@@ -113,7 +113,7 @@ class OrgGovernanceDecision(MethodView):
         """The Architecture Board accepts or rejects a record: {action: accept|reject, comment}"""
         d = data or {}
         if d.get("action") not in ("accept", "reject"):
-            abort(400, message="action is accept or reject.")
+            abort(400, message="Check what was sent: action is accept or reject.")
         word = "approved" if d["action"] == "accept" else "rejected"
         return _run(lambda c: dec.org_decide(c, g.user, rid, word, d.get("comment") or ""), write=True,
                     action=f"governance.{d['action']}ed", obj=rid)

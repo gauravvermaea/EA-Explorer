@@ -151,6 +151,11 @@ def models_and_project(engine, run: dict, by: str, roles: list[str], log) -> dic
            "other_name": m2["name"], "dup": "Self-test duplicate ap", **view_ids}
     if ent:
         ids.update(entity=ent, entity_id=ent)
+    with engine.connect() as conn:                 # a library model to start from (D1007: the journeys that make one from it)
+        lib = conn.execute(text("SELECT name FROM core.models WHERE kind = 'reference' AND NOT COALESCE(is_test_data, false) "
+                                "AND name NOT LIKE 'self\\_test\\_%' ESCAPE '\\' ORDER BY id LIMIT 1")).scalar()
+    if lib:
+        ids["library_name"] = lib
     try:
         from .. import project_templates as pt
         from .. import projects as pj
@@ -234,6 +239,10 @@ def remove_at_end(repo, run_id: int, log=print) -> dict[str, Any] | None:
         log("test data kept (EAX_TEST_KEEP_DATA): the next run removes it")
         return None
     try:
+        adopt_named(repo, run_id, log)
+    except Exception as exc:  # noqa: BLE001 - what is recorded is still removed
+        log(f"models and projects made through the screens not looked for: {exc}")
+    try:
         with repo.begin() as conn:
             out = purge(conn, run_id, "self-test (end of run)")
         log(f"test data removed: {out['models']} model(s), {out['projects']} project(s), {out['service_accounts']} account(s), "
@@ -242,6 +251,36 @@ def remove_at_end(repo, run_id: int, log=print) -> dict[str, Any] | None:
     except Exception as exc:  # noqa: BLE001 - the next run removes what is left (clean_leftovers)
         log(f"test data not removed now ({exc}); the next run removes it")
         return None
+
+
+def adopt_named(repo, run_id: int, log=print) -> int:
+    """What the run made through the screens (D1007: the journeys that make a model or a project from scratch, from the
+    library and derived) is recorded as its test data before the end's purge: every model and project named
+    self_test_<the run's id> that is not recorded yet. Only names of this run: nothing else is ever touched."""
+    with store.engine().connect() as tc:
+        g = tc.execute(text("SELECT run_guid::text FROM tests.test_runs WHERE id = :id"), {"id": run_id}).scalar()
+    if not g:
+        return 0
+    like = "self\\_test\\_" + store.short(g) + "%"
+    with repo.connect() as conn:
+        found = [("model", r[0], r[1]) for r in conn.execute(text(
+            "SELECT guid::text, name FROM core.models WHERE name LIKE :p ESCAPE '\\'"), {"p": like})]
+    try:
+        from .. import projects as pj
+        with pj.connections() as pc:
+            found += [("project", r[0], r[1]) for r in pc.execute(text(
+                "SELECT guid::text, name FROM proj.projects WHERE name LIKE :p ESCAPE '\\'"), {"p": like})]
+    except Exception as exc:  # noqa: BLE001 - projects switched off: models only
+        log(f"projects not looked for: {exc}")
+    with store.engine().begin() as tc:
+        for kind, ident, name in found:
+            store.add_fixture(tc, run_id, kind, ident, name)      # ON CONFLICT DO NOTHING: recorded ones stay as they are
+    for kind, ident, _name in found:
+        if kind == "model":
+            mark_model(repo, ident)
+    if found:
+        log(f"recorded {len(found)} model(s) and project(s) the run made through the screens, to remove them")
+    return len(found)
 
 
 # ---------------------------------------------------------------- purging (D529; and at every run's end, R2.11)

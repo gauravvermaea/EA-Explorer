@@ -218,7 +218,7 @@ def show_batch(sink: Sink, b: dict, last: dict) -> None:
 
 
 def run_out(a) -> int:
-    say(f"eax sync-demo out: EA Explorer -> this utility. Ctrl+C ends it.")
+    say("eax sync-demo out: EA Explorer -> this utility. Ctrl+C ends it.")
     rk = remote_key()
     if rk != "set":
         say(f"  EAX_REMOTE_SECRET_KEY: {rk}")
@@ -231,7 +231,7 @@ def run_out(a) -> int:
     say(f"  Listening on port {a.port}.")
     say("")
     say("  On EA Explorer: System Admin > Running > Site pairings > Pair with a site:")
-    say(f"      Name:                        anything, for example: demo on this laptop")
+    say("      Name:                        anything, for example: demo on this laptop")
     say(f"      The other site's address:    https://localhost:{a.port}")
     say(f"      Pairing key:                 {sink.key}")
     say("      What is sent:                Content sync")

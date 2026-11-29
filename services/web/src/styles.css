@@ -3027,3 +3027,14 @@ label.check.inline { display: inline-flex; margin-right: 8px; }
 .documents-admin .meter { height: 12px; border-radius: 6px; background: var(--line); overflow: hidden; max-width: 480px; margin: 8px 0; }
 .documents-admin .meter-fill { height: 100%; background: var(--accent); transition: width 0.6s ease; }
 .ocr-status { margin-right: 8px; white-space: nowrap; }
+
+/* D1007: what went wrong on top of a pop-up, and a red pointer at each field to fix */
+.ed-problem { margin: 10px 20px 0; padding: 10px 12px; border: 1px solid #b42318; border-left: 5px solid #b42318; border-radius: 6px; background: #fef3f2; color: #7a271a; }
+.ed-problem ul { margin: 6px 0 0 18px; padding: 0; }
+.ed-field.bad > input, .ed-field.bad > select, .ed-field.bad > textarea, .ed-field.bad > div { outline: 2px solid #b42318; outline-offset: 2px; border-radius: 4px; }
+.ed-field.bad > span:first-child { color: #b42318; font-weight: 600; }
+.ed-pointer { color: #b42318; font-size: 0.9em; font-weight: 600; }
+@media (prefers-color-scheme: dark) { .ed-problem { background: #3b1513; color: #fecdca; } }
+.page-problem { position: sticky; top: 0; z-index: 30; margin: 8px 16px; display: flex; gap: 8px; align-items: baseline; flex-wrap: wrap; }
+.page-problem > button { margin-left: auto; }
+.ed-why { margin: 0 20px; padding: 6px 0 0; color: #b54708; font-size: 0.92em; text-align: right; }

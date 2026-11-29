@@ -11,6 +11,7 @@ import ReferenceLibraryPage from "./ReferenceLibrary";
 import EnterpriseLibraryPage from "./Libraries";
 import MyProfile from "./Skills";
 import ModelAdmin from "./ModelAdmin";
+import { PageProblems } from "./ModelOps";
 import Metamodel from "./Metamodel";
 import { DrawnViewFullScreen } from "./DrawnView";
 import { ScratchDrawioFullScreen } from "./ScratchDrawio";
@@ -173,6 +174,7 @@ export default function App() {
       {signedIn && <ContainerAlertBanner />}
       {signedIn && <TaskDrawer />}
       <main>
+        {signedIn && <PageProblems route={route} />}
         {testRunShown && testExempt && !route.startsWith("#/admin/self-test") ? <TestOnlyPage />
           : partOff(route) ? <PartOff part={partOff(route)} />
           : route.startsWith("#/search") ? <SearchPage key={route} route={route} />

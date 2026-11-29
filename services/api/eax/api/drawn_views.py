@@ -258,7 +258,7 @@ class HeatMap(MethodView):
             try:
                 ranges = [tuple(float(x) for x in r.split(":")) for r in request.args["ranges"].split(",")]
             except ValueError:
-                abort(400, message="ranges: from:to pairs with commas, e.g. 0:10,10:20")
+                abort(400, message="Check what was sent: ranges: from:to pairs with commas, e.g. 0:10,10:20")
         return _read(lambda c: dv.heat_map(c, model_id, request.args.get("attribute", ""), ranges))
 
 

@@ -1053,7 +1053,7 @@ class KeyQuestionStatus(MethodView):
                "decide": lambda c: kq.decide(c, project, g.user, qid, data.get("decision", ""), data.get("note", "")),
                "record": lambda c: kq.record(c, project, g.user, qid, data, name, content)}
         if act not in fns:
-            abort(404, message="answer, reopen, decide or record")
+            abort(404, message="Not something done here: it is one of answer, reopen, decide or record.")
         return _run(fns[act], write=True, action=f"project.question.{act}", obj=qid)
 
 
@@ -1138,7 +1138,7 @@ class CanvasAct(MethodView):
                "reorder": lambda c: cv.reorder(c, project, g.user, cid, data.get("block") or "", data.get("ids") or []),
                "documents": lambda c: cv.add_document(c, project, g.user, cid, data, name, content)}
         if act not in fns:
-            abort(404, message="items, copy, copy-to, clean, reorder or documents")
+            abort(404, message="Not something done here: it is one of items, copy, copy-to, clean, reorder or documents.")
         return _run(fns[act], write=True, action=f"project.canvas.{act}", obj=cid)
 
     @blp.doc(security=SECURITY)
@@ -1150,7 +1150,7 @@ class CanvasAct(MethodView):
 
         from .. import canvases as cv
         if act != "export":
-            abort(404, message="export")
+            abort(404, message="Not something done here: the one here is export.")
         data, name, ctype = _run(lambda c: cv.export(c, project, g.user, cid, request.args.get("format", "pdf"), request.args.get("compare", "")))
         return Response(data, mimetype=ctype, headers={"Content-Disposition": f"attachment; filename*=UTF-8''{quote(name)}"})
 
@@ -1340,7 +1340,7 @@ class JourneyAct(MethodView):
                "copy-to": lambda c: jy.copy_to(c, project, g.user, jid, data.get("project") or "", data),
                "documents": lambda c: jy.add_document(c, project, g.user, jid, data, name, content)}
         if act not in fns:
-            abort(404, message="stages, items, links, reorder, copy, copy-to or documents")
+            abort(404, message="Not something done here: it is one of stages, items, links, reorder, copy, copy-to or documents.")
         return _run(fns[act], write=True, action=f"project.journey.{act}", obj=jid)
 
     @blp.doc(security=SECURITY)
@@ -1352,7 +1352,7 @@ class JourneyAct(MethodView):
 
         from .. import journeys as jy
         if act != "export":
-            abort(404, message="export")
+            abort(404, message="Not something done here: the one here is export.")
         data, name, ctype = _run(lambda c: jy.export(c, project, g.user, jid, request.args.get("format", "pdf"), request.args.get("compare", "")))
         return Response(data, mimetype=ctype, headers={"Content-Disposition": f"attachment; filename*=UTF-8''{quote(name)}"})
 
@@ -2345,7 +2345,7 @@ class ProjectGovernanceApproval(MethodView):
         if d.get("action") in ("approve", "reject"):
             return _run(lambda c: gv.decide(c, project, g.user, rid, "approved" if d["action"] == "approve" else "rejected", d.get("comment") or ""),
                         write=True, action="project.governance.approval_decided", obj=project)
-        abort(400, message="action is send, approve or reject.")
+        abort(400, message="Check what was sent: action is send, approve or reject.")
 
 
 @blp.route("/projects/<string:project>/governance/<string:rid>/evidence")

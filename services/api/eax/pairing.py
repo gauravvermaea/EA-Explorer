@@ -340,7 +340,7 @@ def decide(conn, user, ident: Any, action: str, d: dict | None = None) -> dict:
             conn.execute(text("UPDATE core.site_pairings SET commit_mode = :m, modified_at = now() WHERE id = :id"),
                          {"m": mode, "id": p["_id"]})
     else:
-        raise EditError("accept, refuse, stop, resume or change.")
+        raise EditError("Not something done here: it is one of accept, refuse, stop, resume or change.")
     return _shape(_one(conn, ident))
 
 
@@ -948,8 +948,14 @@ _NOT_COPIED = {"id", "change_set_id", "model_id", "commit_id"}   # this site's o
 
 def _columns(core, table: str) -> dict[str, str]:
     """A table's columns and their types, as this site's database has them (a later release may add columns)."""
-    return {r["c"]: r["t"] for r in _rows(core, """SELECT column_name AS c, data_type AS t FROM information_schema.columns
-                                                   WHERE table_schema = 'core' AND table_name = :t ORDER BY ordinal_position""",
+    # the type to cast to: an enum by its own name, an array as its element type with [] (information_schema says only
+    # USER-DEFINED or ARRAY for those, which no cast takes)
+    return {r["c"]: r["t"] for r in _rows(core, """SELECT column_name AS c,
+                                                          CASE data_type WHEN 'USER-DEFINED' THEN udt_schema || '.' || udt_name
+                                                                         WHEN 'ARRAY' THEN substr(udt_name, 2) || '[]'
+                                                                         ELSE data_type END AS t
+                                                     FROM information_schema.columns
+                                                    WHERE table_schema = 'core' AND table_name = :t ORDER BY ordinal_position""",
                                          t=table)}
 
 
@@ -994,7 +1000,7 @@ def drafts_in(core, data: dict) -> str:
         cols, vals, casts = _bind(s, st)
         have = _rows(core, "SELECT id FROM core.change_sets WHERE guid = CAST(:g AS uuid)", g=s["guid"])
         if have:
-            core.execute(text(f"UPDATE core.change_sets SET {', '.join(f'{c} = {k}' for c, k in zip(cols, casts))} WHERE id = :id"),
+            core.execute(text(f"UPDATE core.change_sets SET {', '.join(f'{c} = {k}' for c, k in zip(cols, casts, strict=True))} WHERE id = :id"),
                          {**vals, "id": have[0]["id"]})
             sets[s["guid"]] = have[0]["id"]
             continue
@@ -1015,7 +1021,7 @@ def drafts_in(core, data: dict) -> str:
         have = _rows(core, "SELECT id FROM core.pending_changes WHERE guid = CAST(:g AS uuid)", g=c["guid"])
         if have:
             core.execute(text(f"""UPDATE core.pending_changes SET change_set_id = :sid, model_id = :mid
-                                  {''.join(f', {x} = {k}' for x, k in zip(cols, casts))} WHERE id = :id"""),
+                                  {''.join(f', {x} = {k}' for x, k in zip(cols, casts, strict=True))} WHERE id = :id"""),
                          {**vals, "sid": sid, "mid": mid, "id": have[0]["id"]})
             brought += 1
         else:
@@ -1023,7 +1029,8 @@ def drafts_in(core, data: dict) -> str:
                                   VALUES (CAST(:guid AS uuid), :sid, :mid{''.join(', ' + k for k in casts)})"""),
                          {**vals, "guid": c["guid"], "sid": sid, "mid": mid})
             made += 1
-    gone = core.execute(text("""UPDATE core.pending_changes SET status = 'discarded', note = 'no longer pending on the sending site'
+    why = ", note = 'no longer pending on the sending site'" if "note" in pt else ""    # only where this site has the column
+    gone = core.execute(text(f"""UPDATE core.pending_changes SET status = 'discarded'{why}
                                  WHERE status = 'pending' AND NOT (guid::text = ANY (CAST(:k AS text[])))"""),
                         {"k": sorted(kept)}).rowcount
     core.execute(text("""UPDATE core.change_sets s SET status = 'closed' WHERE s.status IN ('open', 'requested', 'returned')

@@ -261,7 +261,7 @@ class RestoreStarted(MethodView):
         the webhooks are sent at once, before the database is replaced (D229)"""
         token = os.environ.get("EAX_OPS_TOKEN", "")
         if not token or not hmac.compare_digest(request.headers.get("X-Ops-Token", ""), token):
-            abort(403, message="Not allowed.")
+            abort(403, message="Not allowed: only the operations helper calls this, with its own token.")
         try:
             rec = bk.record_detail(str((data or {}).get("restore") or ""), tail=1)
         except EditError as exc:

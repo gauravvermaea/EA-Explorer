@@ -263,9 +263,9 @@ async def add_own_kpi(model: str, name: str, kind: str, entity_type: str, attrib
     def preview(conn, user):
         m = repo.get_model(conn, model)
         if kind not in kpis.KINDS:
-            raise EditError(f"kind is one of {', '.join(kpis.KINDS)}.")
+            raise EditError(f"Check what was sent: kind is one of {', '.join(kpis.KINDS)}.")
         if filter_op not in kpis.OPS:
-            raise EditError(f"filter_op is one of {', '.join(k for k in kpis.OPS if k)} (or empty).")
+            raise EditError(f"Check what was sent: filter_op is one of {', '.join(k for k in kpis.OPS if k)} (or empty).")
         return {"model": m["name"], "kpi": body, "will": f"Track '{name}' on {m['name']}, monthly and at every tag."}
     return await mcp_ops.operate("add_own_kpi", args, confirm, preview, lambda conn, user: kpis.add_definition(conn, model, user, body),
                          label="own KPI added")

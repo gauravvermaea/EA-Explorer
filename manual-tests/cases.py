@@ -205,7 +205,26 @@ CASES = {
  ("System admin › Self-test › Manual tests: pick an area, record Pass with a note on a step, then Fail on the same step.", "", "Both saved; the step shows the newest with '2 results'; the counts at the top change."),
  ("Manual tests › Download the steps (Excel), and Download the pack (zip).", "", "The workbook has this site's results filled in; the zip holds every area's test data, the prompts and that workbook."),
  ("Model Admin › New model: a name, ArchiMate 4, pick an icon other than the first, Create (the 422 bug of 29 Nov 2026; delete the model after).", "", "The model is made and opens with the icon picked; no 422 UNPROCESSABLE ENTITY."),
- ("Clean up: Documents › the handbook PDF › to the trash, then empty it; " + delete_models("Protea Claims (11 checks)") + " (its view goes with it); "
+ ("Plain error messages (D1007): Model Admin › New model, leave Name empty and Start from unchosen, Create.", "",
+  "On top of the pop-up, in red: 'Before it can be created: give it a name; choose the model to start from.'; Name and Start from are marked red with what to do; typing a name takes Name's mark away. Cancel."),
+ ("New model from scratch: Model Admin › New model 'Model (11) from scratch', Start from ArchiMate 4, Create.", "",
+  "It opens; no entities; its metamodel is ArchiMate 4's."),
+ ("New model from the library: Model Admin › New model 'Model (11) from the library', Start from a library model (for example the insurance reference), With the data, Create.", "",
+  "It opens (or shows the copy in the background, then opens) with the library model's entities."),
+ ("New model derived: Model Admin › New model 'Model (11) derived', Start from 'Protea Claims (11 checks)', Child model, Create.", "",
+  "It opens with the 32 entities and names 'Protea Claims (11 checks)' as its parent (it merges back)."),
+ ("New projects, each way its own model is made: Projects › + New project › Blank project; on Models › + New model… make it (a) Create empty from ArchiMate 4, (b) Copy from the library, (c) Derive and keep the parent-child link from 'Protea Claims (11 checks)'; go through the steps and Create the project. Three projects: 'Project (11) from scratch', 'Project (11) from the library', 'Project (11) derived'.", "",
+  "Each is made in the background and opens; its Models tab shows its own model, made the way chosen (the derived one as a child of 'Protea Claims (11 checks)')."),
+ ("A save the server refuses, in plain words: Model Admin › New model with the name 'Protea Claims (11 checks)' (taken), Start from ArchiMate 4, Create.", "",
+  "Refused with words that say why (the name is taken), on top of the pop-up in red; never only a status such as '409 CONFLICT' or '422 UNPROCESSABLE ENTITY'. Cancel: nothing was made."),
+ ("A greyed button says why: System Admin › Site pairings › Pair with a site..., leave everything empty.", "",
+  "Under the Pair button, in words: 'Give the pairing a name first.'; after a name: 'Paste the pairing key made on the other site first.' (not only when the mouse rests on it). Cancel."),
+ ("A refused save on a full page: Projects › + New project › Blank project, go to the last step with the name of a project that exists (for example 'Project (11) from scratch'), Create the project.", "",
+  "On top of the page, in red: the project exists already; it can be closed with ✕ and goes when another page opens. Nothing was made."),
+ ("Clean up: Documents › the handbook PDF › to the trash, then empty it; "
+  + archive_project("Project (11) from scratch") + "; " + archive_project("Project (11) from the library") + "; " + archive_project("Project (11) derived") + "; "
+  + delete_models("Model (11) derived", "Model (11) from scratch", "Model (11) from the library") + "; "
+  + delete_models("Protea Claims (11 checks)") + " (its view goes with it; each project's own model goes with its project's archive, or delete it the same way); "
   "SMTP and the organisation's theme back to what you noted; remove your own CSS; .\\eax jenkins down if Jenkins was not running before; check Keycloak and maintenance are back (step 3, step 12); "
   "delete the printed PDFs and the downloaded workbook and zip. Keep the manual test results: they are the record.", "",
   "None of this area's model, document, settings or files is left; the manual test results stay."),

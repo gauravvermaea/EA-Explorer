@@ -200,7 +200,7 @@ class SyncBatchAction(MethodView):
                 return out
             return _run(go)
         if action != "commit":
-            abort(404, message="commit or discard.")
+            abort(404, message="Not something done here: it is one of commit or discard.")
         from ..jobs import app as jobs_app
         from ..jobs import sync_commit
         with jobs_app.open():
@@ -289,7 +289,7 @@ def _package_file(data: dict) -> tuple[bytes, str]:
         _super()
         from .settings_transfer import settings_file
         return settings_file(data.get("parts"))
-    abort(400, message="source is model (with model, format, content), project-backup (with project, file) or settings "
+    abort(400, message="Check what was sent: source is model (with model, format, content), project-backup (with project, file) or settings "
                        "(with parts).")
     raise AssertionError  # abort raises
 

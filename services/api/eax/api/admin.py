@@ -232,7 +232,7 @@ class LogKeep(MethodView):
             try:
                 days = int(data.get("days") or 0)
             except (TypeError, ValueError):
-                abort(400, message="days is a whole number of days.")
+                abort(400, message="Check what was sent: days is a whole number of days.")
             if days < 1:
                 abort(400, message="Clean the logs older than 1 day or more.")
             out = _ops("POST", "/logs/clean", {"days": days, "by": g.user.username}, timeout=120)
@@ -780,7 +780,7 @@ class Servers(MethodView):
         try:
             count = int((data or {}).get("count"))
         except (TypeError, ValueError):
-            abort(400, message="count is a whole number.")
+            abort(400, message="Check what was sent: count is a whole number.")
         with get_engine().connect() as conn, conn.begin():
             audit.record(conn, actor=g.user.username, action="system.servers", object_type="system", object_id="api",
                          details={"count": count})
@@ -1105,7 +1105,7 @@ class ContainerAlertsIn(MethodView):
         import hmac
         token = os.environ.get("EAX_OPS_TOKEN", "")
         if not token or not hmac.compare_digest(request.headers.get("X-Ops-Token", ""), token):
-            abort(403, message="Not allowed.")
+            abort(403, message="Not allowed: only the operations helper calls this, with its own token.")
         from .. import container_alerts
         with get_engine().begin() as conn:
             return {"told": container_alerts.tell(conn, (data or {}).get("events") or [])}
@@ -1281,7 +1281,7 @@ class AdminMfaReset(MethodView):
         from .. import keycloak_upkeep as ku
         username = str((data or {}).get("username") or "").strip().lower()
         if not username:
-            abort(400, message="username: whose authenticator to remove.")
+            abort(400, message="Check what was sent: username: whose authenticator to remove.")
         try:
             out = ku.reset_device(username)
         except ku.UpkeepError as exc:
@@ -1367,9 +1367,9 @@ class WebLogDebug(MethodView):
         try:
             minutes = int((data or {}).get("minutes") or 0)
         except (TypeError, ValueError):
-            abort(400, message="minutes is a whole number, 0 to 1440.")
+            abort(400, message="Check what was sent: minutes is a whole number, 0 to 1440.")
         if not 0 <= minutes <= 1440:
-            abort(400, message="minutes is a whole number, 0 to 1440.")
+            abort(400, message="Check what was sent: minutes is a whole number, 0 to 1440.")
         until = (datetime.now(UTC) + timedelta(minutes=minutes)).isoformat(timespec="seconds") if minutes else ""
         with get_engine().begin() as conn:
             st.store(conn, {"web_log_debug_until": until})

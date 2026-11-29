@@ -454,6 +454,132 @@ JOURNEYS: list[dict] = [
          {"click": "Cancel", "exact": True},
          {"expect_not": "ArchiMate version"},
      ]},
+    # models made every way the New model dialog offers (owner, 29 Nov 2026, 18:35: "Model creation scratch derive from
+    # library"; D1007), each named self_test_<id> so the end of the run removes it (fixtures.adopt_named); and what is
+    # missing said on top with a red pointer, never a grey Create button alone
+    {"name": "new model check: what is missing is said on top, with a red pointer", "smoke": False, "roles": ["super-admin"],
+     "why_no_refusal": "nothing is saved: the check is the form's own",
+     "steps": [
+         {"open": "#/metamodel", "expect": "New model"},
+         {"click": "+ New model"},
+         {"click": "Create", "exact": True},
+         {"expect": "Before it can be created"},
+         {"expect_sel": ".ed-problem"},
+         {"expect_sel": ".ed-field.bad .ed-pointer"},
+         {"expect": "Give it a name"},
+         {"fill": "Name", "value": "self_test_{sid} never made"},
+         {"click": "Cancel", "exact": True},
+     ]},
+    {"name": "new model from scratch: on the ArchiMate 4 root", "smoke": False, "roles": ["super-admin"],
+     "refused": {"role": "report-viewer", "open": "#/metamodel", "disabled_or_absent": "+ New model"},
+     "steps": [
+         {"open": "#/metamodel", "expect": "New model"},
+         {"click": "+ New model"},
+         {"fill": "Name", "value": "self_test_{sid} ui model from scratch"},
+         {"select": "Start from", "option": "ArchiMate 4"},
+         {"click": "Create", "exact": True, "wait": 2000},
+         {"expect": "self_test_{sid} ui model from scratch", "timeout": 60000},
+     ]},
+    {"name": "new model from the library: with its content", "smoke": False, "roles": ["super-admin"],
+     "refused": {"role": "report-viewer", "open": "#/metamodel", "disabled_or_absent": "+ New model"},
+     "steps": [
+         {"open": "#/metamodel", "expect": "New model"},
+         {"click": "+ New model"},
+         {"fill": "Name", "value": "self_test_{sid} ui model from the library"},
+         {"select": "Start from", "option": "{library_name}"},
+         {"choose": "With the data", "optional": True},
+         {"click": "Create", "exact": True, "wait": 2000},
+         {"expect": "self_test_{sid} ui model from the library", "timeout": 60000},
+     ]},
+    {"name": "new model derived: a child of the run's model", "smoke": False, "roles": ["super-admin"],
+     "refused": {"role": "report-viewer", "open": "#/metamodel", "disabled_or_absent": "+ New model"},
+     "steps": [
+         {"open": "#/metamodel", "expect": "New model"},
+         {"click": "+ New model"},
+         {"fill": "Name", "value": "self_test_{sid} ui model derived"},
+         {"select": "Start from", "option": "{model_name}"},
+         {"choose": "Child model"},
+         {"click": "Create", "exact": True, "wait": 2000},
+         {"expect": "self_test_{sid} ui model derived", "timeout": 60000},
+     ]},
+    # refusals in plain words, on top of the pop-up with a red pointer (owner, 29 Nov 2026, 18:52: "Please build as many
+    # tests as needed to check error messages"; D1007): each refused by the server before anything is made
+    {"name": "a taken model name refused on top: said in words, with a red box", "smoke": False, "roles": ["super-admin"],
+     "why_no_refusal": "nothing is saved: the server refuses the name",
+     "steps": [
+         {"open": "#/metamodel", "expect": "New model"},
+         {"click": "+ New model"},
+         {"fill": "Name", "value": "{model_name}"},
+         {"select": "Start from", "option": "ArchiMate 4"},
+         {"click": "Create", "exact": True, "wait": 1500},
+         {"expect_sel": ".ed-problem"},
+         {"expect": "already exists"},
+         {"expect_not": "UNPROCESSABLE"},
+         {"click": "Cancel", "exact": True},
+     ]},
+    {"name": "a pairing key that is not one refused on top: said in words", "smoke": False, "roles": ["super-admin"],
+     "why_no_refusal": "nothing is saved: the server refuses the key before it calls anywhere",
+     "steps": [
+         {"open": "#/admin/pairings", "expect": "Site pairings"},
+         {"click": "Pair with a site"},
+         {"fill": "Name", "value": "self_test_{sid} never paired"},
+         {"fill": "The other site's address", "value": "https://example.invalid"},
+         {"fill": "Pairing key", "value": "not-a-key"},
+         {"click": "Pair", "exact": True, "wait": 1500},
+         {"expect_sel": ".ed-problem"},
+         {"expect": "not a pairing key"},
+         {"click": "Cancel", "exact": True},
+     ]},
+    {"name": "a greyed button says why: Pair with no name", "smoke": False, "roles": ["super-admin"],
+     "why_no_refusal": "nothing is saved: the button cannot be pressed",
+     "steps": [
+         {"open": "#/admin/pairings", "expect": "Site pairings"},
+         {"click": "Pair with a site"},
+         {"expect_sel": ".ed-why"},
+         {"expect": "Give the pairing a name first."},
+         {"fill": "Name", "value": "self_test_{sid} never paired"},
+         {"expect": "Paste the pairing key made on the other site first."},
+         {"click": "Cancel", "exact": True},
+     ]},
+    # a project's own model made every way the project wizard offers (D1007): from scratch, from the library, derived;
+    # each added on the wizard's Models step and seen there, then the wizard left (the project itself is made through the
+    # API by the same choices: creation_check.py)
+    {"name": "new project's model from scratch: Create empty", "smoke": False, "roles": ["super-admin"],
+     "why_no_refusal": "nothing is saved: the wizard is left before the project is made",
+     "steps": [
+         {"open": "#/projects/new?template=blank", "expect": "Kind of project"},
+         {"click": "+ New model…"},
+         {"click": "Create empty"},
+         {"select": "Its metamodel comes from", "option": "ArchiMate 4"},
+         {"fill": "Name", "value": "self_test_{sid} ui project model from scratch"},
+         {"click": "Add the model"},
+         {"expect": "self_test_{sid} ui project model from scratch"},
+         {"click": "Cancel", "exact": True},
+     ]},
+    {"name": "new project's model from the library: Copy from the library", "smoke": False, "roles": ["super-admin"],
+     "why_no_refusal": "nothing is saved: the wizard is left before the project is made",
+     "steps": [
+         {"open": "#/projects/new?template=blank", "expect": "Kind of project"},
+         {"click": "+ New model…"},
+         {"click": "Copy from the library"},
+         {"select": "The library model", "option": "{library_name}"},
+         {"fill": "Name", "value": "self_test_{sid} ui project model from the library"},
+         {"click": "Add the model"},
+         {"expect": "self_test_{sid} ui project model from the library"},
+         {"click": "Cancel", "exact": True},
+     ]},
+    {"name": "new project's model derived: Derive and keep the parent-child link", "smoke": False, "roles": ["super-admin"],
+     "why_no_refusal": "nothing is saved: the wizard is left before the project is made",
+     "steps": [
+         {"open": "#/projects/new?template=blank", "expect": "Kind of project"},
+         {"click": "+ New model…"},
+         {"click": "Derive and keep the parent-child link"},
+         {"select": "The parent model", "option": "{model_name}"},
+         {"fill": "Name", "value": "self_test_{sid} ui project model derived"},
+         {"click": "Add the model"},
+         {"expect": "self_test_{sid} ui project model derived"},
+         {"click": "Cancel", "exact": True},
+     ]},
     # a ready-made survey (D890): a draft made in one step, its questions there, then deleted (nothing left behind)
     {"name": "ready-made survey: start one, then delete the draft", "smoke": False, "roles": ["super-admin", "model-creator"],
      "refused": {"role": "architect", "open": "#/surveys", "disabled_or_absent": "Start a draft"},
@@ -965,7 +1091,8 @@ RISKY_JOURNEYS: list[dict] = [
 JOURNEYS += RISKY_JOURNEYS
 
 # what a journey needs from the run's fixtures, by the placeholders its steps use: left out when the run has none
-NEEDS = {"project": ("{p}", "{project_name}"), "view": ("{view}", "{view_name}"), "other_model": ("{other}", "{other_name}")}
+NEEDS = {"project": ("{p}", "{project_name}"), "view": ("{view}", "{view_name}"), "other_model": ("{other}", "{other_name}"),
+         "library_name": ("{library_name}",)}
 
 
 def data_folder() -> Path:
@@ -992,7 +1119,7 @@ def fill_text(s: str, ids: dict[str, str], role: str) -> str:
     vals = {"sid": ids.get("sid", ""), "m": ids.get("model", ""), "p": ids.get("project", ""), "other": ids.get("other_model", ""),
             "other_name": ids.get("other_name", ""), "view": ids.get("view", ""), "view_name": ids.get("view_name", ""),
             "entity": ids.get("entity", ""), "model_name": ids.get("model_name", ""), "project_name": ids.get("project_name", ""),
-            "role": role, "dup": ids.get("dup", "Self-test duplicate")}
+            "role": role, "dup": ids.get("dup", "Self-test duplicate"), "library_name": ids.get("library_name", "")}
     for k, v in vals.items():
         s = s.replace("{" + k + "}", v)
     return s

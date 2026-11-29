@@ -516,7 +516,7 @@ async def change_business_model_canvas(project: str, action: str, canvas: str = 
             return cv.copy(pc, pid, who, canvas, {**body, "kind": "working"})
         if action == "clean":
             return cv.clean_up(pc, pid, who, canvas, body)
-        raise EditError("action: new, add, change, remove, working-copy or clean")
+        raise EditError("Check what was sent: action: new, add, change, remove, working-copy or clean")
     return await _proj(run, write=True)
 
 

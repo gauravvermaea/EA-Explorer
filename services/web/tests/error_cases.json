@@ -1,0 +1,219 @@
+{
+ "about": "The plain words a refused form gets (D1007): eax/friendly_errors.py and services/web/src/errorText.js must both give these. Checked by tests/test_d1007_plain_error_messages.py and services/web/tests/error_text.test.mjs.",
+ "cases": [
+  {
+   "what": "the icon the form did not take (the owner's 422, 29 Nov 2026)",
+   "errors": {
+    "json": {
+     "icon": [
+      "Unknown field."
+     ]
+    }
+   },
+   "message": "Icon is not something this form takes. The screen may be newer or older than the server: reload the page (Ctrl+F5) and try again.",
+   "fields": [
+    {
+     "field": "icon",
+     "label": "Icon",
+     "problem": "Icon is not something this form takes. The screen may be newer or older than the server: reload the page (Ctrl+F5) and try again"
+    }
+   ]
+  },
+  {
+   "what": "a name not given",
+   "errors": {
+    "json": {
+     "name": [
+      "Missing data for required field."
+     ]
+    }
+   },
+   "message": "Name is needed: fill it in.",
+   "fields": [
+    {
+     "field": "name",
+     "label": "Name",
+     "problem": "Name is needed: fill it in"
+    }
+   ]
+  },
+  {
+   "what": "two at once",
+   "errors": {
+    "json": {
+     "name": [
+      "Missing data for required field."
+     ],
+     "every_minutes": [
+      "Must be greater than or equal to 5 and less than or equal to 10080."
+     ]
+    }
+   },
+   "message": "Please check these: Name is needed: fill it in; Every (minutes) must be from 5 to 10080.",
+   "fields": [
+    {
+     "field": "name",
+     "label": "Name",
+     "problem": "Name is needed: fill it in"
+    },
+    {
+     "field": "every_minutes",
+     "label": "Every (minutes)",
+     "problem": "Every (minutes) must be from 5 to 10080"
+    }
+   ]
+  },
+  {
+   "what": "a value of the wrong kind",
+   "errors": {
+    "json": {
+     "wait": [
+      "Not a valid boolean."
+     ]
+    }
+   },
+   "message": "Wait must be yes or no.",
+   "fields": [
+    {
+     "field": "wait",
+     "label": "Wait",
+     "problem": "Wait must be yes or no"
+    }
+   ]
+  },
+  {
+   "what": "in the address",
+   "errors": {
+    "query": {
+     "limit": [
+      "Not a valid integer."
+     ]
+    }
+   },
+   "message": "Limit must be a whole number (in the address).",
+   "fields": [
+    {
+     "field": "limit",
+     "label": "Limit",
+     "problem": "Limit must be a whole number (in the address)"
+    }
+   ]
+  },
+  {
+   "what": "a list item",
+   "errors": {
+    "json": {
+     "scope": {
+      "models": {
+       "0": [
+        "Not a valid string."
+       ]
+      }
+     }
+    }
+   },
+   "message": "Scope › Models, item 1 must be text.",
+   "fields": [
+    {
+     "field": "scope.models.0",
+     "label": "Scope › Models, item 1",
+     "problem": "Scope › Models, item 1 must be text"
+    }
+   ]
+  },
+  {
+   "what": "one of a few",
+   "errors": {
+    "json": {
+     "kind": [
+      "Must be one of: content, dr."
+     ]
+    }
+   },
+   "message": "Kind must be one of: content, dr.",
+   "fields": [
+    {
+     "field": "kind",
+     "label": "Kind",
+     "problem": "Kind must be one of: content, dr"
+    }
+   ]
+  },
+  {
+   "what": "not JSON at all",
+   "errors": {
+    "json": [
+     "Invalid JSON body."
+    ]
+   },
+   "message": "What was sent is not in the form expected.",
+   "fields": [
+    {
+     "field": "",
+     "label": "",
+     "problem": "What was sent is not in the form expected"
+    }
+   ]
+  },
+  {
+   "what": "not an object",
+   "errors": {
+    "json": {
+     "_schema": [
+      "Invalid input type."
+     ]
+    }
+   },
+   "message": "What was sent is not in the form expected.",
+   "fields": [
+    {
+     "field": "_schema",
+     "label": "",
+     "problem": "What was sent is not in the form expected"
+    }
+   ]
+  },
+  {
+   "what": "too long",
+   "errors": {
+    "json": {
+     "name": [
+      "Longer than maximum length 120."
+     ]
+    }
+   },
+   "message": "Name must be at most 120 characters long.",
+   "fields": [
+    {
+     "field": "name",
+     "label": "Name",
+     "problem": "Name must be at most 120 characters long"
+    }
+   ]
+  },
+  {
+   "what": "left empty",
+   "errors": {
+    "json": {
+     "source": [
+      "Field may not be null."
+     ]
+    }
+   },
+   "message": "Start from cannot be left empty.",
+   "fields": [
+    {
+     "field": "source",
+     "label": "Start from",
+     "problem": "Start from cannot be left empty"
+    }
+   ]
+  },
+  {
+   "what": "nothing named",
+   "errors": {},
+   "message": "Some of what was sent could not be taken. Check the form and try again.",
+   "fields": []
+  }
+ ]
+}

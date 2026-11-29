@@ -106,6 +106,6 @@ class TreeXlsx(MethodView):
         a = request.args
         scope = a.get("scope", "entities")
         if scope not in ("metamodel", "entities", "entity"):
-            abort(400, message="scope is metamodel, entities or entity.")
+            abort(400, message="Check what was sent: scope is metamodel, entities or entity.")
         data = _read(lambda c: trees.tree_xlsx(c, model_id, scope, a.get("type") or None, a.get("entity") or None))
         return Response(data, mimetype=XLSX, headers={"Content-Disposition": f'attachment; filename="EA-Explorer-tree-{scope}.xlsx"'})

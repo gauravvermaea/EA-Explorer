@@ -136,6 +136,54 @@ Made by tools/manual_tests.py from cases.py. Record the results in manual-tests.
 
 ## 11-21
 
-**Do:** Clean up: Documents › the handbook PDF › to the trash, then empty it; Model Admin › 'Protea Claims (11 checks)' › Delete... (type its name; a package of it is saved first) (its view goes with it); SMTP and the organisation's theme back to what you noted; remove your own CSS; .\eax jenkins down if Jenkins was not running before; check Keycloak and maintenance are back (step 3, step 12); delete the printed PDFs and the downloaded workbook and zip. Keep the manual test results: they are the record.
+**Do:** Plain error messages (D1007): Model Admin › New model, leave Name empty and Start from unchosen, Create.
+
+**Should happen:** On top of the pop-up, in red: 'Before it can be created: give it a name; choose the model to start from.'; Name and Start from are marked red with what to do; typing a name takes Name's mark away. Cancel.
+
+## 11-22
+
+**Do:** New model from scratch: Model Admin › New model 'Model (11) from scratch', Start from ArchiMate 4, Create.
+
+**Should happen:** It opens; no entities; its metamodel is ArchiMate 4's.
+
+## 11-23
+
+**Do:** New model from the library: Model Admin › New model 'Model (11) from the library', Start from a library model (for example the insurance reference), With the data, Create.
+
+**Should happen:** It opens (or shows the copy in the background, then opens) with the library model's entities.
+
+## 11-24
+
+**Do:** New model derived: Model Admin › New model 'Model (11) derived', Start from 'Protea Claims (11 checks)', Child model, Create.
+
+**Should happen:** It opens with the 32 entities and names 'Protea Claims (11 checks)' as its parent (it merges back).
+
+## 11-25
+
+**Do:** New projects, each way its own model is made: Projects › + New project › Blank project; on Models › + New model… make it (a) Create empty from ArchiMate 4, (b) Copy from the library, (c) Derive and keep the parent-child link from 'Protea Claims (11 checks)'; go through the steps and Create the project. Three projects: 'Project (11) from scratch', 'Project (11) from the library', 'Project (11) derived'.
+
+**Should happen:** Each is made in the background and opens; its Models tab shows its own model, made the way chosen (the derived one as a child of 'Protea Claims (11 checks)').
+
+## 11-26
+
+**Do:** A save the server refuses, in plain words: Model Admin › New model with the name 'Protea Claims (11 checks)' (taken), Start from ArchiMate 4, Create.
+
+**Should happen:** Refused with words that say why (the name is taken), on top of the pop-up in red; never only a status such as '409 CONFLICT' or '422 UNPROCESSABLE ENTITY'. Cancel: nothing was made.
+
+## 11-27
+
+**Do:** A greyed button says why: System Admin › Site pairings › Pair with a site..., leave everything empty.
+
+**Should happen:** Under the Pair button, in words: 'Give the pairing a name first.'; after a name: 'Paste the pairing key made on the other site first.' (not only when the mouse rests on it). Cancel.
+
+## 11-28
+
+**Do:** A refused save on a full page: Projects › + New project › Blank project, go to the last step with the name of a project that exists (for example 'Project (11) from scratch'), Create the project.
+
+**Should happen:** On top of the page, in red: the project exists already; it can be closed with ✕ and goes when another page opens. Nothing was made.
+
+## 11-29
+
+**Do:** Clean up: Documents › the handbook PDF › to the trash, then empty it; the project 'Project (11) from scratch' › About › Back up and restore › Move to the archive; the project 'Project (11) from the library' › About › Back up and restore › Move to the archive; the project 'Project (11) derived' › About › Back up and restore › Move to the archive; Model Admin › 'Model (11) derived' › Delete... (type its name; a package of it is saved first); Model Admin › 'Model (11) from scratch' › Delete... (type its name; a package of it is saved first); Model Admin › 'Model (11) from the library' › Delete... (type its name; a package of it is saved first); Model Admin › 'Protea Claims (11 checks)' › Delete... (type its name; a package of it is saved first) (its view goes with it; each project's own model goes with its project's archive, or delete it the same way); SMTP and the organisation's theme back to what you noted; remove your own CSS; .\eax jenkins down if Jenkins was not running before; check Keycloak and maintenance are back (step 3, step 12); delete the printed PDFs and the downloaded workbook and zip. Keep the manual test results: they are the record.
 
 **Should happen:** None of this area's model, document, settings or files is left; the manual test results stay.

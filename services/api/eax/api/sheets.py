@@ -130,7 +130,7 @@ class Sheets(MethodView):
         types, fmt = data.get("types") or [], data.get("format") or "xlsx"
         blank = bool(data.get("blank"))        # the published format's empty template (phase 34, D466)
         if fmt not in ("xlsx", "xlsm", "zip"):
-            abort(400, message="format is xlsx, xlsm or zip (a CSV set).")
+            abort(400, message="Check what was sent: format is xlsx, xlsm or zip (a CSV set).")
         if request.args.get("wait") == "true":
             content, name, ctype = _read(lambda c: sh.build(c, model_id, types, fmt, g.user.username, blank))
             return _file(content, name, ctype)

@@ -15,7 +15,10 @@ Release 22 accepted as 14.9.0 (D989), the first published release since 14.5.0 (
 - [ ] The DR check by hand once: `.\dr\eax-drill.ps1 -Install <folder> -Dr <new folder> -Temp <folder> -SmokeAfter -Strict -ThenBack` (a failed smoke test now fails the drill).
 - [ ] The deploy page opened from the deploy repository folder: the newest release at the top, the release choice on the basic and advanced installs, the Upgrade tile naming the next release (14.9.0 after 14.8.0) and refusing 14.5.0, the Commands tile's upgrade.
 - [ ] New in tonight's run (D997): `.\eax test site-mirror` on its own first (Windows may ask to let Python listen on port 8080: allow it); then System admin › Self-test › Manual tests opens, a result saves, both downloads work.
-- [ ] The manual tests: manual-tests\manual-tests.xlsx, or on the Self-test page (12 areas, 122 steps).
+- [ ] First: a clean rebuild of api, web and ops (D999 to D1003, D1007, D1008), `git rm -r manual-tests/data`, commit.
+- [ ] `.\eax test replication` and `.\eax test risky` (their tabs on Test runs), then the Full test with the risky box ticked (D999).
+- [ ] `.\eax sync-demo out` and `.\eax sync-demo in` (docs/sync-demo.md; manual 02-18 to 02-20), then `.\eax sync-demo clean`.
+- [ ] The manual tests: manual-tests\manual-tests.xlsx, or on the Self-test page (12 areas, 151 steps; site pairing's new 02-21 to 02-24: Copy, Open and the tabs, a model made later, uncommitted changes with DR; 11-21 to 11-28: plain errors on top with a red pointer, models and projects from scratch, the library and derived, a greyed button saying why, a page's message on top).
 - [ ] Then the release, 14.10.0 (14.9.0 is not tagged on its own, D996): `python tools/release.py check 14.10.0`, then `python tools/release.py commands 14.10.0`. Was: `python tools/release.py commands 14.9.0` (both repositories, the deploy repository tagged v14.9.0 too); Publish images (Actions); the 11 packages made public once; `.\eax test release --published`; the basic install double-clicked on Windows and run on Linux (it now fetches the deploy repository at v14.9.0).
 
 ## Release 14.10: AWS and Azure, accepted in 14.10.0 (D995, D996)
@@ -27,6 +30,14 @@ Accepted 29 Nov 2026, 10:14. Nothing has run in a cloud account yet: the owner t
 - [ ] `eax test smoke --url https://localhost --insecure` against the laptop (the checks over an address).
 - [ ] R14.10.8 in an AWS account of its own: `./eax-cloud check`, `deploy`, the DNS records, `deploy` again, `test --smoke`, `backup`, `teardown`; then the same in Azure. First things to watch: the Fargate tasks finding each other by name, Azure's TCP ports and the front door's names there, the managed certificates, the setup job on the share, Keycloak and Mayan on the managed database.
 - [ ] Decide: Jenkins in the cloud with no agent (R14.10.7); the Health page's three checks on Azure (a core change, so the owner's call).
+
+## The order to the end of development (owner, 29 Nov 2026, 18:20 and 18:23; D1005, D1006, docs/build-phases.md)
+
+- [ ] **Release 15: pictures, documents, books and the website, one release**: every screenshot first (R16.1), then every document checked (R15, R15.1), the books on those pictures (R17, R18, R19, R23), the printed guides made again (R16.2), the website from them (R16.3) on GitHub Pages (R16.4).
+- [ ] **R24: the final publish** to both repositories, EA-Enterpise and EA-Explorer-Deploy.
+- [ ] **Release 20: the videos**, ending with R20.9: the videos linked back to the website, and the website published again; then development work closes.
+- The security extras carried from Release 6 (the config file encrypted, certificates for the remaining internal links, ACME) are dropped.
+- Still to place: the rest of Release 22 (R22.2 to R22.4, R22.6 to R22.9, R22.11, R22.13 to R22.17).
 
 ## After the current work: marketing, making EA Explorer known (owner, 29 Nov 2026, 08:24: "after all the current work is done, we need to start focusing on marketing and making this visible. We have a good product but I have no idea how to make people aware of this")
 
@@ -44,26 +55,13 @@ Accepted 29 Nov 2026, 10:14. Nothing has run in a cloud account yet: the owner t
 - [x] Folded into the Release 14.9.0 testing above (29 Nov 2026). Was: 14.6, 14.7 and 14.8 accepted by the owner (28 Nov 2026, 22:38) with these still to run, each to be fixed as found: `python tools/build_website.py` (the website folder is behind its sources); a clean restart, then `eax test backup-cases` (it never ran in the full test of 28 Nov: the containers were older than its code), `eax test ui` (the ArchiMate drop-down journey, its test fixed), `eax test reports` (DR-01 timed out once) and `eax dev check`; `eax test release` (D980, first run); Publish images run once (Actions), the 11 packages made public, `eax test release --published`; the basic install double-clicked on Windows and run on Linux; version.toml to 14.8.0 and the tag v14.8.0 when the owner says.
 - [x] Release 21 closed 29 Nov 2026 (D983): done by 14.8; R21.2 and R21.3 dropped. Several database servers for performance: later (owner, 28 Nov 2026).
 - [x] The deploy page's AWS, Azure and DigitalOcean VM choices taken off (29 Nov 2026, D991); native containers are Release 14.10, after 14.9.0's testing.
-## After the last release: to be thought through (owner, 24 Nov 2026)
-
-- [ ] **Unit tests on a real database, not mocks** (owner, 24 Nov 2026, 14:25: "I am not a huge fan of mocks, can we have Unit test pointing to real DB?"; 14:27: "After last release this needs to be thought through"; D910). Today tests/conftest.py points the API at a port nothing listens on, about 40 test files use hand-made fake connections, and the few real-database tests (EAX_MIGRATED_TEST_DSN) are always skipped in the dev check. The idea to think through: the dev check makes a throwaway database on the real PostgreSQL, set up with production rights, runs every migration and the seed as eax_migrator, runs the database-touching tests on it and drops it; mocks only for outside systems (GitHub, mail, Keycloak, SSH, Docker). What it would have caught: D896 (a temporary table the production login may not make) and D909 (every list of models a 500). Costs: the dev check then needs the database running; a minute or two more; the fake-connection tests converted file by file.
-
-## Later: carried out of Release 7 when it closed (D786, 18 Nov 2026)
+## Carried out of Release 7 (D786): now in Release 15 (the guides' labels, the drawn-view pictures, the stale lines, the deep dives' text, GitHub Pages), D1005, D1006
 
 - [ ] **R7.7: the website on GitHub Pages**, published with each release (the folder services/web/public/site/<version> as it is).
 - [ ] **R7.7: the deep technical dives** (architecture, the database, the API, MCP, the metamodel, security, testing), each with its video (R9).
 - [ ] **The printed guides: four labels to check on screen**: Relate to, Do again, What is this?, Send for review (D781).
 - [ ] **The drawn-view pictures**: the four drawn-view How do I pages show the Custom views list; point them at a drawn view the demo model has (D781).
 - [ ] **Stale lines in the documentation**: command-line-and-console.md (deploys to AWS, Azure and DigitalOcean; a key vault in phase 36: both dropped, D744, D746); release-process.md names decisions in its text; security-r3.md labels table rows by story.
-
-## Later: carried out of Release 6 when it closed (D774, 18 Nov 2026)
-
-- [ ] **R6-E1: the config file encrypted** (optional, off by default): the operations helper reads the file for the
-  Secrets tab, the config editor and restores, so it would have to decrypt it too. A question for the owner first.
-- [ ] **R6-A1, the rest: certificates for the remaining internal links**: Documents' queue (Valkey) over TLS, the
-  Keycloak clients signing with keys (Documents' sign-in library takes only a client secret), the ops token. Until then
-  they are passwords that rotate. A question for the owner first.
-- [ ] **ACME: an automatic public certificate** (R6.6.3 part 2) for a server reachable from the internet.
 
 ## Waiting on a test (Gaurav)
 

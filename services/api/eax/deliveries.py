@@ -281,7 +281,7 @@ def collect(conn, user, source: Any) -> dict:
             by_name = {p.name.lower(): p for p in files}
             missing = [e["file"] for e in listed if e["file"].lower() not in by_name]
             if missing:
-                raise EditError(f"master.csv names {', '.join(missing)}, not in the folder (yet): drop every file, then collect.")
+                raise EditError(f"Check what was sent: master.csv names {', '.join(missing)}, not in the folder (yet): drop every file, then collect.")
             parts = [master] + [by_name[e["file"].lower()] for e in listed]
             buf = io.BytesIO()
             with zipfile.ZipFile(buf, "w", zipfile.ZIP_DEFLATED) as z:

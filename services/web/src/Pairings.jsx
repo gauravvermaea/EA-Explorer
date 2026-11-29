@@ -110,7 +110,8 @@ function PairDialog({ onClose, onDone }) {
   }
   return (
     <Modal title="Pair with a site" wide onClose={onClose}
-      actions={<><button onClick={onClose}>Cancel</button><button className="primary" disabled={busy || !d.name || !d.key} onClick={save}>{busy ? "Pairing..." : "Pair"}</button></>}>
+      actions={<><button onClick={onClose}>Cancel</button><button className="primary" disabled={busy || !d.name || !d.key} onClick={save}
+        title={!d.name ? "Give the pairing a name first." : !d.key ? "Paste the pairing key made on the other site first." : "Pair with the other site"}>{busy ? "Pairing..." : "Pair"}</button></>}>
       <div className="ed-form">
         <p className="quiet small">This site sends; the other site takes what is sent over its own. Make the key on the other site first
           (System Admin › Site pairings › Make a key) and paste it here.</p>

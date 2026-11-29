@@ -581,9 +581,9 @@ class MovePreview(MethodView):
         try:
             tmap = json.loads(query["map"]) if query.get("map") else None
         except ValueError:                 # R5.40: not JSON is the caller's mistake, never a server error
-            abort(400, message="map must be JSON: each entity type and the type it maps to")
+            abort(400, message="Check what was sent: map must be JSON: each entity type and the type it maps to")
         if tmap is not None and not isinstance(tmap, dict):
-            abort(400, message="map must be JSON: each entity type and the type it maps to")
+            abort(400, message="Check what was sent: map must be JSON: each entity type and the type it maps to")
         with get_engine().connect() as conn:
             try:
                 return mo.framework_preview(conn, model_id, query["target"], tmap)

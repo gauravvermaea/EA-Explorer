@@ -11,6 +11,10 @@ Black-box, through the API as a Super Admin (the role that gets furthest into ea
   too long       every write that takes a name is sent one of 100,000 characters: refused or cut, never a server error
   SQL text       every write inside the test data that takes a name is sent one that is SQL: kept as text or refused,
                  never a server error (a server error is a sign the text reached the database as SQL)
+  empty form     every write whose form has required fields is sent {}: refused before anything is done, its message
+                 naming each required field as the screens do (D1007)
+  wrong kind in the address   every read with a number or yes/no in its address is sent a word there: refused in words
+                 (a 400 or 422 with no words fails every kind, D1007)
 
 A write is only ever sent to an endpoint that declares a JSON body (one that might act without reading a body is never
 called), with a body the API must refuse before doing anything, and only to paths in the run's own test data or with an
@@ -32,7 +36,12 @@ from concurrent.futures import ThreadPoolExecutor
 from .. import httpopen
 from .api_matrix import NOTHING, fill
 
-KINDS = ("bad JSON", "not an object", "unknown id", "too long", "SQL text")
+KINDS = ("bad JSON", "not an object", "unknown id", "too long", "SQL text", "empty form", "wrong kind in the address")
+# D1007 (owner, 29 Nov 2026, 18:52: "Please build as many tests as needed to check error messages"): an empty form sent
+# where fields are required must be refused (its checks run before anything is done) naming each of them; a value of the
+# wrong kind in the address of a read must be refused in words, never a server error. The words wanted, by (method, path)
+WANT: dict[tuple[str, str], list[str]] = {}
+WRONG = {"integer": "not-a-number", "number": "not-a-number", "boolean": "not-yes-or-no"}
 SQL_TEXT = "x'); DROP TABLE core.models; --"
 GOOD = {400, 401, 403, 404, 405, 409, 413, 415, 422}
 UNKNOWN_GUID = "00000000-0000-4000-8000-00000000dead"
@@ -67,8 +76,38 @@ def send(base: str, method: str, path: str, token: str, raw: bytes | None, timeo
         return 599, f"no answer: {exc}"
 
 
-def judge(status: int, kind: str) -> tuple[str, str]:
-    """Judges a negative test's answer: refused passes, a server error or a success fails."""
+def plain(answer: str) -> bool:
+    """A refusal a person can read (D1007): a JSON answer carries a message, and not only the HTTP status's own words.
+    The API puts the message first, so it is there even in the answer's first bytes; an answer that is not JSON (a
+    proxy's page) is not judged here."""
+    a = (answer or "").lstrip()
+    if not a.startswith("{"):
+        return True
+    m = re.search(r'"message"\s*:\s*"((?:[^"\\]|\\.)*)"', a)
+    return bool(m and m.group(1).strip() and m.group(1).strip().upper() not in
+                ("UNPROCESSABLE ENTITY", "BAD REQUEST", "VALIDATION ERROR", "INVALID INPUT TYPE."))
+
+
+def names_fields(answer: str, required: list[str], detail: str = "") -> tuple[str, str]:
+    """An empty form's refusal names each field it needs, the way the screens do (Name, Every (minutes)): D1007."""
+    from ..friendly_errors import label
+    if not (answer or "").lstrip().startswith("{"):
+        return "passed", detail                     # not JSON (a proxy's page): not judged here, as plain() does
+    m = re.search(r'"message"\s*:\s*"((?:[^"\\]|\\.)*)"', answer or "")
+    said = (m.group(1) if m else "").lower()
+    missing = [r for r in required if label([r]).lower() not in said]
+    if missing:
+        return "failed", f"refused, but the message does not name {', '.join(label([r]) for r in missing)}: {said[:160]!r}"
+    return "passed", detail + f"; names {', '.join(label([r]) for r in required)}"
+
+
+def judge(status: int, kind: str, answer: str = "") -> tuple[str, str]:
+    """Judges a negative test's answer: refused passes, a server error or a success fails; a 400 or 422 must also say
+    in plain words what was wrong (D1007)."""
+    if status in (400, 422) and not plain(answer):
+        return "failed", f"refused ({status}) without a message a person can read: {answer[:160]}"
+    if kind == "wrong kind in the address" and 200 <= status < 300:
+        return "warning", f"answered {status}: the value of the wrong kind was not checked (the API reference says its kind)"
     if status in GOOD:
         return "passed", f"refused: {status}"
     if status >= 500 and status != 599:
@@ -130,6 +169,11 @@ def checks(spec: dict, ids: dict[str, str]) -> list[tuple[str, str, str, bytes |
                 out.append(("bad JSON", m, p, b"{this is not json", path))
                 if _schema(spec, body).get("type") != "array":     # an endpoint that takes a list is not sent one
                     out.append(("not an object", m, p, b"[1, 2, 3]", path))
+                # an empty form where fields are required: its checks refuse it before anything is done (D1007)
+                required = [r for r in (_schema(spec, body).get("required") or []) if isinstance(r, str)]
+                if required and _schema(spec, body).get("type", "object") == "object":
+                    WANT[(m, p)] = required
+                    out.append(("empty form", m, p, b"{}", path))
                 # a long name could be accepted: only sent where the path is inside the run's own test data
                 if "{" in path and fill(path, ids) and NAME_ONLY_IN.search(path) \
                         and "name" in (_schema(spec, body).get("properties") or {}):
@@ -140,6 +184,14 @@ def checks(spec: dict, ids: dict[str, str]) -> list[tuple[str, str, str, bytes |
                 u = unknown_path(path, ids)
                 if u:
                     out.append(("unknown id", "get", u, None, path))
+                # a value of the wrong kind in the address of a read (D1007): only reads, so nothing can change
+                filled = fill(path, ids) if "{" in path else path
+                for prm in ops[method].get("parameters") or []:
+                    kind_of = (prm.get("schema") or {}).get("type")
+                    if filled and prm.get("in") == "query" and kind_of in WRONG:
+                        out.append(("wrong kind in the address", "get", f"{filled}?{prm['name']}={WRONG[kind_of]}", None,
+                                    f"{path}?{prm['name']}"))
+                        break
     return out
 
 
@@ -153,7 +205,9 @@ def run(base: str, spec: dict, token: str, ids: dict[str, str], record: Callable
         kind, method, path, body, described = job
         t0 = time.time()
         status, answer = sender(base, method, path, token, body)
-        outcome, detail = judge(status, kind)
+        outcome, detail = judge(status, kind, answer)
+        if outcome == "passed" and kind == "empty form" and status in (400, 422):    # not a refusal by role
+            outcome, detail = names_fields(answer, WANT.get((method, path), []), detail)
         return kind, method, path, described, outcome, detail, int((time.time() - t0) * 1000), status, answer
 
     with ThreadPoolExecutor(max_workers=workers) as pool:

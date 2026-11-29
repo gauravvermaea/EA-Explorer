@@ -452,7 +452,7 @@ async def ops_restore(backup: str, what: str = "", kind: str = "infrastructure",
             raise EditError(f"No infrastructure backup '{backup}': ops_backups lists them.", 404)
         choices = infra.get("restore_choices") or {}
         if what and what not in choices:
-            raise EditError(f"what is one of: {', '.join(choices) or 'nothing (everything)'}.", 400)
+            raise EditError(f"Check what was sent: what is one of: {', '.join(choices) or 'nothing (everything)'}.", 400)
         return b, choices
 
     def preview(conn, user):
