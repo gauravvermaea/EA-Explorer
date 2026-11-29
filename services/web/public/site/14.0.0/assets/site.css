@@ -118,3 +118,8 @@ blockquote p { margin: 4px 0; }
 .faq .answer { padding: 0 14px 12px; }
 .faq .answer h4 { margin: 10px 0 4px; font-size: 13px; color: var(--quiet); text-transform: uppercase; letter-spacing: .03em; }
 .faq .answer ol, .faq .answer ul { margin: 4px 0 4px 20px; padding: 0; }
+
+/* the deploy page, on the home page and the install page (owner, 29 Nov 2026, 08:03; D987) */
+.deploy-box { border: 1px solid var(--accent); background: var(--accent-soft); border-radius: 8px; padding: 12px 16px; margin: 16px 0; }
+.deploy-box strong { display: block; margin-bottom: 4px; }
+.deploy-box a.go { font-weight: 600; }

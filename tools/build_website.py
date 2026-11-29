@@ -80,6 +80,19 @@ YOUTUBE = "https://www.youtube.com/@ea-explorer-os"
 VIDEOS = ROOT / "docs" / "site" / "videos.json"   # a How do I page's video, once it is out: {"tag-a-model": "https://..."}
 GITHUB = "https://github.com/gauravvermaea/EA-Explorer"
 DEPLOY = "https://gauravvermaea.github.io/EA-Explorer-Deploy/"   # the deploy page (D977): writes the install script
+DEPLOY_PAGES = ("index.html", "install/index.html")   # the deploy page called out on these (owner, 29 Nov 2026; D987)
+
+
+def deploy_box(page) -> str:
+    """The deploy page, called out at the top of the home page and the install page of every release's copy (owner, 29
+    Nov 2026, 08:03: "all pages in future need to point to the deploy website page, both on home page and on install
+    page"); every other page has it in its footer."""
+    if page.out not in DEPLOY_PAGES:
+        return ""
+    return ('<div class="deploy-box"><strong>Install or upgrade EA Explorer: the deploy page</strong>'
+            'The deploy page shows the newest release, lets you pick one (14.8.0 or newer) and writes the script for your '
+            'case: this computer with no questions, a server, an upgrade to the next release, backups and DR. '
+            f'<a class="go" href="{DEPLOY}" target="_blank" rel="noopener">Open the deploy page ↗</a></div>')
 
 ROLES = [   # (code, the name people know it by, one line)
     ("system-admin", "System Admin", "Run the installation: people, security, backups, updates, health"),
@@ -676,6 +689,7 @@ def render(page: Page, pages: list[Page], sources: dict[str, str]) -> str:
     {f'<p class="summary">{html.escape(page.summary)}</p>' if page.summary and not page.body_md.strip().startswith(page.summary[:30]) else ''}
     {_figures(page)}
     {toc}
+    {deploy_box(page)}
     {body}
     {extra}
   </article>
