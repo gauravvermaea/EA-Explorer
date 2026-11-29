@@ -17,7 +17,10 @@ Release notes (D510): a release's text on GitHub; when it is empty, `releases/<v
 When GitHub cannot be reached or refuses (its limit on calls without a sign-in), this says so in words and offers
 nothing rather than guessing.
 
-Forward only: a channel never offers a version lower than (or equal to) the installed one. Several releases behind (D417): the update goes one release after another, in order.
+Forward only: a channel never offers a version lower than (or equal to) the installed one. One release at a time
+(D982, owner, 29 Nov 2026, 07:24: "You can only upgrade to next version, so if somene didnt do 3 versions they will have
+to apply it 3 times"): an update moves only to the next release; three releases behind is three updates, each with its
+own backup and checks. Nothing older than 14.8.0 (FLOOR) can be updated: it is installed new and its content brought in.
 """
 
 from __future__ import annotations
@@ -41,6 +44,7 @@ CHANNELS = {
 }
 GITHUB_API = os.environ.get("EAX_GITHUB_API", "") or "https://api.github.com"   # another address only for a mirror
 DEFAULT_REPO = "https://github.com/gauravvermaea/EA-Explorer"
+FLOOR = "14.8.0"                 # D982: the oldest release that can be updated
 TAG = re.compile(r"^v(\d+)\.(\d+)\.(\d+)(?:-rc\.(\d+))?$")
 NOTES_DIR = "releases"
 
@@ -269,26 +273,44 @@ def available(url: str, channel: str, installed: dict, cache: str | os.PathLike,
     return out
 
 
-def plan(offered: list[Version], target: str = "") -> Version:
-    """The version to move to and the versions gone through on the way (D417: one release at a time).
-    target: a version (0.19.0, 0.19.0-rc.2) or its tag; empty: the newest offered."""
+def below_floor(installed: str) -> str:
+    """Why an installation at this version cannot be updated (D982), or "" when it can. A version that cannot be read is
+    refused too: the update must know where it starts."""
+    if not parse(installed or ""):
+        return (f"The installed version is not known ({installed or 'nothing'}): an update must know where it starts. "
+                "Run eax status, or eax update --status.")
+    if parse(base(installed)) < parse(FLOOR):
+        return (f"{installed} is older than {FLOOR}: it cannot be updated (D982). Take a backup, install {FLOOR} or newer "
+                "in a new folder and bring the content in (eax restore).")
+    return ""
+
+
+def plan(offered: list[Version], target: str = "", installed: str = "") -> Version:
+    """The one release to move to (D982: one release at a time): the next release after the installed one (its final
+    version when offered, else its newest RC). target: a version (0.19.0, 0.19.0-rc.2) or its tag, which must be that
+    next release; empty: the next one. installed (when given): refused below FLOOR."""
+    if installed:
+        why = below_floor(installed)
+        if why:
+            raise ReleaseError(why)
     if not offered:
         raise ReleaseError("Nothing newer on this channel: the installed version is the newest.")
+    if target and not any(x.version == target.lstrip("v") or x.ref == target for x in offered):
+        raise ReleaseError(f"{target} is not offered: it is not on this channel, or not newer than the installed "
+                           "version (updates only go forward).")
+    ordered = sorted(offered, key=lambda x: parse(x.version))
+    first = base(ordered[0].version)
+    same = [x for x in ordered if base(x.version) == first]
+    pick = next((x for x in same if not is_rc(x.version)), same[-1])      # its release when offered, else its newest RC
     if target:
-        pick = next((x for x in offered if x.version == target.lstrip("v") or x.ref == target), None)
-        if not pick:
-            raise ReleaseError(f"{target} is not offered: it is not on this channel, or not newer than the installed "
-                               "version (updates only go forward).")
-    else:
-        pick = offered[-1]
-    upto = [x for x in offered if parse(x.version) <= parse(pick.version)]
-    by_release: dict[str, Version] = {}
-    for x in upto:                       # each release once: its final version if offered, else its newest RC
-        b = base(x.version)
-        if b not in by_release or parse(x.version) > parse(by_release[b].version):
-            by_release[b] = x
-    by_release[base(pick.version)] = pick
-    pick.steps = [by_release[b].ref for b in sorted(by_release, key=lambda v: parse(v))]
+        asked = next(x for x in offered if x.version == target.lstrip("v") or x.ref == target)
+        if base(asked.version) != first:
+            later = sorted({base(x.version) for x in ordered if parse(base(x.version)) <= parse(base(asked.version))},
+                           key=parse)
+            raise ReleaseError(f"One release at a time (D982): the next release is {pick.version}; update to it first, "
+                               f"then again for each release after it ({' -> '.join(later)}).")
+        pick = asked
+    pick.steps = [pick.ref]
     return pick
 
 

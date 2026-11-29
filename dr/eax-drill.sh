@@ -24,28 +24,32 @@ folder from the installation's own code and restored there, then signed in to. A
 restore cannot be done or nobody can sign in; the rest are warnings. The DR copy is left running and the installation
 stopped (they share the ports), unless --then-back.
 Usage:
-  eax-drill --install <running installation> --dr <new folder> --temp <folder> [--smoke|--smoke-after] [--then-back]
+  eax-drill --install <running installation> --dr <new folder> --temp <folder> [--smoke|--smoke-after|--full-after] [--strict] [--then-back]
 Options:
   --install <folder>  the running installation to back up and shut down (always needed)
   --dr <folder>       a new folder for the DR copy (always needed)
   --temp <folder>     a folder for the backup's copy, deleted at the end (always needed)
   --smoke             the smoke test before and after too (its findings are warnings; about ten minutes more)
   --smoke-after       the smoke test on the DR copy only (as eax test full runs it)
+  --full-after        the full test on the DR copy (no DR drill, release, upgrade or SonarQube in it; hours)
+  --strict            a test that fails fails the drill (eax upgrade's DR check, D982); otherwise it is a warning
   --then-back         afterwards the DR copy stopped (kept) and the installation started again (as eax test full)
   --help              this help (also -h)
 In PowerShell (eax-drill.ps1, eax-drill.cmd) the same options are -Install, -Dr, -Temp, -Smoke, -SmokeAfter,
--ThenBack and -Help.
+-FullAfter, -Strict, -ThenBack and -Help.
 The report: <install>/work/tests/drill-<time>/.
 USAGE
 }
 HERE=$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)
-INSTALL="" DR="" TEMP="" SMOKE=0 SMOKE_AFTER=0 THEN_BACK=0
+INSTALL="" DR="" TEMP="" SMOKE=0 SMOKE_AFTER=0 FULL_AFTER=0 STRICT=0 THEN_BACK=0
 while [ $# -gt 0 ]; do
   case $1 in
     -h|--help) usage; exit 0;;   # every option and what it does (R13.4)
     --install) INSTALL=$2; shift 2;; --dr) DR=$2; shift 2;; --temp) TEMP=$2; shift 2;;
     --smoke) SMOKE=1; shift;;   # the full smoke test before and after too (its findings are warnings)
     --smoke-after) SMOKE_AFTER=1; shift;;   # the smoke test on the DR copy only (R9.10: eax test full)
+    --full-after) FULL_AFTER=1; shift;;     # the full test on the DR copy (D982: eax upgrade's DR check)
+    --strict) STRICT=1; shift;;             # a failed test fails the drill (D982)
     --then-back) THEN_BACK=1; shift;;       # afterwards the DR copy stopped (kept) and the installation started again (R9.10)
     *) echo "Unknown option $1"; exit 2;;
   esac
@@ -189,6 +193,18 @@ smoke() {
   echo "findings as warnings: the restore is judged on the sign-in"
 }
 
+# the full test on the DR copy (D982, eax upgrade): never the DR drill, the release test, the upgrade test or SonarQube
+# inside it (they would start another copy)
+full() {
+  if eax test full --no-dr --no-release --no-upgrade --no-sonar --no-dev-check; then echo "passed"; return 0; fi
+  echo "the full test found faults: its report is in $INSTALL/work/tests"; return 1
+}
+# with --strict (D982): the smoke test must pass
+smoke_strict() {
+  if eax test smoke; then echo "passed"; return 0; fi
+  echo "the smoke test found faults: its report is in $INSTALL/work/tests"; return 1
+}
+
 quiet_on() { QUIET_IN=$INSTALL; eax drill quiet on || return 1; }
 quiet_off() { eax drill quiet off || return 1; QUIET_IN=""; }
 backup() { eax drill backup || return 1; NAME=$(json_get name "$EAX_JSON"); echo "$NAME"; }
@@ -251,7 +267,13 @@ RECOVERY=$(((SECONDS - T0) / 60))
 soft_step "the key items compared with before" compare
 soft_step "the background back and the maintenance page off" quiet_off
 soft_step "the rest of the DR copy up (Reports, Documents, Diagrams)" eax up --wait-all
-[ "$SMOKE" -eq 1 ] || [ "$SMOKE_AFTER" -eq 1 ] && soft_step "the smoke test, after (asked for: findings are warnings)" smoke
+if [ "$STRICT" -eq 1 ]; then          # D982: eax upgrade's DR check, the test asked for must pass
+  [ "$FULL_AFTER" -eq 1 ] && step "the full test on the DR copy (must pass)" full
+  [ "$FULL_AFTER" -eq 0 ] && { [ "$SMOKE" -eq 1 ] || [ "$SMOKE_AFTER" -eq 1 ]; } && step "the smoke test on the DR copy (must pass)" smoke_strict
+else
+  [ "$SMOKE" -eq 1 ] || [ "$SMOKE_AFTER" -eq 1 ] && soft_step "the smoke test, after (asked for: findings are warnings)" smoke
+  [ "$FULL_AFTER" -eq 1 ] && soft_step "the full test on the DR copy (findings are warnings)" full
+fi
 if [ "$THEN_BACK" -eq 1 ]; then
   step "the DR copy stopped (kept)" stop_dr
   INSTALL=$ORIGINAL                # from here on, eax runs in the installation again

@@ -644,6 +644,12 @@ def dispatch(command: str, rest: list[str], wait_all: bool) -> None:
         if rest[:1] == ["restore"]:     # the others never start anything: "running" must see a stopped installation
             stack.backup_helpers()
         return drill.main(rest)
+    elif command == "upgrade":          # one release up: the DR check, the upgrade, the final check (Release 22, D982)
+        from . import upgrade
+        return upgrade.main(rest)
+    elif command == "test" and rest[:1] == ["upgrade"]:   # the release before upgraded to this candidate and back (R22.12)
+        from . import upgrade_test
+        return upgrade_test.main(rest[1:])
     elif command == "test" and rest[:1] == ["release"]:   # the release as people get it, like the DR drill (D980)
         from . import release_test
         return release_test.main(rest[1:])
@@ -681,7 +687,8 @@ def dispatch(command: str, rest: list[str], wait_all: bool) -> None:
                 preflight.check()
             if last and "--no-dev-check" not in rest:
                 steps.append(full_step("dev check", lambda: dev_cli_main(["check"])))
-            rest = [a for a in rest if a not in ("--no-dev-check", "--no-sonar", "--no-dr", "--no-release")]
+            no_upgrade = "--no-upgrade" in rest       # the upgrade test (R22.12, D982); left out inside a DR copy
+            rest = [a for a in rest if a not in ("--no-dev-check", "--no-sonar", "--no-dr", "--no-release", "--no-upgrade")]
             # always prepare the runner first (D584): seconds when it is current, rebuilt when the code or version changed
             say("Preparing the test runner... (the first time about 5 to 15 minutes; seconds when it is current)")
             if stack.published_images_wanted():       # an installation from the deploy repository: pulled (D973)
@@ -709,6 +716,9 @@ def dispatch(command: str, rest: list[str], wait_all: bool) -> None:
                 if not no_release and not part:   # the release images and the basic install, as people get them (D980)
                     from . import release_test
                     steps.append(full_step("release test", lambda: release_test.main([])))
+                if not no_upgrade and not part:   # the release before upgraded to this candidate and back (R22.12, D982)
+                    from . import upgrade_test
+                    steps.append(full_step("upgrade test", lambda: upgrade_test.main([])))
                 return full_summary(steps, began)
             if failed:
                 raise failed

@@ -17,7 +17,8 @@ try { Add-Type -Namespace EaxWin -Name Native -MemberDefinition '[DllImport("use
 $Version = "{{VERSION}}"
 $Silent = $env:EAX_BASIC_SILENT -eq "1"
 $Folder = $(if ($env:EAX_BASIC_FOLDER) { $env:EAX_BASIC_FOLDER } else { Join-Path $env:USERPROFILE "EA-Explorer" })
-$Zip = "{{DEPLOY_REPO}}/archive/refs/heads/main.zip"
+$Zip = "{{DEPLOY_REPO}}/archive/refs/tags/v{{VERSION}}.zip"   # this release exactly (D986)
+$MainZip = "{{DEPLOY_REPO}}/archive/refs/heads/main.zip"   # only when the release is not tagged there
 $Log = Join-Path $env:TEMP "ea-explorer-basic.log"
 Set-Content $Log "EA Explorer $Version basic install, $(Get-Date)"
 
@@ -165,8 +166,13 @@ Stage 3 "Getting EA Explorer" "Into $Folder"
 if (-not (Test-Path (Join-Path $Folder "eax.cmd"))) {
   $z = Join-Path $env:TEMP "ea-explorer.zip"; $x = Join-Path $env:TEMP "ea-explorer-unzip"
   Say "Downloading $Zip"
-  try { [Net.ServicePointManager]::SecurityProtocol = "Tls12"; $ProgressPreference = "SilentlyContinue"; Invoke-WebRequest $Zip -OutFile $z -UseBasicParsing }
-  catch { Fail "EA Explorer could not be downloaded: $($_.Exception.Message)" }
+  [Net.ServicePointManager]::SecurityProtocol = "Tls12"; $ProgressPreference = "SilentlyContinue"
+  try { Invoke-WebRequest $Zip -OutFile $z -UseBasicParsing }
+  catch {
+    Say "Version $Version is not tagged in the deploy repository: taking its newest (main)"
+    try { Invoke-WebRequest $MainZip -OutFile $z -UseBasicParsing }
+    catch { Fail "EA Explorer could not be downloaded: $($_.Exception.Message)" }
+  }
   if (Test-Path $x) { Remove-Item $x -Recurse -Force }
   Expand-Archive $z $x -Force
   $inner = Get-ChildItem $x -Directory | Select-Object -First 1

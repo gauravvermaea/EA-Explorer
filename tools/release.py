@@ -102,7 +102,19 @@ git merge --ff-only main
 git tag -a {tag} -m "EA Explorer {tag[1:]}"
 git push origin {branch} {tag}
 git checkout main
-# CI checks the tag and makes the GitHub release with the notes; installations see {tag} on the {'RC' if rc else 'Prod'} channel.""")
+# CI checks the tag and makes the GitHub release with the notes, and Publish images pushes {tag[1:]}'s images;
+# installations see {tag} on the {'RC' if rc else 'Prod'} channel.
+
+# The deploy repository at the same tag (D982: an installation made from it is upgraded from its files at that tag):
+python tools/deploy_repo.py --to ../EA-Explorer-Deploy
+cd ../EA-Explorer-Deploy
+git pull
+git add -A
+git commit -m "EA Explorer {tag[1:]}"
+git tag -a {tag} -m "EA Explorer {tag[1:]}"
+git push origin main {tag}
+cd -
+{"# Then the upgrade test, from the release before to this candidate and back: eax test upgrade (also in eax test full)." if rc else "# The release is out: installations upgrade to it one release at a time (eax upgrade, the deploy page's Upgrade tile)."}""")
 
 
 def front_page(base: str) -> list[str]:

@@ -105,15 +105,36 @@ def test_the_main_branch_is_never_offered(origin, tmp_path, monkeypatch):
 
 
 def test_plan_goes_one_release_at_a_time(origin, tmp_path, monkeypatch):
+    """D982: only the next release; three behind is three updates."""
     published(monkeypatch)
     offered = R.available(origin, "rc", {"version": "0.18.0"}, tmp_path / "c")
-    pick = R.plan(offered, "0.21.0-rc.1")
-    assert pick.steps == ["v0.19.0", "v0.20.0", "v0.21.0-rc.1"]               # 0.20.0's RC skipped: its release is offered
-    assert R.plan(offered).version == "0.21.0-rc.1"
+    pick = R.plan(offered)
+    assert pick.version == "0.19.0" and pick.steps == ["v0.19.0"]
+    assert R.plan(offered, "0.19.0").steps == ["v0.19.0"]
+    with pytest.raises(R.ReleaseError, match="One release at a time"):
+        R.plan(offered, "0.21.0-rc.1")                                      # never two releases in one go
     with pytest.raises(R.ReleaseError):
         R.plan(offered, "0.17.0")                                           # never backwards
     with pytest.raises(R.ReleaseError):
         R.plan([], "")
+
+
+def test_nothing_older_than_14_8_0_is_updated():
+    assert R.FLOOR == "14.8.0"
+    assert R.below_floor("14.8.0") == "" and R.below_floor("15.0.0") == "" and R.below_floor("14.8.1-rc.1") == ""
+    assert "older than 14.8.0" in R.below_floor("14.5.0")
+    assert "not known" in R.below_floor("")
+    v = R.Version(channel="prod", version="15.0.0", ref="v15.0.0")
+    with pytest.raises(R.ReleaseError, match="older than 14.8.0"):
+        R.plan([v], installed="14.0.0")
+    assert R.plan([v], installed="14.8.0").steps == ["v15.0.0"]
+
+
+def test_the_next_release_is_its_final_version_when_offered():
+    vs = [R.Version(channel="rc", version=x, ref="v" + x) for x in ("15.0.0-rc.1", "15.0.0-rc.2", "15.0.0", "15.1.0")]
+    assert R.plan(vs).version == "15.0.0"
+    assert R.plan(vs[:2]).version == "15.0.0-rc.2"                        # no release yet: its newest RC
+    assert R.plan(vs, "15.0.0-rc.1").version == "15.0.0-rc.1"             # an RC of the next release may be asked for
 
 
 def test_github_releases_reads_the_published_ones_newest_first():
@@ -238,12 +259,14 @@ def request(u, origin, steps, to, uid="u1"):
 def test_an_update_backs_up_then_goes_one_release_at_a_time(install, origin):
     env = FakeEnv(install)
     u = U.Updater(env)
-    out = u.start(request(u, origin, ["v0.19.0", "v0.20.0"], "0.20.0"))
-    assert out["status"] == "ok" and [s["status"] for s in out["steps"]] == ["ok", "ok"]
+    with pytest.raises(U.UpdateError, match="One release at a time"):       # D982: never two releases in one update
+        u.start(request(u, origin, ["v0.19.0", "v0.20.0"], "0.20.0", uid="u0"))
+    out = u.start(request(u, origin, ["v0.19.0"], "0.19.0"))
+    assert out["status"] == "ok" and [s["status"] for s in out["steps"]] == ["ok"]
     assert env.backups[0][1]["pinned"] and env.backups[0][1]["version"] == "0.18.0"
-    assert env.calls == ["build", "up", "build", "up"]
+    assert env.calls == ["build", "up"]
     inst = json.loads((u.dir / "installed.json").read_text())
-    assert inst["version"] == "0.20.0" and inst["ref"] == "v0.20.0"
+    assert inst["version"] == "0.19.0" and inst["ref"] == "v0.19.0"
     assert not (install / "work" / "maintenance.json").exists() and not u.current_path.exists()
     hist = json.loads((u.dir / "history.json").read_text())
     assert hist[-1]["status"] == "ok" and hist[-1]["from"]["version"] == "0.18.0"
@@ -255,31 +278,31 @@ def test_an_update_backs_up_then_goes_one_release_at_a_time(install, origin):
 def test_a_failed_step_stops_and_retry_carries_on(install, origin):
     env = FakeEnv(install, fail_builds=1)
     u = U.Updater(env)
-    out = u.start(request(u, origin, ["v0.19.0", "v0.20.0"], "0.20.0"))
+    out = u.start(request(u, origin, ["v0.19.0"], "0.19.0"))
     assert out["status"] == "failed" and "Step 1" in out["error"]
     assert (install / "work" / "maintenance.json").exists()                 # the maintenance page stays on
     assert json.loads(u.current_path.read_text())["status"] == "failed"
     with pytest.raises(U.UpdateError):
-        U.Updater(env).start(request(u, origin, ["v0.20.0"], "0.20.0", uid="u2"))   # one at a time
+        U.Updater(env).start(request(u, origin, ["v0.19.0"], "0.19.0", uid="u2"))   # one at a time
     out = U.Updater(env).retry("user_super_admin")
-    assert out["status"] == "ok" and json.loads((u.dir / "installed.json").read_text())["version"] == "0.20.0"
+    assert out["status"] == "ok" and json.loads((u.dir / "installed.json").read_text())["version"] == "0.19.0"
 
 
 def test_rollback_puts_back_the_code_and_the_backup(install, origin):
-    env = FakeEnv(install, fail_health_at="0.20.0")
+    env = FakeEnv(install, fail_health_at="0.19.0")
     U.HEALTH_MINUTES = 0
     u = U.Updater(env)
-    out = u.start(request(u, origin, ["v0.19.0", "v0.20.0"], "0.20.0"))
-    assert out["status"] == "failed" and (install / "new-in-0.20.txt").exists()
+    out = u.start(request(u, origin, ["v0.19.0"], "0.19.0"))
+    assert out["status"] == "failed" and "0.19.0" in (install / "CHANGES.txt").read_text()
     out = U.Updater(env).rollback("user_it_admin")
-    assert out["status"] == "rolled-back" and out["failed_version"] == "0.20.0"
+    assert out["status"] == "rolled-back" and out["failed_version"] == "0.19.0"
     assert '"0.18.0"' in (install / "services" / "api" / "version.toml").read_text()
     assert (install / "docker-compose.yml").read_text() == "# 0.18.0 with a local change\n"   # local change back
-    assert not (install / "new-in-0.20.txt").exists()                       # files the newer version added: gone
+    assert "version 0.18.0" in (install / "CHANGES.txt").read_text()       # the release's own changes gone
     assert (install / "library" / "templates" / "mine.docx").exists()       # never touched
     assert env.restores[0]["name"] == "2026-backup-1" and env.restores[0]["what"] == "full"
     assert env.restores[0]["version"] == "0.18.0"
-    assert json.loads((u.dir / "failed-versions.json").read_text()) == ["0.20.0"]
+    assert json.loads((u.dir / "failed-versions.json").read_text()) == ["0.19.0"]
     assert not (install / "work" / "maintenance.json").exists()
     U.HEALTH_MINUTES = 20
 
@@ -301,6 +324,25 @@ def test_a_folder_that_is_not_a_git_checkout_is_updated_from_the_version_files(i
     assert u.start(request(u, origin, ["v0.19.0"], "0.19.0"))["status"] == "ok"
     assert '"0.19.0"' in (install / "services" / "api" / "version.toml").read_text()
     assert (install / "work" / "eaexplorer.env").exists() and (install / "library" / "templates" / "mine.docx").exists()
+
+
+def test_an_installation_from_the_deploy_repository_pulls_the_release_images(install, origin):
+    """D973, D982: no code to build: EAX_VERSION moves to the release (a dated copy of the config first) and its
+    published images are pulled and named eaexplorer/<image>:<version>; files from the deploy repository's tag."""
+    (install / "work" / "eaexplorer.env").write_text("EAX_DEPLOYMENT=laptop\nEAX_IMAGES_FROM=registry\n"
+                                                    f"EAX_VERSION=0.18.0\nEAX_DEPLOY_GIT_URL={origin}\n")
+    env = FakeEnv(install)
+    ran = []
+    env.run = lambda cmd, timeout=3600, log=None: ran.append(cmd) or (1 if cmd[:3] == ["docker", "image", "inspect"] else 0)
+    u = U.Updater(env)
+    assert u.from_registry() and u.files_url("https://example.test/code") == origin
+    out = u.start(request(u, "https://example.test/not-used", ["v0.19.0"], "0.19.0"))
+    assert out["status"] == "ok" and env.calls == ["up"]                    # nothing built
+    assert "EAX_VERSION=0.19.0" in (install / "work" / "eaexplorer.env").read_text()
+    assert list((install / "work").glob("eaexplorer.env.*.bak"))
+    pulls = [c[-1] for c in ran if c[:2] == ["docker", "pull"]]
+    assert pulls[0] == "ghcr.io/gauravvermaea/eaexplorer-api:0.19.0" and len(pulls) == len(U.OURS)
+    assert ["docker", "tag", "ghcr.io/gauravvermaea/eaexplorer-api:0.19.0", "eaexplorer/api:0.19.0"] in ran
 
 
 # ---------------------------------------------------------------- the operations helper: schedule

@@ -345,7 +345,7 @@ def start(body: dict) -> dict:
         if got.get("error"):
             raise RuntimeError(got["error"])
         offered = [R.Version(**{k: v for k, v in x.items() if k in R.Version.__dataclass_fields__}) for x in got["versions"]]
-        pick = R.plan(offered, str(body.get("to") or ""))
+        pick = R.plan(offered, str(body.get("to") or ""), installed=str((got.get("installed") or {}).get("version") or ""))
         at = str(body.get("at") or "").strip()
         if at:
             when = _parse_at(at)
@@ -564,18 +564,20 @@ def cli(args: list[str], who: str = "eax command") -> int:
             label = v["version"] + (f"  {v['title']}" if v.get("title") and v["title"] not in (v["version"], v["ref"]) else "") \
                 + (f"  ({v['date'][:10]})" if v.get("date") else "")
             print(f"  {i}. {label}{'   (failed here before)' if v.get('failed_before') else ''}")
-        n = _ask(f"Which (1-{len(offered)}) [{len(offered)}]: ", [str(i) for i in range(1, len(offered) + 1)] + [""]) or str(len(offered))
+        print("One release at a time (D982): the next one is offered; after it, update again for each release after it.")
+        n = _ask(f"Which (1-{len(offered)}) [1]: ", [str(i) for i in range(1, len(offered) + 1)] + [""]) or "1"
         to = offered[int(n) - 1]["version"]
     try:
-        pick = R.plan([R.Version(**{k: v for k, v in x.items() if k in R.Version.__dataclass_fields__}) for x in offered], to)
+        pick = R.plan([R.Version(**{k: v for k, v in x.items() if k in R.Version.__dataclass_fields__}) for x in offered], to,
+                      installed=str(got["installed"].get("version") or ""))
     except R.ReleaseError as exc:
         print(exc)
         return 1
     print(f"\nUpdate {got['installed'].get('version')} -> {pick.version} on {channel}: {len(pick.steps)} step(s): {', '.join(pick.steps)}")
     if pick.notes:
         print("\nRelease notes:\n" + "\n".join("  " + ln for ln in pick.notes.splitlines()[:60]))
-    print("\nFirst a full backup (code, databases, files, config; pinned). Then the maintenance page while each release is "
-          "built and checked. A failed step stops and asks: retry or roll back.")
+    print("\nFirst a full backup (code, databases, files, config; pinned). Then the maintenance page while the release is "
+          "put in and checked (one release at a time, D982). A failed step stops and asks: retry or roll back.")
     if guided and not at:
         at = _ask("Now, or at a time (e.g. 22:00) [now]: ") or ""
     if "--yes" not in args and _ask("Type YES to go ahead: ") != "YES":

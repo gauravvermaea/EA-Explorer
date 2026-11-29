@@ -56,7 +56,7 @@ def test_no_released_migration_was_changed_or_deleted():
 
 def test_each_release_steps_from_the_one_before():
     rels = DOC["releases"]
-    for before, after in zip(rels, rels[1:]):
+    for before, after in zip(rels, rels[1:], strict=False):
         assert after["from"] == before["version"], f"{after['version']} must upgrade from {before['version']}"
     assert len({r["version"] for r in rels}) == len(rels)
 

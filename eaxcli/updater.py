@@ -25,6 +25,12 @@ An update, in order (D417):
      check: the API answers with that version and the database at the same version
   4. the maintenance page off, the installed version and the history written, a What's new note for everyone
 A failed step stops: the maintenance page stays with the log, and an admin chooses Retry or Roll back.
+
+One release at a time (D982): an update has one step, the next release; nothing older than 14.8.0 is updated.
+An installation made from the deploy repository (EAX_IMAGES_FROM=registry, D973) has no code to build: its files are
+the deploy repository's at the release's tag (EAX_DEPLOY_GIT_URL, the deploy repository by default), EAX_VERSION in the
+config file moves to the release (a dated copy first), and the release's published images are pulled (and named
+eaexplorer/<image>:<version>) instead of built. A rollback puts EAX_VERSION back and uses the images still here.
 """
 
 from __future__ import annotations
@@ -48,6 +54,9 @@ from eaxcli import signing as S  # noqa: E402
 
 KEEP = ("work/", ".git/", "library/templates/")       # never written or removed by an update or a rollback
 SKIP = ("node_modules/", "__pycache__/", ".pytest_cache/", ".ruff_cache/")
+DEPLOY_REPO = "https://github.com/gauravvermaea/EA-Explorer-Deploy"
+REGISTRY = "ghcr.io/gauravvermaea/eaexplorer-"
+OURS = ["api", "web", "backup", "library", "views", "ops", "drawio", "superset", "jenkins"]   # as eaxcli/images.py
 HEALTH_MINUTES = int(os.environ.get("EAX_UPDATE_HEALTH_MINUTES", "20"))
 
 
@@ -142,6 +151,20 @@ class Env:
             raise UpdateError(f"the operations helper refused {path}: {msg}") from exc
         except (urllib.error.URLError, OSError) as exc:
             raise UpdateError(f"the operations helper is not reachable ({exc})") from exc
+
+    def set_setting(self, name: str, value: str) -> None:
+        """One setting in the config file changed (or added), a dated copy of the file first."""
+        f = self.work / "eaexplorer.env"
+        text = f.read_text(encoding="utf-8") if f.exists() else ""
+        if text:
+            shutil.copy2(f, f.with_name(f"eaexplorer.env.{datetime.now(UTC).strftime('%Y%m%dT%H%M%SZ')}.bak"))
+        lines, done = text.splitlines(), False
+        for i, line in enumerate(lines):
+            if line.startswith(f"{name}="):
+                lines[i], done = f"{name}={value}", True
+        if not done:
+            lines.append(f"{name}={value}")
+        f.write_text("\n".join(lines) + "\n", encoding="utf-8")
 
     def heartbeat(self) -> dict:
         """The API's heartbeat (version and state)."""
@@ -279,6 +302,37 @@ class Updater:
         with tarfile.open(folder / "code.tar.gz") as t:
             t.extractall(self.env.root, filter="data")
 
+    # ------------------------------------------------------------ the deploy repository (D973, D982)
+    def from_registry(self) -> bool:
+        """An installation made from the deploy repository: our images are pulled, never built."""
+        return self.env.setting("EAX_IMAGES_FROM", "").strip().lower() == "registry"
+
+    def files_url(self, url: str) -> str:
+        """Where a version's files come from: the code repository, or for an installation from the deploy repository
+        the deploy repository (the same tags)."""
+        return self.env.setting("EAX_DEPLOY_GIT_URL", DEPLOY_REPO) if self.from_registry() else url
+
+    def images_for(self, version: str, log) -> None:
+        """The version's images: built from the code here, or (from the deploy repository) EAX_VERSION moved to it and
+        its published images pulled and named eaexplorer/<image>:<version>, those already here kept. version: the
+        release's tag without its v (15.0.0, or 15.0.0-rc.1 for a candidate), as Publish images names them."""
+        if not self.from_registry():
+            self.env.compose(["build"], log=log)
+            return
+        self.env.set_setting("EAX_VERSION", version)
+        reg = self.env.setting("EAX_IMAGES_REGISTRY", "") or REGISTRY
+        for name in OURS:
+            local = f"eaexplorer/{name}:{version}"
+            if self.env.run(["docker", "image", "inspect", "--format", "{{.Id}}", local], timeout=60) == 0:
+                continue
+            remote = f"{reg}{name}:{version}"
+            log(f"pulling {remote}")
+            if self.env.run(["docker", "pull", "--quiet", remote], timeout=1800, log=log) != 0:
+                raise UpdateError(f"{remote} could not be pulled: is {version} published, and can this machine reach "
+                                  "the registry?")
+            if self.env.run(["docker", "tag", remote, local], timeout=60, log=log) != 0:
+                raise UpdateError(f"{remote} could not be named {local}")
+
     # ------------------------------------------------------------ one version's files
     def checkout(self, url: str, ref: str) -> str:
         """The files of one version in the installation folder; its commit."""
@@ -379,6 +433,9 @@ class Updater:
         cur = read_json(self.current_path)
         if cur and cur.get("status") in ("running", "failed", "rolling-back") and cur.get("id") != request.get("id"):
             raise UpdateError(f"Update {cur['id']} is {cur['status']}: finish it (Retry or Roll back) first.")
+        if len(request.get("steps") or []) != 1:          # D982: one release at a time
+            raise UpdateError("One release at a time (D982): an update has exactly one step, the next release; "
+                              f"this one asked for {len(request.get('steps') or [])}: {', '.join(request.get('steps') or [])}.")
         inst = self.installed()
         self.state = {"id": request.get("id") or uuid.uuid4().hex[:12], "kind": "update", "by": request.get("by", ""),
                       "channel": request["channel"], "url": request["url"], "from": inst, "to": request["to"],
@@ -423,11 +480,14 @@ class Updater:
             step.update(status="running", started=now(), error="")
             self.log(f"step {i + 1} of {len(self.state['steps'])}: {ref}", f"step {i + 1}")
             try:
-                sha = self.checkout(self.state["url"], ref)
+                sha = self.checkout(self.files_url(self.state["url"]), ref)
                 version = self.version_here()
                 step.update(commit=sha, version=version)
-                self.log(f"  files of {ref} in place (commit {sha[:12]}, version {version}); building the images")
-                self.env.compose(["build"], log=lambda s: self.log("  " + s) if s.strip() else None)
+                self.log(f"  files of {ref} in place (commit {sha[:12]}, version {version}); "
+                         + ("pulling its published images" if self.from_registry() else "building the images"))
+                # the images are named by the tag (an RC's are 15.0.0-rc.1 while its version.toml says 15.0.0)
+                self.images_for(ref.lstrip("v") if self.from_registry() else version,
+                                lambda s: self.log("  " + s) if s.strip() else None)
                 self.log("  starting everything (the API upgrades the databases as it starts)")
                 self.env.compose(["up", "-d", "--remove-orphans"], log=lambda s: self.log("  " + s) if s.strip() else None)
                 self.maintenance(True, f"Updating EA Explorer to {self.state['to']}")   # a recreated proxy keeps showing it
@@ -481,8 +541,10 @@ class Updater:
             self.keep_code(now_folder)
             self.log("the code as it is now kept (before-rollback)")
             self.put_back_code(self.dir / self.state["id"])
-            self.log(f"code back at {frm.get('version')}; building and starting")
-            self.env.compose(["build"], log=lambda s: self.log("  " + s) if s.strip() else None)
+            self.log(f"code back at {frm.get('version')}; "
+                     + ("its images (still here)" if self.from_registry() else "building") + " and starting")
+            self.images_for(str(frm.get("ref") or "").lstrip("v") or frm.get("version", "") or self.version_here(),
+                            lambda s: self.log("  " + s) if s.strip() else None)
             self.env.compose(["up", "-d", "--remove-orphans"], log=lambda s: self.log("  " + s) if s.strip() else None)
             self._wait_ops()
             self.log(f"restoring the backup taken before the update ({self.state['backup']}); the restore backs up the current state first")

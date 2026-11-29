@@ -26,7 +26,6 @@ PASSED_ON = {
     "--ansi": "docker compose", "--progress": "docker compose", "--env-file": "docker compose", "--profile": "docker compose",
     "--profiles": "docker compose", "--rm": "docker compose run", "--no-deps": "docker compose", "--entrypoint": "docker compose run",
     "--force-recreate": "docker compose up",
-    "--load": "docker buildx bake, the release images loaded into Docker here (eax test release, D980)",
     "--exclude": "tar, copying the code into the test runner (R14.27, eaxcli/dev_cli.py)",
     "--no-recreate": "docker compose up", "--pull": "docker compose up", "--scale": "docker compose up",
     "--remove-orphans": "docker compose down", "--services": "docker compose config and ps", "--filter": "docker ps",
@@ -35,7 +34,7 @@ PASSED_ON = {
     "--follow": "docker logs (the screen only refuses a typed -f or --follow; eax logs follows by itself)",
     # git
     "--count": "git rev-list", "--porcelain": "git status", "--untracked-files": "git status", "--bare": "git init",
-    "--depth": "git fetch", "--heads": "git ls-remote", "--tags": "git ls-remote", "--no-tags": "git fetch",
+    "--depth": "git fetch and git clone", "--branch": "git clone (eax test upgrade: the deploy repository at a tag)", "--heads": "git ls-remote", "--tags": "git ls-remote", "--no-tags": "git fetch",
     "--quiet": "git, docker compose and uv",
     # pytest and its coverage plugin
     "--cov": "pytest-cov", "--cov-report": "pytest-cov", "--continue-on-collection-errors": "pytest",

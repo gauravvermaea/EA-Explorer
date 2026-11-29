@@ -151,13 +151,27 @@ def test_the_deploy_page_has_its_tiles_and_each_opens_a_wizard_there_is():
     tiles = re.findall(r'\{ id: "(\w+)", title: "([^"]+)"[^\n]*tabs: \[([^\]]*)\]', page)
     titles = [t for _i, t, _tabs in tiles]
     for want in ("Basic install", "Advanced install", "Backup and restore", "Disaster recovery", "Commands", "Jenkins",
-                 "Docker console", "Books and guides", "Test an installation"):
+                 "Docker console", "Books and guides", "Test an installation", "Upgrade"):
         assert want in titles, f"no tile {want}"
     tabs = set(re.findall(r'\{ group: "[^"]+", id: "(\w+)"', page))
     for _i, title, opens in tiles:
         for t in re.findall(r'"(\w+)"', opens):
             assert t in tabs, f"the tile {title} opens {t}, which is not a wizard"
     assert "printed-guides" in page and "#to=" in page, "the books point at the newest guides"
+
+
+
+def test_the_deploy_page_offers_the_releases_from_14_8_0_and_the_next_upgrade():
+    """D986: the newest release shown, an install picks one from 14.8.0 on, the Upgrade wizard names the next."""
+    page = (TEMPLATES / "index.html").read_text(encoding="utf-8")
+    assert 'const FLOOR = "14.8.0"' in page and "api.github.com/repos/" in page and "loadReleases();" in page
+    assert 'id="latest"' in page and "The newest release" in page
+    assert '"--branch ${q("v" + pickedVersion())}' not in page and 'clone --quiet --branch ${q("v" + pickedVersion())}' in page
+    assert "function nextAfter" in page and "upgrade --from" in page
+    assert "refs/heads/main" not in page.split("async function basicDownload", 1)[0].split("const RAW", 1)[-1]
+    for name in ("ea-explorer-basic.sh", "ea-explorer-basic.cmd"):
+        text = (TEMPLATES / "downloads" / name).read_text(encoding="utf-8")
+        assert "refs/tags/v{{VERSION}}" in text, f"{name} takes its own release"
 
 
 def test_the_deploy_page_never_puts_a_password_in_a_script():

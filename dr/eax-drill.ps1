@@ -49,6 +49,8 @@ param(
     [string]$Temp = "",
     [switch]$Smoke,     # the full smoke test before and after too (its findings are warnings): about ten minutes more
     [switch]$SmokeAfter,  # the smoke test on the DR copy only (R9.10: eax test full)
+    [switch]$FullAfter,   # the full test on the DR copy (D982: eax upgrade's DR check)
+    [switch]$Strict,      # a failed test fails the drill (D982); otherwise a warning
     [switch]$ThenBack,    # afterwards the DR copy stopped (kept) and the installation started again (R9.10)
     [switch]$Help,           # every option and what it does (R13.4; also -h)
     [Parameter(ValueFromRemainingArguments = $true)][string[]]$Rest   # --help, /? and anything not known
@@ -60,17 +62,19 @@ function Show-Usage {
     'restore cannot be done or nobody can sign in; the rest are warnings. The DR copy is left running and the installation',
     'stopped (they share the ports), unless --then-back.',
     'Usage:',
-    '  eax-drill --install <running installation> --dr <new folder> --temp <folder> [--smoke|--smoke-after] [--then-back]',
+    '  eax-drill --install <running installation> --dr <new folder> --temp <folder> [--smoke|--smoke-after|--full-after] [--strict] [--then-back]',
     'Options:',
     '  --install <folder>  the running installation to back up and shut down (always needed)',
     '  --dr <folder>       a new folder for the DR copy (always needed)',
     '  --temp <folder>     a folder for the backup''s copy, deleted at the end (always needed)',
     '  --smoke             the smoke test before and after too (its findings are warnings; about ten minutes more)',
     '  --smoke-after       the smoke test on the DR copy only (as eax test full runs it)',
+    '  --full-after        the full test on the DR copy (no DR drill, release, upgrade or SonarQube in it; hours)',
+    '  --strict            a test that fails fails the drill (eax upgrade''s DR check, D982); otherwise a warning',
     '  --then-back         afterwards the DR copy stopped (kept) and the installation started again (as eax test full)',
     '  --help              this help (also -h)',
     'In PowerShell (eax-drill.ps1, eax-drill.cmd) the same options are -Install, -Dr, -Temp, -Smoke, -SmokeAfter,',
-    '-ThenBack and -Help.',
+    '-FullAfter, -Strict, -ThenBack and -Help.',
     'The report: <install>/work/tests/drill-<time>/.'
   ) | ForEach-Object { Write-Host $_ }
 }
@@ -109,6 +113,12 @@ function Smoke {
         $r = Eax @("drill", "smoke-result")
         return "$(@($r.warnings).Count) finding(s), as warnings: the restore is judged on the sign-in"
     }
+}
+
+# the full test on the DR copy (D982, eax upgrade): never the DR drill, the release, upgrade or SonarQube in it
+function Full {
+    Eax @("test", "full", "--no-dr", "--no-release", "--no-upgrade", "--no-sonar", "--no-dev-check") | Out-Null
+    return "passed"
 }
 
 $Started = Get-Date
@@ -202,7 +212,13 @@ try {
         "$($c.keys_said)" }
     SoftStep "the background back and the maintenance page off" { Eax @("drill", "quiet", "off") | Out-Null; $script:quietWhere = "" }
     SoftStep "the rest of the DR copy up (Reports, Documents, Diagrams)" { Eax @("up", "--wait-all") | Out-Null; "every container up" }
-    if ($Smoke -or $SmokeAfter) { SoftStep "the smoke test, after (asked for: findings are warnings)" { Smoke } }
+    if ($Strict) {                     # D982: eax upgrade's DR check, the test asked for must pass
+        if ($FullAfter) { Step "the full test on the DR copy (must pass)" { Full } }
+        elseif ($Smoke -or $SmokeAfter) { Step "the smoke test on the DR copy (must pass)" { Eax @("test", "smoke") | Out-Null; "passed" } }
+    } else {
+        if ($Smoke -or $SmokeAfter) { SoftStep "the smoke test, after (asked for: findings are warnings)" { Smoke } }
+        if ($FullAfter) { SoftStep "the full test on the DR copy (findings are warnings)" { Full } }
+    }
     # -ThenBack (R9.10, eax test full): the DR copy stopped and kept; the installation started again and signed in to
     if ($ThenBack) {
         Step "the DR copy stopped (kept)" { Eax @("stop") | Out-Null; "stopped; kept in $Dr" }

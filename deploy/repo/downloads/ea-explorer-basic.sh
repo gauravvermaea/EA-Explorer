@@ -6,7 +6,8 @@ set -euo pipefail
 # the exit code 0 when the smoke test passed, 1 when anything stopped it
 SILENT=""; [ "${1:-}" = "--silent" ] && { SILENT=1; shift; }
 FOLDER="${1:-$HOME/ea-explorer}"
-TARBALL="{{DEPLOY_REPO}}/archive/refs/heads/main.tar.gz"
+TARBALL="{{DEPLOY_REPO}}/archive/refs/tags/v{{VERSION}}.tar.gz"   # this release exactly (D986)
+MAIN="{{DEPLOY_REPO}}/archive/refs/heads/main.tar.gz"                  # only when the release is not tagged there
 step() { printf '\n\033[36m== %s\033[0m\n' "$*"; }
 stop() { printf '\033[31mSTOPPED: %s\033[0m\n' "$*"; exit 1; }
 OS="$(uname -s)"
@@ -52,7 +53,9 @@ others=$($D docker ps --filter label=com.docker.compose.project --format '{{.Lab
 step "3 of 7: getting EA Explorer"
 if [ ! -f "$FOLDER/eax" ]; then
   mkdir -p "$FOLDER"
-  curl -fsSL "$TARBALL" | tar -xz --strip-components=1 -C "$FOLDER"
+  got=$(mktemp)
+  curl -fsSL "$TARBALL" -o "$got" || { echo "   v{{VERSION}} is not tagged in the deploy repository: taking its newest (main)"; curl -fsSL "$MAIN" -o "$got"; } || stop "EA Explorer could not be downloaded"
+  tar -xzf "$got" --strip-components=1 -C "$FOLDER"; rm -f "$got"
 else
   echo "   already here: $FOLDER"
 fi

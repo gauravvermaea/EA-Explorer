@@ -58,6 +58,7 @@
   .tile .tag { align-self:flex-start; font-size:12px; background:var(--accent); color:#fff; border-radius:999px; padding:1px 9px; }
   .crumbs { margin:0 0 12px; } .crumbs button { background:none; border:none; color:var(--accent); font:inherit; cursor:pointer; padding:0; }
   .picks { display:grid; grid-template-columns:repeat(auto-fill, minmax(260px, 1fr)); gap:12px; }
+  .latest { max-width:1100px; margin:0 auto; padding:8px 20px 0; color:var(--muted); font-size:14px; }
   footer { color:var(--muted); font-size:13px; text-align:center; padding:20px; }
 </style>
 </head>
@@ -69,16 +70,48 @@
      <a href="https://gauravvermaea.github.io/EA-Explorer/">How to use EA Explorer (the website)</a> ·
      <a href="{{CODE_REPO}}">The code</a></p>
 </header>
+<p id="latest" class="latest"></p>
 <main id="main"></main>
 <footer>EA Explorer is open source (AGPL-3.0). This page runs only in your browser.</footer>
 
 <script>
 "use strict";
-const VERSION = "{{VERSION}}", DEPLOY_REPO = "{{DEPLOY_REPO}}", REGISTRY = "{{REGISTRY}}";
+const VERSION = "{{VERSION}}", DEPLOY_REPO = "{{DEPLOY_REPO}}", REGISTRY = "{{REGISTRY}}", CODE_REPO = "{{CODE_REPO}}";
+
+// ---------------------------------------------------------------- the releases (D982, D986)
+// The published releases, read from GitHub in the browser (nothing else is sent anywhere). The newest is shown at the
+// top and picked by default; any release from 14.8.0 on can be installed (older ones cannot be upgraded, D982). Until
+// GitHub answers (or when it cannot be reached), the release this page came with is the only one offered.
+const FLOOR = "14.8.0";
+let RELEASES = [VERSION], RELEASES_FROM = "this page";
+const vparts = (v) => { const m = /^v?(\d+)\.(\d+)\.(\d+)$/.exec(String(v || "").trim()); return m ? m.slice(1).map(Number) : null; };
+const vcmp = (a, b) => { const x = vparts(a) || [0, 0, 0], y = vparts(b) || [0, 0, 0]; for (let i = 0; i < 3; i++) if (x[i] !== y[i]) return x[i] - y[i]; return 0; };
+const latest = () => RELEASES[0];
+const pickedVersion = () => (RELEASES.includes(A.version) ? A.version : latest());
+// the one release an installation at v may upgrade to: the next published one (one release at a time, D982)
+function nextAfter(v) { const up = RELEASES.filter((r) => vparts(v) && vcmp(r, v) > 0); return up.length ? up[up.length - 1] : ""; }
+function showLatest() {
+  const el = document.getElementById("latest");
+  if (el) el.innerHTML = `The newest release: <b>${esc(latest())}</b>` + (RELEASES_FROM === "github"
+    ? ` (${RELEASES.length} release${RELEASES.length === 1 ? "" : "s"} from ${FLOOR} on can be installed; <a href="${CODE_REPO}/releases">release notes</a>)`
+    : ` (the releases on GitHub could not be read just now: only this one is offered)`);
+}
+async function loadReleases() {
+  try {
+    const m = /github\.com\/([^/]+)\/([^/#?]+)/.exec(CODE_REPO);
+    const res = await fetch(`https://api.github.com/repos/${m[1]}/${m[2].replace(/\.git$/, "")}/releases?per_page=100`);
+    if (!res.ok) throw new Error(String(res.status));
+    const got = (await res.json()).filter((x) => !x.draft && !x.prerelease).map((x) => String(x.tag_name).replace(/^v/, ""))
+      .filter((v) => vparts(v) && vcmp(v, FLOOR) >= 0).sort((a, b) => vcmp(b, a));
+    if (got.length) { RELEASES = got; RELEASES_FROM = "github"; }
+  } catch (e) { RELEASES_FROM = "this page"; }
+  if (!RELEASES.includes(A.version)) A.version = latest();
+  showLatest(); render();
+}
 
 // ---------------------------------------------------------------- the answers, shared by every tab
 const A = { where: "local", from_os: "linux", server_os: "ubuntu", ssh_host: "", ssh_user: "ubuntu", ssh_port: "22",
-  ssh_key: "~/.ssh/id_ed25519", folder: "", ref: "main", runner: "eax", tool: "eax",
+  ssh_key: "~/.ssh/id_ed25519", folder: "", version: VERSION, runner: "eax", tool: "eax",
   jenkins_url: "http://127.0.0.1:8088", jenkins_user: "admin",
   kind: "server", hostname: "", http_port: "80", https_port: "443", install_docker: "yes",
   data_root: "", db_dir: "", docs_dir: "", logs_dir: "", backup_dir: "", import_dir: "", export_dir: "",
@@ -87,7 +120,7 @@ const A = { where: "local", from_os: "linux", server_os: "ubuntu", ssh_host: "",
   reports: "on", documents: "on", library: "on", drawio: "on", jenkins: "yes",
   cloud_name: "ea-explorer", region: "", size: "", cloud_db: "no", ssh_pub: "~/.ssh/id_ed25519.pub",
   test: "smoke", backup_kind: "infrastructure", backup_tag: "manual", model: "", project: "", copy_to: "",
-  dr_folder: "", temp_folder: "", drill_smoke: "yes", pack_folder: "", pack_from: "",
+  dr_folder: "", temp_folder: "", drill_smoke: "yes", up_from: "", up_dr_test: "smoke", up_test: "smoke", pack_folder: "", pack_from: "",
   restore_kind: "infrastructure", restore_name: "latest", restore_what: "full", restore_file: "", restore_mode: "new",
   new_name: "", installation: "",
   admin_task: "status", admin_user: "", console_task: "status", service: "api", shell_kind: "container", jenkins_task: "open" };
@@ -118,7 +151,9 @@ const F = {
     hint: () => "Only the path goes in the script, never the key. " + (isWin() ? "Windows: <code>C:\\Users\\you\\.ssh\\id_ed25519</code> or <code>C:/Users/you/.ssh/id_ed25519</code>." : "e.g. <code>~/.ssh/id_ed25519</code>.") },
   folder: { label: "EA Explorer's folder", type: "text", placeholder: () => defFolder(),
     hint: () => "Where the deploy repository is (or will be) on the machine, e.g. " + ex("/opt/ea-explorer", "C:\\EA-Explorer") + "." },
-  ref: { label: "The release", type: "text", hint: `main is the newest (${VERSION}); a tag such as v${VERSION} keeps to one release.` },
+  version: { label: "Which release", type: "choice",
+    get choices() { return RELEASES.map((v, i) => [v, v + (i === 0 ? " (the newest)" : "")]); },
+    hint: () => `The newest is picked. Any release from ${FLOOR} on can be installed; it is then upgraded one release at a time (the Upgrade tile).` },
   runner: { label: "Run it with", type: "choice", hint: "eax runs in its own container (Linux, macOS; on Windows .\\eax.cmd); Jenkins starts the same command as a pipeline and keeps a history of every run.",
     choices: [["eax", "eax (in its container)"], ["jenkins", "Jenkins (its pipeline)"]] },
   jenkins_url: { label: "Jenkins' address, as the machine sees it", type: "text", show: () => A.runner === "jenkins" },
@@ -190,6 +225,12 @@ const F = {
     hint: () => "A folder on this computer (fetched over SSH), e.g. " + (isWin() ? "<code>D:\\ea-backups</code>" : "<code>~/ea-backups</code>") + ", or <code>user@host:/path</code>. Empty: it stays on the machine." },
   dr_folder: { label: "A new, empty folder for the DR copy", type: "text", placeholder: () => remote() ? "/srv/ea-dr/drill" : "~/ea-dr/drill" },
   temp_folder: { label: "A temporary folder", type: "text", placeholder: () => remote() ? "/srv/ea-dr/temp" : "~/ea-dr/temp" },
+  up_from: { label: "Which version is the installation now?", type: "text", placeholder: () => RELEASES[1] || FLOOR,
+    hint: () => upgradeSays(A.up_from) + " As eax status or the About page shows it; the script checks it against what the installation reports and stops if they differ." },
+  up_dr_test: { label: "Which test on the DR copy, before anything changes?", type: "choice",
+    choices: [["smoke", "Smoke (about ten minutes)"], ["full", "Full (hours)"]] },
+  up_test: { label: "Which test on the upgraded installation?", type: "choice",
+    choices: [["smoke", "Smoke (about ten minutes)"], ["full", "Full (hours)"]] },
   drill_smoke: { label: "Run the smoke test on the DR copy?", type: "choice", choices: [["yes", "Yes"], ["no", "No"]] },
   pack_folder: { label: "Where the DR pack is written (on the machine; new or empty, outside EA Explorer's folder)", type: "text", placeholder: () => "/srv/ea-dr-pack-" + new Date().toISOString().slice(0, 10) },
   pack_from: { label: "Where the DR pack is now", type: "text", hint: () => "A folder on this computer (copied to the new machine over SSH), e.g. " + (isWin() ? "<code>D:\\ea-dr-pack</code>" : "<code>~/ea-dr-pack</code>") + "." },
@@ -232,7 +273,7 @@ function ADMIN_TASKS() {
     ["maintenance-on", "Maintenance page on", "maintenance on", "People see a 'back soon' page"],
     ["maintenance-off", "Maintenance page off", "maintenance off", "People are let back in"],
     ["certs", "Check the certificate", "certs check", "When it runs out"],
-    ["update", "Update to a newer release", "", "A backup, the new release, its images, a restart"],
+    ["update", "Upgrade to the next release", "", "The DR check, the upgrade to the next release, a test (the Upgrade tile has the questions)"],
     ["diag", "A report for support", "diag", "Versions, containers, logs, the masked settings"],
   ];
 }
@@ -257,6 +298,7 @@ const TILES = [
   { id: "advanced", title: "Advanced install", blurb: "A server for a team, this machine or a remote one over SSH: the folders, HTTPS, the database, the add-ons, Jenkins, eax in its container.", tabs: ["new"] },
   { id: "backup", title: "Backup and restore", blurb: "Back up the whole installation, every model and project, or one; check it; copy it off the machine. Or restore from a backup.", tabs: ["backup", "restore"] },
   { id: "dr", title: "Disaster recovery", blurb: "Test DR with the automated drill, make a DR pack to keep safe, or rebuild EA Explorer on a new machine from a pack.", tabs: ["drill", "drpack", "recover"] },
+  { id: "upgrade", title: "Upgrade", blurb: "One release up, the safe way: a DR copy made and tested first, then the upgrade and its database scripts, then a test of the upgraded installation. One release at a time, from 14.8.0.", tabs: ["upgrade"] },
   { id: "commands", title: "Commands", blurb: "The everyday admin commands: status, the passwords, someone locked out, maintenance, restarting, updating.", tabs: ["admin"] },
   { id: "jenkins", title: "Jenkins", blurb: "Start Jenkins and open it in your browser: every eax command as a pipeline, with a history of each run.", tabs: ["jenkins"] },
   { id: "console", title: "Docker console", blurb: "Sign in to the machine and look at the containers: their state, one container's log, restart one, open a shell in one or in the database.", tabs: ["console", "shell"] },
@@ -269,7 +311,7 @@ const TABS = [
   { group: "Install", id: "basic", title: "Basic install", quick: true, steps: [], make: null },
   { group: "Read", id: "books", title: "Books and guides", quick: true, page: () => renderBooks(), steps: [], make: null },
   { group: "Install", id: "new", title: "New deployment", lead: "A new installation: the script checks the machine, installs what is missing, gets the deploy repository, makes the settings and the folders, pulls the images, starts EA Explorer and Jenkins, and gives you the passwords.",
-    steps: [["Where", ["where", "from_os", "server_os", "ssh_host", "ssh_user", "ssh_port", "ssh_key", "folder", "ref"]],
+    steps: [["Where", ["where", "from_os", "server_os", "ssh_host", "ssh_user", "ssh_port", "ssh_key", "folder", "version"]],
             ["New server", ["cloud_name", "region", "size", "ssh_pub", "cloud_db"], cloud],
             ["The installation", ["kind", "hostname", "http_port", "https_port", "install_docker"]],
             ["Mount points", ["mounts_note", "data_root", "db_dir", "docs_dir", "logs_dir", "backup_dir", "import_dir", "export_dir"]],
@@ -292,6 +334,8 @@ const TABS = [
     steps: [["Where", WHERE], ["What", ["runner", "jenkins_url", "jenkins_user", "installation", "restore_kind", "restore_name", "restore_what", "model", "project", "restore_file", "restore_mode", "new_name"]]], make: makeRestore },
   { group: "Back up and recover", id: "drill", title: "Test DR", lead: "The automated restore drill: a backup, the installation shut down, a copy rebuilt from it in another folder, restored, signed in to and compared. Your installation stays stopped while the DR copy runs (they share the ports).",
     steps: [["Where", WHERE], ["The drill", ["dr_folder", "temp_folder", "drill_smoke"]]], make: makeDrill },
+  { group: "Upgrade", id: "upgrade", title: "Upgrade to the next release", lead: "One release at a time (from 14.8.0 on; three releases behind is three upgrades). First the DR check: a backup, a DR copy restored beside the installation and tested, the installation started again. Then the upgrade to the next published release: its own backup, the maintenance page, the release's images and its database scripts. Then a test of the upgraded installation. If the upgrade itself fails, the script stops and asks: roll back or leave it to look at. If the test after the upgrade fails, the upgrade stays and the findings are reported: it is never rolled back for that.",
+    steps: [["Where", WHERE], ["The upgrade", ["up_from", "up_dr_test", "up_test"]]], make: makeUpgrade },
   { group: "Back up and recover", id: "drpack", title: "Do DR (make a DR pack)", lead: "A DR pack: a backup, the settings, EA Explorer's folder and the DR tool, with checksums and a fingerprint. Keep it off the machine: it holds every password and all the data.",
     steps: [["Where", WHERE], ["The pack", ["runner", "jenkins_url", "jenkins_user", "pack_folder", "copy_to"]]], make: makePack },
   { group: "Back up and recover", id: "recover", title: "Recover from DR", lead: "EA Explorer rebuilt on a new machine from a DR pack: the pack checked, the same release installed, everything restored and compared with the pack's fingerprint, then the smoke test.",
@@ -387,9 +431,11 @@ function renderQuick() {
     <p class="lead">No questions. Download the file for your computer and run it: it installs what is missing (Docker, and
     on Windows Docker Desktop), gets EA Explorer, starts it, runs the smoke test (a few minutes), shows you the passwords and opens it in your browser; then it asks whether to run the full test (hours). It is the
     laptop setup: for trying it, one person or a demo, never for a team (the server tabs are for that).</p>
-    <div class="nav"><a class="primary button" href="downloads/ea-explorer-basic.cmd" download>Download for Windows</a>
-      <a class="primary button" href="downloads/ea-explorer-basic.sh" download>Download for Linux or macOS</a></div>
-    <p class="small">Or in a Linux or macOS terminal, in one go:<br><code>curl -fsSLO ${location.origin}${location.pathname.slice(0, location.pathname.lastIndexOf("/") + 1)}downloads/ea-explorer-basic.sh && bash ea-explorer-basic.sh</code></p>
+    ${fieldHtml("version")}
+    <div class="nav"><button class="primary" id="dl_win">Download for Windows (${esc(pickedVersion())})</button>
+      <button class="primary" id="dl_sh">Download for Linux or macOS (${esc(pickedVersion())})</button></div>
+    <p class="small" id="dl_said"></p>
+    <p class="small">Or in a Linux or macOS terminal, in one go:<br><code>curl -fsSL ${esc(basicUrl(pickedVersion(), "sh"))} -o ea-explorer-basic.sh && bash ea-explorer-basic.sh</code></p>
     <h3>Windows</h3>
     <ul class="check"><li>Double-click <code>ea-explorer-basic.cmd</code>. A window shows each step. If Windows says it protected your PC,
       press <b>More info</b>, then <b>Run anyway</b> (the file is not signed).</li>
@@ -401,7 +447,26 @@ function renderQuick() {
       <li>EA Explorer goes in <code>~/ea-explorer</code>.</li></ul>
     <p class="small">Needs 16 GB of memory and 30 GB of free disk. Afterwards, in its folder: <code>eax stop</code>, <code>eax up</code>,
       <code>eax logins</code>. Ready for more? The other tabs write scripts for servers, tests, backups and DR.</p></div>`;
+  $("#dl_win").onclick = () => basicDownload("cmd");
+  $("#dl_sh").onclick = () => basicDownload("sh");
+  $("#main").querySelectorAll("[data-k]").forEach((el) => el.addEventListener("change", () => { A[el.dataset.k] = el.value; render(); }));
   bindCrumbs();
+}
+
+// the basic install of a release (D986): its own file from the deploy repository at its tag, so an older release gets
+// its own script; this page's copy when GitHub cannot be reached and it is this page's release
+const RAW = DEPLOY_REPO.replace("https://github.com/", "https://raw.githubusercontent.com/");
+const basicUrl = (v, kind) => `${RAW}/v${v}/downloads/ea-explorer-basic.${kind}`;
+async function basicDownload(kind) {
+  const v = pickedVersion(), name = `ea-explorer-basic.${kind}`, said = $("#dl_said");
+  let text = "";
+  try { const res = await fetch(basicUrl(v, kind)); if (res.ok) text = await res.text(); } catch (e) { text = ""; }
+  if (!text && v === VERSION) { try { const res = await fetch(`downloads/${name}`); if (res.ok) text = await res.text(); } catch (e) { text = ""; } }
+  if (!text) { if (said) said.textContent = `The ${v} basic install could not be fetched from the deploy repository just now: try again, or pick ${VERSION}.`; return; }
+  // a release's script takes that release's files (older scripts took the newest)
+  text = text.replace(/archive\/refs\/heads\/main\.(tar\.gz|zip)/g, (m, ext) => `archive/refs/tags/v${v}.${ext}`);
+  download(name, text);
+  if (said) said.textContent = `Downloaded ${name} for EA Explorer ${v}.`;
 }
 
 // hints and notes are this page's own text (they may hold <code>); what people type is always escaped
@@ -453,7 +518,7 @@ function build() {
 
 function header(title, plan) {
   const when = new Date().toISOString().slice(0, 16).replace("T", " ");
-  const lines = [`EA Explorer ${VERSION}: ${title}`, `Written by the deploy page on ${when} UTC. It holds no password.`, "", "What it does:", ...plan.map((p) => "  - " + p)];
+  const lines = [`EA Explorer ${tab && ["new", "basic"].includes(tab.id) ? pickedVersion() : latest()}: ${title}`, `Written by the deploy page on ${when} UTC. It holds no password.`, "", "What it does:", ...plan.map((p) => "  - " + p)];
   return lines.map((l) => (l ? "# " + l : "#")).join("\n");
 }
 
@@ -568,11 +633,11 @@ function makeNew() {
   if (cloud()) plan.push(`Create a server in ${({ aws: "AWS", azure: "Azure", do: "DigitalOcean" })[A.where]} (${val("region")}, ${val("size")}), with Docker, ports 22, 80 and 443 open${A.cloud_db === "yes" ? ", and a managed PostgreSQL" : ""}`);
   plan.push(remote() ? `Connect to ${cloud() ? "the new server" : A.ssh_host} over SSH as ${A.ssh_user}` : "Work on this machine");
   plan.push("Check Docker and Compose" + (A.install_docker === "yes" && !serverWin() ? ", installing Docker when it is missing" : ""), "Check disk and memory");
-  plan.push(`Get the deploy repository (${A.ref}) into ${folder()}`, `Make the settings (${A.kind}${A.kind === "server" ? ", strong random passwords" : ""}) and your choices`);
+  plan.push(`Get the deploy repository at release ${pickedVersion()} (v${pickedVersion()}) into ${folder()}`, `Make the settings (${A.kind}${A.kind === "server" ? ", strong random passwords" : ""}) and your choices`);
   const fs = folderSettings();
   if (fs.length) plan.push("Make the folders: " + fs.map(([k, v]) => `${({ EAX_DATA_ROOT: "base", EAX_DATA_DIR: "databases", EAX_DOCS_DIR: "documents", EAX_LOGS_DIR: "logs", EAX_BACKUP_DIR: "backups", EAX_IMPORT_DIR: "imports", EAX_EXPORT_DIR: "exports" })[k]} ${v}`).join(", ") + (serverWin() ? "" : "; stop if the databases' folder is on a network share"));
   if (A.db !== "containers") plan.push("Point EA Explorer at your PostgreSQL (after your DBA has run deploy/external-db/prepare.sql)");
-  plan.push(`Pull the images (${REGISTRY}<image>:${VERSION})`, "Start EA Explorer and wait until it answers");
+  plan.push(`Pull the images (${REGISTRY}<image>:${pickedVersion()})`, "Start EA Explorer and wait until it answers");
   if (A.jenkins === "yes") plan.push("Start Jenkins and its agent");
   plan.push(A.save_logins === "file" ? `Show the admin passwords, and save the ${A.logins_which === "all" ? "" : "admin "}passwords to ${loginsFile()} on this computer` : "Show the admin passwords on the screen");
   if (A.kind === "laptop") notes.push("A laptop installation uses simple shared passwords: for one person or a demo, never for a team.");
@@ -599,8 +664,8 @@ g=$(df -Pk / | awk 'NR==2 {print int($4/1048576)}'); echo "   free disk: $g GB";
 m=$(awk '/MemTotal/ {print int($2/1048576)}' /proc/meminfo 2>/dev/null || echo 16); echo "   memory: $m GB"; [ "$m" -ge 15 ] || echo "   warn: 16 GB of memory or more is advised"
 EOS
 
-step "2. The deploy repository (${A.ref})"
-on "if [ -d $FOLDER/.git ]; then cd $FOLDER && git fetch --tags --quiet && git checkout --quiet ${q(A.ref)} && (git pull --quiet || true); else ${remote() ? "sudo mkdir -p $FOLDER && sudo chown \\$USER $FOLDER && " : ""}git clone --quiet --branch ${q(A.ref)} ${DEPLOY_REPO}.git $FOLDER; fi"
+step "2. The deploy repository (v${pickedVersion()})"
+on "if [ -d $FOLDER/.git ]; then cd $FOLDER && git fetch --tags --quiet && git checkout --quiet ${q("v" + pickedVersion())}; else ${remote() ? "sudo mkdir -p $FOLDER && sudo chown \\$USER $FOLDER && " : ""}git clone --quiet --branch ${q("v" + pickedVersion())} ${DEPLOY_REPO}.git $FOLDER; fi"
 
 step "3. The settings"
 on "cd $FOLDER && if [ -f work/eaexplorer.env ]; then echo '   kept: work/eaexplorer.env is already there'; else EAX_NONINTERACTIVE=1 $EAX init ${A.kind} --${A.auth}${A.kind === "server" && A.hostname ? " --hostname " + A.hostname : ""}; fi"
@@ -624,7 +689,7 @@ ${services.map((s) => `eax service ${s} off`).join("\n")}
 ${A.passwords === "set" ? `echo "Type the Super Admin's password (it goes into the settings on the machine, nowhere else):"
 eax secrets set EAX_FIRST_ADMIN_PASSWORD` : ""}
 
-step "5. The images (${VERSION})"
+step "5. The images (${pickedVersion()})"
 eax images pull
 
 step "6. Starting EA Explorer (the first start takes several minutes)"
@@ -651,9 +716,9 @@ if (-not (Get-Command docker -ErrorAction SilentlyContinue)) { throw "Docker Des
 docker info *> $null; if ($LASTEXITCODE -ne 0) { throw "Docker Desktop is not running: start it, wait until it says running, and run this again." }
 if (-not (Get-Command git -ErrorAction SilentlyContinue)) { throw "git is not installed: https://git-scm.com/download/win" }
 
-Step "2. The deploy repository (${A.ref})"
-if (Test-Path (Join-Path $Folder ".git")) { git -C $Folder fetch --tags --quiet; git -C $Folder checkout --quiet ${pq(A.ref)} }
-else { git clone --quiet --branch ${pq(A.ref)} ${DEPLOY_REPO}.git $Folder }
+Step "2. The deploy repository (v${pickedVersion()})"
+if (Test-Path (Join-Path $Folder ".git")) { git -C $Folder fetch --tags --quiet; git -C $Folder checkout --quiet ${pq("v" + pickedVersion())} }
+else { git clone --quiet --branch ${pq("v" + pickedVersion())} ${DEPLOY_REPO}.git $Folder }
 
 Step "3. The settings"
 if (-not (Test-Path (Join-Path $Folder "work\\eaexplorer.env"))) { $env:EAX_NONINTERACTIVE = "1"; Eax "init ${A.kind} --${A.auth}" }
@@ -669,7 +734,7 @@ ${fs.length ? `Step "4. The folders"\n${fs.map(([, v]) => `New-Item -ItemType Di
 ${services.map((s) => `Eax "service ${s} off"`).join("\n")}
 ${A.passwords === "set" ? `Write-Host "Type the Super Admin's password (it goes into the settings, nowhere else):"\nEax "secrets set EAX_FIRST_ADMIN_PASSWORD"` : ""}
 
-Step "5. The images (${VERSION})"
+Step "5. The images (${pickedVersion()})"
 Eax "images pull"
 
 Step "6. Starting EA Explorer (the first start takes several minutes)"
@@ -752,11 +817,12 @@ function makeAdmin() {
   const user = A.admin_user || "USER";
   const plan = [t[3]], notes = [];
   let sh, ps, after = [];
-  if (A.admin_task === "update") {
-    plan.splice(0, 1, "An infrastructure backup first (before-update)", "The deploy repository moved to the newest release", "Its images pulled", "EA Explorer restarted on them, waiting until it answers");
-    notes.push("Everyone sees the maintenance page for the few minutes the restart takes.");
-    sh = `step "1. A backup first"\neax backup before-update\nstep "2. The newest release"\non "cd $FOLDER && git fetch --tags --quiet && git pull --quiet && sed -n 's/^version = //p' services/api/version.toml"\nstep "3. Its images"\neax images pull\nstep "4. Restarting on them"\neax up --wait-all\neax status`;
-    ps = `Step "1. A backup first"\nEax "backup before-update"\nStep "2. The newest release"\ngit -C $Folder pull --quiet\nStep "3. Its images"\nEax "images pull"\nStep "4. Restarting on them"\nEax "up --wait-all"`;
+  if (A.admin_task === "update") {     // one release at a time, the safe way (D982): eax upgrade, which asks
+    plan.splice(0, 1, "eax upgrade: it asks the installed version and which test for the DR check and after",
+      "The DR check on a copy, the upgrade to the next release only, then the test; a failed upgrade asks: roll back or leave; a failed test after it keeps the upgrade");
+    notes.push("For the questions on this page instead, and the next release named, use the Upgrade tile.");
+    sh = `step "Upgrade to the next release"\neax upgrade`;
+    ps = `Step "Upgrade to the next release"\nPush-Location $Folder; try { & .\\eax.cmd upgrade } finally { Pop-Location }`;
   } else if (A.admin_task === "logins-file") {
     notes.push("Move the passwords into your password manager and delete the file. The installation's audit log keeps who looked and when.");
     sh = savesHere() ? `step "The passwords"\n${shSaveLogins(loginsFile(), A.logins_which)}` : `echo "The passwords are fetched next, over SSH."`;
@@ -883,6 +949,40 @@ function makeDrill() {
     ps: `Step "The restore drill"\nPush-Location (Join-Path $Folder "dr"); try { & .\\eax-drill.ps1 -Install $Folder -Dr ${pq(dr)} -Temp ${pq(tmp)}${A.drill_smoke === "yes" ? " -Smoke" : ""} } finally { Pop-Location }` };
 }
 
+// ---------------------------------------------------------------- upgrading (Release 22, D982)
+// what the page can say about an upgrade from v: refused below 14.8.0, the next release, or already the newest
+function upgradeSays(v) {
+  const x = String(v || "").trim().replace(/^v/, "");
+  if (!x) return `The newest release is ${latest()}.`;
+  if (!vparts(x)) return "Write it as three numbers, such as 14.8.0.";
+  if (vcmp(x, FLOOR) < 0) return `${x} is older than ${FLOOR}: it cannot be upgraded. Install ${latest()} new (Advanced install) and restore its backup there.`;
+  const nxt = nextAfter(x);
+  if (!nxt) return RELEASES_FROM === "github" ? `${x} is the newest release: nothing to upgrade to.` : `The next release after ${x} is found when the script runs.`;
+  const left = RELEASES.filter((r) => vcmp(r, x) > 0).length;
+  return `The next release after ${x} is <b>${esc(nxt)}</b>` + (left > 1 ? `; then run this again for each of the ${left - 1} after it, up to ${esc(latest())}.` : ", the newest.");
+}
+
+function makeUpgrade() {
+  const frm = (A.up_from || "").trim().replace(/^v/, "") || "(the installed version)";
+  const nxt = nextAfter(frm);
+  const cmd = `upgrade --from ${frm} --dr-test ${A.up_dr_test} --test ${A.up_test}`;
+  const plan = [`Check the installation reports ${frm} (it stops if not) and that ${frm} is 14.8.0 or newer`,
+    nxt ? `Upgrade to ${nxt}, the next published release (only that one: one release at a time)` : "Find the next published release (only that one: one release at a time)",
+    `The DR check: a backup, a DR copy restored beside the installation, the ${A.up_dr_test} test on it, the installation started again`,
+    "The upgrade: its own backup, the maintenance page, the release's images, the database scripts in order, the version checked",
+    `The ${A.up_test} test on the upgraded installation`,
+    "If the upgrade itself fails: it asks, roll back (the backup taken before it) or leave it to look at",
+    "If the test after the upgrade fails: the upgrade stays (never rolled back for that) and the findings are reported"];
+  const notes = ["The installation is stopped while the DR copy is restored and tested (they share the ports), and shows the maintenance page while the database is upgraded.",
+    "Several releases behind: run this again for each release, one after the other.",
+    ...(A.up_dr_test === "full" || A.up_test === "full" ? ["A full test takes hours: keep the window open (or run it in Jenkins)."] : [])];
+  if (vparts(frm) && vcmp(frm, FLOOR) < 0) notes.unshift(`${frm} is older than ${FLOOR} and cannot be upgraded: the script will stop. Install ${latest()} new and restore its backup there.`);
+  if (vparts(frm) && RELEASES_FROM === "github" && !nxt && vcmp(frm, FLOOR) >= 0) notes.unshift(`${frm} is the newest release: there is nothing to upgrade to.`);
+  return { title: `upgrade ${frm} to ${nxt || "the next release"}`, plan, notes,
+    sh: `step "The upgrade (one release up)"\neax "${cmd}"\necho "Its report: $FOLDER/work/tests/upgrade-*/report.md"`,
+    ps: `Step "The upgrade (one release up)"\nEax "${cmd}"\nWrite-Host "Its report: $Folder\\work\\tests\\upgrade-*\\report.md"` };
+}
+
 function makePack() {
   const pack = val("pack_folder");
   const plan = [`Write a DR pack to ${pack} (the maintenance page on for a few minutes)`, "Check it (every file's checksum)"];
@@ -915,6 +1015,7 @@ on "cd $PACK/dr && bash ./eax-dr.sh --pack .. --install $FOLDER"`;
 }
 
 render();
+loadReleases();
 </script>
 </body>
 </html>
