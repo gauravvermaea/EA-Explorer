@@ -70,7 +70,7 @@ function Show-Usage {
     '  --smoke             the smoke test before and after too (its findings are warnings; about ten minutes more)',
     '  --smoke-after       the smoke test on the DR copy only (as eax test full runs it)',
     '  --full-after        the full test on the DR copy (no DR drill, release, upgrade or SonarQube in it; hours)',
-    '  --strict            a test that fails fails the drill (eax upgrade''s DR check, D982); otherwise a warning',
+    '  --strict            a test that fails fails the drill (eax upgrade''s DR check, D982); otherwise it is a warning',
     '  --then-back         afterwards the DR copy stopped (kept) and the installation started again (as eax test full)',
     '  --help              this help (also -h)',
     'In PowerShell (eax-drill.ps1, eax-drill.cmd) the same options are -Install, -Dr, -Temp, -Smoke, -SmokeAfter,',

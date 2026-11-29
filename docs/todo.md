@@ -9,13 +9,16 @@ Release 22 accepted as 14.9.0 (D989), the first published release since 14.5.0 (
 
 - [ ] `python tools/build_website.py` (the website's 14.9.0 copy, with the deploy page on its home and install pages, D987).
 - [ ] `.\eax clean-restart --wait-all` (14.6's breaking change: a laptop only).
-- [ ] `.\eax dev check` (the new tests: test_d982_eax_upgrade, test_d982_upgrade_one_release_at_a_time, test_updates, test_d977, the option and comment checks).
-- [ ] `.\eax test full`: the dev check, the self-test with the attack test, backup and restore, the backup cases, SonarQube, the DR drill, the release test, then the upgrade test (skipped for now: no published release from 14.8.0 before 14.9.0, it says why).
-- [ ] `.\eax jenkins up`, `.\eax test jenkins`, `.\eax test commands`.
+- [ ] `.\eax test full`: the dev check, the self-test with the attack test, backup and restore, the backup cases, SonarQube, the DR drill, the release test, the upgrade test (skipped for now: no published release from 14.8.0 before 14.9.0, it says why), then every safe eax command (D992).
+- [ ] Only if Jenkins is wanted: `.\eax jenkins up`, then `.\eax test jenkins` (never part of the full test, D992).
 - [ ] The new commands' refusals, by hand: `.\eax upgrade --from 14.5.0` (refused: the installation reports 14.9.0), `.\eax upgrade --from 14.9.0` (nothing newer published), `.\eax update` (offers only the next release, none yet), `python tools/release.py next 14.8.0` (14.9.0), `python tools/release.py check v14.9.0` (consistent).
 - [ ] The DR check by hand once: `.\dr\eax-drill.ps1 -Install <folder> -Dr <new folder> -Temp <folder> -SmokeAfter -Strict -ThenBack` (a failed smoke test now fails the drill).
 - [ ] The deploy page opened from the deploy repository folder: the newest release at the top, the release choice on the basic and advanced installs, the Upgrade tile naming the next release (14.9.0 after 14.8.0) and refusing 14.5.0, the Commands tile's upgrade.
 - [ ] Then the release: `python tools/release.py commands 14.9.0` (both repositories, the deploy repository tagged v14.9.0 too); Publish images (Actions); the 11 packages made public once; `.\eax test release --published`; the basic install double-clicked on Windows and run on Linux (it now fetches the deploy repository at v14.9.0).
+
+## After the current work: marketing, making EA Explorer known (owner, 29 Nov 2026, 08:24: "after all the current work is done, we need to start focusing on marketing and making this visible. We have a good product but I have no idea how to make people aware of this")
+
+- [ ] To discuss with the owner once 14.9.0 is released and the planned releases are done: who it is for first, the message, the channels and a plan. Nothing built for it until then.
 
 ## Release 14.7: Monte Carlo simulation, decided (owner, 27 Nov 2026, D957)
 

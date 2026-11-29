@@ -65,9 +65,10 @@ def test_the_full_tests_drill_runs_eax_drill_with_the_smoke_after_and_back_again
 
 def test_the_drill_is_the_full_tests_last_step_after_sonarqube_and_no_dr_leaves_it_out():
     src = (REPO / "eaxcli" / "main.py").read_text(encoding="utf-8")
-    full = src[src.index('no_sonar, no_dr = "--no-sonar" in rest, "--no-dr" in rest'):src.index("return full_summary(steps, began)")]
+    full = src[src.index('no_sonar, no_dr, no_release = "--no-sonar" in rest, "--no-dr" in rest'):src.index("return full_summary(steps, began)")]
     assert full.index('"SonarQube scan"') < full.index('full_step("DR drill", dr_drill)')
-    assert "if not no_dr and not part:" in full and '"--no-dr")]' in full            # never passed on to the self-test
+    passed_on = full.split("rest = [a for a in rest if a not in (", 1)[1].split("]", 1)[0]
+    assert "if not no_dr and not part:" in full and '"--no-dr"' in passed_on       # never passed on to the self-test
     assert F.KINDS["DR drill"] == "dr"
 
 

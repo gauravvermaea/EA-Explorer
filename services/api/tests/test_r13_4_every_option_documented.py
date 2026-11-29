@@ -34,6 +34,7 @@ PASSED_ON = {
     "--follow": "docker logs (the screen only refuses a typed -f or --follow; eax logs follows by itself)",
     # git
     "--count": "git rev-list", "--porcelain": "git status", "--untracked-files": "git status", "--bare": "git init",
+    "--load": "docker buildx bake (eax test release loads the images it builds into Docker here)",
     "--depth": "git fetch and git clone", "--branch": "git clone (eax test upgrade: the deploy repository at a tag)", "--heads": "git ls-remote", "--tags": "git ls-remote", "--no-tags": "git fetch",
     "--quiet": "git, docker compose and uv",
     # pytest and its coverage plugin
@@ -123,7 +124,7 @@ def test_the_dr_tools_say_every_option_they_take():
         sys.path.insert(0, str(ROOT))
     from eaxcli import jenkins as J
     ps_name = {"EnvFile": "--env", "GitHub": "--github", "KeepQuiet": "--keep-quiet", "NoSmoke": "--no-smoke",
-               "SmokeAfter": "--smoke-after", "ThenBack": "--then-back"}
+               "SmokeAfter": "--smoke-after", "ThenBack": "--then-back", "FullAfter": "--full-after"}
     for tool in ("eax-dr", "eax-drill"):
         text = _dr_help(tool)
         sh = (DR / f"{tool}.sh").read_text(encoding="utf-8")

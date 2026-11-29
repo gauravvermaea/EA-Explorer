@@ -688,7 +688,9 @@ def dispatch(command: str, rest: list[str], wait_all: bool) -> None:
             if last and "--no-dev-check" not in rest:
                 steps.append(full_step("dev check", lambda: dev_cli_main(["check"])))
             no_upgrade = "--no-upgrade" in rest       # the upgrade test (R22.12, D982); left out inside a DR copy
-            rest = [a for a in rest if a not in ("--no-dev-check", "--no-sonar", "--no-dr", "--no-release", "--no-upgrade")]
+            no_commands = "--no-commands" in rest     # every safe eax command (R9.14), last (D992); its pipelines are tested on their own
+            rest = [a for a in rest if a not in ("--no-dev-check", "--no-sonar", "--no-dr", "--no-release", "--no-upgrade",
+                                                 "--no-commands")]
             # always prepare the runner first (D584): seconds when it is current, rebuilt when the code or version changed
             say("Preparing the test runner... (the first time about 5 to 15 minutes; seconds when it is current)")
             if stack.published_images_wanted():       # an installation from the deploy repository: pulled (D973)
@@ -719,6 +721,9 @@ def dispatch(command: str, rest: list[str], wait_all: bool) -> None:
                 if not no_upgrade and not part:   # the release before upgraded to this candidate and back (R22.12, D982)
                     from . import upgrade_test
                     steps.append(full_step("upgrade test", lambda: upgrade_test.main([])))
+                if not no_commands and not part:  # every safe eax command run for real (R9.14; owner, 29 Nov 2026, D992)
+                    from . import command_tests
+                    steps.append(full_step("every safe eax command", lambda: command_tests.run([])))
                 return full_summary(steps, began)
             if failed:
                 raise failed

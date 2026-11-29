@@ -595,6 +595,8 @@ and IT Admins.
           rollback and checked again, then everything removed and this installation started again. Skipped (not
           failed) until a candidate is published, saying what to publish. Runs in eax test full after the release test;
           --no-upgrade leaves it out. About one to two hours. The report: work/tests/upgrade-test-<time>/report.md.
+          After it, eax test full runs every safe eax command (eax test commands, below); --no-commands leaves it
+          out. Jenkins is not part of the full test: eax jenkins up, then eax test jenkins, on their own.
   backup-restore  the backup and restore test, on this installation (R5.6-B1; restore is the same): one command
           after another from eax itself, each waited for (no test container, no job queue). A backup B1; a test
           project and models with content of every kind (documents, a KPI, a custom view, tags, an uncommitted change,

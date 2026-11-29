@@ -36,7 +36,18 @@ def test_the_order_and_the_options():
                                      'full_step("backup and restore test"', 'full_step("SonarQube scan"', "full_summary(steps, began)")]
     assert order == sorted(order)
     assert 'if last and "--no-dev-check" not in rest:' in body and "if not no_sonar and not part:" in body
-    assert 'rest = [a for a in rest if a not in ("--no-dev-check", "--no-sonar", "--no-dr")]' in body   # not passed to the helper
+    passed_on = body.split("rest = [a for a in rest if a not in (", 1)[1].split("]", 1)[0]
+    for flag in ("--no-dev-check", "--no-sonar", "--no-dr", "--no-release", "--no-upgrade", "--no-commands"):
+        assert f'"{flag}"' in passed_on, f"{flag} would be passed to the helper"     # never passed to the self-test
+
+
+def test_the_full_test_ends_with_every_safe_command_and_never_runs_jenkins():
+    """Owner, 29 Nov 2026, 08:22: "can test full do dev check and commands?"; "no jenkins in full test" (D992)."""
+    src = (REPO / "eaxcli/main.py").read_text(encoding="utf-8")
+    body = src.split('last = "full" in rest and "--ci" not in rest', 1)[1].split("elif command ==", 1)[0]
+    assert body.index('full_step("upgrade test"') < body.index('full_step("every safe eax command"') < body.index("full_summary(steps, began)")
+    assert "if not no_commands and not part:" in body
+    assert "jenkins" not in body.lower(), "Jenkins is not part of the full test"
 
 
 def test_the_help_and_the_fields_say_so():
