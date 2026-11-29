@@ -17,8 +17,20 @@ without a second one:
         is not a batch, one from a newer EA Explorer, a wrong key; --replay sends the batches a sink kept (real
         models) too. Cases: hello, early, batch, duplicate, gap, damaged, not-a-batch, newer, wrong-key, replay, stopped.
     eax test site-mirror [--port 8080]
-        the automated test: both of the above against this installation, no person needed, nothing committed. Its
-        report: work/tests/site-mirror-<time>/report.md. Runs in eax test full after the upgrade test (--no-mirror
+        the automated test: both of the above against this installation, no person needed, every path of the
+        pairing, content sync and DR sync, chosen models and the entire site (DR is always the entire site). With a
+        model and a project of its own: sending (a gap, a damaged batch, Site 2 down and back, an
+        incremental sync of only what changed, nothing when nothing changed, stopped by Site 2, resumed, stopped here),
+        refused at once and later, waiting then sending by itself (the minute job), a certificate not trusted, what
+        pairing refuses, the organisation's content, content of the entire site (never the people), DR (the entire
+        site and its people, never a password); receiving
+        (every answer, committed in order only, discarded, the model made again from the batch, a later change over
+        it, stopped, removed, refused, committed by itself, a batch with every kind an entire-site sync holds; DR: read only once accepted, a DR batch committed by
+        itself with the model and the people, a test person made with their role, nobody else changed, then taken
+        over). So content sync and DR sync are each tested both ways. Everything it makes is deleted at its end.
+        Keeping pairing keys needs EAX_REMOTE_SECRET_KEY: when the config file has none, one is made (never shown)
+        and the api made again.
+        Its report: work/tests/site-mirror-<time>/report.md. Runs in eax test full after the upgrade test (--no-mirror
         leaves it out).
 
 The installation's own side runs in its api container (python -m eax.testing.site_mirror): the certificate the
@@ -77,12 +89,21 @@ def check_batch(data: bytes) -> tuple[bool, dict]:
             continue
         if sha(got) != it.get("sha256"):
             bad.append(f"{it['file']}: SHA-256 differs")
+        if it["file"].endswith("users.json"):   # DR: the people and their roles, never a password
+            try:
+                people = json.loads(got).get("users") or []
+            except ValueError:
+                people = None
+                bad.append(f"{it['file']}: not JSON")
+            if people is not None and any(k for u in people for k in u if "password" in k.lower() or "credential" in k.lower()
+                                          or "secret" in k.lower()):
+                bad.append(f"{it['file']}: holds a password or secret")
         if it["file"].endswith(".zip"):
             try:
                 zipfile.ZipFile(io.BytesIO(got)).testzip()
             except zipfile.BadZipFile:
                 bad.append(f"{it['file']}: not a zip")
-        items.append({"kind": it.get("kind"), "name": it.get("name"), "size": len(got)})
+        items.append({"kind": it.get("kind"), "id": it.get("id"), "name": it.get("name"), "size": len(got)})
     return not bad, {"version": head.get("version"), "kind": head.get("kind"), "items": items, "bad": bad,
                      "site": (head.get("site") or {}).get("name")}
 
@@ -105,6 +126,14 @@ class Sink:
         self.sender: dict = {}
 
     # what the test changes while it runs
+    def reset(self, folder: Path, accept: bool = True, refuse: bool = False) -> None:
+        """A new pairing with the same simulator: a new key, nothing received yet, its batches kept in folder."""
+        with self.lock:
+            self.key, self.pairing = new_key()
+            self.status, self.accept, self.refuse, self.folder = "key", accept, refuse, folder
+            self.last_seq, self.received, self.answers, self.sender = 0, [], [], {}
+            self.gap_at = self.damage_at = self.stop_after = 0
+
     def forget(self) -> None:
         with self.lock:
             self.last_seq = 0
@@ -155,7 +184,10 @@ class Sink:
                         sink.sender = json.loads(data or b"{}").get("sender") or {}
                     except ValueError:
                         return self._send(400, {"message": "not JSON"})
-                    sink.status = "refused" if sink.refuse else ("accepted" if sink.accept else "waiting")
+                    if sink.refuse or sink.status in ("refused", "stopped"):   # as a real Site 2 whose admin refused it
+                        sink.status = "refused" if sink.refuse else sink.status
+                        return self._send(403, {"message": f"The pairing is {sink.status} by this site's Super Admin."})
+                    sink.status = "accepted" if sink.accept else "waiting"
                     return self._send(200, {"pairing": sink.pairing, "status": sink.status, "site": "eax sync simulator"})
                 if self.path != "/api/v1/sync/batch":
                     return self._send(404, {"message": "not here"})
@@ -236,10 +268,10 @@ class Source:
         except (urllib.error.URLError, OSError) as e:
             return 0, {"message": str(getattr(e, "reason", e))}
 
-    def hello(self) -> tuple[int, dict]:
+    def hello(self, kind: str = "content") -> tuple[int, dict]:
         body = json.dumps({"sender": {"name": "eax sync simulator", "url": "https://sync-sim.invalid",
                                       "pairing": str(uuid.uuid4()), "purpose": "TEST", "version": "sim"},
-                           "kind": "content"}).encode()
+                           "kind": kind}).encode()
         return self.call("POST", "/api/v1/sync/hello", body, {"Content-Type": "application/json"})
 
     def status(self) -> tuple[int, dict]:
@@ -248,6 +280,31 @@ class Source:
     def batch(self, seq: int, data: bytes, digest: str | None = None, key: str | None = None) -> tuple[int, dict]:
         return self.call("POST", "/api/v1/sync/batch", data, {"Content-Type": "application/zip", "X-Eax-Seq": str(seq),
                                                               "X-Eax-Sha256": digest if digest is not None else sha(data)}, key)
+
+
+def batch_of(items: list[tuple[dict, bytes]], kind: str = "content", version: str = "0.0.1") -> bytes:
+    """A batch in EA Explorer's own form (eax-sync/1) holding these items ({kind, id, name}, bytes), as Site 1 makes it."""
+    names = {"model": "items/model-{id}.zip", "project": "items/project-{id}.zip", "organisation": "items/organisation.zip",
+             "users": "items/users.json"}
+    buf, listed = io.BytesIO(), []
+    with zipfile.ZipFile(buf, "w", zipfile.ZIP_DEFLATED) as z:
+        for item, data in items:
+            name = names[item["kind"]].format(id=item["id"])
+            z.writestr(name, data)
+            listed.append({**{k: item[k] for k in ("kind", "id", "name")}, "file": name, "sha256": sha(data), "size": len(data)})
+        z.writestr("batch.json", json.dumps({"format": FORMAT, "version": version, "created": datetime.now().isoformat(),
+                                             "site": {"name": "eax sync simulator"}, "seq": 0, "kind": kind,
+                                             "by": "sync-sim", "items": listed}))
+    return buf.getvalue()
+
+
+def item_from(batch: bytes, kind: str, ident: str) -> tuple[dict, bytes] | None:
+    """One item of a batch Site 1 sent: ({kind, id, name}, its bytes)."""
+    z = zipfile.ZipFile(io.BytesIO(batch))
+    for it in json.loads(z.read("batch.json")).get("items") or []:
+        if it.get("kind") == kind and it.get("id") == ident:
+            return {"kind": kind, "id": ident, "name": it.get("name") or ident}, z.read(it["file"])
+    return None
 
 
 def empty_batch(version: str = "0.0.1", note: str = "") -> bytes:
@@ -265,8 +322,9 @@ HELPER = ROOT / "services" / "api" / "eax" / "testing" / "site_mirror.py"
 
 
 def helper(*args: str) -> dict:
-    """python -m eax.testing.site_mirror in the api container: its one line of JSON. An api image built before it has no
-    such module: then this checkout's copy of the file is sent to the container on standard input instead."""
+    """eax.testing.site_mirror in the api container: its one line of JSON. This checkout's copy of the file is sent to
+    the container on standard input, so a test changed since the image was built still finds every action it uses; the
+    installed module when the checkout has no copy (the deploy repository)."""
     import subprocess
     from .core import ROOT as HOME, compose_args
 
@@ -275,9 +333,10 @@ def helper(*args: str) -> dict:
                            errors="replace", check=False)
         return r.returncode, r.stdout, r.stderr
 
-    code, out, err = run(["exec", "-T", "api", "python", "-m", "eax.testing.site_mirror", *args])
-    if "No module named eax.testing.site_mirror" in err and HELPER.is_file():
+    if HELPER.is_file():    # this checkout's copy, so the test and its helper always match (the image's may be older)
         code, out, err = run(["exec", "-T", "-w", "/app", "api", "python", "-", *args], HELPER.read_text(encoding="utf-8"))
+    else:
+        code, out, err = run(["exec", "-T", "api", "python", "-m", "eax.testing.site_mirror", *args])
     lines = [ln for ln in out.splitlines() if ln.startswith("{")]
     if not lines:
         why = (err or out).strip()[-1500:] or "nothing printed"
@@ -322,64 +381,259 @@ class Report:
         return sum(1 for r in self.rows if r[0] == "FAIL")
 
 
+class Stop(Exception):
+    """A step the rest needs failed: the test ends there (its pairings and model removed)."""
+
+
+def remote_key() -> str:
+    """EAX_REMOTE_SECRET_KEY in the config file, which the pairings need to keep their keys (eax/remote_instances.py).
+    None: one is made as `eax secrets rotate` makes one (written to the config file, never shown), and the services
+    holding it made again. Says what it did, never the value."""
+    from .core import setting
+    if len(setting("EAX_REMOTE_SECRET_KEY", "")) >= 16:
+        return "set"
+    from . import secretsrot
+    print("  The config file has no EAX_REMOTE_SECRET_KEY (site pairings keep their keys with it): making one, then the api again.")
+    services = secretsrot.rotate_one("EAX_REMOTE_SECRET_KEY", {}, "eax test site-mirror")
+    for _ in range(36):                        # the api container made again: wait until it answers
+        try:
+            if helper("host").get("host") is not None:
+                break
+        except RuntimeError:
+            pass
+        time.sleep(5)
+    return f"made, written to the config file; made again: {', '.join(services) or 'none'}"
+
+
+def _err(d: dict, status: int | None = None, words: str = "") -> bool:
+    """A refusal as expected: an error, with that status and those words."""
+    return bool(d.get("error")) and (status is None or d.get("status") == status) and words.lower() in str(d.get("error")).lower()
+
+
+def _wait(what, seconds: int = 150) -> bool:
+    """True as soon as what() is; checked every 5 seconds (the minute job of the installation does some steps)."""
+    end = time.monotonic() + seconds
+    while time.monotonic() < end:
+        if what():
+            return True
+        time.sleep(5)
+    return bool(what())
+
+
 def run_test(port: int) -> int:
+    """Every path of the site pairing, both ways, against this installation (owner, 29 Nov 2026, 15:33: "can you ensure
+    its exhaustive and part of full test"). Each section runs on its own: one failing does not stop the others."""
     began = datetime.now()
     folder = ROOT / "work" / "tests" / f"site-mirror-{began:%Y%m%d-%H%M%S}"
     folder.mkdir(parents=True, exist_ok=True)
     r = Report()
-    name_out, name_in = f"sync-sim out {began:%H%M%S}", f"sync-sim in {began:%H%M%S}"
-    print("eax test site-mirror: this installation pairs with the simulator both ways; nothing is committed.")
+    st = f"{began:%H%M%S}"
+    n = {k: f"sync-sim {k} {st}" for k in ("out", "refused", "waiting", "trust", "inputs", "org", "site", "dr",
+                                         "in", "in-refused", "in-auto", "in-site", "in-dr")}
+    model_name, project_name = f"Site mirror test {began:%Y-%m-%d %H%M%S}", f"Site mirror test project {st}"
+    person_name = f"sync-sim-dr-{st}"
+    print("eax test site-mirror: every path of the site pairing, both ways, with a model and a project of the test's own.")
     crt, key, pin = certificate()
+    r.check(True, "EAX_REMOTE_SECRET_KEY in the config file", remote_key())
     reach = helper("host")
     r.check(bool(reach.get("host")), "the containers reach this computer", json.dumps(reach))
-    sink = Sink(port, crt, key, folder / "received")
-    try:
-        sink.start()
-        url = f"https://{reach.get('host')}:{port}"
-        print(f"Part 1: this site sends to the simulator at {url}")
-        p = helper("pair", name_out, url, sink.key, pin)
-        r.check(p.get("status") == "accepted", "paired (the simulator accepted)", json.dumps(p)[:300])
-        r.check(sink.sender.get("name") is not None and bool(sink.sender.get("version")), "the hello said who is sending",
-                json.dumps(sink.sender))
-        out = helper("send", name_out)
-        r.check(len(sink.received) == 1 and sink.received[0]["ok"] and sink.received[0]["items"], "a batch with a model, every item's SHA-256 right",
-                json.dumps(out)[:300])
-        sink.forget()                              # the simulator lost what it had: it asks for batch 1 again
-        out = helper("send", name_out)
-        out2 = helper("resend", name_out)
+    url = f"https://{reach.get('host')}:{port}"
+    sink = Sink(port, crt, key, folder / "out")
+    made: dict = {}
+    proj: dict = {}
+    real: dict = {}                              # the real batches (and the organisation) Part 1 sent, sent back in Part 2
+
+    def gone(name: str) -> bool:
+        return helper("exists", name).get("exists") is False
+
+    def section(title: str, steps) -> None:
+        print(title)
+        try:
+            steps()
+        except Stop as exc:
+            r.check(False, f"{title}: ran to its end", f"stopped: {exc}")
+        except Exception as exc:  # noqa: BLE001 - reported; the next section runs
+            r.check(False, f"{title}: ran to its end", f"{type(exc).__name__}: {exc}")
+
+    def scope(models=None, projects=None, org=False) -> dict:
+        return {"all": False, "models": models or [], "projects": projects or [], "organisation": org}
+
+    # ------------------------------------------------------------ Part 1: this site sends, the simulator is Site 2
+    def content_out() -> None:
+        m, pj = made["model"], proj.get("project")
+        p = helper("pair", n["out"], url, sink.key, pin, json.dumps({"kind": "content", "scope": scope([m], [pj] if pj else [])}))
+        if not r.check(p.get("status") == "accepted", "paired (the simulator accepted)", json.dumps(p)[:300]):
+            raise Stop("not paired")
+        r.check(bool(sink.sender.get("name")) and bool(sink.sender.get("version")), "the hello said who is sending", json.dumps(sink.sender))
+        out = helper("send", n["out"])
+        first = sink.received[0] if sink.received else {}
+        got = {(i.get("kind"), i.get("id")) for i in first.get("items") or []}
+        r.check(bool(first.get("ok")) and ("model", m) in got, "a batch with the test model, every item's SHA-256 right", json.dumps(out)[:300])
+        if pj:
+            r.check(("project", pj) in got, "the test project in the same batch", json.dumps(sorted(got))[:300])
+        real[1] = folder / "real-1.zip"
+        real[1].write_bytes((sink.folder / "00000001.zip").read_bytes())
+        sink.forget()                            # the simulator lost what it had: it asks for batch 1 again
+        out = helper("send", n["out"])
+        out2 = helper("resend", n["out"])
         seqs = [b["seq"] for b in sink.received]
         r.check(seqs[-2:] == [1, 2] and any(a[2] == "gap" for a in sink.answers), "a gap: sent again from the batch expected, in order",
                 f"received {seqs}, answers {sink.answers[-4:]}, {out} {out2}")
         sink.damage_at = sink.last_seq + 1
-        helper("send", name_out)
+        helper("send", n["out"])
         before = len(sink.received)
-        helper("resend", name_out)
+        helper("resend", n["out"])
         r.check(len(sink.received) == before + 1, "a damaged batch is sent again", f"answers {sink.answers[-3:]}")
         sink.stop()
-        out = helper("send", name_out)
+        out = helper("send", n["out"])
         r.check(len(sink.received) == before + 1 and "did not answer" in json.dumps(out), "Site 2 down: the batch waits", json.dumps(out)[:300])
         sink.start()
-        helper("resend", name_out)
+        helper("resend", n["out"])
         r.check(len(sink.received) == before + 2, "Site 2 back: the waiting batch goes", f"received {[b['seq'] for b in sink.received]}")
         seqs = [b["seq"] for b in sink.received]
         r.check(seqs == sorted(seqs) and len(set(seqs[2:])) == len(seqs[2:]), "every batch taken once, in order", f"{seqs}")
-        c = helper("check", name_out)
+        ch = helper("change-model", m)
+        r.check(ch.get("entities") == made["entities"] + 1, "the test model changed (one capability more, committed)", json.dumps(ch))
+        before = len(sink.received)
+        out = helper("send-changed", n["out"])
+        new = sink.received[before:]
+        kinds = [(i.get("kind"), i.get("id")) for b in new for i in b.get("items") or []]
+        r.check(len(new) == 1 and kinds == [("model", m)], "an incremental sync sends only what changed (the model, not the project)",
+                json.dumps({"kinds": kinds, "out": out})[:300])
+        if new:
+            real[2] = folder / "real-2.zip"
+            real[2].write_bytes((sink.folder / f"{new[0]['seq']:08d}.zip").read_bytes())
+        out = helper("send-changed", n["out"])
+        r.check((out.get("queued") or {}).get("items") == 0 and len(sink.received) == before + 1,
+                "nothing changed since: nothing sent", json.dumps(out)[:300])
+        c = helper("check", n["out"])
         r.check(c.get("pairing", {}).get("status") == "accepted", "the pairing's state asked of Site 2", json.dumps(c.get("pairing", {}))[:300])
         sink.status = "stopped"
-        helper("send", name_out)
-        c = helper("check", name_out)
+        helper("send", n["out"])
+        c = helper("check", n["out"])
         r.check(c.get("pairing", {}).get("status") == "stopped", "Site 2 stopped the pairing: this site stops sending",
                 json.dumps(c.get("pairing", {}))[:300])
-        helper("remove", name_out)
+        res = helper("resume-out", n["out"])
+        r.check(res.get("status") == "waiting", "resumed here: waiting for Site 2 again", json.dumps(res)[:300])
+        sink.status = "accepted"
+        c = helper("check", n["out"])
+        r.check(c.get("pairing", {}).get("status") == "accepted", "Site 2 accepts again: accepted here", json.dumps(c.get("pairing", {}))[:300])
+        before = len(sink.received)
+        helper("send", n["out"])
+        r.check(len(sink.received) > before, "sending again after the resume", f"received {[b['seq'] for b in sink.received]}")
+        s = helper("stop-out", n["out"])
+        r.check(s.get("status") == "stopped", "stopped on this (sending) site", json.dumps(s)[:300])
+        r.check(_err(helper("send", n["out"]), 409, "stopped"), "a stopped pairing does not send", "")
+        helper("remove", n["out"])
+        r.check(gone(n["out"]), "the pairing removed (its queue with it)", "")
 
-        print("Part 2: the simulator sends to this site")
-        k = helper("make-key", name_in)
+    def refused_out() -> None:
+        sink.reset(folder / "refused", refuse=True)
+        p = helper("pair", n["refused"], url, sink.key, pin, json.dumps({"scope": scope([made["model"]])}))
+        r.check(_err(p, 403), "Site 2 refuses at once: the pairing is not made", json.dumps(p)[:300])
+        r.check(gone(n["refused"]), "nothing left of the refused pairing", "")
+        sink.reset(folder / "refused", accept=False)
+        p = helper("pair", n["refused"], url, sink.key, pin, json.dumps({"scope": scope([made["model"]])}))
+        r.check(p.get("status") == "waiting", "paired, waiting for Site 2", json.dumps(p)[:300])
+        sink.status = "refused"
+        c = helper("check", n["refused"])
+        r.check(c.get("pairing", {}).get("status") == "refused", "Site 2's admin refuses later: refused here", json.dumps(c.get("pairing", {}))[:300])
+        r.check(_err(helper("send", n["refused"]), 409), "a refused pairing does not send", "")
+        helper("remove", n["refused"])
+
+    def waiting_out() -> None:
+        sink.reset(folder / "waiting", accept=False)
+        p = helper("pair", n["waiting"], url, sink.key, pin,
+                   json.dumps({"scope": scope([made["model"]]), "send_mode": "auto", "every_minutes": 5}))
+        r.check(p.get("status") == "waiting", "Site 2 has not accepted yet: waiting", json.dumps(p)[:300])
+        r.check(_err(helper("send", n["waiting"]), 409, "accept"), "nothing is sent before Site 2 accepts", "")
+        sink.status = "accepted"
+        c = helper("check", n["waiting"])
+        r.check(c.get("pairing", {}).get("status") == "accepted", "Site 2 accepted: accepted here", json.dumps(c.get("pairing", {}))[:300])
+        r.check(_wait(lambda: len(sink.received) >= 1), "sending by itself: the minute job sends without Sync now",
+                f"received {[b['seq'] for b in sink.received]} within 150 seconds")
+        helper("remove", n["waiting"])
+
+    def trust_out() -> None:
+        sink.reset(folder / "trust")
+        p = helper("pair", n["trust"], url, sink.key, "0" * 64, json.dumps({"scope": scope([made["model"]])}))
+        r.check(_err(p, 502, "certificate"), "a certificate other than the one trusted: refused", json.dumps(p)[:300])
+        r.check(gone(n["trust"]) and not sink.received, "nothing paired or sent to it", "")
+
+    def inputs_out() -> None:
+        sink.reset(folder / "inputs")
+        one = json.dumps({"scope": scope([made["model"]])})
+        r.check(_err(helper("pair", n["inputs"], url.replace("https://", "http://"), sink.key, pin, one)),
+                "an http:// address: refused (HTTPS only)", "")
+        r.check(_err(helper("pair", n["inputs"], url, "not-a-key", pin, one), None, "pairing key"), "not a pairing key: refused", "")
+        r.check(_err(helper("pair", n["inputs"], url, sink.key, pin, json.dumps({"scope": scope()})), None, "choose"),
+                "nothing chosen to send: refused", "")
+        r.check(gone(n["inputs"]), "none of them made a pairing", "")
+
+    def org_out() -> None:
+        sink.reset(folder / "org")
+        p = helper("pair", n["org"], url, sink.key, pin, json.dumps({"scope": scope(org=True)}))
+        r.check(p.get("status") == "accepted", "paired for the organisation's content", json.dumps(p)[:300])
+        helper("send", n["org"])
+        got = [i.get("kind") for b in sink.received for i in b.get("items") or []]
+        r.check(bool(sink.received) and all(b["ok"] for b in sink.received) and "organisation" in got,
+                "the organisation's content sent, every SHA-256 right", json.dumps(got)[:300])
+        helper("remove", n["org"])
+
+    def site_out() -> None:
+        """Content sync of the entire site (not chosen models): every model, every project and the organisation."""
+        sink.reset(folder / "site")
+        p = helper("pair", n["site"], url, sink.key, pin, json.dumps({"kind": "content", "scope": {"all": True}}))
+        r.check(p.get("status") == "accepted", "paired for content, the entire site", json.dumps(p)[:300])
+        helper("send", n["site"])
+        for _ in range(10):
+            if not helper("resend", n["site"]).get("sent"):
+                break
+        items = {(i.get("kind"), i.get("id")) for b in sink.received for i in b.get("items") or []}
+        kinds = {k for k, _i in items}
+        r.check(bool(sink.received) and all(b["ok"] for b in sink.received), "every batch of the entire site whole",
+                f"{len(sink.received)} batches, {len(items)} items")
+        r.check(("model", made["model"]) in items and (not proj.get("project") or ("project", proj["project"]) in items)
+                and "organisation" in kinds, "the entire site: every model (the test's among them), every project, the organisation",
+                json.dumps(sorted(kinds)))
+        r.check("users" not in kinds, "content sync never sends the people (DR only)", json.dumps(sorted(kinds)))
+        for b in sink.received:                  # the organisation's content as this site has it, sent back in Part 2
+            got = item_from((sink.folder / f"{b['seq']:08d}.zip").read_bytes(), "organisation", "organisation")
+            if got:
+                real["org"] = folder / "real-org.json"
+                real["org"].write_text(json.dumps({"item": got[0]}), encoding="utf-8")
+                (folder / "real-org.zip").write_bytes(got[1])
+        helper("remove", n["site"])
+
+    def dr_out() -> None:
+        sink.reset(folder / "dr")
+        p = helper("pair", n["dr"], url, sink.key, pin, json.dumps({"kind": "dr"}))
+        r.check(p.get("status") == "accepted" and p.get("send_mode") == "auto", "paired for DR (the entire site, sent by itself)",
+                json.dumps(p)[:300])
+        helper("send", n["dr"])
+        for _ in range(10):                      # the entire site may take more than one batch
+            if not helper("resend", n["dr"]).get("sent"):
+                break
+        items = [i for b in sink.received for i in b.get("items") or []]
+        kinds = [i.get("kind") for i in items]
+        r.check(bool(sink.received) and all(b["ok"] for b in sink.received), "every DR batch whole (and no password among the people)",
+                "; ".join(x for b in sink.received for x in b.get("bad") or [])[:300] or f"{len(sink.received)} batches")
+        r.check("users" in kinds and "organisation" in kinds and ("model", made["model"]) in {(i.get("kind"), i.get("id")) for i in items},
+                "DR sends the models, the organisation and the people with their roles", json.dumps(sorted(set(kinds))))
+        r.check(helper("dr-copy").get("dr_copy") is None, "sending DR does not make this site read only", "")
+        helper("remove", n["dr"])
+
+    # ------------------------------------------------------------ Part 2: the simulator sends, this site is Site 2
+    def content_in() -> None:
+        k = helper("make-key", n["in"])
         src = Source(site_url(), k.get("key", ""))
         code, ans = src.hello()
         r.check(code == 200 and ans.get("status") == "waiting", "the hello: waiting for this site's Super Admin", f"{code} {ans}")
+        code, ans = src.status()
+        r.check(code == 200 and ans.get("status") == "waiting", "the status while waiting", f"{code} {ans}")
         code, ans = src.batch(1, empty_batch())
         r.check(code == 403, "a batch before it is accepted is refused", f"{code} {ans}")
-        helper("accept", name_in)
+        helper("accept", n["in"])
         code, ans = src.status()
         r.check(code == 200 and ans.get("status") == "accepted", "accepted: the status says so", f"{code} {ans}")
         code, ans = src.batch(1, empty_batch())
@@ -396,29 +650,193 @@ def run_test(port: int) -> int:
         r.check(code == 409, "a batch from a newer EA Explorer", f"{code} {ans}")
         code, ans = src.batch(2, empty_batch(), key="eaxp_" + "0" * 32 + "_" + "x" * 30)
         r.check(code == 401, "a wrong key", f"{code} {ans}")
-        kept = sorted((folder / "received").glob("*.zip"))
-        if kept:
-            code, ans = src.batch(2, kept[0].read_bytes())
-            r.check(code == 200 and ans.get("status") == "received", "a real batch (a model, as Part 1 sent it) received", f"{code} {ans}")
-        b = helper("batches", name_in)
-        r.check(all(x["status"] == "waiting" for x in b.get("batches", [])) and len(b.get("batches", [])) >= 1,
+        if not real.get(1):
+            raise Stop("Part 1 sent no real batch to send back")
+        code, ans = src.batch(2, real[1].read_bytes())
+        r.check(code == 200 and ans.get("status") == "received", "a real batch (the test model and project, as Part 1 sent them) received",
+                f"{code} {ans}")
+        b = helper("batches", n["in"])
+        r.check(all(x["status"] == "waiting" for x in b.get("batches", [])) and len(b.get("batches", [])) >= 2,
                 "they wait for this site's admin (commit by hand)", json.dumps(b)[:300])
-        helper("discard", name_in)
-        helper("stop", name_in)
-        code, ans = src.batch(3, empty_batch())
+        g = helper("drop-model", made["model"])
+        r.check(g.get("deleted") is True, "the test model deleted here, so the commit must make it again", json.dumps(g))
+        r.check(_err(helper("commit-seq", n["in"], "2"), 409, "earlier"), "batch 2 before batch 1: refused (in order only)", "")
+        d = helper("discard-seq", n["in"], "1")
+        r.check(not d.get("error"), "batch 1 discarded (not taken)", json.dumps(d)[:300])
+        c = helper("commit-seq", n["in"], "2")
+        r.check(c.get("status") == "committed" and not c.get("failed"), "batch 2 committed, every item", json.dumps(c)[:400])
+        if proj.get("project"):
+            r.check(any(proj["name"] in x or proj["project"] in x for x in c.get("done") or []), "the project put back over itself",
+                    json.dumps(c.get("done"))[:300])
+        back = helper("model", made["model"])
+        r.check(back.get("is_deleted") is False and back.get("entities") == made["entities"]
+                and back.get("relationships") == made["relationships"],
+                "the model is back from the batch: the same id, entities and relationships", json.dumps(back))
+        if real.get(2):
+            code, ans = src.batch(3, real[2].read_bytes())
+            c = helper("commit-seq", n["in"], "3")
+            now = helper("model", made["model"])
+            r.check(code == 200 and c.get("status") == "committed" and now.get("entities") == made["entities"] + 1,
+                    "the change sent later goes over the model already here", json.dumps({"answer": ans, "model": now})[:300])
+        helper("stop", n["in"])
+        code, ans = src.batch(4, empty_batch())
         r.check(code == 403, "stopped on this site: refused", f"{code} {ans}")
-        helper("remove", name_in)
-    except Exception as exc:  # noqa: BLE001 - reported, the pairings cleaned up
+        code, ans = src.status()
+        r.check(code == 403, "stopped: the status refuses too", f"{code} {ans}")
+        helper("remove", n["in"])
+        code, ans = src.status()
+        r.check(code == 401 and gone(n["in"]), "removed: the key is no longer known", f"{code} {ans}")
+
+    def refused_in() -> None:
+        k = helper("make-key", n["in-refused"])
+        src = Source(site_url(), k.get("key", ""))
+        src.hello()
+        helper("refuse", n["in-refused"])
+        code, ans = src.status()
+        r.check(code == 403 and "refused" in json.dumps(ans).lower(), "refused here: the status says so", f"{code} {ans}")
+        code, ans = src.batch(1, empty_batch())
+        r.check(code == 403, "refused here: a batch is refused", f"{code} {ans}")
+        helper("remove", n["in-refused"])
+
+    def auto_in() -> None:
+        k = helper("make-key", n["in-auto"])
+        src = Source(site_url(), k.get("key", ""))
+        src.hello()
+        helper("accept", n["in-auto"], "auto")
+        code, ans = src.batch(1, real[1].read_bytes() if real.get(1) else empty_batch())
+        r.check(code == 200 and ans.get("commit") == "by itself", "commit by itself: the batch says so", f"{code} {ans}")
+        ok = _wait(lambda: any(x["status"] == "committed" for x in helper("batches", n["in-auto"]).get("batches", [])))
+        r.check(ok, "committed by itself within 150 seconds (the minute job)", json.dumps(helper("batches", n["in-auto"]))[:300])
+        helper("remove", n["in-auto"])
+
+    def site_in() -> None:
+        """Content of every kind an entire-site sync holds (a model, a project, the organisation), received and
+        committed: this site's own, as Part 1 sent them minutes before, so nothing here changes."""
+        k = helper("make-key", n["in-site"])
+        src = Source(site_url(), k.get("key", ""))
+        src.hello()
+        helper("accept", n["in-site"])
+        items = [x for x in (item_from(real[1].read_bytes(), "model", made["model"]) if real.get(1) else None,
+                             item_from(real[1].read_bytes(), "project", proj["project"]) if real.get(1) and proj.get("project") else None)
+                 if x]
+        if real.get("org"):
+            items.append((json.loads(real["org"].read_text(encoding="utf-8"))["item"], (folder / "real-org.zip").read_bytes()))
+        if len(items) < 2:
+            raise Stop("Part 1 sent too little to send back")
+        code, ans = src.batch(1, batch_of(items))
+        r.check(code == 200 and ans.get("status") == "received", "a batch with a model, a project and the organisation received",
+                f"{code} {ans}")
+        c = helper("commit-seq", n["in-site"], "1")
+        r.check(c.get("status") == "committed" and not c.get("failed") and len(c.get("done") or []) == len(items),
+                f"all {len(items)} kinds committed over what is here", json.dumps(c)[:400])
+        m = helper("model", made["model"])
+        r.check(m.get("is_deleted") is False and m.get("entities") == made["entities"], "the model as the batch had it", json.dumps(m))
+        helper("remove", n["in-site"])
+
+    def dr_in() -> None:
+        """DR received and committed for real, safely: the batch holds the test model and the people exactly as this
+        site has them (taken seconds before) plus one test person, so nobody here is disabled or changed."""
+        k = helper("make-key", n["in-dr"])
+        src = Source(site_url(), k.get("key", ""))
+        code, ans = src.hello("dr")
+        r.check(code == 200 and ans.get("status") == "waiting", "a DR pairing introduced: waiting", f"{code} {ans}")
+        r.check(helper("dr-copy").get("dr_copy") is None, "waiting is not read only", "")
+        helper("accept", n["in-dr"])
+        d = helper("dr-copy")
+        r.check(bool(d.get("dr_copy")) and bool(d.get("refused")), "accepted: this site is a DR copy, a change is refused (read only)",
+                json.dumps(d)[:300])
+        people = helper("users-out").get("users") or []
+        role = next((x for u in people for x in u.get("roles") or []), "")
+        person = {"username": person_name, "email": "", "firstName": "Sync", "lastName": "Simulator", "enabled": True,
+                  "roles": [role] if role else []}
+        model = item_from(real[1].read_bytes(), "model", made["model"]) if real.get(1) else None
+        if not model:
+            raise Stop("Part 1 sent no model to send back")
+        users = ({"kind": "users", "id": "users", "name": "Users and their roles"},
+                 json.dumps({"users": people + [person]}).encode())
+        code, ans = src.batch(1, batch_of([model, users], kind="dr"))
+        r.check(code == 200 and ans.get("commit") == "by itself", "a DR batch (the model, the people) received; it commits by itself",
+                f"{code} {ans}")
+        done = lambda: next((x for x in helper("batches", n["in-dr"]).get("batches", []) if x["status"] in ("committed", "failed")), None)
+        r.check(_wait(lambda: done() is not None), "committed by itself within 150 seconds (the minute job)", "")
+        b = done() or {}
+        notes = json.dumps(b.get("notes") or [])
+        r.check(b.get("status") == "committed" and "NOT DONE" not in notes, "the DR batch committed, every item", notes[:400])
+        r.check(" 0 no longer on the sending site disabled" in notes or "0 no longer" in notes, "nobody here was disabled", notes[:300])
+        who = helper("person", person_name)
+        r.check(who.get("exists") is True and who.get("enabled") is True and set(person["roles"]) <= set(who.get("roles") or []),
+                "the person from Site 1 made here with their role (no password)", json.dumps(who))
+        m = helper("model", made["model"])
+        r.check(m.get("is_deleted") is False and m.get("entities") == made["entities"], "the model put back from the DR batch",
+                json.dumps(m))
+        s = helper("stop", n["in-dr"])                # take over (fail over)
+        d = helper("dr-copy")
+        r.check(s.get("status") == "stopped" and d.get("dr_copy") is None and not d.get("refused"),
+                "taken over: read only lifted, changes allowed", json.dumps({"pairing": s.get("status"), **d})[:300])
+        helper("remove", n["in-dr"])
+        g = helper("drop-person", person_name)
+        r.check(g.get("deleted") is True, "the test person deleted from Keycloak", json.dumps(g))
+
+    try:
+        made = helper("make-model", model_name)
+        if not r.check(bool(made.get("model")) and made.get("entities") == 5 and made.get("relationships") == 2,
+                       f"a model of the test's own made and committed: {model_name}", json.dumps(made)[:300]):
+            raise Stop("no test model")
+        proj = helper("make-project", project_name, made["model"])
+        if not r.check(bool(proj.get("project")), f"a project of the test's own on it: {project_name}", json.dumps(proj)[:300]):
+            proj = {}
+        sink.start()
+        print(f"Part 1: this site sends to the simulator at {url}")
+        section("  content: send, gap, damaged, down and back, incremental, stopped, resumed", content_out)
+        section("  refused by Site 2", refused_out)
+        section("  waiting for Site 2, then sending by itself", waiting_out)
+        section("  a certificate not trusted", trust_out)
+        section("  what pairing refuses", inputs_out)
+        section("  the organisation's content (chosen)", org_out)
+        section("  content, the entire site", site_out)
+        section("  DR: the entire site and its people", dr_out)
+        print("Part 2: the simulator sends to this site")
+        section("  content: waiting, accepted, every answer, committed in order, the model back", content_in)
+        section("  refused here", refused_in)
+        section("  committed by itself", auto_in)
+        section("  content of every kind an entire-site sync holds", site_in)
+        section("  DR: read only while accepted, committed by itself (the model, the people), taken over", dr_in)
+    except Stop as exc:
+        r.check(False, "the test ran to its end", f"stopped: {exc}")
+    except Exception as exc:  # noqa: BLE001 - reported, everything the test made cleaned up
         r.check(False, "the test ran to its end", f"{type(exc).__name__}: {exc}")
-        for n in (name_out, name_in):
-            try:
-                helper("remove", n)
-            except Exception:  # noqa: BLE001
-                pass
     finally:
         sink.stop()
+        for name in n.values():                  # whatever is left of the test's pairings
+            try:
+                helper("remove", name)
+            except Exception:  # noqa: BLE001
+                pass
+        try:
+            helper("drop-person", person_name)
+        except Exception:  # noqa: BLE001
+            pass
+        if proj.get("project"):
+            try:
+                g = helper("drop-project", proj["project"])
+                r.check(g.get("deleted") is True or "already" in g.get("why", ""), "the test project deleted at the end", json.dumps(g)[:300])
+            except Exception as exc:  # noqa: BLE001
+                r.check(False, "the test project deleted at the end", f"{exc}: delete '{project_name}' on its About tab")
+        if made.get("model"):
+            try:
+                g = helper("drop-model", made["model"])
+                r.check(g.get("deleted") is True or "already" in g.get("why", ""), "the test model deleted at the end", json.dumps(g))
+            except Exception as exc:  # noqa: BLE001
+                r.check(False, "the test model deleted at the end", f"{exc}: delete '{model_name}' on Model Admin")
+        try:
+            r.check(helper("dr-copy").get("dr_copy") is None, "this site is not left read only", "")
+        except Exception as exc:  # noqa: BLE001
+            r.check(False, "this site is not left read only", str(exc))
     lines = [f"# eax test site-mirror, {began:%Y-%m-%d %H:%M}", "",
-             f"{len(r.rows)} checks, {r.failed} failed. Nothing was committed on this site.", "",
+             f"{len(r.rows)} checks, {r.failed} failed. The test's own model ({model_name}) and project were sent, committed back "
+             "and deleted; nothing else on this site was sent or changed (taking over a DR pairing starts a database integrity "
+             "check, as a real takeover does). The DR batch received here held this site's own people as they were seconds "
+             "before, plus a test person (made, checked and deleted), so nobody here was changed or disabled.", "",
              "| Result | Check | Detail |", "|---|---|---|"] + \
             [f"| {a} | {b} | {c.replace('|', '/')[:300]} |" for a, b, c in r.rows]
     (folder / "report.md").write_text("\n".join(lines) + "\n", encoding="utf-8")

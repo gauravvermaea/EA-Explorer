@@ -1,6 +1,6 @@
 # 10 Website and search
 
-The website, its search engine settings and the app's links.
+The website, its search engine settings and the app's links. No test data.
 
 Made by tools/manual_tests.py from cases.py. Record the results in manual-tests.xlsx or on System admin > Self-test > Manual tests.
 
@@ -45,3 +45,9 @@ Made by tools/manual_tests.py from cases.py. Record the results in manual-tests.
 **Do:** The website's home and install pages.
 
 **Should happen:** The box pointing to the deploy page; the reports and viewpoints counts say 154 and 58.
+
+## 10-08
+
+**Do:** Clean up: nothing to remove. The website, the sitemaps and both googlef48bec6a2e459c79.html files stay (Search Console checks the file again).
+
+**Should happen:** Nothing was made that should go.

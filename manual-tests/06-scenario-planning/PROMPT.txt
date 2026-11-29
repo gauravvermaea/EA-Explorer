@@ -1,4 +1,4 @@
-Use EA Explorer's scenario planning tools in the project "Protea claims modernisation (test)".
+Use EA Explorer's scenario planning tools in the project "Protea claims (06 scenarios)".
 
 Call how_to_run_scenario_planning first and follow it. The question: "How should Protea Insurance store claim
 documents for the next five years?"

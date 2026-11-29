@@ -4,19 +4,39 @@ sink"; 11:52: "can site mirror be tested in an automated case too"). Run inside 
 
   python -m eax.testing.site_mirror cert                       a self-signed certificate for the simulator (PEM, its SHA-256)
   python -m eax.testing.site_mirror host                       how the containers reach the computer they run on
-  python -m eax.testing.site_mirror pair NAME URL KEY PIN [content|dr]
-                                                               this site sends to the simulator (the smallest model only)
+  python -m eax.testing.site_mirror make-model NAME            a small test model (3 capabilities, 2 applications, 2 links), committed
+  python -m eax.testing.site_mirror model GUID                 a model's state: deleted or not, its entities and relationships
+  python -m eax.testing.site_mirror drop-model GUID            the model deleted, as Model Admin › Delete does (no package kept)
+  python -m eax.testing.site_mirror change-model GUID          one capability more, committed (what an incremental sync sends)
+  python -m eax.testing.site_mirror make-project NAME MODEL    a project of the test's own on that model (the first template)
+  python -m eax.testing.site_mirror drop-project GUID          the project to the archive as deleted (as Move to the archive)
+  python -m eax.testing.site_mirror pair NAME URL KEY PIN [content|dr] [MODEL]
+  python -m eax.testing.site_mirror pair NAME URL KEY PIN '{"kind":..,"scope":..,"send_mode":..,"every_minutes":..}'
+                                                               this site sends to the simulator (MODEL, else the smallest model)
+  python -m eax.testing.site_mirror send-changed NAME          what changed since the last sync queued (automatic sync), then sent
+  python -m eax.testing.site_mirror stop-out|resume-out NAME   this (sending) site's Super Admin stops or resumes its pairing
+  python -m eax.testing.site_mirror exists NAME                whether a pairing of that name is here, on either side
+  python -m eax.testing.site_mirror dr-copy                    whether this site is a DR copy now, and whether a change is refused
+  python -m eax.testing.site_mirror users-out                  the people and their roles as DR sends them (never a password)
+  python -m eax.testing.site_mirror person NAME                one person in Keycloak: there, enabled, roles
+  python -m eax.testing.site_mirror drop-person NAME           that person deleted from Keycloak (the test's own only)
   python -m eax.testing.site_mirror send NAME                  queue the pairing's items and send what is queued
   python -m eax.testing.site_mirror check NAME                 ask the other site, then this pairing's state and batches
   python -m eax.testing.site_mirror make-key NAME              this site receives: a pairing key for the simulator
-  python -m eax.testing.site_mirror accept|refuse|stop NAME    this site's Super Admin's decision on a receiving pairing
+  python -m eax.testing.site_mirror accept|refuse|stop NAME [auto]
+                                                               this site's Super Admin's decision on a receiving pairing
+  python -m eax.testing.site_mirror commit-seq|discard-seq NAME SEQ
+                                                               one received batch committed or discarded (out of order refused)
   python -m eax.testing.site_mirror batches NAME               the pairing's batches, newest first
+  python -m eax.testing.site_mirror commit NAME                every batch of a receiving pairing still waiting, committed in order
   python -m eax.testing.site_mirror discard NAME               every batch of a receiving pairing still waiting, not taken
   python -m eax.testing.site_mirror remove NAME                the pairing gone (its batches with it)
 
 Its imports name eax in full, so `eax test site-mirror` can also send this file to an api container built before it
-(python - on standard input) until the next rebuild. It uses eax.pairing as the screens do, as a Super Admin named "site-mirror test"; it never commits what arrives (the
-manual tests do that), so the installation's content is never changed by the automated test.
+(python - on standard input) until the next rebuild. It uses eax.pairing as the screens do, as a Super Admin named "site-mirror test". The automated test makes a model of its own (owner, 29 Nov 2026,
+14:41: "make a new model or something and commit as a part of this test"), sends it, deletes it here, commits the batch
+that comes back so the model is made again from it, checks it, and deletes it at the end: the installation's own
+content is never sent or changed.
 """
 
 from __future__ import annotations
@@ -99,6 +119,120 @@ def _smallest_model(core) -> str:
     return str(r[0])
 
 
+def make_model(name: str) -> dict:
+    """A small model of the test's own, made and committed through the MCP build tools as the screens do."""
+    import asyncio
+
+    from eax import mcp_build as mb
+    from eax import mcp_server  # noqa: F401 - loads the MCP tools in their order (mcp_build is one of them)
+    from eax import permissions as perms
+
+    def run(coro):
+        token = perms.current.set(perms.Principal("svc-site-mirror-test", (perms.SUPER_ADMIN,)))
+        try:
+            out = asyncio.run(coro)
+        finally:
+            perms.current.reset(token)
+        if isinstance(out, dict) and out.get("error"):
+            raise SystemExit(json.dumps({"error": f"make-model: {out['error']}"}))
+        return out
+    m = run(mb.create_model(name, start="empty", source="ArchiMate 4",
+                            description="Made by eax test site-mirror; deleted at its end."))
+    run(mb.add_entities(m["model"], "Capability", [{"name": f"Mirror capability {i}"} for i in (1, 2, 3)]))
+    run(mb.add_entities(m["model"], "ApplicationComponent", [{"name": f"Mirror application {i}"} for i in (1, 2)]))
+    run(mb.add_relationships(m["model"], [
+        {"relationship_type": "Association", "source": "Mirror application 1", "target": "Mirror capability 1"},
+        {"relationship_type": "Association", "source": "Mirror application 2", "target": "Mirror capability 2"}]))
+    try:
+        run(mb.commit_my_changes(m["model"], "eax test site-mirror"))
+    except SystemExit:
+        pass                                       # nothing to commit: the model saves straight away
+    core_e, _ = _engines()
+    with core_e.begin() as core:
+        return {"model": str(m["model"]), "name": name, **model_state(core, str(m["model"]))}
+
+
+def change_model(guid: str) -> dict:
+    """One capability more in the test model, committed: an incremental sync then sends the model again."""
+    import asyncio
+
+    from eax import mcp_build as mb
+    from eax import mcp_server  # noqa: F401
+    from eax import permissions as perms
+    token = perms.current.set(perms.Principal("svc-site-mirror-test", (perms.SUPER_ADMIN,)))
+    try:
+        out = asyncio.run(mb.add_entities(guid, "Capability", [{"name": "Mirror capability 4"}]))
+        if isinstance(out, dict) and out.get("error"):
+            raise SystemExit(json.dumps({"error": f"change-model: {out['error']}"}))
+        try:
+            asyncio.run(mb.commit_my_changes(guid, "eax test site-mirror: one more"))
+        except Exception:  # noqa: BLE001 - nothing to commit: the model saves straight away
+            pass
+    finally:
+        perms.current.reset(token)
+    core_e, _ = _engines()
+    with core_e.begin() as core:
+        return {"model": guid, **model_state(core, guid)}
+
+
+def make_project(name: str, model: str) -> dict:
+    """A project of the test's own, on the test model, from the first project template (as the self-test's fixtures)."""
+    import asyncio
+
+    from eax import mcp_build as mb
+    from eax import mcp_server  # noqa: F401
+    from eax import permissions as perms
+    from eax import project_templates as pt
+    from eax import projects as pj
+    with pj.connections() as pc:
+        tpl = (pt.listing(pc) or [{}])[0].get("code")
+    if not tpl:
+        raise SystemExit(json.dumps({"error": "make-project: no project template here"}))
+    token = perms.current.set(perms.Principal("svc-site-mirror-test", (perms.SUPER_ADMIN,)))
+    try:
+        p = asyncio.run(mb.create_project(name, tpl, [{"how": "referred", "model": model, "role": "current", "home": True}],
+                                          description="Made by eax test site-mirror; deleted at its end."))
+    finally:
+        perms.current.reset(token)
+    if isinstance(p, dict) and p.get("error"):
+        raise SystemExit(json.dumps({"error": f"make-project: {p['error']}"}))
+    return {"project": str(p["project"]), "name": name, "template": tpl}
+
+
+def drop_project(guid: str) -> dict:
+    """The test project to the archive as deleted, as Move to the archive does (its own models stay: the test model is
+    the test's, removed on its own)."""
+    from eax import archive
+    from eax import pairing as sp
+    from eax import projects as pj
+    with pj.connections() as pc:
+        try:
+            pj.project_row(pc, guid)
+        except Exception:  # noqa: BLE001
+            return {"deleted": False, "why": "not here or already deleted"}
+        out = archive.move_project(pc, sp.SyncUser(WHO), guid, "deleted", "eax test site-mirror")
+    return {"deleted": True, "message": str(out.get("message") or "")}
+
+
+def model_state(core, guid: str) -> dict:
+    core.execute(text("SELECT set_config('eax.rls_bypass', 'on', true)"))
+    r = core.execute(text("""SELECT m.name, m.is_deleted,
+                                    (SELECT count(*) FROM core.entities e WHERE e.model_id = m.id AND NOT e.is_deleted) AS entities,
+                                    (SELECT count(*) FROM core.relationships r WHERE r.model_id = m.id AND NOT r.is_deleted) AS relationships
+                               FROM core.models m WHERE m.guid = CAST(:g AS uuid)"""), {"g": guid}).mappings().first()
+    return dict(r) if r else {"missing": True}
+
+
+def drop_model(core, guid: str) -> dict:
+    from eax import model_ops
+    core.execute(text("SELECT set_config('eax.rls_bypass', 'on', true)"))
+    r = core.execute(text("SELECT name, is_deleted FROM core.models WHERE guid = CAST(:g AS uuid)"), {"g": guid}).first()
+    if not r or r[1]:
+        return {"deleted": False, "why": "not here or already deleted"}
+    model_ops.delete_model(core, guid, r[0], WHO, None)
+    return {"deleted": True, "name": r[0]}
+
+
 def main(argv: list[str]) -> int:
     from eax import pairing as sp
     from eax.metamodel_edit import EditError
@@ -108,15 +242,80 @@ def main(argv: list[str]) -> int:
         return _out(cert())
     if action == "host":
         return _out(host())
+    if action == "make-model" and args:
+        return _out(make_model(args[0]))
+    if action == "change-model" and args:
+        return _out(change_model(args[0]))
+    if action == "make-project" and len(args) >= 2:
+        return _out(make_project(args[0], args[1]))
+    if action == "drop-project" and args:
+        try:
+            return _out(drop_project(args[0]))
+        except EditError as exc:
+            return _out({"error": str(exc), "status": getattr(exc, "status", 400)}) or 1
     core_e, pc_e = _engines()
     try:
+        if action == "model" and args:
+            with core_e.begin() as core:
+                return _out(model_state(core, args[0]))
+        if action == "drop-model" and args:
+            with core_e.begin() as core:
+                return _out(drop_model(core, args[0]))
         if action == "pair" and len(args) >= 4:
             name, url, key, pin = args[:4]
-            kind = args[4] if len(args) > 4 else "content"
+            opts = json.loads(args[4]) if len(args) > 4 and args[4].startswith("{") else {}
+            kind = opts.get("kind") or (args[4] if len(args) > 4 and not args[4].startswith("{") else "content")
             with core_e.begin() as core:
-                scope = {"all": False, "models": [_smallest_model(core)], "projects": [], "organisation": False}
+                scope = opts.get("scope") or {"all": False, "models": [args[5] if len(args) > 5 else _smallest_model(core)],
+                                              "projects": [], "organisation": False}
                 return _out(sp.pair(core, who, {"name": name, "url": url, "key": key, "kind": kind, "scope": scope,
-                                                "send_mode": "manual", "trust": pin}))
+                                                "send_mode": opts.get("send_mode") or "manual",
+                                                "every_minutes": opts.get("every_minutes") or 60, "trust": pin}))
+        if action == "send-changed" and args:
+            with core_e.begin() as core, pc_e.begin() as pc:
+                q = sp.enqueue(core, pc, _guid(core, args[0], "sender"), WHO, only_changed=True)
+            with core_e.begin() as core:
+                return _out({"queued": q, "sent": sp.send_queued(core)})
+        if action in ("stop-out", "resume-out") and args:
+            with core_e.begin() as core:
+                return _out(sp.decide(core, who, _guid(core, args[0], "sender"), action.split("-")[0]))
+        if action == "exists" and args:
+            with core_e.begin() as core:
+                r = core.execute(text("SELECT side, status FROM core.site_pairings WHERE lower(name) = lower(:n)"),
+                                 {"n": args[0]}).mappings().all()
+                return _out({"exists": bool(r), "pairings": [dict(x) for x in r]})
+        if action == "dr-copy":
+            with core_e.begin() as core:
+                d = sp.dr_copy(core)
+            sp.forget_dr()
+            return _out({"dr_copy": d, "refused": sp.refused_on_dr("POST", "/api/v1/models") if d else None})
+        if action == "users-out":
+            return _out(sp.users_out())
+        if action in ("person", "drop-person") and args:
+            if not args[0].startswith("sync-sim-"):
+                return _out({"error": "only the test's own people (sync-sim-...)"}) or 1
+            kc = sp._kc()
+            s, found, _ = kc._call("GET", f"/users?username={args[0]}&exact=true")
+            u = (found or [None])[0] if s == 200 else None
+            if action == "drop-person":
+                if u:
+                    kc._call("DELETE", f"/users/{u['id']}")
+                return _out({"deleted": bool(u)})
+            if not u:
+                return _out({"exists": False})
+            s, roles, _ = kc._call("GET", f"/users/{u['id']}/role-mappings/realm")
+            return _out({"exists": True, "enabled": bool(u.get("enabled", True)),
+                         "roles": sorted(r["name"] for r in roles or [] if s == 200 and not r["name"].startswith("default-roles-"))})
+        if action in ("commit-seq", "discard-seq") and len(args) >= 2:
+            with core_e.begin() as core:
+                g = _guid(core, args[0], "receiver")
+                b = [x for x in sp.batches(core, g) if int(x["seq"]) == int(args[1])]
+                if not b:
+                    return _out({"error": f"no batch {args[1]}"}) or 1
+            with core_e.begin() as core, pc_e.begin() as pc:
+                if action == "commit-seq":
+                    return _out(sp.commit(core, pc, b[0]["id"], WHO))
+                return _out(sp.discard(core, who, b[0]["id"]))
         if action == "send" and args:
             with core_e.begin() as core, pc_e.begin() as pc:
                 q = sp.enqueue(core, pc, _guid(core, args[0], "sender"), WHO)
@@ -135,13 +334,23 @@ def main(argv: list[str]) -> int:
             with core_e.begin() as core:
                 return _out(sp.make_key(core, who, args[0], "made by eax test site-mirror"))
         if action in ("accept", "refuse", "stop") and args:
+            mode = "auto" if args[1:2] == ["auto"] else "manual"
             with core_e.begin() as core:
-                return _out(sp.decide(core, who, _guid(core, args[0], "receiver"), action, {"commit_mode": "manual"}))
+                return _out(sp.decide(core, who, _guid(core, args[0], "receiver"), action, {"commit_mode": mode}))
         if action == "batches" and args:
             with core_e.begin() as core:
                 side = "receiver" if core.execute(text("SELECT 1 FROM core.site_pairings WHERE side = 'receiver' AND lower(name) = lower(:n)"),
                                                   {"n": args[0]}).first() else "sender"
                 return _out({"batches": sp.batches(core, _guid(core, args[0], side))})
+        if action == "commit" and args:
+            with core_e.begin() as core:
+                g = _guid(core, args[0], "receiver")
+                todo = sorted((b for b in sp.batches(core, g) if b["status"] in ("waiting", "received")), key=lambda b: b["seq"])
+            done = []
+            for b in todo:                             # each in its own transaction, in order, as Commit on the screen
+                with core_e.begin() as core, pc_e.begin() as pc:
+                    done.append({"seq": b["seq"], **sp.commit(core, pc, b["id"], WHO)})
+            return _out({"committed": done})
         if action == "discard" and args:
             with core_e.begin() as core:
                 g = _guid(core, args[0], "receiver")

@@ -67,8 +67,9 @@ def workbook(c: dict):
     how = wb.active
     how.title = "How to use"
     for line in ["EA Explorer: manual tests", "",
-                 "Each sheet is one area. Do the steps in order (00 Setup first: it loads the test model and project).",
-                 "Test data is in the folder named in the sheet's first line (manual-tests\\<area>), and data\\protea-claims-model.zip.",
+                 "Each sheet is one area. Do 00 Setup first (sign in, connect your AI), then any area, its steps in order.",
+                 "Each area stands on its own: its test data is in its own folder (manual-tests\\NN-name, named in the sheet's first line),",
+                 "its first steps (Set up) load that data into a model or project of its own, and its last step (Clean up) removes what it made.",
                  "For each step pick a Result (Pass, Fail, Blocked, Not run), write what you saw in Notes, your name and the date.",
                  "The Summary sheet counts the results by itself. Commit the workbook with your results, or send it back.",
                  "Made by tools/manual_tests.py from manual-tests/cases.py: new cases go there, then run it again."]:

@@ -436,7 +436,10 @@ def peer_call(p: dict, method: str, path: str, body: dict | None = None, data: b
     url = f"{p['peer_url'].rstrip('/')}{path}"
     pin = str(p.get("peer_pin") or "")
     if pin:
-        got = certificate_of(url)
+        try:
+            got = certificate_of(url)
+        except (TimeoutError, OSError) as exc:      # Site 2 down: the batch waits (eax test site-mirror, 29 Nov 2026, 14:55)
+            raise EditError(f"Site 2 did not answer: {exc}", 502) from exc
         if got != pin:
             raise EditError(f"Site 2's certificate has changed ({got[:16]}…, trusted {pin[:16]}…): check it, then pair again.", 502)
     req = urllib.request.Request(url, data=raw, method=method, headers=h)

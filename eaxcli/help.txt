@@ -604,12 +604,22 @@ and IT Admins.
           changed or signed in; --insecure for a certificate this computer does not trust; --folder for the report
           (default work/tests/url-<time>/report.md). Without --url, eax test smoke and full are as they always were.
           The self-test itself needs the database: on a server run it there; in the cloud, ./eax-cloud test.
-  site-mirror [--port 8080]  the site pairing tested both ways with the simulator (eax sync-sim), no second site:
-          this installation pairs with it and sends (a batch with a model, a gap answered, a damaged batch, the
-          simulator down and back, the pairing stopped), then the simulator sends to it (waiting, accepted, a batch,
-          the same again, a gap, damaged, not a batch, from a newer release, a wrong key, a real batch, stopped).
-          Nothing is committed; the pairings it makes are removed. The containers reach the simulator through this
-          computer on --port. In eax test full after the upgrade test; --no-mirror leaves it out. The report:
+  site-mirror [--port 8080]  every path of the site pairing, both ways, with the simulator (eax sync-sim), no
+          second site: content sync and DR sync, chosen models and the entire site (DR is always the entire site).
+          With a model and a project of its own, this installation sends: a gap, a damaged batch, the simulator down
+          and back, an incremental sync of only what changed, nothing when nothing changed, stopped by Site 2,
+          resumed, stopped here; refused at once and later; waiting, then sending by itself (the minute job); a
+          certificate not trusted; an http address, a bad key, nothing chosen; the organisation's content; content
+          of the entire site (never the people); DR (the entire site and its people, never a password). Then the
+          simulator sends to it: waiting, accepted, the same batch again, a gap, damaged, not a batch, from a newer
+          release, a wrong key, a real batch, committed in order only (the model deleted first and made again from
+          the batch, a later change over it), discarded, stopped, removed, refused here, committed by itself, every
+          kind an entire-site sync holds (a model, a project, the organisation), and DR: read only once accepted, a
+          DR batch with the model and the people committed by itself (this site's own people as they were, plus a
+          test person: nobody else changed), then taken over. Each part runs on its own; everything it makes is
+          deleted at its end. With no EAX_REMOTE_SECRET_KEY in the config file (pairings keep their keys with it) it
+          makes one, never shown, and makes the api again. The containers reach the simulator through this computer
+          on --port. In eax test full after the upgrade test; --no-mirror leaves it out. The report:
           work/tests/site-mirror-<time>/report.md.
   backup-restore  the backup and restore test, on this installation (R5.6-B1; restore is the same): one command
           after another from eax itself, each waited for (no test container, no job queue). A backup B1; a test

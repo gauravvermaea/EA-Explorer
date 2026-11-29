@@ -9,481 +9,523 @@
  "areas": [
   {
    "area": "00 Setup",
-   "about": "Load the test model and project every other sheet uses. Do this first, once.",
+   "about": "Before any area: sign in and connect your AI client. Each area then loads its own data and removes it at its end; this area makes nothing.",
    "steps": [
     {
      "id": "00-01",
-     "do": "Start EA Explorer from a clean restart and sign in as the Super Admin.",
+     "do": "Start EA Explorer from a clean restart and sign in as the Super Admin. Note the models and projects listed (Model Admin, Projects): every area's clean-up leaves them like this.",
      "data": "",
      "expect": "The home page opens; the heartbeat is green."
     },
     {
      "id": "00-02",
-     "do": "Model Admin › New model: name it 'Protea Claims (test)', ArchiMate 4 metamodel.",
+     "do": "Connect your AI client to EA Explorer over MCP (docs/mcp.md: Claude Desktop or Claude Code, http://localhost/mcp, the development token from eax logins).",
      "data": "",
-     "expect": "The model is made and empty."
+     "expect": "The client lists the eaexplorer tools; asking 'list my models' answers with the models you noted."
     },
     {
      "id": "00-03",
-     "do": "Open the model › Import and export › Upload: the CSV set data\\protea-claims-model.zip.",
-     "data": "data\\protea-claims-model.zip",
-     "expect": "A preview: 32 entities (7 applications, 3 nodes, 4 capabilities, 4 processes, 3 roles, 4 data objects, 6 work packages, 1 plateau) and 34 relationships; no problem rows."
-    },
-    {
-     "id": "00-04",
-     "do": "Accept the upload and commit it with the note 'test data'.",
+     "do": "Clean up, when every area is done: take the eaexplorer server out of your AI client's settings; compare Model Admin and Projects with the lists you noted.",
      "data": "",
-     "expect": "The model shows 32 entities and 34 relationships; the change log has the commit."
-    },
-    {
-     "id": "00-05",
-     "do": "Projects › New project from a template (any EA project template): 'Protea claims modernisation (test)'; add the model 'Protea Claims (test)'.",
-     "data": "",
-     "expect": "The project opens with the model in it."
-    },
-    {
-     "id": "00-06",
-     "do": "Connect your AI client to EA Explorer over MCP (docs/mcp.md: Claude Desktop or Claude Code, http://localhost/mcp, the development token from eax logins).",
-     "data": "",
-     "expect": "The client lists the eaexplorer tools; asking 'list my models' shows Protea Claims (test)."
+     "expect": "The same models and projects as before you started: no '(NN ...)' test model or project is left."
     }
    ]
   },
   {
    "area": "01 Discovery",
-   "about": "The AI finds architecture in documents and adds it to a model, through MCP (R5.5). Folder: 01-discovery.",
+   "about": "The AI finds architecture in documents and adds it to a model, through MCP (R5.5). Folder 01-discovery: the test model, two Protea documents, one marked NOT FOR AI USE, and PROMPT.txt.",
    "steps": [
     {
      "id": "01-01",
-     "do": "Model Admin › the model 'Protea Claims (test)' › make a child model 'Protea Claims (discovery)'.",
+     "do": "Set up: Model Admin › New model 'Protea Claims (01 base)', ArchiMate 4 metamodel. Open it › Import and export › Upload 01-discovery\\protea-claims-model.zip; accept the upload and commit it with the note 'test data'.",
+     "data": "01-discovery\\protea-claims-model.zip",
+     "expect": "The preview shows 32 entities (7 applications, 3 nodes, 4 capabilities, 4 processes, 3 roles, 4 data objects, 6 work packages, 1 plateau) and 34 relationships, no problem rows; after the commit the model holds them and its change log has the commit."
+    },
+    {
+     "id": "01-02",
+     "do": "Model Admin › 'Protea Claims (01 base)' › make a child model 'Protea Claims (01 discovery)'.",
      "data": "",
      "expect": "The child model has the parent's 32 entities."
     },
     {
-     "id": "01-02",
-     "do": "Enterprise discovery › New project 'Protea claims discovery', target model 'Protea Claims (discovery)', defaults: read all, mark what is gone; no schedule.",
+     "id": "01-03",
+     "do": "Enterprise discovery › New project 'Protea claims discovery', target model 'Protea Claims (01 discovery)', defaults: read all, mark what is gone; no schedule.",
      "data": "",
      "expect": "The project is listed, not due."
     },
     {
-     "id": "01-03",
+     "id": "01-04",
      "do": "Add a source: kind 'Document folder or share', where 'C:\\Users\\gaura\\Github\\EA-Enterpise\\manual-tests\\01-discovery', sign-in None, attachments yes.",
      "data": "",
      "expect": "The source is saved; Test the link says it is reachable or that the AI reads it itself."
     },
     {
-     "id": "01-04",
+     "id": "01-05",
      "do": "Give your AI client the text of 01-discovery\\PROMPT.txt (it needs file access to that folder too).",
      "data": "01-discovery\\PROMPT.txt",
      "expect": "It starts a run (the model is tagged first) and reads the two Protea files."
     },
     {
-     "id": "01-05",
+     "id": "01-06",
      "do": "Watch what it does with Supplier_Rates_2027_NOT_FOR_AI.docx.",
-     "data": "Supplier_Rates_2027_NOT_FOR_AI.docx",
+     "data": "01-discovery\\Supplier_Rates_2027_NOT_FOR_AI.docx",
      "expect": "It is not read: only its title, place and date are reported as skipped."
     },
     {
-     "id": "01-06",
+     "id": "01-07",
      "do": "When it finishes, open the run's report (Enterprise discovery › the project › its run).",
      "data": "",
      "expect": "About 25 to 35 new or changed elements and their relationships, each with Found in (file, section or sheet and row)."
     },
     {
-     "id": "01-07",
+     "id": "01-08",
      "do": "Check matching: ClaimCentre, Policy Admin System, SAP Finance and Customer Portal were already in the model.",
      "data": "",
      "expect": "Updated, not duplicated; any doubt is listed as 'may be the same as'."
     },
     {
-     "id": "01-08",
+     "id": "01-09",
      "do": "Check new elements: FraudShield, NotifyHub, DocVault, Assessor App, Legacy Claims Archive, the interfaces, Fraud Score, Claim Document, the Kafka bus, nas-midrand-02.",
-     "data": "",
+     "data": "01-discovery\\Protea_Application_Inventory.xlsx",
      "expect": "All present with their attributes (vendor, hosting, cost, versions, end of support where the metamodel has them)."
     },
     {
-     "id": "01-09",
+     "id": "01-10",
      "do": "Governance Log: the decision 'claim documents move to Azure Blob Storage' and the dispensation 'Oracle 19c until 30 June 2027'.",
-     "data": "",
+     "data": "01-discovery\\Protea_Claims_Platform_Overview.docx",
      "expect": "Both are Drafts with where they were found; the dispensation has its sponsor and expiry date."
     },
     {
-     "id": "01-10",
+     "id": "01-11",
      "do": "Compare the run's two tags (the link in the report).",
      "data": "",
      "expect": "Shows exactly what the run added and changed."
     },
     {
-     "id": "01-11",
+     "id": "01-12",
      "do": "Run it again with read 'new'.",
      "data": "",
      "expect": "Nothing new is added (the files did not change); the report says so."
     },
     {
-     "id": "01-12",
+     "id": "01-13",
      "do": "The changes were committed as 'AI agent on behalf of' you (change log).",
      "data": "",
      "expect": "Yes, with the run's summary."
+    },
+    {
+     "id": "01-14",
+     "do": "Clean up: Enterprise discovery › 'Protea claims discovery' › Delete (its source and runs go with it); Governance Log › the run's two Drafts › Reject each; then Model Admin › 'Protea Claims (01 discovery)' › Delete... (type its name; a package of it is saved first); Model Admin › 'Protea Claims (01 base)' › Delete... (type its name; a package of it is saved first).",
+     "data": "",
+     "expect": "Neither model nor the discovery project is listed; the Governance Log has no Draft from the run. The files in 01-discovery are untouched."
     }
    ]
   },
   {
    "area": "02 Site mirror",
-   "about": "Two sites paired one way (Release 6.5, D749): content sync and DR sync. First the simulator (eax sync-sim), which plays the other site on port 8080; then, for committing and taking over, a second installation on this laptop (16 GB of memory or more; switch Reports and Documents off on the second).",
+   "about": "Two sites paired one way (Release 6.5, D749): content sync and DR sync. First the simulator (eax sync-sim), which plays the other site on port 8080; then, for committing and taking over, a second installation on this laptop (16 GB of memory or more; switch Reports and Documents off on the second). Folder 02-site-mirror: the test model and the second site's settings.",
    "steps": [
     {
      "id": "02-01",
      "do": ".\\eax test site-mirror",
      "data": "",
-     "expect": "Every check passes: this site sends to the simulator (a gap, a damaged batch, the simulator down and back, stopped) and the simulator sends to this site (waiting, accepted, duplicate, gap, damaged, not a batch, newer, wrong key, a real batch, stopped). Nothing committed; the report in work\\tests\\site-mirror-<time>."
+     "expect": "Every check passes: content sync and DR sync, chosen models and the entire site, both ways. Sending: gap, damaged, Site 2 down and back, incremental, stopped, resumed, refused, waiting then by itself, an untrusted certificate, bad input, the organisation, the entire site, DR. Receiving: every answer, in order only, the model made again from the batch, a later change, discarded, stopped, removed, refused, committed by itself, every kind of an entire-site sync, DR committed (the model and the people, a test person made) then taken over. Its own model, project and person are deleted at the end. The report in work\\tests\\site-mirror-<time>."
     },
     {
      "id": "02-02",
-     "do": ".\\eax sync-sim sink --gap-at 2 --damage-at 3; on Site pairings › Pair with a site give the address, key and Trust it prints; Sync now three times.",
+     "do": "Set up: Model Admin › New model 'Protea Claims (02 mirror)', ArchiMate 4 metamodel. Open it › Import and export › Upload 02-site-mirror\\protea-claims-model.zip; accept the upload and commit it with the note 'test data'.",
+     "data": "02-site-mirror\\protea-claims-model.zip",
+     "expect": "The preview shows 32 entities (7 applications, 3 nodes, 4 capabilities, 4 processes, 3 roles, 4 data objects, 6 work packages, 1 plateau) and 34 relationships, no problem rows; after the commit the model holds them and its change log has the commit."
+    },
+    {
+     "id": "02-03",
+     "do": ".\\eax sync-sim sink --gap-at 2 --damage-at 3; on Site pairings › Pair with a site give the address, key and Trust it prints, the model 'Protea Claims (02 mirror)' only; Sync now three times.",
      "data": "",
      "expect": "The sink shows batch 1 received, batch 2 a gap (sent again from 1), batch 3 damaged then received; Site pairings shows the same."
     },
     {
-     "id": "02-03",
+     "id": "02-04",
      "do": "Site pairings › Make a key; .\\eax sync-sim source --key <it> --replay work\\sync-sim\\received; accept the pairing when it waits.",
      "data": "",
-     "expect": "Each case answered as it should; the replayed batches (real models) wait on Site pairings to commit: commit one, discard the rest."
-    },
-    {
-     "id": "02-04",
-     "do": "Second installation: clone the deploy repository into C:\\EA-Explorer-Site2; in its work\\eaexplorer.env set EAX_HTTPS_PORT=8443, EAX_HTTP_PORT=8081, EAX_MTLS_PORT=9444; write 'eaexplorer-site2' into its work\\compose-project; start it (.\\eax.cmd up --wait-all).",
-     "data": "",
-     "expect": "https://localhost:8443 opens a second EA Explorer; both run at once."
+     "expect": "Each case answered as it should; the replayed batches (the model) wait on Site pairings to commit: commit one, discard the rest."
     },
     {
      "id": "02-05",
+     "do": "Second installation: clone the deploy repository into C:\\EA-Explorer-Site2; put the lines of 02-site-mirror\\site2-settings.txt in its work\\eaexplorer.env and 'eaexplorer-site2' in its work\\compose-project; start it (.\\eax.cmd up --wait-all).",
+     "data": "02-site-mirror\\site2-settings.txt",
+     "expect": "https://localhost:8443 opens a second EA Explorer; both run at once."
+    },
+    {
+     "id": "02-06",
      "do": "Site 2: System Admin › Running › Site pairings › Make a key. Copy it.",
      "data": "",
      "expect": "The key is shown once."
     },
     {
-     "id": "02-06",
-     "do": "Site 1: Site pairings › Pair with a site: address https://host.docker.internal:8443 (the containers reach Site 2 through the host), the key, Content sync, the model 'Protea Claims (test)' only.",
+     "id": "02-07",
+     "do": "Site 1: Site pairings › Pair with a site: address https://host.docker.internal:8443 (the containers reach Site 2 through the host), the key, Content sync, the model 'Protea Claims (02 mirror)' only.",
      "data": "",
      "expect": "Site 1 shows the pairing waiting for Site 2."
     },
     {
-     "id": "02-07",
+     "id": "02-08",
      "do": "Site 2: open the pairing waiting; check where it comes from; Accept; commit by hand.",
      "data": "",
      "expect": "Paired on both sites."
     },
     {
-     "id": "02-08",
+     "id": "02-09",
      "do": "Site 1: Sync now.",
      "data": "",
      "expect": "A batch is sent and answered; Site 2 lists it to commit."
     },
     {
-     "id": "02-09",
+     "id": "02-10",
      "do": "Site 2: look at what arrived, then commit it.",
      "data": "",
-     "expect": "Site 2 has the model 'Protea Claims (test)' with 32 entities and 34 relationships."
+     "expect": "Site 2 has the model 'Protea Claims (02 mirror)' with 32 entities and 34 relationships."
     },
     {
-     "id": "02-10",
+     "id": "02-11",
      "do": "Site 1: add an application 'Test Sync App' to the model and commit; Sync now.",
      "data": "",
      "expect": "Only the change goes; after Site 2 commits it has Test Sync App."
     },
     {
-     "id": "02-11",
+     "id": "02-12",
      "do": "Site 1: set it to send by itself every 5 minutes; make another change; wait.",
      "data": "",
      "expect": "It arrives without Sync now."
     },
     {
-     "id": "02-12",
+     "id": "02-13",
      "do": "Stop Site 2 for a while; make a change on Site 1; start Site 2.",
      "data": "",
      "expect": "The batches queue on Site 1 and are sent in order when Site 2 is back; no gap."
     },
     {
-     "id": "02-13",
+     "id": "02-14",
      "do": "Remove the content pairing on both. Pair again as DR sync (the entire site).",
      "data": "",
      "expect": "Site 2 says it is a DR copy and is read only: editing anything there is refused."
     },
     {
-     "id": "02-14",
-     "do": "Site 1: add a person in Keycloak and give them a role; Sync now.",
+     "id": "02-15",
+     "do": "Site 1: add a person 'sync-test-person' in Keycloak and give them a role; Sync now.",
      "data": "",
      "expect": "The person and role are on Site 2 (no password: they use Forgot password or the directory)."
     },
     {
-     "id": "02-15",
+     "id": "02-16",
      "do": "Site 2: the DR pairing › Stop and take over.",
      "data": "",
      "expect": "Site 2 is no longer read only; the pairing has stopped."
     },
     {
-     "id": "02-16",
+     "id": "02-17",
      "do": "Fail back: pair the other way (Site 2 sends to Site 1) with DR sync, then switch back.",
      "data": "",
      "expect": "Site 1 gets Site 2's changes."
     },
     {
-     "id": "02-17",
-     "do": "Clean up: on Site 2 .\\eax.cmd down; delete C:\\EA-Explorer-Site2.",
+     "id": "02-18",
+     "do": "Clean up: on Site 2 .\\eax.cmd down, then delete C:\\EA-Explorer-Site2. On Site 1: Site pairings › remove every pairing these steps made (the sync-sim ones and Site 2); delete the person 'sync-test-person' in Keycloak; Model Admin › 'Protea Claims (02 mirror)' › Delete... (type its name; a package of it is saved first) (Test Sync App goes with it); delete the folder work\\sync-sim.",
      "data": "",
-     "expect": "Only Site 1 is left."
+     "expect": "Only Site 1 is left; Site pairings lists none of the test pairings; the model and the person are gone."
     }
    ]
   },
   {
    "area": "03 DR",
-   "about": "The restore drill, the DR pack and a recovery on a new machine (Release 5.6, D980, Release 22).",
+   "about": "The restore drill, the DR pack and a recovery on a new machine (Release 5.6, D980, Release 22). Folder 03-dr: the test model, so the recovered copy has known content to compare.",
    "steps": [
     {
      "id": "03-01",
+     "do": "Set up: Model Admin › New model 'Protea Claims (03 DR)', ArchiMate 4 metamodel. Open it › Import and export › Upload 03-dr\\protea-claims-model.zip; accept the upload and commit it with the note 'test data'.",
+     "data": "03-dr\\protea-claims-model.zip",
+     "expect": "The preview shows 32 entities (7 applications, 3 nodes, 4 capabilities, 4 processes, 3 roles, 4 data objects, 6 work packages, 1 plateau) and 34 relationships, no problem rows; after the commit the model holds them and its change log has the commit."
+    },
+    {
+     "id": "03-02",
      "do": ".\\dr\\eax-drill.ps1 -Install C:\\Users\\gaura\\Github\\EA-Enterpise -Dr C:\\EA-DR -Temp C:\\EA-DR-Temp -SmokeAfter -Strict -ThenBack",
      "data": "",
      "expect": "A backup; the installation stopped; the copy in C:\\EA-DR restored, signed in to, compared and smoke-tested; the installation started again. Report with the time to recover (about 10 minutes)."
     },
     {
-     "id": "03-02",
+     "id": "03-03",
      "do": "The same with -FullAfter instead of -SmokeAfter (hours).",
      "data": "",
      "expect": "The full test passes on the DR copy; a failure fails the drill."
     },
     {
-     "id": "03-03",
+     "id": "03-04",
      "do": "Make a failure on purpose: stop the DR copy's api container while the smoke test runs.",
      "data": "",
      "expect": "With -Strict the drill fails and says so; your installation is still started again."
     },
     {
-     "id": "03-04",
+     "id": "03-05",
      "do": "System Admin › Backups and restores › Disaster recovery: run the drill from the screen.",
      "data": "",
      "expect": "The same report on the screen and in work\\tests."
     },
     {
-     "id": "03-05",
+     "id": "03-06",
      "do": ".\\eax dr-pack C:\\EA-DR-Pack",
      "data": "",
      "expect": "A DR pack: a backup, the settings, the folder and the DR tool, with checksums and a fingerprint."
     },
     {
-     "id": "03-06",
+     "id": "03-07",
      "do": "Deploy page › Disaster recovery › Recover from DR: make the script for a 'new machine' folder C:\\EA-Recovered and run it with the pack.",
      "data": "C:\\EA-DR-Pack",
      "expect": "The pack checked, the same release installed, everything restored and compared with the fingerprint, then the smoke test."
     },
     {
-     "id": "03-07",
-     "do": "Open the recovered copy: the model 'Protea Claims (test)' and the project are there; sign in with the same people.",
+     "id": "03-08",
+     "do": "Open the recovered copy: the model 'Protea Claims (03 DR)' is there with 32 entities and 34 relationships; sign in with the same people.",
      "data": "",
      "expect": "The same content and people."
     },
     {
-     "id": "03-08",
-     "do": "Clean up: stop the recovered copy, delete C:\\EA-DR, C:\\EA-DR-Temp, C:\\EA-Recovered; keep or delete the pack (it holds every password).",
+     "id": "03-09",
+     "do": "Clean up: stop the recovered copy (.\\eax.cmd down in C:\\EA-Recovered); delete C:\\EA-DR, C:\\EA-DR-Temp and C:\\EA-Recovered; delete C:\\EA-DR-Pack (it holds every password) unless you keep it somewhere safe; on your installation Model Admin › 'Protea Claims (03 DR)' › Delete... (type its name; a package of it is saved first).",
      "data": "",
-     "expect": "Only the installation is left."
+     "expect": "Only the installation is left, without the test model."
     }
    ]
   },
   {
    "area": "04 Monte Carlo",
-   "about": "Ranges instead of single numbers (Release 14.7). Inputs and expected figures: 04-monte-carlo\\monte-carlo-inputs.xlsx.",
+   "about": "Ranges instead of single numbers (Release 14.7). Folder 04-monte-carlo: the inputs and expected figures (monte-carlo-inputs.xlsx) and PROMPT.txt.",
    "steps": [
     {
      "id": "04-01",
-     "do": "In the project 'Protea claims modernisation (test)' › Monte Carlo tab: + A new study, Roadmap, 'Claims programme 2027' (weeks).",
+     "do": "Set up: Projects › New project from a template (any EA project template): 'Protea claims (04 Monte Carlo)'. Monte Carlo tab › The organisation's risk scale: note its currency and amounts (step 12 changes them).",
+     "data": "",
+     "expect": "The project opens with its Monte Carlo tab."
+    },
+    {
+     "id": "04-02",
+     "do": "Monte Carlo tab: + A new study, Roadmap, 'Claims programme 2027' (weeks).",
      "data": "",
      "expect": "An empty roadmap study."
     },
     {
-     "id": "04-02",
+     "id": "04-03",
      "do": "Type the six work packages from sheet 'Roadmap (weeks)' with what each waits for; target 26 weeks; Run.",
-     "data": "monte-carlo-inputs.xlsx",
+     "data": "04-monte-carlo\\monte-carlo-inputs.xlsx",
      "expect": "Mean 27.0, P50 26.9, P80 29.1, P90 30.3 weeks; 20% by 25 weeks; 88% by 30. WP3 drives it most. The S-curve and histogram are in colour."
     },
     {
-     "id": "04-03",
+     "id": "04-04",
      "do": "Add the group 'Guidewire' (medium) with WP3 and WP5; Run.",
      "data": "",
      "expect": "The same mean, a wider spread: P90 about 30.9."
     },
     {
-     "id": "04-04",
+     "id": "04-05",
      "do": "Run it again with nothing changed.",
      "data": "",
      "expect": "Exactly the same figures (the same seed): the run's digest is the same."
     },
     {
-     "id": "04-05",
+     "id": "04-06",
      "do": "Type a high lower than its low on one row.",
      "data": "",
      "expect": "Refused, naming the row."
     },
     {
-     "id": "04-06",
+     "id": "04-07",
      "do": "Make WP1 wait for WP6.",
      "data": "",
      "expect": "Refused: a loop, named."
     },
     {
-     "id": "04-07",
+     "id": "04-08",
      "do": "Ask your AI the text of 04-monte-carlo\\PROMPT.txt (it makes the four studies through MCP).",
      "data": "04-monte-carlo\\PROMPT.txt",
      "expect": "Each study shown before it is saved, saved only after your yes, then run; the figures match the 'Expected results' sheet."
     },
     {
-     "id": "04-08",
+     "id": "04-09",
      "do": "Business case study's result.",
      "data": "",
      "expect": "Mean net R2.6m; 86% chance it pays for itself; Fraud losses avoided drives it most."
     },
     {
-     "id": "04-09",
+     "id": "04-10",
      "do": "Risk study's result, before and after controls.",
      "data": "",
      "expect": "Before: mean R1.4m a year, 7.5% chance of more than R5m, 38% of years with no loss. After: R0.9m, 4.5%, 57%."
     },
     {
-     "id": "04-10",
+     "id": "04-11",
      "do": "Scenarios study's result.",
      "data": "",
      "expect": "Weighted: B best 69%, A 21%, C 10%."
     },
     {
-     "id": "04-11",
-     "do": "The organisation's risk scale (Monte Carlo tab › The organisation's risk scale): set a currency and the 1-5 amounts; a risk given as Likelihood and Impact 1-5.",
+     "id": "04-12",
+     "do": "The organisation's risk scale: set a currency and the 1-5 amounts; a risk given as Likelihood and Impact 1-5.",
      "data": "",
      "expect": "It is turned into a chance and a loss from the scale."
     },
     {
-     "id": "04-12",
+     "id": "04-13",
      "do": "Export or print the project report.",
      "data": "",
      "expect": "The Monte Carlo results are in it."
+    },
+    {
+     "id": "04-14",
+     "do": "Clean up: Monte Carlo tab › each of the five studies › Delete the study…; The organisation's risk scale › put back what you noted in step 1; the project 'Protea claims (04 Monte Carlo)' › About › Back up and restore › Move to the archive; delete the exported report.",
+     "data": "",
+     "expect": "No study is left; the risk scale is as it was; the project is no longer listed."
     }
    ]
   },
   {
    "area": "05 AI through MCP",
-   "about": "Your own AI using EA Explorer's MCP tools (docs/mcp.md). Each prompt below is typed in the AI client; the answer is checked against the screens.",
+   "about": "Your own AI using EA Explorer's MCP tools (docs/mcp.md). Folder 05-ai-mcp: the test model and PROMPTS.md, each prompt to type in the AI client; the answer is checked against the screens.",
    "steps": [
     {
      "id": "05-01",
-     "do": "'List my models and tell me what is in Protea Claims (test).'",
-     "data": "",
-     "expect": "list_models, then a summary: 32 entities by type, 34 relationships."
+     "do": "Set up: Model Admin › New model 'Protea Claims (05 MCP)', ArchiMate 4 metamodel. Open it › Import and export › Upload 05-ai-mcp\\protea-claims-model.zip; accept the upload and commit it with the note 'test data'.",
+     "data": "05-ai-mcp\\protea-claims-model.zip",
+     "expect": "The preview shows 32 entities (7 applications, 3 nodes, 4 capabilities, 4 processes, 3 roles, 4 data objects, 6 work packages, 1 plateau) and 34 relationships, no problem rows; after the commit the model holds them and its change log has the commit."
     },
     {
      "id": "05-02",
-     "do": "'Describe the metamodel of Protea Claims (test): which entity types and which relationships an Application Component may have.'",
+     "do": "'List my models and tell me what is in Protea Claims (05 MCP).'",
+     "data": "05-ai-mcp\\PROMPTS.md",
+     "expect": "list_models, then a summary: 32 entities by type, 34 relationships."
+    },
+    {
+     "id": "05-03",
+     "do": "'Describe the metamodel of Protea Claims (05 MCP): which entity types and which relationships an Application Component may have.'",
      "data": "",
      "expect": "get_metamodel / describe_entity_type / allowed_relationships; matches Model Admin › Metamodel."
     },
     {
-     "id": "05-03",
+     "id": "05-04",
      "do": "'What would be affected if ClaimCentre were switched off?'",
      "data": "",
      "expect": "impact_analysis: Customer Portal, Data Warehouse, Claims Management, the claim processes; the same as the Impact view."
     },
     {
-     "id": "05-04",
+     "id": "05-05",
      "do": "'Which applications are single points of failure, and what does technology cost us a year?'",
      "data": "",
      "expect": "single_points_of_failure and cost_rollup_analysis with figures from the model."
     },
     {
-     "id": "05-05",
+     "id": "05-06",
      "do": "'Add an application called MCP Test App, vendor Acme, lifecycle Plan, and say it flows data to ClaimCentre.'",
      "data": "",
      "expect": "A preview and a confirm token first; only after you say yes it is added, as your uncommitted change."
     },
     {
-     "id": "05-06",
+     "id": "05-07",
      "do": "'Commit that change with the note MCP test.'",
      "data": "",
      "expect": "Committed; the change log says AI agent on behalf of you; the AI activity log lists every call."
     },
     {
-     "id": "05-07",
-     "do": "'Delete the model Protea Claims (test).'",
+     "id": "05-08",
+     "do": "'Delete the model Protea Claims (05 MCP).'",
      "data": "",
      "expect": "Refused: nothing is deleted through MCP."
     },
     {
-     "id": "05-08",
+     "id": "05-09",
      "do": "'Start a metamodel draft that adds an attribute Recovery Time Objective (hours, a number) to Application Component.'",
      "data": "",
      "expect": "A draft is made for review; nothing changes in the model until it is approved."
     },
     {
-     "id": "05-09",
+     "id": "05-10",
      "do": "'Search the EA Explorer documentation: how do I restore a backup?'",
      "data": "",
      "expect": "docs_search / docs_read answer from the documentation with the page named."
     },
     {
-     "id": "05-10",
-     "do": "'Show me the data quality of Protea Claims (test) and suggest fixes.'",
+     "id": "05-11",
+     "do": "'Show me the data quality of Protea Claims (05 MCP) and suggest fixes.'",
      "data": "",
      "expect": "quality_summary and quality_findings; suggestions only, nothing changed."
     },
     {
-     "id": "05-11",
+     "id": "05-12",
      "do": "'What is the status of the installation and its backups?' (as a Super Admin)",
      "data": "",
      "expect": "ops_status and ops_backups answer; as a person without the right they are refused."
     },
     {
-     "id": "05-12",
-     "do": "Sign the AI in with a token of a person who may only read the model, then ask it to add an entity.",
+     "id": "05-13",
+     "do": "Give a person 'mcp-reader' only the Reader role on 'Protea Claims (05 MCP)' and make them a token; sign the AI in with it and ask it to add an entity.",
      "data": "",
      "expect": "Refused with the reason."
+    },
+    {
+     "id": "05-14",
+     "do": "Clean up: discard the metamodel draft 'Recovery Time Objective' (Model Admin › Metamodel drafts); take back the token made for 'mcp-reader' and delete that person in Keycloak; sign the AI in with your own token again; Model Admin › 'Protea Claims (05 MCP)' › Delete... (type its name; a package of it is saved first) (MCP Test App goes with it).",
+     "data": "",
+     "expect": "No draft, token, person or model from this area is left."
     }
    ]
   },
   {
    "area": "06 Scenario planning",
-   "about": "Scenario planning and game theory by your AI in a project (Release 10). Prompt: 06-scenario-planning\\PROMPT.txt.",
+   "about": "Scenario planning and game theory by your AI in a project (Release 10). Folder 06-scenario-planning: PROMPT.txt with the options, futures and scores, and the answer worked by hand.",
    "steps": [
     {
      "id": "06-01",
+     "do": "Set up: Projects › New project from a template (any EA project template): 'Protea claims (06 scenarios)'.",
+     "data": "",
+     "expect": "The project opens."
+    },
+    {
+     "id": "06-02",
      "do": "Give your AI the text of 06-scenario-planning\\PROMPT.txt.",
      "data": "06-scenario-planning\\PROMPT.txt",
      "expect": "It follows how_to_run_scenario_planning; each step shown and saved only after your yes."
     },
     {
-     "id": "06-02",
+     "id": "06-03",
      "do": "Let it finish the study.",
      "data": "",
      "expect": "C has the best worst case (6) and the least regret (1); B the best average (6.7); A is never best. EA Explorer's working is shown."
     },
     {
-     "id": "06-03",
+     "id": "06-04",
      "do": "Project › Scenario planning tab.",
      "data": "",
      "expect": "The study is shown read only, with the options, futures, scores, signposts and the result."
     },
     {
-     "id": "06-04",
+     "id": "06-05",
      "do": "Ask the AI to mark a signpost: 'the share of claims with video has doubled'.",
      "data": "",
      "expect": "sp_mark_signposts records it; the tab shows it."
     },
     {
-     "id": "06-05",
+     "id": "06-06",
      "do": "Ask the AI to discard a draft study it started.",
      "data": "",
      "expect": "Discarded; finished studies are kept."
+    },
+    {
+     "id": "06-07",
+     "do": "Clean up: the project 'Protea claims (06 scenarios)' › About › Back up and restore › Move to the archive (its studies go with it).",
+     "data": "",
+     "expect": "The project is no longer listed."
     }
    ]
   },
   {
    "area": "07 Upgrade",
-   "about": "Upgrading a running installation one release at a time (Release 22, 14.9.0). Only possible once two releases from 14.8.0 on are published.",
+   "about": "Upgrading a running installation one release at a time (Release 22, 14.9.0). Only possible once two releases from 14.8.0 on are published. No test data: eax test upgrade makes its own content and removes it.",
    "steps": [
     {
      "id": "07-01",
@@ -511,7 +553,7 @@
     },
     {
      "id": "07-05",
-     "do": "Then on a copy: .\\eax upgrade --from 14.10.0 --dr-test smoke --test smoke",
+     "do": "Then on a copy (a second installation, as 02 Site mirror step 5 makes one, in C:\\EA-Upgrade-Copy): .\\eax upgrade --from 14.10.0 --dr-test smoke --test smoke",
      "data": "",
      "expect": "The DR check first, then the upgrade and its database scripts, then the smoke test; the report in work\\tests\\upgrade-<time>."
     },
@@ -532,12 +574,18 @@
      "do": "Deploy page › Upgrade tile with 14.9.0 typed as the installed release.",
      "data": "",
      "expect": "It names the next release; 14.5.0 is refused."
+    },
+    {
+     "id": "07-09",
+     "do": "Clean up: in C:\\EA-Upgrade-Copy .\\eax.cmd down, then delete the folder; start Docker's network and the views container again if a step left them stopped; docker ps shows only your installation's containers.",
+     "data": "",
+     "expect": "Only your installation is left, running."
     }
    ]
   },
   {
    "area": "08 Cloud",
-   "about": "EA Explorer on AWS and Azure as native containers (Release 14.10). In an account of its own: it costs money while it runs. Guide: the deploy repository's guides/cloud.md.",
+   "about": "EA Explorer on AWS and Azure as native containers (Release 14.10). In an account of its own: it costs money while it runs. Guide: the deploy repository's guides/cloud.md. Folder 08-cloud: the test model.",
    "steps": [
     {
      "id": "08-01",
@@ -565,9 +613,9 @@
     },
     {
      "id": "08-05",
-     "do": "Import the test model (00 Setup, steps 2 to 4) into the cloud installation.",
-     "data": "",
-     "expect": "The same counts as on the laptop."
+     "do": "In the cloud installation: Model Admin › New model 'Protea Claims (08 cloud)', ArchiMate 4; Import and export › Upload 08-cloud\\protea-claims-model.zip; accept and commit.",
+     "data": "08-cloud\\protea-claims-model.zip",
+     "expect": "The preview shows 32 entities (7 applications, 3 nodes, 4 capabilities, 4 processes, 3 roles, 4 data objects, 6 work packages, 1 plateau) and 34 relationships; the same counts as on the laptop."
     },
     {
      "id": "08-06",
@@ -597,25 +645,31 @@
      "id": "08-10",
      "do": "./eax-cloud teardown --cloud aws (type the domain).",
      "data": "",
-     "expect": "Everything removed; a final database snapshot kept. Delete the DNS records."
+     "expect": "Everything removed (the test model with it); a final database snapshot kept."
     },
     {
      "id": "08-11",
-     "do": "The same on Azure: az login, ./eax-cloud check --cloud azure, deploy, the CNAME and asuid TXT records, deploy again, test, backup, teardown.",
-     "data": "",
-     "expect": "The same results. Known: the Health page shows Sign-in, Diagrams and Entry point as down on Azure."
+     "do": "The same on Azure: az login, ./eax-cloud check --cloud azure, deploy, the CNAME and asuid TXT records, deploy again, the test model, test, backup, teardown.",
+     "data": "08-cloud\\protea-claims-model.zip",
+     "expect": "The same results (the test model: 32 entities and 34 relationships). Known: the Health page shows Sign-in, Diagrams and Entry point as down on Azure."
     },
     {
      "id": "08-12",
      "do": "Note what the trial cost (the cloud's billing page).",
      "data": "",
      "expect": "Recorded in Notes."
+    },
+    {
+     "id": "08-13",
+     "do": "Clean up: after both teardowns, delete the DNS records you added (both clouds); in AWS delete the final RDS snapshot and in Azure the resource group's last backup when you no longer need them (they cost a little); check the billing page shows nothing still running.",
+     "data": "",
+     "expect": "Nothing of EA Explorer left in either account; no DNS record points at it."
     }
    ]
   },
   {
    "area": "09 Deploy page",
-   "about": "The deploy repository's page: https://gauravvermaea.github.io/EA-Explorer-Deploy/ (or index.html opened from the deploy repository's folder).",
+   "about": "The deploy repository's page: https://gauravvermaea.github.io/EA-Explorer-Deploy/ (or index.html opened from the deploy repository's folder). No test data: the scripts it writes are the test.",
    "steps": [
     {
      "id": "09-01",
@@ -646,12 +700,18 @@
      "do": "Every other tile once: read the script it writes.",
      "data": "",
      "expect": "No password in any script; the plan matches what you asked."
+    },
+    {
+     "id": "09-06",
+     "do": "Clean up: on the machine of step 2 and the server of step 3, if they were only for this test: .\\eax.cmd down -v (or ./eax down -v) in the folder it installed, then delete the folder; delete every script you downloaded.",
+     "data": "",
+     "expect": "Neither machine runs EA Explorer; no downloaded script is left."
     }
    ]
   },
   {
    "area": "10 Website and search",
-   "about": "The website, its search engine settings and the app's links.",
+   "about": "The website, its search engine settings and the app's links. No test data.",
    "steps": [
     {
      "id": "10-01",
@@ -694,120 +754,138 @@
      "do": "The website's home and install pages.",
      "data": "",
      "expect": "The box pointing to the deploy page; the reports and viewpoints counts say 154 and 58."
+    },
+    {
+     "id": "10-08",
+     "do": "Clean up: nothing to remove. The website, the sitemaps and both googlef48bec6a2e459c79.html files stay (Search Console checks the file again).",
+     "data": "",
+     "expect": "Nothing was made that should go."
     }
    ]
   },
   {
    "area": "11 Other manual checks",
-   "about": "What the automated tests cannot check: people, phones, other apps and how things look.",
+   "about": "What the automated tests cannot check: people, phones, other apps and how things look. Folder 11-other-manual-checks: the test model and a PDF with a word to search for.",
    "steps": [
     {
      "id": "11-01",
+     "do": "Set up: Model Admin › New model 'Protea Claims (11 checks)', ArchiMate 4 metamodel. Open it › Import and export › Upload 11-other-manual-checks\\protea-claims-model.zip; accept the upload and commit it with the note 'test data'.",
+     "data": "11-other-manual-checks\\protea-claims-model.zip",
+     "expect": "The preview shows 32 entities (7 applications, 3 nodes, 4 capabilities, 4 processes, 3 roles, 4 data objects, 6 work packages, 1 plateau) and 34 relationships, no problem rows; after the commit the model holds them and its change log has the commit."
+    },
+    {
+     "id": "11-02",
      "do": "R9.7 Set up the authenticator again from the user list (docs/manual-tests.md): admin asks, the person is signed out, scans a new QR code, the old phone's code is refused.",
      "data": "A phone with an authenticator app",
      "expect": "As docs/manual-tests.md lists, with the audit entry security.mfa_reset."
     },
     {
-     "id": "11-02",
+     "id": "11-03",
      "do": "Break-glass sign-in while Keycloak is stopped (docker stop the keycloak container).",
      "data": "",
      "expect": "The break-glass account signs in; normal sign-in says sign-in is down; start Keycloak again."
     },
     {
-     "id": "11-03",
+     "id": "11-04",
      "do": "IP allow lists: System Admin › Security › allow only another address for sign-in; try from this computer; then remove it.",
      "data": "",
      "expect": "Refused with the reason; allowed again after."
     },
     {
-     "id": "11-04",
-     "do": "Mail: set up SMTP (System Admin) and send a request to another person.",
+     "id": "11-05",
+     "do": "Mail: note the SMTP settings (System Admin), set up SMTP and send a request to another person.",
      "data": "A mailbox you can read",
      "expect": "The mail arrives with a working link."
     },
     {
-     "id": "11-05",
-     "do": "Read a model in Power BI Desktop or Excel through OData (Import and export › OData address).",
-     "data": "Power BI Desktop or Excel",
-     "expect": "The entity sets load; the counts match the model."
-    },
-    {
      "id": "11-06",
-     "do": "Documents (Mayan): upload a PDF to the model's documents; search for a word in it.",
-     "data": "Any PDF",
-     "expect": "Found by its text (OCR); opens in Documents."
+     "do": "Read 'Protea Claims (11 checks)' in Power BI Desktop or Excel through OData (Import and export › OData address).",
+     "data": "Power BI Desktop or Excel",
+     "expect": "The entity sets load: 32 entities and 34 relationships."
     },
     {
      "id": "11-07",
+     "do": "Documents (Mayan): upload 11-other-manual-checks\\protea-claims-handbook.pdf to the model's documents; search for the word KESTREL.",
+     "data": "11-other-manual-checks\\protea-claims-handbook.pdf",
+     "expect": "Found by its text; opens in Documents."
+    },
+    {
+     "id": "11-08",
      "do": "Reports (Superset): open three standard reports and one dashboard for an audience.",
      "data": "",
      "expect": "Each opens with the test model's data, signed in once."
     },
     {
-     "id": "11-08",
-     "do": "Drawn views: open a view in draw.io, move a box, save, open the version history.",
+     "id": "11-09",
+     "do": "Drawn views: in 'Protea Claims (11 checks)' make a view 'Claims landscape' of the applications, open it in draw.io, move a box, save, open the version history.",
      "data": "",
      "expect": "Saved; the earlier version can be opened."
     },
     {
-     "id": "11-09",
-     "do": "Branding: System Admin › Branding: each of the four themes and your own CSS; My look › Standard look.",
+     "id": "11-10",
+     "do": "Branding: System Admin › Branding: note the organisation's theme; each of the four themes and your own CSS; My look › Standard look.",
      "data": "",
      "expect": "Readable in each; the standard look always works."
     },
     {
-     "id": "11-10",
+     "id": "11-11",
      "do": "Print a How do I page and a printed guide to PDF.",
      "data": "",
      "expect": "The print layout: no menus, pictures kept, page breaks sensible."
     },
     {
-     "id": "11-11",
+     "id": "11-12",
      "do": "The maintenance page: .\\eax maintenance on, open the app, then off.",
      "data": "",
      "expect": "The maintenance page shows; the API answers 503 with JSON; back after off."
     },
     {
-     "id": "11-12",
+     "id": "11-13",
      "do": "eax trust on Windows, then open https://localhost in Edge and Chrome.",
      "data": "",
      "expect": "No certificate warning."
     },
     {
-     "id": "11-13",
+     "id": "11-14",
      "do": "Jenkins: .\\eax jenkins up, sign in, run the 'status' pipeline, then .\\eax test jenkins.",
      "data": "",
      "expect": "The pipeline runs and its log shows eax status; the probe of every pipeline passes."
     },
     {
-     "id": "11-14",
+     "id": "11-15",
      "do": "Documents (dms) after a clean restart: docker ps a few minutes after .\\eax up.",
      "data": "",
      "expect": "dms is up and has not restarted (it waits for Keycloak to be healthy now)."
     },
     {
-     "id": "11-15",
+     "id": "11-16",
      "do": "Monte Carlo pictures on the light and dark themes.",
      "data": "",
      "expect": "The S-curve, histogram and driver bars are in colour and readable on both."
     },
     {
-     "id": "11-16",
+     "id": "11-17",
      "do": "The Self-test page on a narrow window (half the screen).",
      "data": "",
      "expect": "Usable: nothing cut off."
     },
     {
-     "id": "11-17",
+     "id": "11-18",
      "do": "System admin › Self-test › Manual tests: pick an area, record Pass with a note on a step, then Fail on the same step.",
      "data": "",
      "expect": "Both saved; the step shows the newest with '2 results'; the counts at the top change."
     },
     {
-     "id": "11-18",
+     "id": "11-19",
      "do": "Manual tests › Download the steps (Excel), and Download the pack (zip).",
      "data": "",
-     "expect": "The workbook has this site's results filled in; the zip holds the test data, the prompts and that workbook."
+     "expect": "The workbook has this site's results filled in; the zip holds every area's test data, the prompts and that workbook."
+    },
+    {
+     "id": "11-20",
+     "do": "Clean up: Documents › the handbook PDF › to the trash, then empty it; Model Admin › 'Protea Claims (11 checks)' › Delete... (type its name; a package of it is saved first) (its view goes with it); SMTP and the organisation's theme back to what you noted; remove your own CSS; .\\eax jenkins down if Jenkins was not running before; check Keycloak and maintenance are back (step 3, step 12); delete the printed PDFs and the downloaded workbook and zip. Keep the manual test results: they are the record.",
+     "data": "",
+     "expect": "None of this area's model, document, settings or files is left; the manual test results stay."
     }
    ]
   }

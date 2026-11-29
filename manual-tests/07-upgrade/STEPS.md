@@ -1,6 +1,6 @@
 # 07 Upgrade
 
-Upgrading a running installation one release at a time (Release 22, 14.9.0). Only possible once two releases from 14.8.0 on are published.
+Upgrading a running installation one release at a time (Release 22, 14.9.0). Only possible once two releases from 14.8.0 on are published. No test data: eax test upgrade makes its own content and removes it.
 
 Made by tools/manual_tests.py from cases.py. Record the results in manual-tests.xlsx or on System admin > Self-test > Manual tests.
 
@@ -30,7 +30,7 @@ Made by tools/manual_tests.py from cases.py. Record the results in manual-tests.
 
 ## 07-05
 
-**Do:** Then on a copy: .\eax upgrade --from 14.10.0 --dr-test smoke --test smoke
+**Do:** Then on a copy (a second installation, as 02 Site mirror step 5 makes one, in C:\EA-Upgrade-Copy): .\eax upgrade --from 14.10.0 --dr-test smoke --test smoke
 
 **Should happen:** The DR check first, then the upgrade and its database scripts, then the smoke test; the report in work\tests\upgrade-<time>.
 
@@ -51,3 +51,9 @@ Made by tools/manual_tests.py from cases.py. Record the results in manual-tests.
 **Do:** Deploy page › Upgrade tile with 14.9.0 typed as the installed release.
 
 **Should happen:** It names the next release; 14.5.0 is refused.
+
+## 07-09
+
+**Do:** Clean up: in C:\EA-Upgrade-Copy .\eax.cmd down, then delete the folder; start Docker's network and the views container again if a step left them stopped; docker ps shows only your installation's containers.
+
+**Should happen:** Only your installation is left, running.

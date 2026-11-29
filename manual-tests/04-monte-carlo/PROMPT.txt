@@ -1,4 +1,4 @@
-Use EA Explorer's Monte Carlo tools in the project "Protea claims modernisation (test)".
+Use EA Explorer's Monte Carlo tools in the project "Protea claims (04 Monte Carlo)".
 
 Call how_to_run_monte_carlo first and follow it. The numbers are in the workbook
 manual-tests\04-monte-carlo\monte-carlo-inputs.xlsx (read it with your own file tools; it is the source of every figure).

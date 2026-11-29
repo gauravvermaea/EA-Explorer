@@ -1,6 +1,6 @@
 # 09 Deploy page
 
-The deploy repository's page: https://gauravvermaea.github.io/EA-Explorer-Deploy/ (or index.html opened from the deploy repository's folder).
+The deploy repository's page: https://gauravvermaea.github.io/EA-Explorer-Deploy/ (or index.html opened from the deploy repository's folder). No test data: the scripts it writes are the test.
 
 Made by tools/manual_tests.py from cases.py. Record the results in manual-tests.xlsx or on System admin > Self-test > Manual tests.
 
@@ -33,3 +33,9 @@ Made by tools/manual_tests.py from cases.py. Record the results in manual-tests.
 **Do:** Every other tile once: read the script it writes.
 
 **Should happen:** No password in any script; the plan matches what you asked.
+
+## 09-06
+
+**Do:** Clean up: on the machine of step 2 and the server of step 3, if they were only for this test: .\eax.cmd down -v (or ./eax down -v) in the folder it installed, then delete the folder; delete every script you downloaded.
+
+**Should happen:** Neither machine runs EA Explorer; no downloaded script is left.
