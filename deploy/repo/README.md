@@ -19,7 +19,7 @@ It installs Docker if it is missing, starts EA Explorer at https://localhost, sh
 
 ## Three ways to deploy
 
-1. **The deploy page** (most people): it asks where (this machine, a remote server, AWS, Azure, DigitalOcean), from
+1. **The deploy page** (most people): it asks where (this machine, or a remote server over SSH; AWS and Azure as native containers come in 14.10), from
    where, the operating system, mount points, the database (in the containers, or an existing or managed PostgreSQL)
    and what to switch on, then writes a script for your case. Tabs for testing, backups, DR and restoring do the same.
 2. **This machine, straight away** (Linux or macOS):
@@ -43,7 +43,7 @@ leaves), then the commands below. Windows: `.\eax.cmd <command>` in PowerShell, 
 | Test it | `eax test smoke` (minutes), `eax test full` (everything, with backups and DR; hours) |
 | Jenkins (to run everything from a browser) | `eax jenkins up` ([guides/jenkins.md](guides/jenkins.md)) |
 | Backups, DR, restores | [guides/backups-and-dr.md](guides/backups-and-dr.md) |
-| Update to a newer release | `git pull`, `eax backup before-update`, `eax images pull`, `eax up --wait-all` ([guides/deploy.md](guides/deploy.md#updating-to-a-newer-release)) |
+| Upgrade to the next release | `eax upgrade --from <your version>`: the DR check, the upgrade, a test after; one release at a time from 14.8.0 (or the deploy page's Upgrade tile; [guides/deploy.md](guides/deploy.md#upgrading-to-the-next-release)) |
 | Every command | `eax help` |
 | How to use EA Explorer, the books and every guide | the website: https://gauravvermaea.github.io/EA-Explorer/ |
 | Log into eax's container (Linux, macOS) | `./eax shell`; one command without logging in: `./eax <command>` |

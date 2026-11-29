@@ -1,4 +1,4 @@
-# What EA Explorer does today (version 14.8.0)
+# What EA Explorer does today (version 14.9.0)
 
 One page for anyone weighing EA Explorer up: what is **built and in the box today**, area by area, and what is still
 **planned**, with its build phase. "Planned" adds to what is already there; it does not mean an area is missing.
@@ -394,6 +394,11 @@ Built ([operations.md](operations.md), [command-line-and-console.md](command-lin
   newer published release from the repository's GitHub Releases (Prod and RC channels; forward only; never main), with a pinned full backup
   of the code, databases, files and configuration first, one release at a time, built on the host; a failed step stops
   for Retry or Roll back (`eax rollback`); now or at a time, with a banner beforehand and What's new afterwards.
+- **Upgrades** (Release 22, version 14.9, D982 to D986): one release at a time from 14.8.0 (three behind is three
+  upgrades); `eax upgrade --from <version>` runs the DR check on a copy (smoke or full test), the upgrade to the next
+  release with its database scripts, then a smoke or full test; a failed upgrade asks roll back or leave, a failed test
+  after it keeps the upgrade. Every release's database scripts frozen by checksum; installations from the deploy
+  repository pull the release's images; `eax test upgrade` in every full test; the deploy page's Upgrade tile.
 - **Releases** (8.5, [release-process.md](release-process.md)): CI on every change, versioned releases with notes
   (`tools/release.py`), a supported-versions policy, and the administrators told when an update fails or a version is
   out of support.

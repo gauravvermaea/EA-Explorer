@@ -139,7 +139,9 @@ const sub = (name) => base() ? base() + (serverWin() ? "\\" : "/") + name : "";
 // ---------------------------------------------------------------- the questions
 const F = {
   where: { label: "Where is EA Explorer (or where will it be)?", type: "choice",
-    choices: [["local", "This machine"], ["ssh", "A remote server (over SSH)"], ["aws", "AWS (a new server)"], ["azure", "Azure (a new server)"], ["do", "DigitalOcean droplet (new)"]] },
+    // AWS, Azure and DigitalOcean as a new VM are off (owner, 28 Nov 2026: no VMs); native containers come in Release 14.10 (D991)
+    choices: [["local", "This machine"], ["ssh", "A remote server (over SSH)"]],
+    hint: "In AWS or Azure: a server you already have there, over SSH. Running natively in their container services (ECS on Fargate, Azure Container Apps) comes in Release 14.10." },
   from_os: { label: "Which operating system will run the script?", type: "choice", hint: "The computer you are at now. Windows gets a PowerShell script (.ps1); Linux and macOS a bash script (.sh).",
     choices: [["linux", "Linux"], ["mac", "macOS"], ["windows", "Windows"]] },
   server_os: { label: "The server's operating system", type: "choice", show: () => remote() || !isWin(),

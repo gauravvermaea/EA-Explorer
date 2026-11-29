@@ -62,14 +62,22 @@ shared, so each organisation loads its own copy.
 
 Never commit the files or put them in a shared folder. EA Explorer's own templates are ready without them.
 
-## Updating to a newer release
+## Upgrading to the next release
+
+One release at a time, from 14.8.0 on: three releases behind is three upgrades (D982). The deploy page's **Upgrade**
+tile writes the command for you and names the next release; or, in EA Explorer's folder (Linux and macOS: in eax's
+container, `./eax shell` first; Windows: `.\eax.cmd`):
 
 ```bash
-git pull                         # this repository at the new release
-eax backup before-update    # an infrastructure backup first
-eax images pull
-eax up --wait-all
+eax upgrade --from {{VERSION}} --dr-test smoke --test smoke
 ```
+
+It checks the version you give against what the installation reports, then: the DR check (a backup, a DR copy restored
+beside the installation and tested, the installation started again), the upgrade to the next published release (its
+own backup, the maintenance page, the release's files from this repository at its tag, its images pulled, its database
+scripts), and the test you chose on the upgraded installation. If the upgrade fails it asks: roll back or leave it. If
+the test after it fails, the upgrade stays and the findings are reported. `--dr-test full` or `--test full` for the
+full test (hours). Don't `git pull` this repository by hand to update: the upgrade moves it to the release's tag.
 
 ## When something fails
 

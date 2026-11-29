@@ -17,7 +17,7 @@ A free, open-source enterprise architecture platform you run yourself:
   tagged backups and restores; single sign-on through Keycloak.
 
 **Deploy it:** answer a few questions on the **[deploy page](https://gauravvermaea.github.io/EA-Explorer-Deploy/)** and it writes your own script
-(a laptop, a server, AWS, Azure or DigitalOcean; also testing, backups, DR and restoring). How to run EA Explorer, its
+(a laptop or a server; also testing, backups, DR, restoring and upgrading; AWS and Azure as native containers in Release 14.10). How to run EA Explorer, its
 compose files and scripts: the deploy repository, **[EA-Explorer-Deploy](https://github.com/gauravvermaea/EA-Explorer-Deploy)**. How to use it, the books and
 every guide: the **[website](https://gauravvermaea.github.io/EA-Explorer/)**. This repository is the code, the documentation and the books; the images are
 published from here ([docs/images.md](docs/images.md)).
@@ -35,9 +35,9 @@ documentation**, refreshed at every start (D550 to D552). On the command line, `
 **All the documentation, listed with what each covers: [docs/index.md](docs/index.md).** Backup and restore
 commands: [below](#backup-and-restore-from-the-command-line) and in [docs/operations.md](docs/operations.md#backup-and-restore-from-the-command-line-d227).
 
-**Status: version 14.8.0, Releases 14.6, 14.7 and 14.8 (ArchiMate's domain inside with each item's ArchiMate version and every backup checked by its fingerprint; Monte Carlo simulation; EA Explorer published as ready-made images with [a repository of its own for deploying it](https://github.com/gauravvermaea/EA-Explorer-Deploy)), accepted 28 Nov 2026**
-(release notes: [releases/14.8.0.md](releases/14.8.0.md); earlier releases' notes are in [releases](releases)). Next:
-Release 22, upgrading a running installation (D913), and 14.8.3, AWS and Azure as native containers. The releases in short are
+**Status: version 14.9.0, Release 22 (upgrading a running installation one release at a time: `eax upgrade`, a DR check first and a test after, and the [deploy page](https://gauravvermaea.github.io/EA-Explorer-Deploy/)'s Upgrade tile; the newest release shown and picked there), accepted 29 Nov 2026**
+(release notes: [releases/14.9.0.md](releases/14.9.0.md); earlier releases' notes are in [releases](releases)). Next:
+testing 14.9.0 (D990), then Release 14.10, AWS and Azure as native containers (D991), then the rest of Release 22's stories. The releases in short are
 [below](#releases); every phase in detail: [docs/build-phases.md](docs/build-phases.md). Database design:
 [docs/database.md](docs/database.md). How it is built (for developers and AI agents):
 [docs/architecture.md](docs/architecture.md), [AGENTS.md](AGENTS.md); the high-level technical architecture (under 10 pages):
@@ -76,13 +76,14 @@ area by area: [docs/capabilities.md](docs/capabilities.md).
 | 14.6 | [14.8.0](releases/14.8.0.md) | ArchiMate's "domain" inside too, from the start, with each domain, element type and relationship's ArchiMate version (4.0); the ArchiMate version on the New model form; every backup checked by its fingerprint (`eax check-backup`); one model or project backed up and restored from the command line; `eax test backup-cases` and the OData feed checked in every full test; **a breaking change: a clean restart** | accepted 28 Nov 2026 |
 | 14.7 | [14.8.0](releases/14.8.0.md) | Monte Carlo simulation: ranges instead of single numbers, run 10,000 times: how likely the roadmap is by a date, an option's net value, the year's risk losses, the chance each scenario option is best; in a project and as MCP tools | accepted 28 Nov 2026 |
 | 14.8 | [14.8.0](releases/14.8.0.md) | Our images published (GitHub's registry, Intel/AMD and ARM); [EA-Explorer-Deploy](https://github.com/gauravvermaea/EA-Explorer-Deploy) and its [deploy page](https://gauravvermaea.github.io/EA-Explorer-Deploy/): a basic install with no questions (Windows and Linux), wizards for servers, backups, DR, commands, Jenkins and a Docker console; eax in its own container; `eax test release` in every full test | accepted 28 Nov 2026 |
-| 22 | | Upgrading a running installation, never a clean restart: `eax update --from` a folder or git, the upgrade test in every release, nothing wipes production, a nightly and weekly test | planned: after 14.5, before 21 (D913) |
-| 21 | | Deploy in a Docker container or on distributed servers | planned: built after 14.5, before 15 (D901) |
+| 22 | [14.9.0](releases/14.9.0.md) | Upgrading a running installation, never a clean restart, one release at a time from 14.8.0: `eax upgrade` (the DR check on a copy, the upgrade and its database scripts, a test after), every release's database scripts frozen, `eax test upgrade` in every full test, the deploy page's Upgrade tile and its release picker | accepted 29 Nov 2026 |
+| 14.10 | | EA Explorer on AWS and Azure as native containers (ECS on Fargate, Azure Container Apps), no VMs: the scripts on the deploy page, the managed database and file storage, backups, upgrades and DR there | planned: after 14.9's testing, before 15 (D991) |
+| 21 | | Deploy in a Docker container or on distributed servers: done by 14.8 (the images, eax's container, the deploy repository); the rest dropped (D983) | closed 29 Nov 2026 |
 | 15 | | Every document checked and brought up to date | planned |
 | 16 | | Every picture, printed guide and the website brought up to date; every feature listed on the website | planned |
 | 17 | | Book: the project types guide | planned |
 | 18 | | Book: the Architect's Bible, in volumes | planned |
-| 19 | | Book: Scenario planning with your AI | planned |
+| 19 | | Book: Scenario planning and Monte Carlo with your AI | planned |
 | 20 | | Learning videos and the YouTube channel | planned |
 
 ## Quick start (laptop)

@@ -13,10 +13,12 @@ a laptop, one server, or a machine in your cloud.
 
 ## Install it
 
-The [deploy page](https://gauravvermaea.github.io/EA-Explorer-Deploy/) asks where and how you want EA Explorer (this machine, a remote server, AWS,
-Azure or DigitalOcean; the operating system, mount points, the database) and writes a script for your case to download
+The [deploy page](https://gauravvermaea.github.io/EA-Explorer-Deploy/) asks where and how you want EA Explorer (this machine or a remote server;
+the operating system, mount points, the database; AWS and Azure as native containers come in Release 14.10) and writes a script for your case to download
 and run. Its other tabs write the scripts to test an installation, back it up, test DR, make a DR pack, recover and
 restore. Everything it uses is in the deploy repository, [EA-Explorer-Deploy](https://github.com/gauravvermaea/EA-Explorer-Deploy).
+It shows the newest release and lets you pick one (14.8.0 or newer). An installation is upgraded one release at a time,
+in place, with its data: the deploy page's Upgrade tile or `eax upgrade` (a DR check first, then the upgrade, then a test).
 
 ## Start with your role
 
