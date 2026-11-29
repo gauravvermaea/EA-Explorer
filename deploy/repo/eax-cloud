@@ -1,0 +1,14 @@
+#!/usr/bin/env bash
+# eax-cloud: EA Explorer on AWS or Azure as native containers, from this computer (Release 14.10, D995).
+# It runs here, not in the eax container: it needs Terraform and the cloud's own command line (aws or az), signed in.
+# ./eax-cloud --help, and guides/cloud.md.
+set -euo pipefail
+ROOT="$(cd "$(dirname "$0")" && pwd)"
+if command -v python3 >/dev/null 2>&1; then exec python3 "$ROOT/cloud/eax_cloud.py" "$@"; fi
+UV="${EAX_UV:-$ROOT/work/tools/uv}"
+if [ -x "$UV" ]; then
+  export UV_PYTHON_INSTALL_DIR="$ROOT/work/tools/python" UV_CACHE_DIR="$ROOT/work/tools/cache" UV_PYTHON_PREFERENCE=only-managed
+  exec "$UV" run --no-project --quiet --python 3.12 "$ROOT/cloud/eax_cloud.py" "$@"
+fi
+echo "eax-cloud needs Python 3.10 or later (python3), or run ./eaxpy.sh help once so it fetches its own into work/tools."
+exit 1

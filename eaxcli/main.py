@@ -841,6 +841,9 @@ def main(argv: list[str]) -> int:
         if command == "schedule":               # scheduled eax commands (D559): persist/schedules.json, every form
             from . import schedule_cli
             return schedule_cli.main(rest)
+        if command == "test" and "--url" in rest:   # checks over an address from here (Release 14.10, D995); without
+            from . import remote_test                # --url, eax test is exactly as before (owner, 29 Nov 2026, 09:28)
+            return remote_test.main(rest)
         if command == "test" and "--reset-survival" in rest:   # settings outlive a real reset (D561): runs here
             from . import reset_survival
             return reset_survival.main(ROOT, rest)

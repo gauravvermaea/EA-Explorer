@@ -123,6 +123,7 @@ const A = { where: "local", from_os: "linux", server_os: "ubuntu", ssh_host: "",
   dr_folder: "", temp_folder: "", drill_smoke: "yes", up_from: "", up_dr_test: "smoke", up_test: "smoke", pack_folder: "", pack_from: "",
   restore_kind: "infrastructure", restore_name: "latest", restore_what: "full", restore_file: "", restore_mode: "new",
   new_name: "", installation: "",
+  cloud_kind: "aws", cloud_domain: "", cloud_region: "", cloud_size: "small", cloud_jenkins: "yes", cloud_task: "deploy", cloud_test: "smoke",
   admin_task: "status", admin_user: "", console_task: "status", service: "api", shell_kind: "container", jenkins_task: "open" };
 
 const isWin = () => A.from_os === "windows";
@@ -141,7 +142,7 @@ const F = {
   where: { label: "Where is EA Explorer (or where will it be)?", type: "choice",
     // AWS, Azure and DigitalOcean as a new VM are off (owner, 28 Nov 2026: no VMs); native containers come in Release 14.10 (D991)
     choices: [["local", "This machine"], ["ssh", "A remote server (over SSH)"]],
-    hint: "In AWS or Azure: a server you already have there, over SSH. Running natively in their container services (ECS on Fargate, Azure Container Apps) comes in Release 14.10." },
+    hint: "In AWS or Azure: a server you already have there, over SSH; or natively in their container services (ECS on Fargate, Azure Container Apps) with the AWS and Azure tile." },
   from_os: { label: "Which operating system will run the script?", type: "choice", hint: "The computer you are at now. Windows gets a PowerShell script (.ps1); Linux and macOS a bash script (.sh).",
     choices: [["linux", "Linux"], ["mac", "macOS"], ["windows", "Windows"]] },
   server_os: { label: "The server's operating system", type: "choice", show: () => remote() || !isWin(),
@@ -229,6 +230,19 @@ const F = {
   temp_folder: { label: "A temporary folder", type: "text", placeholder: () => remote() ? "/srv/ea-dr/temp" : "~/ea-dr/temp" },
   up_from: { label: "Which version is the installation now?", type: "text", placeholder: () => RELEASES[1] || FLOOR,
     hint: () => upgradeSays(A.up_from) + " As eax status or the About page shows it; the script checks it against what the installation reports and stops if they differ." },
+  // AWS and Azure as native containers (Release 14.10, D995): the questions of the AWS and Azure tile
+  cloud_kind: { label: "Which cloud?", type: "choice", choices: [["aws", "AWS (ECS on Fargate, RDS, EFS)"], ["azure", "Azure (Container Apps, PostgreSQL flexible server, Azure Files)"]],
+    hint: "The same containers as on a server. Terraform makes everything; you need Terraform and the cloud's own command line (aws or az) on this computer, signed in." },
+  cloud_task: { label: "What to do", type: "choice", choices: [["deploy", "Deploy (a new installation, or bring it up to date)"], ["dns", "Show the DNS records to add"],
+    ["status", "Status: what runs"], ["test", "Test it (from here over the address, then the self-test in the cloud)"], ["backup", "Back up (a database snapshot and EA Explorer's own backup)"],
+    ["upgrade", "Upgrade one release up"], ["teardown", "Remove everything"]] },
+  cloud_domain: { label: "The address people will open", type: "text", placeholder: "eaexplorer.example.com",
+    hint: "A name in a domain of yours. The script prints the DNS records to add (it, reports., docs. and jenkins. under it); the certificate is the cloud's own." },
+  cloud_region: { label: "Region", type: "text", placeholder: () => A.cloud_kind === "aws" ? "eu-west-1" : "southafricanorth", show: () => A.cloud_task === "deploy" },
+  cloud_size: { label: "Size", type: "choice", show: () => A.cloud_task === "deploy", choices: [["small", "Small (a team)"], ["medium", "Medium"], ["large", "Large"]],
+    hint: "Each container's CPU and memory; the database's size is set in guides/cloud.md." },
+  cloud_jenkins: { label: "Jenkins too (at jenkins.<your address>)?", type: "choice", show: () => A.cloud_task === "deploy", choices: [["yes", "Yes"], ["no", "No"]] },
+  cloud_test: { label: "Which test?", type: "choice", show: () => A.cloud_task === "test", choices: [["smoke", "Smoke (minutes)"], ["full", "Full (an hour or more)"]] },
   up_dr_test: { label: "Which test on the DR copy, before anything changes?", type: "choice",
     choices: [["smoke", "Smoke (about ten minutes)"], ["full", "Full (hours)"]] },
   up_test: { label: "Which test on the upgraded installation?", type: "choice",
@@ -301,6 +315,7 @@ const TILES = [
   { id: "backup", title: "Backup and restore", blurb: "Back up the whole installation, every model and project, or one; check it; copy it off the machine. Or restore from a backup.", tabs: ["backup", "restore"] },
   { id: "dr", title: "Disaster recovery", blurb: "Test DR with the automated drill, make a DR pack to keep safe, or rebuild EA Explorer on a new machine from a pack.", tabs: ["drill", "drpack", "recover"] },
   { id: "upgrade", title: "Upgrade", blurb: "One release up, the safe way: a DR copy made and tested first, then the upgrade and its database scripts, then a test of the upgraded installation. One release at a time, from 14.8.0.", tabs: ["upgrade"] },
+  { id: "cloud", title: "AWS and Azure", blurb: "EA Explorer in AWS (ECS on Fargate) or Azure (Container Apps) as native containers, no servers: the managed database and file storage, your domain with the cloud's certificate, backups, tests and upgrades from your command line.", tabs: ["cloud"] },
   { id: "commands", title: "Commands", blurb: "The everyday admin commands: status, the passwords, someone locked out, maintenance, restarting, updating.", tabs: ["admin"] },
   { id: "jenkins", title: "Jenkins", blurb: "Start Jenkins and open it in your browser: every eax command as a pipeline, with a history of each run.", tabs: ["jenkins"] },
   { id: "console", title: "Docker console", blurb: "Sign in to the machine and look at the containers: their state, one container's log, restart one, open a shell in one or in the database.", tabs: ["console", "shell"] },
@@ -338,6 +353,8 @@ const TABS = [
     steps: [["Where", WHERE], ["The drill", ["dr_folder", "temp_folder", "drill_smoke"]]], make: makeDrill },
   { group: "Upgrade", id: "upgrade", title: "Upgrade to the next release", lead: "One release at a time (from 14.8.0 on; three releases behind is three upgrades). First the DR check: a backup, a DR copy restored beside the installation and tested, the installation started again. Then the upgrade to the next published release: its own backup, the maintenance page, the release's images and its database scripts. Then a test of the upgraded installation. If the upgrade itself fails, the script stops and asks: roll back or leave it to look at. If the test after the upgrade fails, the upgrade stays and the findings are reported: it is never rolled back for that.",
     steps: [["Where", WHERE], ["The upgrade", ["up_from", "up_dr_test", "up_test"]]], make: makeUpgrade },
+  { group: "Cloud", id: "cloud", title: "AWS and Azure", lead: "EA Explorer as native containers in AWS or Azure (Release 14.10): Terraform makes the network, the managed PostgreSQL, the file share, the secret store and the containers; the script runs the setup, starts them, prints the DNS records for your domain and tests it. Every password is made in the cloud and kept in its secret store: none is in the script.",
+    steps: [["The cloud", ["cloud_kind", "from_os", "folder", "version"]], ["What", ["cloud_task", "cloud_domain", "cloud_region", "cloud_size", "cloud_jenkins", "cloud_test", "up_dr_test", "up_test"]]], make: makeCloud },
   { group: "Back up and recover", id: "drpack", title: "Do DR (make a DR pack)", lead: "A DR pack: a backup, the settings, EA Explorer's folder and the DR tool, with checksums and a fingerprint. Keep it off the machine: it holds every password and all the data.",
     steps: [["Where", WHERE], ["The pack", ["runner", "jenkins_url", "jenkins_user", "pack_folder", "copy_to"]]], make: makePack },
   { group: "Back up and recover", id: "recover", title: "Recover from DR", lead: "EA Explorer rebuilt on a new machine from a DR pack: the pack checked, the same release installed, everything restored and compared with the pack's fingerprint, then the smoke test.",
@@ -505,6 +522,8 @@ const ANSI = "sed -E 's/\\x1b\\[[0-9;]*[A-Za-z]//g'";
 function build() {
   MODE = "client";
   const r = tab.make();
+  if (r.whole) return { kind: isWin() ? "ps1" : "sh", plan: r.plan, notes: r.notes,
+    text: isWin() ? `${header(r.title, r.plan)}\n${r.ps}\n` : `#!/usr/bin/env bash\n${header(r.title, r.plan)}\n${r.sh}\n` };
   if (serverWin()) return { kind: "ps1", plan: r.plan, notes: r.notes, text: `${header(r.title, r.plan)}\n${psCommon()}\n${r.ps}\n` };
   if (remote() && isWin()) {
     if (cloud()) r.notes.unshift("Making a cloud server needs the cloud's own tool in bash: run this script in WSL (Windows Subsystem for Linux).");
@@ -983,6 +1002,42 @@ function makeUpgrade() {
   return { title: `upgrade ${frm} to ${nxt || "the next release"}`, plan, notes,
     sh: `step "The upgrade (one release up)"\neax "${cmd}"\necho "Its report: $FOLDER/work/tests/upgrade-*/report.md"`,
     ps: `Step "The upgrade (one release up)"\nEax "${cmd}"\nWrite-Host "Its report: $Folder\\work\\tests\\upgrade-*\\report.md"` };
+}
+
+// AWS and Azure (Release 14.10, D995): the deploy repository at the release's tag on this computer, then eax-cloud
+function makeCloud() {
+  const c = A.cloud_kind, name = c === "aws" ? "AWS" : "Azure", dom = (A.cloud_domain || "").trim() || "eaexplorer.example.com";
+  const dir = A.folder || (isWin() ? "C:\\EA-Explorer-Cloud" : "~/ea-explorer-cloud");
+  let args = `${A.cloud_task} --cloud ${c}`;
+  if (A.cloud_task === "deploy") args += ` --domain ${dom}${A.cloud_region ? " --region " + A.cloud_region : ""} --size ${A.cloud_size} --version ${pickedVersion()}${A.cloud_jenkins === "no" ? " --no-jenkins" : ""}`;
+  if (A.cloud_task === "test") args += ` --${A.cloud_test}`;
+  if (A.cloud_task === "upgrade") args += ` --dr-test ${A.up_dr_test} --test ${A.up_test}`;
+  const plan = [`Get the deploy repository at v${pickedVersion()} into ${dir} (or use it when it is there)`,
+    `Check Terraform and the ${c === "aws" ? "aws" : "az"} command line, and that you are signed in to ${name}`,
+    ({ deploy: `Deploy EA Explorer to ${name} at https://${dom}: it shows what Terraform will make and asks YES first; then the setup, the containers started, the DNS records to add (run it again once they are there), the smoke test`,
+       dns: "Print the DNS records to add at your DNS provider", status: "Show what runs", test: `The ${A.cloud_test} checks from here over the address, then the self-test inside the cloud; the report in work/tests`,
+       backup: "A snapshot of the database, then EA Explorer's own backup on the file share, checked",
+       upgrade: `One release up: the ${A.up_dr_test} test first, a database snapshot, the maintenance page, the release's images and files, its database scripts, then the ${A.up_test} test. A failed upgrade asks: roll back or leave it; a failed test after it never rolls back`,
+       teardown: "Remove everything it made (it asks you to type the domain)" })[A.cloud_task]];
+  const notes = ["You need Terraform 1.6 or later and the cloud's command line (aws, or az) on this computer, signed in (aws configure or aws sso login; az login).",
+    "Terraform's state (it holds the passwords) is kept in work/cloud on this computer, readable by you only: keep it safe (guides/cloud.md: your own backend)."];
+  const sh = `set -euo pipefail
+DIR=${q(dir)}; DIR="\${DIR/#\\~/$HOME}"
+command -v terraform >/dev/null || { echo "Terraform is not installed: https://developer.hashicorp.com/terraform/install"; exit 1; }
+command -v ${c === "aws" ? "aws" : "az"} >/dev/null || { echo "The ${c === "aws" ? "aws" : "az"} command line is not installed (guides/cloud.md)."; exit 1; }
+[ -d "$DIR/.git" ] || git clone --depth 1 --branch v${pickedVersion()} ${DEPLOY_REPO}.git "$DIR"
+cd "$DIR"
+./eax-cloud check --cloud ${c}
+./eax-cloud ${args}`;
+  const ps = `$ErrorActionPreference = "Stop"
+$Dir = ${pq(dir)}
+if (-not (Get-Command terraform -ErrorAction SilentlyContinue)) { throw "Terraform is not installed: https://developer.hashicorp.com/terraform/install" }
+if (-not (Get-Command ${c === "aws" ? "aws" : "az"} -ErrorAction SilentlyContinue)) { throw "The ${c === "aws" ? "aws" : "az"} command line is not installed (guides\\cloud.md)." }
+if (-not (Test-Path (Join-Path $Dir ".git"))) { git clone --depth 1 --branch v${pickedVersion()} ${DEPLOY_REPO}.git $Dir }
+Set-Location $Dir
+& .\\eax-cloud.ps1 check --cloud ${c}
+& .\\eax-cloud.ps1 ${args}`;
+  return { title: `${A.cloud_task} on ${name}`, plan, notes, sh, ps, whole: true };
 }
 
 function makePack() {

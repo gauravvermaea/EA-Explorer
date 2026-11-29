@@ -77,13 +77,14 @@ area by area: [docs/capabilities.md](docs/capabilities.md).
 | 14.7 | [14.8.0](releases/14.8.0.md) | Monte Carlo simulation: ranges instead of single numbers, run 10,000 times: how likely the roadmap is by a date, an option's net value, the year's risk losses, the chance each scenario option is best; in a project and as MCP tools | accepted 28 Nov 2026 |
 | 14.8 | [14.8.0](releases/14.8.0.md) | Our images published (GitHub's registry, Intel/AMD and ARM); [EA-Explorer-Deploy](https://github.com/gauravvermaea/EA-Explorer-Deploy) and its [deploy page](https://gauravvermaea.github.io/EA-Explorer-Deploy/): a basic install with no questions (Windows and Linux), wizards for servers, backups, DR, commands, Jenkins and a Docker console; eax in its own container; `eax test release` in every full test | accepted 28 Nov 2026 |
 | 22 | [14.9.0](releases/14.9.0.md) | Upgrading a running installation, never a clean restart, one release at a time from 14.8.0: `eax upgrade` (the DR check on a copy, the upgrade and its database scripts, a test after), every release's database scripts frozen, `eax test upgrade` in every full test, the deploy page's Upgrade tile and its release picker | accepted 29 Nov 2026 |
-| 14.10 | | EA Explorer on AWS and Azure as native containers (ECS on Fargate, Azure Container Apps), no VMs: the scripts on the deploy page, the managed database and file storage, backups, upgrades and DR there | planned: after 14.9's testing, before 15 (D991) |
+| 14.10 | | EA Explorer on AWS and Azure as native containers (ECS on Fargate, Azure Container Apps), no VMs: the scripts on the deploy page, the managed database and file storage, backups, upgrades and DR there; `./eax-cloud`, `eax test --url` | built 29 Nov 2026, to test in AWS and Azure (D995) |
 | 21 | | Deploy in a Docker container or on distributed servers: done by 14.8 (the images, eax's container, the deploy repository); the rest dropped (D983) | closed 29 Nov 2026 |
 | 15 | | Every document checked and brought up to date | planned |
 | 16 | | Every picture, printed guide and the website brought up to date; every feature listed on the website | planned |
 | 17 | | Book: the project types guide | planned |
 | 18 | | Book: the Architect's Bible, in volumes | planned |
 | 19 | | Book: Scenario planning and Monte Carlo with your AI | planned |
+| 23 | | Book: Discovery with your AI | planned: after 19, before 20 (D994) |
 | 20 | | Learning videos and the YouTube channel | planned |
 
 ## Quick start (laptop)

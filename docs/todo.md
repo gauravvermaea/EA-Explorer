@@ -16,6 +16,16 @@ Release 22 accepted as 14.9.0 (D989), the first published release since 14.5.0 (
 - [ ] The deploy page opened from the deploy repository folder: the newest release at the top, the release choice on the basic and advanced installs, the Upgrade tile naming the next release (14.9.0 after 14.8.0) and refusing 14.5.0, the Commands tile's upgrade.
 - [ ] Then the release: `python tools/release.py commands 14.9.0` (both repositories, the deploy repository tagged v14.9.0 too); Publish images (Actions); the 11 packages made public once; `.\eax test release --published`; the basic install double-clicked on Windows and run on Linux (it now fetches the deploy repository at v14.9.0).
 
+## Release 14.10: AWS and Azure, built, to test (D995)
+
+Built 29 Nov 2026 as deployment scripts only. Nothing has run in a cloud account yet.
+
+- [ ] `eax dev check` (tests/test_r14_10_cloud.py, and the option and deploy repository tests).
+- [ ] Commit, then `python tools/deploy_repo.py --to ../EA-Explorer-Deploy` (the cloud files are taken from git: they reach the deploy repository only once committed).
+- [ ] `eax test smoke --url https://localhost --insecure` against the laptop (the checks over an address).
+- [ ] R14.10.8 in an AWS account of its own: `./eax-cloud check`, `deploy`, the DNS records, `deploy` again, `test --smoke`, `backup`, `teardown`; then the same in Azure. First things to watch: the Fargate tasks finding each other by name, Azure's TCP ports and the front door's names there, the managed certificates, the setup job on the share, Keycloak and Mayan on the managed database.
+- [ ] Decide: Jenkins in the cloud with no agent (R14.10.7); the Health page's three checks on Azure (a core change, so the owner's call).
+
 ## After the current work: marketing, making EA Explorer known (owner, 29 Nov 2026, 08:24: "after all the current work is done, we need to start focusing on marketing and making this visible. We have a good product but I have no idea how to make people aware of this")
 
 - [ ] To discuss with the owner once 14.9.0 is released and the planned releases are done: who it is for first, the message, the channels and a plan. Nothing built for it until then.

@@ -8,7 +8,8 @@ repos to point to each other").
 Everything in the deploy repository is made here, so the two never disagree: what an installation needs to run (the
 eax command and its launchers, the settings files the third-party images read, the DR tools, the version), a compose
 file that runs the published images instead of building them, and the deploy repository's own pages (deploy/repo/: its
-README, guides, the deploy page and the folders for advanced users). Only git's files are taken (never work/, a local
+README, guides, the deploy page and the folders for advanced users), and the cloud's files (cloud/: services.json made
+by tools/cloud_spec.py, the Terraform for AWS and Azure, eax-cloud; the front door's template for the cloud, made here). Only git's files are taken (never work/, a local
 TOGAF file or a password). The files it manages are listed in its MANIFEST.txt; a file of the deploy repository that is
 not in the list (its .git, its LICENSE) is never touched.
 """
@@ -23,6 +24,7 @@ import sys
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
+sys.path.insert(0, str(Path(__file__).resolve().parent))   # tools/cloud_spec.py
 CODE_REPO = "https://github.com/gauravvermaea/EA-Explorer"
 DEPLOY_REPO = "https://github.com/gauravvermaea/EA-Explorer-Deploy"
 REGISTRY = "ghcr.io/gauravvermaea/eaexplorer-"
@@ -121,13 +123,19 @@ def plan() -> dict[str, bytes]:
     jenkins = "deploy/jenkins/docker-compose.jenkins.yml"
     if (ROOT / jenkins).exists():
         files[jenkins] = compose_for_deploy((ROOT / jenkins).read_text(encoding="utf-8")).encode("utf-8")
+    # the cloud (Release 14.10, D995): the front door's template for the cloud's load balancer and DNS
+    from cloud_spec import proxy_for_cloud
+    proxy = (ROOT / "deploy/proxy/templates/default.conf.template").read_text(encoding="utf-8")
+    files["cloud/proxy/templates/default.conf.template"] = proxy_for_cloud(proxy).encode("utf-8")
     files["guides/images.md"] = (ROOT / "docs/images.md").read_bytes()
     files["releases/LATEST.md"] = (ROOT / "releases" / f"{v}.md").read_bytes() if (ROOT / "releases" / f"{v}.md").exists() \
         else f"# EA Explorer {v}\n\nThe release notes: {CODE_REPO}/tree/main/releases\n".encode()
     for f in git_files("deploy/repo"):
+        if "__pycache__" in f:
+            continue
         rel = f[len("deploy/repo/"):]
         data = (ROOT / f).read_bytes()
-        if rel.endswith((".md", ".html", ".sh", ".ps1", ".cmd", ".txt", ".yml")) or rel in ("eax", ".gitignore"):
+        if rel.endswith((".md", ".html", ".sh", ".ps1", ".cmd", ".txt", ".yml", ".py")) or rel in ("eax", "eax-cloud", ".gitignore"):
             text = data.decode("utf-8").replace("{{VERSION}}", v).replace("{{CODE_REPO}}", CODE_REPO) \
                 .replace("{{DEPLOY_REPO}}", DEPLOY_REPO).replace("{{REGISTRY}}", REGISTRY)
             if rel.endswith(".cmd"):                     # cmd.exe reads a batch file with Windows line ends only
@@ -159,7 +167,7 @@ def write(target: Path, files: dict[str, bytes], check: bool = False) -> list[st
         if not check:
             p.parent.mkdir(parents=True, exist_ok=True)
             p.write_bytes(data)
-            if rel in ("eax",) or rel.endswith(".sh"):
+            if rel in ("eax", "eax-cloud") or rel.endswith(".sh"):
                 p.chmod(0o755)
     for rel in sorted(before - set(files)):
         changed.append(f"removed  {rel}")

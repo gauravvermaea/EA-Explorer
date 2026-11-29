@@ -19,7 +19,7 @@ It installs Docker if it is missing, starts EA Explorer at https://localhost, sh
 
 ## Three ways to deploy
 
-1. **The deploy page** (most people): it asks where (this machine, or a remote server over SSH; AWS and Azure as native containers come in 14.10), from
+1. **The deploy page** (most people): it asks where (this machine, or a remote server over SSH), from
    where, the operating system, mount points, the database (in the containers, or an existing or managed PostgreSQL)
    and what to switch on, then writes a script for your case. Tabs for testing, backups, DR and restoring do the same.
 2. **This machine, straight away** (Linux or macOS):
@@ -31,6 +31,9 @@ It installs Docker if it is missing, starts EA Explorer at https://localhost, sh
    Windows (Docker Desktop, PowerShell): `.\eax.cmd init laptop`, then `.\eax.cmd images pull`, then
    `.\eax.cmd up --wait-all` ([guides/deploy.md](guides/deploy.md)).
 3. **Plain Docker Compose**, for advanced users: the folders in [compose/](compose/), one for each way of running it.
+4. **AWS or Azure as native containers** (ECS on Fargate, Azure Container Apps; no servers): `./eax-cloud deploy --cloud aws
+   --domain eaexplorer.example.com` from this computer with Terraform and the cloud's command line, or the deploy page's
+   AWS and Azure tile ([guides/cloud.md](guides/cloud.md)).
 
 ## After it is up
 
@@ -41,6 +44,7 @@ leaves), then the commands below. Windows: `.\eax.cmd <command>` in PowerShell, 
 |---|---|
 | The admin passwords | `eax logins --admins` (Super Admin, Keycloak, break-glass, Jenkins); every login: `eax logins` |
 | Test it | `eax test smoke` (minutes), `eax test full` (everything, with backups and DR; hours) |
+| Test it from anywhere, over its address | `eax test smoke --url https://<its address>` (or `full`); in the cloud `./eax-cloud test --cloud aws` |
 | Jenkins (to run everything from a browser) | `eax jenkins up` ([guides/jenkins.md](guides/jenkins.md)) |
 | Backups, DR, restores | [guides/backups-and-dr.md](guides/backups-and-dr.md) |
 | Upgrade to the next release | `eax upgrade --from <your version>`: the DR check, the upgrade, a test after; one release at a time from 14.8.0 (or the deploy page's Upgrade tile; [guides/deploy.md](guides/deploy.md#upgrading-to-the-next-release)) |

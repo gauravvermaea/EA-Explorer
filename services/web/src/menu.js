@@ -183,6 +183,13 @@ export function menuTree() {
       { label: "Release notes", href: "#/documentation?group=Release%20notes" },
       { label: "Command line (eax)", href: "#/documentation/command-line-help" },
       { label: "API (Swagger) ↗", href: "/api/docs" },
+      // the two repositories and their two websites (owner, 29 Nov 2026, 09:54), each opened in a new tab
+      { label: "On GitHub", items: [
+        { label: "The code repository ↗", href: "https://github.com/gauravvermaea/EA-Explorer" },
+        { label: "The deploy repository ↗", href: "https://github.com/gauravvermaea/EA-Explorer-Deploy" },
+        { label: "The website ↗", href: "https://gauravvermaea.github.io/EA-Explorer/" },
+        { label: "The deploy page ↗", href: "https://gauravvermaea.github.io/EA-Explorer-Deploy/" },
+      ] },
     ] },
     // the AI (MCP) menu (R4.20; owner, 14 Nov 2026: "move mcp server as a top level menu and available to all users"):
     // every signed-in person; while MCP is switched off it says so and where an admin turns it on
@@ -219,6 +226,13 @@ export function menuTree() {
       { label: "Release notes", href: "#/documentation?group=Release%20notes" },
       { label: "Command line (eax)", href: "#/documentation/command-line-help" },
       { label: "API (Swagger) ↗", href: "/api/docs" },
+      // the two repositories and their two websites (owner, 29 Nov 2026, 09:54), each opened in a new tab
+      { label: "On GitHub", items: [
+        { label: "The code repository ↗", href: "https://github.com/gauravvermaea/EA-Explorer" },
+        { label: "The deploy repository ↗", href: "https://github.com/gauravvermaea/EA-Explorer-Deploy" },
+        { label: "The website ↗", href: "https://gauravvermaea.github.io/EA-Explorer/" },
+        { label: "The deploy page ↗", href: "https://gauravvermaea.github.io/EA-Explorer-Deploy/" },
+      ] },
     ] },
     // the site picker (R2.0, R2.2): this site, my remote instances (each opens in a new tab, signed in there), my list
     { key: "farm", label: "Local", title: "The EA Explorer sites: this one is Local; yours open in a new tab", place: "left", items: [

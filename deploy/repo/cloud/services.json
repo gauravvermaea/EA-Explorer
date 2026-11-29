@@ -1,0 +1,914 @@
+{
+  "about": "Made by tools/cloud_spec.py from docker-compose.yml (Release 14.10, D995): change it there, not here.",
+  "jobs_order": [
+    "loader",
+    "dbprepare",
+    "setup",
+    "reports-init"
+  ],
+  "left_out": {
+    "k6": "the test profile only (the benchmark is not run in the cloud)",
+    "ops": "needs the Docker socket; in the cloud the cloud script does its work (updates, restarts, the self-test)",
+    "sonar-scanner": "the test profile only",
+    "sonarqube": "the test profile only (SonarQube runs on the developer's machine)",
+    "testrunner": "runs as the job selftest, started by eax-cloud test or eax test --url",
+    "testrunner-service": "the platform profile only"
+  },
+  "services": {
+    "api": {
+      "command": null,
+      "cpu": 1024,
+      "entrypoint": null,
+      "env": {
+        "EAX_BACKUP_DIR": "${EAX_BACKUP_DIR:-}",
+        "EAX_BUILD": "${EAX_BUILD:-dev}",
+        "EAX_BUILT_AT": "${EAX_BUILT_AT:-}",
+        "EAX_COMMIT": "${EAX_COMMIT:-}",
+        "EAX_DATA_DIR": "${EAX_DATA_DIR:-}",
+        "EAX_DATA_ROOT": "${EAX_DATA_ROOT:-}",
+        "EAX_DOCS_DIR": "${EAX_DOCS_DIR:-}",
+        "EAX_EXPORT_DIR": "${EAX_EXPORT_DIR:-}",
+        "EAX_IMPORT_DIR": "${EAX_IMPORT_DIR:-}",
+        "EAX_LOGS_DIR": "${EAX_LOGS_DIR:-}",
+        "EAX_OPS_URL": "http://ops:8090",
+        "EAX_REPORTS_DIR": "${EAX_REPORTS_DIR:-}",
+        "EAX_ROLE": "api",
+        "EAX_SERVE": "${EAX_API_SERVE:-all}",
+        "EAX_TLS_DIR": "${EAX_TLS_DIR:-}"
+      },
+      "health": [
+        "CMD",
+        "python",
+        "-c",
+        "import urllib.request,sys; sys.exit(0 if urllib.request.urlopen('http://localhost:8000/api/health').status==200 else 1)"
+      ],
+      "kind": "service",
+      "memory": 4096,
+      "mounts": [
+        {
+          "path": "imports",
+          "ro": false,
+          "target": "/data/imports"
+        },
+        {
+          "path": "exports",
+          "ro": false,
+          "target": "/data/exports"
+        },
+        {
+          "path": "logs/web",
+          "ro": false,
+          "target": "/eax-web"
+        },
+        {
+          "path": "backups",
+          "ro": false,
+          "target": "/data/backups"
+        },
+        {
+          "path": "work",
+          "ro": true,
+          "target": "/eax-work"
+        },
+        {
+          "path": "repo/library",
+          "ro": true,
+          "target": "/data/library"
+        },
+        {
+          "path": "work/packs",
+          "ro": true,
+          "target": "/data/packs-extra"
+        }
+      ],
+      "ours": "api",
+      "ports": [
+        8000,
+        8001
+      ],
+      "public": false,
+      "secrets": [
+        "EAX_DB_SUPERUSER_PASSWORD",
+        "EAX_DB_PASSWORD",
+        "EAX_CONSOLE_IT_PASSWORD",
+        "EAX_CONSOLE_SUPER_PASSWORD",
+        "EAX_DB_REPORT_PASSWORD",
+        "EAX_DB_MIGRATOR_PASSWORD",
+        "EAX_KEYCLOAK_DB_PASSWORD",
+        "EAX_SUPERSET_DB_PASSWORD",
+        "EAX_MAYAN_DB_PASSWORD",
+        "EAX_LIBRARY_DB_PASSWORD",
+        "EAX_LIBRARY_KEY",
+        "EAX_VIEWS_DB_PASSWORD",
+        "EAX_VIEWS_KEY",
+        "EAX_OPS_TOKEN",
+        "EAX_DMS_BROKER_PASSWORD",
+        "EAX_DMS_BROKER_PASSWORD_URLENC",
+        "EAX_KC_ADMIN_PASSWORD",
+        "EAX_FIRST_ADMIN_PASSWORD",
+        "EAX_SUPERSET_OIDC_SECRET",
+        "EAX_MAYAN_OIDC_SECRET",
+        "EAX_KC_SERVICE_SECRET",
+        "EAX_BREAK_GLASS_PASSWORD",
+        "EAX_SUPERSET_SECRET_KEY",
+        "EAX_SUPERSET_ADMIN_PASSWORD",
+        "EAX_MAYAN_ADMIN_PASSWORD",
+        "EAX_SMTP_PASSWORD",
+        "EAX_MCP_DEV_TOKEN",
+        "EAX_REMOTE_SECRET_KEY",
+        "EAX_TEST_USER_PASSWORD",
+        "EAX_ARCHIVE_DB_URL",
+        "EAX_CHANGELOG_DB_URL",
+        "EAX_FARM_DB_URL",
+        "EAX_FILES_DB_URL",
+        "EAX_LIBRARY_MODELS_DB_URL",
+        "EAX_OPERATIONS_DB_URL",
+        "EAX_PERSONAL_DB_URL",
+        "EAX_PROJECTS_DB_URL",
+        "EAX_TESTS_DB_URL"
+      ],
+      "settings": true,
+      "user": null
+    },
+    "backup": {
+      "command": null,
+      "cpu": 256,
+      "entrypoint": null,
+      "env": {
+        "EAX_BACKUP_DIR": "${EAX_BACKUP_DIR:-}",
+        "EAX_DATA_DIR": "${EAX_DATA_DIR:-}",
+        "EAX_DATA_ROOT": "${EAX_DATA_ROOT:-}",
+        "EAX_DOCS_DIR": "${EAX_DOCS_DIR:-}",
+        "EAX_EXPORT_DIR": "${EAX_EXPORT_DIR:-}",
+        "EAX_IMPORT_DIR": "${EAX_IMPORT_DIR:-}",
+        "EAX_LIBRARY_DB_HOST": "${EAX_LIBRARY_DB_HOST:-db}",
+        "EAX_LOGS_DIR": "${EAX_LOGS_DIR:-}",
+        "EAX_REPORTS_DIR": "${EAX_REPORTS_DIR:-}",
+        "EAX_TLS_DIR": "${EAX_TLS_DIR:-}",
+        "EAX_VIEWS_DB_HOST": "${EAX_VIEWS_DB_HOST:-db}"
+      },
+      "health": null,
+      "kind": "service",
+      "memory": 1024,
+      "mounts": [
+        {
+          "path": "backups",
+          "ro": false,
+          "target": "/backups"
+        },
+        {
+          "path": "docs",
+          "ro": false,
+          "target": "/mayan"
+        },
+        {
+          "path": "tls",
+          "ro": false,
+          "target": "/tls"
+        },
+        {
+          "path": "superset-home",
+          "ro": false,
+          "target": "/superset-home"
+        },
+        {
+          "path": "imports",
+          "ro": false,
+          "target": "/imports"
+        },
+        {
+          "path": "exports",
+          "ro": false,
+          "target": "/exports"
+        },
+        {
+          "path": "persist",
+          "ro": false,
+          "target": "/persist"
+        }
+      ],
+      "ours": "backup",
+      "ports": [],
+      "public": false,
+      "secrets": [
+        "EAX_DB_SUPERUSER_PASSWORD",
+        "EAX_ARCHIVE_DB_URL",
+        "EAX_CHANGELOG_DB_URL",
+        "EAX_FARM_DB_URL",
+        "EAX_FILES_DB_URL",
+        "EAX_LIBRARY_MODELS_DB_URL",
+        "EAX_OPERATIONS_DB_URL",
+        "EAX_PERSONAL_DB_URL",
+        "EAX_PROJECTS_DB_URL",
+        "EAX_TESTS_DB_URL"
+      ],
+      "settings": true,
+      "user": null
+    },
+    "db": {
+      "command": [
+        "-d",
+        "TCP-LISTEN:5432,fork,reuseaddr",
+        "TCP:${EAX_EXTERNAL_DB_HOST:?set EAX_EXTERNAL_DB_HOST}:${EAX_EXTERNAL_DB_PORT:-5432}"
+      ],
+      "cpu": 256,
+      "entrypoint": null,
+      "env": {},
+      "health": [
+        "CMD-SHELL",
+        "nc -z -w 3 \"${EAX_EXTERNAL_DB_HOST}\" \"${EAX_EXTERNAL_DB_PORT:-5432}\""
+      ],
+      "image": "${EAX_IMAGE_SOCAT:-alpine/socat:1.8.0.0}",
+      "kind": "service",
+      "memory": 512,
+      "mounts": [],
+      "ports": [
+        5432
+      ],
+      "public": false,
+      "secrets": [],
+      "settings": false,
+      "user": null
+    },
+    "dms": {
+      "command": [
+        "run_all"
+      ],
+      "cpu": 1024,
+      "entrypoint": [
+        "/bin/bash",
+        "/eax-secrets/mayan-start.sh"
+      ],
+      "env": {
+        "MAYAN_ALLOWED_HOSTS": "[\"*\"]",
+        "MAYAN_AUTHENTICATION_BACKEND": "${EAX_MAYAN_AUTH_BACKEND:-mayan.apps.authentication_oidc.authentication_backends.AuthenticationBackendOIDC}",
+        "MAYAN_AUTHENTICATION_BACKEND_ARGUMENTS": "{\"oidc_discovery_url\":\"http://keycloak:8080/auth/realms/${EAX_KEYCLOAK_REALM:-eaexplorer}/.well-known/openid-configuration\",\"oidc_rp_client_id\":\"mayan\",\"oidc_rp_client_secret\":\"{{EAX_MAYAN_OIDC_SECRET}}\",\"oidc_rp_sign_algo\":\"RS256\"}",
+        "MAYAN_AUTOADMIN_EMAIL": "${EAX_FIRST_ADMIN_EMAIL:-admin@example.org}",
+        "MAYAN_AUTOADMIN_PASSWORD": "{{EAX_MAYAN_ADMIN_PASSWORD}}",
+        "MAYAN_AUTOADMIN_USERNAME": "${EAX_MAYAN_ADMIN_USER:-admin}",
+        "MAYAN_CELERY_BROKER_URL": "redis://:{{EAX_DMS_BROKER_PASSWORD_URLENC}}@dms-broker:6379/0",
+        "MAYAN_CELERY_RESULT_BACKEND": "redis://:{{EAX_DMS_BROKER_PASSWORD_URLENC}}@dms-broker:6379/1",
+        "MAYAN_CSRF_TRUSTED_ORIGINS": "[\"https://docs.${EAX_HOSTNAME:-localhost}:${EAX_HTTPS_PORT:-443}\",\"https://docs.${EAX_HOSTNAME:-localhost}\"]",
+        "MAYAN_DATABASES": "{\"default\":{\"ENGINE\":\"django.db.backends.postgresql\",\"NAME\":\"mayan\",\"USER\":\"mayan\",\"PASSWORD\":\"{{EAX_MAYAN_DB_PASSWORD}}\",\"HOST\":\"${EAX_MAYAN_DB_HOST:-db}\",\"PORT\":\"${EAX_MAYAN_DB_PORT:-5432}\"}}",
+        "MAYAN_GUNICORN_WORKERS": "${EAX_MAYAN_WEB_WORKERS:-2}",
+        "MAYAN_LOCK_MANAGER_BACKEND": "mayan.apps.lock_manager.backends.redis_lock.RedisLock",
+        "MAYAN_LOCK_MANAGER_BACKEND_ARGUMENTS": "{\"redis_url\":\"redis://:{{EAX_DMS_BROKER_PASSWORD_URLENC}}@dms-broker:6379/2\"}",
+        "MAYAN_SECURE_PROXY_SSL_HEADER": "[\"HTTP_X_FORWARDED_PROTO\",\"https\"]",
+        "MAYAN_USE_X_FORWARDED_HOST": "true",
+        "MAYAN_WORKER_A_CONCURRENCY": "${EAX_MAYAN_WORKER_CONCURRENCY:-1}",
+        "MAYAN_WORKER_B_CONCURRENCY": "${EAX_MAYAN_WORKER_CONCURRENCY:-1}",
+        "MAYAN_WORKER_C_CONCURRENCY": "${EAX_MAYAN_WORKER_CONCURRENCY:-1}"
+      },
+      "health": null,
+      "image": "${EAX_IMAGE_MAYAN:-mayanedms/mayanedms:s4}",
+      "kind": "service",
+      "memory": 4096,
+      "mounts": [
+        {
+          "path": "docs",
+          "ro": false,
+          "target": "/var/lib/mayan"
+        },
+        {
+          "path": "repo/deploy/secrets",
+          "ro": true,
+          "target": "/eax-secrets"
+        }
+      ],
+      "ports": [
+        8000
+      ],
+      "public": false,
+      "secrets": [
+        "EAX_MAYAN_DB_PASSWORD",
+        "EAX_DMS_BROKER_PASSWORD_URLENC",
+        "EAX_MAYAN_OIDC_SECRET",
+        "EAX_MAYAN_ADMIN_PASSWORD"
+      ],
+      "settings": false,
+      "user": null
+    },
+    "dms-broker": {
+      "command": [
+        "sh",
+        "-c",
+        "exec valkey-server --requirepass \"$$(cat /run/secrets/EAX_DMS_BROKER_PASSWORD)\" --save ''"
+      ],
+      "cpu": 256,
+      "entrypoint": null,
+      "env": {},
+      "health": [
+        "CMD-SHELL",
+        "REDISCLI_AUTH=\"$$(cat /run/secrets/EAX_DMS_BROKER_PASSWORD)\" valkey-cli ping | grep -q PONG"
+      ],
+      "image": "${EAX_IMAGE_VALKEY:-valkey/valkey:8-alpine}",
+      "kind": "service",
+      "memory": 512,
+      "mounts": [],
+      "ports": [
+        6379
+      ],
+      "public": false,
+      "secrets": [
+        "EAX_DMS_BROKER_PASSWORD"
+      ],
+      "settings": false,
+      "user": null
+    },
+    "drawio": {
+      "command": null,
+      "cpu": 512,
+      "entrypoint": null,
+      "env": {},
+      "health": null,
+      "kind": "service",
+      "memory": 1024,
+      "mounts": [],
+      "ours": "drawio",
+      "ports": [
+        8080
+      ],
+      "public": false,
+      "secrets": [],
+      "settings": false,
+      "user": null
+    },
+    "jenkins": {
+      "command": null,
+      "cpu": 1024,
+      "entrypoint": null,
+      "env": {
+        "CASC_JENKINS_CONFIG": "/usr/share/jenkins/ref/${EAX_JENKINS_CASC:-casc.yaml}",
+        "EAX_AGENT_URL": "http://host.docker.internal:${EAX_JENKINS_AGENT_PORT:-8091}",
+        "EAX_JENKINS_ADMIN": "${EAX_JENKINS_ADMIN:-jenkins-admin}",
+        "EAX_JENKINS_OIDC_INSECURE": "${EAX_JENKINS_OIDC_INSECURE:-false}",
+        "EAX_JENKINS_URL": "https://jenkins.${EAX_HOSTNAME:-localhost}/",
+        "EAX_KEYCLOAK_PUBLIC": "https://${EAX_HOSTNAME:-localhost}${EAX_HTTPS_SUFFIX:-}/auth",
+        "EAX_KEYCLOAK_REALM": "${EAX_KEYCLOAK_REALM:-eaexplorer}"
+      },
+      "health": null,
+      "kind": "service",
+      "memory": 2048,
+      "mounts": [
+        {
+          "path": "jenkins-home",
+          "ro": false,
+          "target": "/var/jenkins_home"
+        },
+        {
+          "path": "work/jenkins",
+          "ro": true,
+          "target": "/eax-jenkins"
+        }
+      ],
+      "optional": true,
+      "ours": "jenkins",
+      "ports": [
+        8080
+      ],
+      "public": false,
+      "secrets": [
+        "EAX_JENKINS_AGENT_TOKEN",
+        "EAX_JENKINS_OIDC_SECRET",
+        "EAX_JENKINS_ADMIN_PASSWORD"
+      ],
+      "settings": false,
+      "user": null
+    },
+    "keycloak": {
+      "command": [
+        "start",
+        "--import-realm"
+      ],
+      "cpu": 1024,
+      "entrypoint": [
+        "/bin/bash",
+        "/eax-secrets/keycloak-start.sh"
+      ],
+      "env": {
+        "JAVA_OPTS_KC_HEAP": "${EAX_KEYCLOAK_HEAP:--Xms64m -Xmx512m}",
+        "KC_BOOTSTRAP_ADMIN_USERNAME": "${EAX_KC_ADMIN:-kcadmin}",
+        "KC_DB": "postgres",
+        "KC_DB_URL": "jdbc:postgresql://${EAX_KEYCLOAK_DB_HOST:-db}:${EAX_KEYCLOAK_DB_PORT:-5432}/keycloak",
+        "KC_DB_USERNAME": "keycloak",
+        "KC_HEALTH_ENABLED": "true",
+        "KC_HOSTNAME": "https://${EAX_HOSTNAME:-localhost}:${EAX_HTTPS_PORT:-443}/auth",
+        "KC_HOSTNAME_BACKCHANNEL_DYNAMIC": "true",
+        "KC_HTTP_ENABLED": "true",
+        "KC_HTTP_RELATIVE_PATH": "/auth",
+        "KC_LOG_LEVEL": "${EAX_KC_LOG_LEVEL:-info}",
+        "KC_PROXY_HEADERS": "xforwarded"
+      },
+      "health": [
+        "CMD",
+        "bash",
+        "-c",
+        "exec 3<>/dev/tcp/127.0.0.1/8080 && printf 'GET /auth/realms/master HTTP/1.1\\r\\nHost: localhost\\r\\nConnection: close\\r\\n\\r\\n' >&3 && read -r line <&3 && [[ \"$$line\" == *' 200'* ]]"
+      ],
+      "image": "${EAX_IMAGE_KEYCLOAK:-quay.io/keycloak/keycloak:26.0}",
+      "kind": "service",
+      "memory": 2048,
+      "mounts": [
+        {
+          "path": "kc-import",
+          "ro": true,
+          "target": "/opt/keycloak/data/import"
+        },
+        {
+          "path": "repo/deploy/secrets",
+          "ro": true,
+          "target": "/eax-secrets"
+        }
+      ],
+      "ports": [
+        8080
+      ],
+      "public": false,
+      "secrets": [
+        "EAX_KEYCLOAK_DB_PASSWORD",
+        "EAX_KC_ADMIN_PASSWORD"
+      ],
+      "settings": false,
+      "user": null
+    },
+    "library": {
+      "command": null,
+      "cpu": 512,
+      "entrypoint": null,
+      "env": {
+        "EAX_API_INTERNAL_URL": "http://api:8000",
+        "EAX_BACKUP_DIR": "${EAX_BACKUP_DIR:-}",
+        "EAX_DATA_DIR": "${EAX_DATA_DIR:-}",
+        "EAX_DATA_ROOT": "${EAX_DATA_ROOT:-}",
+        "EAX_DOCS_DIR": "${EAX_DOCS_DIR:-}",
+        "EAX_EXPORT_DIR": "${EAX_EXPORT_DIR:-}",
+        "EAX_IMPORT_DIR": "${EAX_IMPORT_DIR:-}",
+        "EAX_LIBRARY_DB_HOST": "${EAX_LIBRARY_DB_HOST:-db}",
+        "EAX_LOGS_DIR": "${EAX_LOGS_DIR:-}",
+        "EAX_REPORTS_DIR": "${EAX_REPORTS_DIR:-}",
+        "EAX_TLS_DIR": "${EAX_TLS_DIR:-}"
+      },
+      "health": [
+        "CMD",
+        "python",
+        "-c",
+        "import urllib.request,sys; sys.exit(0 if urllib.request.urlopen('http://localhost:8100/api/library/v1/health').status==200 else 1)"
+      ],
+      "kind": "service",
+      "memory": 1024,
+      "mounts": [],
+      "ours": "library",
+      "ports": [
+        8100
+      ],
+      "public": false,
+      "secrets": [
+        "EAX_DB_SUPERUSER_PASSWORD",
+        "EAX_DB_PASSWORD",
+        "EAX_LIBRARY_DB_PASSWORD",
+        "EAX_LIBRARY_KEY"
+      ],
+      "settings": true,
+      "user": null
+    },
+    "proxy": {
+      "command": null,
+      "cpu": 256,
+      "entrypoint": [
+        "/bin/sh",
+        "-c",
+        "export EAX_DNS_RESOLVER=$(awk '/^nameserver/{print $2; exit}' /etc/resolv.conf); exec /docker-entrypoint.sh nginx -g 'daemon off;'"
+      ],
+      "env": {
+        "EAX_API_UPSTREAM": "${EAX_API_UPSTREAM:-api:8000}",
+        "EAX_CSP_HEADER": "${EAX_CSP_HEADER:-Content-Security-Policy}",
+        "EAX_DNS_RESOLVER": "",
+        "EAX_HOSTNAME": "${EAX_HOSTNAME:-localhost}",
+        "EAX_HSTS": "${EAX_HSTS:-}",
+        "EAX_HTTPS_PORT": "${EAX_HTTPS_PORT:-443}",
+        "EAX_HTTP_API_MCP": "${EAX_HTTP_API_MCP:-false}",
+        "EAX_HTTP_PORT": "${EAX_HTTP_PORT:-80}",
+        "EAX_LIBRARY_UPSTREAM": "${EAX_LIBRARY_UPSTREAM:-library:8100}",
+        "EAX_MTLS_PORT": "${EAX_MTLS_PORT:-9443}",
+        "EAX_OPERATIONS_UPSTREAM": "${EAX_OPERATIONS_UPSTREAM:-api:8000}",
+        "EAX_PERSONAL_UPSTREAM": "${EAX_PERSONAL_UPSTREAM:-api:8000}",
+        "EAX_VIEWS_UPSTREAM": "${EAX_VIEWS_UPSTREAM:-views:8110}",
+        "NGINX_ENVSUBST_FILTER": "^EAX_"
+      },
+      "health": null,
+      "image": "${EAX_IMAGE_NGINX:-nginx:1.30-alpine}",
+      "kind": "service",
+      "memory": 512,
+      "mounts": [
+        {
+          "path": "repo/cloud/proxy/templates",
+          "ro": true,
+          "target": "/etc/nginx/templates"
+        },
+        {
+          "path": "repo/deploy/proxy/static",
+          "ro": true,
+          "target": "/etc/nginx/eax"
+        },
+        {
+          "path": "work/proxy",
+          "ro": true,
+          "target": "/eax-proxy"
+        },
+        {
+          "path": "tls",
+          "ro": true,
+          "target": "/etc/nginx/tls"
+        },
+        {
+          "path": "logs/web",
+          "ro": false,
+          "target": "/var/log/eax-web"
+        }
+      ],
+      "ports": [
+        8080
+      ],
+      "public": true,
+      "secrets": [],
+      "settings": false,
+      "user": null
+    },
+    "reports": {
+      "command": [
+        "/bin/sh",
+        "/app/eax/reports-start.sh"
+      ],
+      "cpu": 1024,
+      "entrypoint": null,
+      "env": {
+        "EAX_BACKUP_DIR": "${EAX_BACKUP_DIR:-}",
+        "EAX_DATA_DIR": "${EAX_DATA_DIR:-}",
+        "EAX_DATA_ROOT": "${EAX_DATA_ROOT:-}",
+        "EAX_DOCS_DIR": "${EAX_DOCS_DIR:-}",
+        "EAX_EXPORT_DIR": "${EAX_EXPORT_DIR:-}",
+        "EAX_IMPORT_DIR": "${EAX_IMPORT_DIR:-}",
+        "EAX_LOGS_DIR": "${EAX_LOGS_DIR:-}",
+        "EAX_REPORTS_DIR": "${EAX_REPORTS_DIR:-}",
+        "EAX_TLS_DIR": "${EAX_TLS_DIR:-}",
+        "SUPERSET_CONFIG_PATH": "/app/eax/superset_config.py"
+      },
+      "health": null,
+      "kind": "service",
+      "memory": 2048,
+      "mounts": [
+        {
+          "path": "repo/deploy/superset",
+          "ro": true,
+          "target": "/app/eax"
+        },
+        {
+          "path": "rendered",
+          "ro": true,
+          "target": "/rendered"
+        },
+        {
+          "path": "superset-home",
+          "ro": false,
+          "target": "/app/superset_home"
+        }
+      ],
+      "ours": "superset",
+      "ports": [
+        8088
+      ],
+      "public": false,
+      "secrets": [
+        "EAX_SUPERSET_DB_PASSWORD",
+        "EAX_SUPERSET_OIDC_SECRET",
+        "EAX_SUPERSET_SECRET_KEY",
+        "EAX_SUPERSET_ADMIN_PASSWORD"
+      ],
+      "settings": true,
+      "user": null
+    },
+    "reports-init": {
+      "command": [
+        "/bin/sh",
+        "/app/eax/superset-init.sh"
+      ],
+      "cpu": 1024,
+      "entrypoint": null,
+      "env": {
+        "EAX_BACKUP_DIR": "${EAX_BACKUP_DIR:-}",
+        "EAX_DATA_DIR": "${EAX_DATA_DIR:-}",
+        "EAX_DATA_ROOT": "${EAX_DATA_ROOT:-}",
+        "EAX_DOCS_DIR": "${EAX_DOCS_DIR:-}",
+        "EAX_EXPORT_DIR": "${EAX_EXPORT_DIR:-}",
+        "EAX_IMPORT_DIR": "${EAX_IMPORT_DIR:-}",
+        "EAX_LOGS_DIR": "${EAX_LOGS_DIR:-}",
+        "EAX_REPORTS_DIR": "${EAX_REPORTS_DIR:-}",
+        "EAX_TLS_DIR": "${EAX_TLS_DIR:-}",
+        "SUPERSET_CONFIG_PATH": "/app/eax/superset_config.py"
+      },
+      "health": null,
+      "kind": "job",
+      "memory": 2048,
+      "mounts": [
+        {
+          "path": "repo/deploy/superset",
+          "ro": true,
+          "target": "/app/eax"
+        },
+        {
+          "path": "rendered",
+          "ro": true,
+          "target": "/rendered"
+        },
+        {
+          "path": "superset-home",
+          "ro": false,
+          "target": "/app/superset_home"
+        }
+      ],
+      "ours": "superset",
+      "ports": [],
+      "public": false,
+      "secrets": [
+        "EAX_SUPERSET_DB_PASSWORD",
+        "EAX_SUPERSET_OIDC_SECRET",
+        "EAX_SUPERSET_SECRET_KEY",
+        "EAX_SUPERSET_ADMIN_PASSWORD"
+      ],
+      "settings": true,
+      "user": null
+    },
+    "selftest": {
+      "command": [
+        "sh",
+        "-c",
+        "python -m eax.testing run --level $${EAX_CLOUD_TEST_LEVEL:-smoke} --suites $${EAX_CLOUD_TEST_SUITES:-api,db,jobs,mcp,ui,reports} --trigger eax --by eax-cloud --folder $${EAX_CLOUD_TEST_FOLDER:-cloud}; rc=$?; python -m eax.testing.cli last; exit $rc"
+      ],
+      "cpu": 2048,
+      "entrypoint": null,
+      "env": {
+        "EAX_BACKUP_DIR": "${EAX_BACKUP_DIR:-}",
+        "EAX_DATA_DIR": "${EAX_DATA_DIR:-}",
+        "EAX_DATA_ROOT": "${EAX_DATA_ROOT:-}",
+        "EAX_DOCS_DIR": "${EAX_DOCS_DIR:-}",
+        "EAX_EXPORT_DIR": "${EAX_EXPORT_DIR:-}",
+        "EAX_IMPORT_DIR": "${EAX_IMPORT_DIR:-}",
+        "EAX_LOGS_DIR": "${EAX_LOGS_DIR:-}",
+        "EAX_REPORTS_DIR": "${EAX_REPORTS_DIR:-}",
+        "EAX_TEST_DATA": "/testdata",
+        "EAX_TEST_RESULTS": "/results",
+        "EAX_TLS_DIR": "${EAX_TLS_DIR:-}"
+      },
+      "health": null,
+      "kind": "job",
+      "memory": 8192,
+      "mounts": [
+        {
+          "path": "work/tests",
+          "ro": false,
+          "target": "/results"
+        },
+        {
+          "path": "persist",
+          "ro": true,
+          "target": "/persist"
+        }
+      ],
+      "ours": "testrunner",
+      "ports": [],
+      "public": false,
+      "secrets": [
+        "EAX_DB_SUPERUSER_PASSWORD",
+        "EAX_DB_PASSWORD",
+        "EAX_CONSOLE_IT_PASSWORD",
+        "EAX_CONSOLE_SUPER_PASSWORD",
+        "EAX_DB_REPORT_PASSWORD",
+        "EAX_DB_MIGRATOR_PASSWORD",
+        "EAX_KEYCLOAK_DB_PASSWORD",
+        "EAX_SUPERSET_DB_PASSWORD",
+        "EAX_MAYAN_DB_PASSWORD",
+        "EAX_LIBRARY_DB_PASSWORD",
+        "EAX_LIBRARY_KEY",
+        "EAX_VIEWS_DB_PASSWORD",
+        "EAX_VIEWS_KEY",
+        "EAX_OPS_TOKEN",
+        "EAX_DMS_BROKER_PASSWORD",
+        "EAX_DMS_BROKER_PASSWORD_URLENC",
+        "EAX_KC_ADMIN_PASSWORD",
+        "EAX_FIRST_ADMIN_PASSWORD",
+        "EAX_SUPERSET_OIDC_SECRET",
+        "EAX_MAYAN_OIDC_SECRET",
+        "EAX_KC_SERVICE_SECRET",
+        "EAX_BREAK_GLASS_PASSWORD",
+        "EAX_SUPERSET_SECRET_KEY",
+        "EAX_SUPERSET_ADMIN_PASSWORD",
+        "EAX_MAYAN_ADMIN_PASSWORD",
+        "EAX_SMTP_PASSWORD",
+        "EAX_MCP_DEV_TOKEN",
+        "EAX_REMOTE_SECRET_KEY",
+        "EAX_TEST_USER_PASSWORD",
+        "EAX_ARCHIVE_DB_URL",
+        "EAX_CHANGELOG_DB_URL",
+        "EAX_FARM_DB_URL",
+        "EAX_FILES_DB_URL",
+        "EAX_LIBRARY_MODELS_DB_URL",
+        "EAX_OPERATIONS_DB_URL",
+        "EAX_PERSONAL_DB_URL",
+        "EAX_PROJECTS_DB_URL",
+        "EAX_TESTS_DB_URL"
+      ],
+      "settings": true,
+      "user": null
+    },
+    "setup": {
+      "command": [
+        "python",
+        "-m",
+        "eax.setup"
+      ],
+      "cpu": 512,
+      "entrypoint": null,
+      "env": {
+        "EAX_BACKUP_DIR": "${EAX_BACKUP_DIR:-}",
+        "EAX_DATA_DIR": "${EAX_DATA_DIR:-}",
+        "EAX_DATA_ROOT": "${EAX_DATA_ROOT:-}",
+        "EAX_DOCS_DIR": "${EAX_DOCS_DIR:-}",
+        "EAX_EXPORT_DIR": "${EAX_EXPORT_DIR:-}",
+        "EAX_IMPORT_DIR": "${EAX_IMPORT_DIR:-}",
+        "EAX_LOGS_DIR": "${EAX_LOGS_DIR:-}",
+        "EAX_REPORTS_DIR": "${EAX_REPORTS_DIR:-}",
+        "EAX_TLS_DIR": "${EAX_TLS_DIR:-}"
+      },
+      "health": null,
+      "kind": "job",
+      "memory": 1024,
+      "mounts": [
+        {
+          "path": "tls",
+          "ro": false,
+          "target": "/tls"
+        },
+        {
+          "path": "rendered",
+          "ro": false,
+          "target": "/rendered"
+        },
+        {
+          "path": "kc-import",
+          "ro": false,
+          "target": "/kc-import"
+        },
+        {
+          "path": "repo/deploy",
+          "ro": true,
+          "target": "/deploy"
+        },
+        {
+          "path": "work/proxy",
+          "ro": false,
+          "target": "/eax-proxy"
+        },
+        {
+          "path": "logs",
+          "ro": false,
+          "target": "/eax-logs"
+        }
+      ],
+      "ours": "api",
+      "ports": [],
+      "public": false,
+      "secrets": [
+        "EAX_DB_SUPERUSER_PASSWORD",
+        "EAX_DB_PASSWORD",
+        "EAX_CONSOLE_IT_PASSWORD",
+        "EAX_CONSOLE_SUPER_PASSWORD",
+        "EAX_DB_REPORT_PASSWORD",
+        "EAX_DB_MIGRATOR_PASSWORD",
+        "EAX_KEYCLOAK_DB_PASSWORD",
+        "EAX_SUPERSET_DB_PASSWORD",
+        "EAX_MAYAN_DB_PASSWORD",
+        "EAX_LIBRARY_DB_PASSWORD",
+        "EAX_LIBRARY_KEY",
+        "EAX_VIEWS_DB_PASSWORD",
+        "EAX_VIEWS_KEY",
+        "EAX_OPS_TOKEN",
+        "EAX_DMS_BROKER_PASSWORD",
+        "EAX_DMS_BROKER_PASSWORD_URLENC",
+        "EAX_KC_ADMIN_PASSWORD",
+        "EAX_FIRST_ADMIN_PASSWORD",
+        "EAX_SUPERSET_OIDC_SECRET",
+        "EAX_MAYAN_OIDC_SECRET",
+        "EAX_KC_SERVICE_SECRET",
+        "EAX_BREAK_GLASS_PASSWORD",
+        "EAX_SUPERSET_SECRET_KEY",
+        "EAX_SUPERSET_ADMIN_PASSWORD",
+        "EAX_MAYAN_ADMIN_PASSWORD",
+        "EAX_SMTP_PASSWORD",
+        "EAX_MCP_DEV_TOKEN",
+        "EAX_REMOTE_SECRET_KEY",
+        "EAX_TEST_USER_PASSWORD",
+        "EAX_ARCHIVE_DB_URL",
+        "EAX_CHANGELOG_DB_URL",
+        "EAX_FARM_DB_URL",
+        "EAX_FILES_DB_URL",
+        "EAX_LIBRARY_MODELS_DB_URL",
+        "EAX_OPERATIONS_DB_URL",
+        "EAX_PERSONAL_DB_URL",
+        "EAX_PROJECTS_DB_URL",
+        "EAX_TESTS_DB_URL"
+      ],
+      "settings": true,
+      "user": "0"
+    },
+    "views": {
+      "command": null,
+      "cpu": 512,
+      "entrypoint": null,
+      "env": {
+        "EAX_API_INTERNAL_URL": "http://api:8000",
+        "EAX_BACKUP_DIR": "${EAX_BACKUP_DIR:-}",
+        "EAX_DATA_DIR": "${EAX_DATA_DIR:-}",
+        "EAX_DATA_ROOT": "${EAX_DATA_ROOT:-}",
+        "EAX_DOCS_DIR": "${EAX_DOCS_DIR:-}",
+        "EAX_EXPORT_DIR": "${EAX_EXPORT_DIR:-}",
+        "EAX_IMPORT_DIR": "${EAX_IMPORT_DIR:-}",
+        "EAX_LOGS_DIR": "${EAX_LOGS_DIR:-}",
+        "EAX_REPORTS_DIR": "${EAX_REPORTS_DIR:-}",
+        "EAX_TLS_DIR": "${EAX_TLS_DIR:-}",
+        "EAX_VIEWS_DB_HOST": "${EAX_VIEWS_DB_HOST:-db}"
+      },
+      "health": [
+        "CMD",
+        "python",
+        "-c",
+        "import urllib.request,sys; sys.exit(0 if urllib.request.urlopen('http://localhost:8110/api/views/v1/health').status==200 else 1)"
+      ],
+      "kind": "service",
+      "memory": 1024,
+      "mounts": [],
+      "ours": "views",
+      "ports": [
+        8110
+      ],
+      "public": false,
+      "secrets": [
+        "EAX_DB_SUPERUSER_PASSWORD",
+        "EAX_DB_PASSWORD",
+        "EAX_VIEWS_DB_PASSWORD",
+        "EAX_VIEWS_KEY"
+      ],
+      "settings": true,
+      "user": null
+    },
+    "web": {
+      "command": null,
+      "cpu": 256,
+      "entrypoint": null,
+      "env": {
+        "EAX_DEPLOYMENT": "${EAX_DEPLOYMENT:-laptop}",
+        "EAX_HOSTNAME": "${EAX_HOSTNAME:-localhost}",
+        "EAX_HTTPS_PORT": "${EAX_HTTPS_PORT:-443}",
+        "EAX_KEYCLOAK_REALM": "${EAX_KEYCLOAK_REALM:-eaexplorer}",
+        "EAX_VERSION": "${EAX_VERSION:-dev}"
+      },
+      "health": null,
+      "kind": "service",
+      "memory": 512,
+      "mounts": [],
+      "ours": "web",
+      "ports": [
+        8080
+      ],
+      "public": false,
+      "secrets": [],
+      "settings": false,
+      "user": null
+    }
+  },
+  "share": [
+    "backups",
+    "docs",
+    "exports",
+    "imports",
+    "jenkins-home",
+    "kc-import",
+    "logs",
+    "logs/web",
+    "persist",
+    "rendered",
+    "repo",
+    "repo/cloud/proxy/templates",
+    "repo/deploy",
+    "repo/deploy/proxy/static",
+    "repo/deploy/secrets",
+    "repo/deploy/superset",
+    "repo/library",
+    "superset-home",
+    "tls",
+    "work",
+    "work/jenkins",
+    "work/packs",
+    "work/proxy",
+    "work/tests"
+  ]
+}

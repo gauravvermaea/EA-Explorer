@@ -597,6 +597,13 @@ and IT Admins.
           --no-upgrade leaves it out. About one to two hours. The report: work/tests/upgrade-test-<time>/report.md.
           After it, eax test full runs every safe eax command (eax test commands, below); --no-commands leaves it
           out. Jenkins is not part of the full test: eax jenkins up, then eax test jenkins, on their own.
+  smoke|full --url URL  an installation checked from this computer over its address (Release 14.10, D995):
+          the certificate, the API, the screens, the sign-in (--realm, default eaexplorer), the library and the views;
+          full adds http sent to https, the security headers, draw.io, Reports (reports.<host>), Documents
+          (docs.<host>), the version (--expect-version), Jenkins with --jenkins, and each answer's time. Nothing is
+          changed or signed in; --insecure for a certificate this computer does not trust; --folder for the report
+          (default work/tests/url-<time>/report.md). Without --url, eax test smoke and full are as they always were.
+          The self-test itself needs the database: on a server run it there; in the cloud, ./eax-cloud test.
   backup-restore  the backup and restore test, on this installation (R5.6-B1; restore is the same): one command
           after another from eax itself, each waited for (no test container, no job queue). A backup B1; a test
           project and models with content of every kind (documents, a KPI, a custom view, tags, an uncommitted change,

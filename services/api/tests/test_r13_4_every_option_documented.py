@@ -44,6 +44,7 @@ PASSED_ON = {
     # eax's own helper programs, started by eax itself, never typed
     "--id": "the updater's detached run (updater.py)", "--cache": "releases.py, run by the updater",
     "--scratch": "the backup container's restore.sh (a trial restore)",
+    "--no-cloud-hint": "eax-cloud test (cloud/eax_cloud.py) passes it to eax test --url (remote_test.py), Release 14.10",
     "--fresh": "update-ca-certificates (eax.sh, taking the local certificate authority away)",
     # not options: code that reads options
     "--x": "a docstring of commands.py (--x <v>)", "--no-": "estimate_cli.py takes --no-<part> apart",
