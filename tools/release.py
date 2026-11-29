@@ -5,6 +5,10 @@ it. It never commits, tags or pushes: the owner runs git (docs/release-process.m
                                                   (edit it before committing); -rc.N for a release candidate
   python tools/release.py commands 0.19.0         the git commands for a release (or 0.20.0-rc.1 for an RC)
   python tools/release.py check v0.19.0           CI on a tag: the tag, services/api/version.toml and the notes agree
+  python tools/release.py freeze 15.0.0           freezes the release's database scripts in
+                                                  services/api/migrations/released.json (D982): run it once, when the
+                                                  release is accepted, before tagging; commit the file with the release
+  python tools/release.py next 14.8.0             the one release an installation at 14.8.0 may upgrade to (D982)
 
 Channels (D417): a release is tagged vX.Y.Z on the `release` branch; a release candidate vX.Y.Z-rc.N on `rc`; `main`
 is Latest. Installations list the tags and read releases/<version>.md at the tag (eaxcli/releases.py).
@@ -12,6 +16,8 @@ is Latest. Installations list the tags and read releases/<version>.md at the tag
 
 from __future__ import annotations
 
+import hashlib
+import json
 import re
 import subprocess
 import sys
@@ -19,6 +25,8 @@ from datetime import date
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
+MIGRATIONS = ROOT / "services" / "api" / "migrations"
+RELEASED = MIGRATIONS / "released.json"
 TAG = re.compile(r"^v?(\d+\.\d+\.\d+)(?:-rc\.(\d+))?$")
 
 
@@ -123,6 +131,9 @@ def check(ref: str) -> int:
         problems.append(f"no release notes: {', '.join(str(f.relative_to(ROOT)) for f in files)}")
     if not rc:
         problems += front_page(base)
+        problems += changed_frozen(released(), migration_sums())
+        if not any(r["version"] == base for r in released()["releases"]):
+            problems.append(f"{base}'s database scripts are not frozen: python tools/release.py freeze {base}")
     for p in problems:
         print(f"release check: {p}")
     if not problems:
@@ -130,8 +141,101 @@ def check(ref: str) -> int:
     return 1 if problems else 0
 
 
+def migration_sums() -> dict[str, str]:
+    """Every migration file (versions/*.py and sql/*.sql) and its SHA-256, line endings ignored, so a Windows
+    checkout (CRLF) and a Linux one (LF) give the same sums (D982)."""
+    out = {}
+    for folder in ("versions", "sql"):
+        for p in sorted((MIGRATIONS / folder).glob("*")):
+            if p.suffix in (".py", ".sql") and re.match(r"^\d{4}_", p.name):
+                out[f"{folder}/{p.name}"] = hashlib.sha256(p.read_bytes().replace(b"\r\n", b"\n")).hexdigest()
+    return out
+
+
+def chain_head() -> str:
+    """The newest migration: the one no other migration follows."""
+    revs, downs = set(), set()
+    for p in (MIGRATIONS / "versions").glob("*.py"):
+        t = p.read_text(encoding="utf-8")
+        rev = re.search(r'^revision = "([^"]+)"', t, re.M)
+        down = re.search(r'^down_revision = "([^"]+)"', t, re.M)
+        if rev:
+            revs.add(rev.group(1))
+        if down:
+            downs.add(down.group(1))
+    heads = sorted(revs - downs)
+    return heads[0] if len(heads) == 1 else ""
+
+
+def released() -> dict:
+    """services/api/migrations/released.json: the floor and each published release's frozen database scripts."""
+    return json.loads(RELEASED.read_text(encoding="utf-8"))
+
+
+def frozen_files(doc: dict) -> dict[str, str]:
+    """Every frozen migration file of every release, with its sum."""
+    out: dict[str, str] = {}
+    for r in doc["releases"]:
+        out.update(r["files"])
+    return out
+
+
+def changed_frozen(doc: dict, now: dict[str, str]) -> list[str]:
+    """The frozen files that were changed or deleted since their release (must be none)."""
+    return sorted(f"{name} {'is gone' if name not in now else 'was changed'}"
+                  for name, s in frozen_files(doc).items() if now.get(name) != s)
+
+
+def next_release(installed: str, doc: dict | None = None) -> str:
+    """The one release an installation at `installed` may upgrade to: the release whose `from` is it (D982). Empty
+    when there is none yet. Raises SystemExit when `installed` is below the floor or not a release."""
+    doc = doc or released()
+    versions = [r["version"] for r in doc["releases"]]
+    if installed not in versions:
+        raise SystemExit(f"{installed} is not a published release; upgrades start at {doc['floor']} "
+                         f"(anything older needs a new installation)")
+    return next((r["version"] for r in doc["releases"] if r.get("from") == installed), "")
+
+
+def freeze(v: str) -> int:
+    """Freezes this release's database scripts: records the migrations added since the release before, with their
+    sums, as the step from that release to this one. Refuses when a frozen file changed, the version is not
+    version.toml's, the newest migration does not record the version, or the release is already frozen."""
+    base, rc = split(v)
+    if rc:
+        print("release freeze: a release candidate is not frozen; freeze the release itself")
+        return 1
+    doc, now = released(), migration_sums()
+    problems = changed_frozen(doc, now)
+    if toml_version() != base:
+        problems.append(f"services/api/version.toml says {toml_version()}, not {base}")
+    if any(r["version"] == base for r in doc["releases"]):
+        problems.append(f"{base} is already frozen")
+    head = chain_head()
+    if not head.endswith("release_" + base.replace(".", "_")):
+        problems.append(f"the newest migration is {head or '(more than one)'}: it must be this release's own, "
+                        f"NNNN_release_{base.replace('.', '_')}, recording {base} (even when nothing else changes)")
+    new = {k: s for k, s in now.items() if k not in frozen_files(doc)}
+    for p in problems:
+        print(f"release freeze: {p}")
+    if problems:
+        return 1
+    prev = doc["releases"][-1]["version"]
+    doc["releases"].append({"version": base, "from": prev, "head": head, "files": new})
+    RELEASED.write_text(json.dumps(doc, indent=1) + "\n", encoding="utf-8", newline="\n")
+    print(f"release freeze: {base} frozen ({len(new)} new files), the upgrade step {prev} -> {base}; "
+          f"commit {RELEASED.relative_to(ROOT)} with the release")
+    return 0
+
+
 def main(argv: list[str]) -> int:
-    """python tools/release.py check|notes|commands <version>."""
+    """python tools/release.py check|notes|commands|freeze|next <version>."""
+    if len(argv) == 2 and argv[0] == "freeze":
+        return freeze(argv[1])
+    if len(argv) == 2 and argv[0] == "next":
+        nxt = next_release(argv[1])
+        print(nxt or f"no release after {argv[1]} yet")
+        return 0
     if len(argv) == 2 and argv[0] == "notes":
         notes(argv[1])
         return 0

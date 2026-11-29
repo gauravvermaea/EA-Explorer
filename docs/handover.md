@@ -4,7 +4,7 @@ The state of the work, for whoever picks it up next: a person or another AI with
 13 Nov 2026: "what happens if I need another ai to work on this"). **Updated at the end of every working session.**
 Read [AGENTS.md](../AGENTS.md) first, run `eax dev check`, then read this.
 
-Last updated: 28 Nov 2026, night. **14.6, 14.7 and 14.8 accepted by the owner (22:38).** Still to run (docs/todo.md,
+Last updated: 29 Nov 2026, morning. **Release 22 started (D982)**: upgrades from 14.8.0 on, one release at a time, each release with its own database scripts; released migrations frozen in services/api/migrations/released.json (14.8.0 is the floor), checked by test_d982 and `tools/release.py check`; a new release runs `python tools/release.py freeze <version>` when accepted, before tagging. Next in Release 22: `eax update` one step (R22.14, R22.15, R22.5), the upgrade test in the full test (R22.12), then the deploy page's Upgrade tile (R22.19). Before that: 28 Nov 2026, night. **14.6, 14.7 and 14.8 accepted by the owner (22:38).** Still to run (docs/todo.md,
 Release 14.8): the website build, a clean restart, `eax test backup-cases`, `eax test ui`, `eax test reports`, `eax dev
 check`, then `eax test release` (D980, new: the release as people get it); Publish images (GitHub Actions, run by hand),
 the 11 packages made public, `eax test release --published`. Two repositories now: this one (code, docs, books, website,
