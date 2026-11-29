@@ -35,20 +35,35 @@ function clean(kind, rows) {
 }
 
 // ---------------------------------------------------------------- pictures: the S-curve, the histogram, the tornado
+// in colour (owner, 29 Nov 2026, 10:04: "just make them more colorful"): one palette, readable on the light and dark themes
+const MC = { line: "#2563eb", area: "#38bdf8", p50: "#f59e0b", p80: "#10b981",
+  spectrum: ["#6366f1", "#3b82f6", "#06b6d4", "#14b8a6", "#22c55e", "#84cc16", "#eab308", "#f59e0b", "#f97316", "#ef4444", "#ec4899", "#a855f7"] };
+// a colour along the spectrum, 0 (the first) to 1 (the last)
+const along = (t) => MC.spectrum[Math.min(MC.spectrum.length - 1, Math.max(0, Math.round(t * (MC.spectrum.length - 1))))];
+let gradients = 0;   // each picture's own gradient, so two on a page never share one
+
 function SCurve({ points, unit }) {
+  const [gid] = useState(() => `mc-area-${++gradients}`);
   if (!points?.length) return null;
   const lo = points[0].value, hi = points[points.length - 1].value, w = 420, h = 160, pad = 32;
   const x = (v) => pad + ((v - lo) / (hi - lo || 1)) * (w - 2 * pad);
   const y = (c) => h - pad + 8 - c * (h - pad - 8);
+  const line = points.map((p) => `${x(p.value)},${y(p.chance)}`).join(" ");
+  const area = `${x(lo)},${y(0)} ${line} ${x(hi)},${y(0)}`;
   return (
     <figure className="mc-figure">
       <svg viewBox={`0 0 ${w} ${h}`} role="img" aria-label="The chance of meeting each result (the S-curve)">
+        <defs><linearGradient id={gid} x1="0" y1="0" x2="0" y2="1">
+          <stop offset="0%" stopColor={MC.area} stopOpacity="0.55" /><stop offset="100%" stopColor={MC.area} stopOpacity="0.05" />
+        </linearGradient></defs>
         <line x1={pad} y1={y(0)} x2={w - pad} y2={y(0)} stroke="currentColor" opacity="0.3" />
-        {[0.5, 0.8].map((c) => <line key={c} x1={pad} y1={y(c)} x2={w - pad} y2={y(c)} stroke="currentColor" opacity="0.15" strokeDasharray="3 3" />)}
-        <polyline fill="none" stroke="currentColor" strokeWidth="2" points={points.map((p) => `${x(p.value)},${y(p.chance)}`).join(" ")} />
+        <polygon points={area} fill={`url(#${gid})`} />
+        {[[0.5, MC.p50], [0.8, MC.p80]].map(([c, col]) => <line key={c} x1={pad} y1={y(c)} x2={w - pad} y2={y(c)} stroke={col} strokeWidth="1.5" strokeDasharray="4 3" />)}
+        <polyline fill="none" stroke={MC.line} strokeWidth="2.5" strokeLinejoin="round" points={line} />
         <text x={pad} y={h - 6} fontSize="10">{num(lo)}</text>
         <text x={w - pad} y={h - 6} fontSize="10" textAnchor="end">{num(hi)} {unit}</text>
-        <text x={4} y={y(0.8) + 3} fontSize="10">80%</text><text x={4} y={y(0.5) + 3} fontSize="10">50%</text>
+        <text x={4} y={y(0.8) + 3} fontSize="10" fill={MC.p80} fontWeight="600">80%</text>
+        <text x={4} y={y(0.5) + 3} fontSize="10" fill={MC.p50} fontWeight="600">50%</text>
       </svg>
       <figcaption className="small quiet">The chance of meeting each result: read across from a chance to the value.</figcaption>
     </figure>
@@ -62,7 +77,7 @@ function Histogram({ bins }) {
     <figure className="mc-figure">
       <svg viewBox={`0 0 ${w} ${h}`} role="img" aria-label="How the runs fell">
         {bins.map((b, i) => <rect key={i} x={i * bw + 1} y={h - (b.runs / top) * (h - 10)} width={bw - 2} height={(b.runs / top) * (h - 10)}
-          fill="currentColor" opacity="0.45"><title>{`${num(b.from)} to ${num(b.to)}: ${b.runs} runs`}</title></rect>)}
+          rx="2" fill={along(bins.length > 1 ? i / (bins.length - 1) : 0)} opacity="0.85"><title>{`${num(b.from)} to ${num(b.to)}: ${b.runs} runs`}</title></rect>)}
       </svg>
       <figcaption className="small quiet">How the runs fell, from the lowest result to the highest.</figcaption>
     </figure>
@@ -74,9 +89,10 @@ function Drivers({ drivers }) {
   if (!shown.length) return null;
   return (
     <section><h4>What drives the result most</h4>
-      <table className="grid-table small"><tbody>{shown.map((d) => (
+      <table className="grid-table small"><tbody>{shown.map((d, i) => (
         <tr key={d.input}><td>{d.input}</td><td style={{ width: "50%" }}>
-          <span className="mc-bar" style={{ display: "inline-block", width: `${Math.round(d.strength * 100)}%`, background: "currentColor", opacity: 0.4, height: "0.8em" }} />
+          <span className="mc-bar" style={{ display: "inline-block", width: `${Math.round(d.strength * 100)}%`, borderRadius: "3px",
+            background: `linear-gradient(90deg, ${along(i / 8)}, ${along((i + 2) / 8)})`, height: "0.8em" }} />
         </td><td className="num">{d.strength.toFixed(2)}</td></tr>))}</tbody></table>
     </section>
   );

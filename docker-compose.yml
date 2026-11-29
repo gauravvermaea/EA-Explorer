@@ -627,7 +627,9 @@ services:
       dms-broker:
         condition: service_healthy
       keycloak:
-        condition: service_started
+        # healthy, not only started (29 Nov 2026): Mayan reads Keycloak's sign-in settings as it starts and stops when
+        # it cannot, so it restarted three or four times on every start while Keycloak was still coming up
+        condition: service_healthy
     environment:
       MAYAN_DATABASES: '{"default":{"ENGINE":"django.db.backends.postgresql","NAME":"mayan","USER":"mayan","PASSWORD":"{{EAX_MAYAN_DB_PASSWORD}}","HOST":"${EAX_MAYAN_DB_HOST:-db}","PORT":"${EAX_MAYAN_DB_PORT:-5432}"}}'
       MAYAN_CELERY_BROKER_URL: redis://:{{EAX_DMS_BROKER_PASSWORD_URLENC}}@dms-broker:6379/0
