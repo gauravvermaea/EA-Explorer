@@ -7,7 +7,7 @@ roles: developer, user, executive
 
 ## Why your own reports
 
-EA Explorer has 30 standard reports and a report designer. Your organisation may still want the architecture in the
+EA Explorer has 154 ready-made reports and dashboards and a report designer. Your organisation may still want the architecture in the
 tools it already uses, beside finance, risk or service data: a board pack in Power BI, a capability heat map in Excel,
 a portfolio view in your data warehouse.
 

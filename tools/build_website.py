@@ -54,6 +54,12 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parents[1]
 SRC = ROOT / "docs" / "site"
 SITE = ROOT / "services" / "web" / "public" / "site"   # every release's copy, and the page that opens the newest
+# where GitHub Pages publishes it (owner, 29 Nov 2026, 10:20: "I want both the websites and codebases indexable"): each
+# page names its address there (rel=canonical), the newest copy is the one search engines are pointed at, and
+# sitemap.xml lists its pages for Google Search Console
+SITE_URL = "https://gauravvermaea.github.io/EA-Explorer/"
+DESCRIPTION = ("EA Explorer: a free, open-source enterprise architecture platform you run yourself: ArchiMate 4 and "
+               "TOGAF 10 built in, models, projects, reports, documents and your own AI through MCP.")
 
 
 def listed(folder: Path, pattern: str = "*.md") -> list[Path]:
@@ -671,6 +677,12 @@ def render(page: Page, pages: list[Page], sources: dict[str, str]) -> str:
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>{html.escape(page.title)} · EA Explorer</title>
 <meta name="description" content="{html.escape(page.summary or page.title)}">
+<link rel="canonical" href="{SITE_URL}{version()}/{page.out}">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="EA Explorer">
+<meta property="og:title" content="{html.escape(page.title)} · EA Explorer">
+<meta property="og:description" content="{html.escape(page.summary or page.title)}">
+<meta property="og:url" content="{SITE_URL}{version()}/{page.out}">
 <link rel="stylesheet" href="{asset('site.css')}">
 </head>
 <body data-root="{_rel(page.out, '')}">
@@ -752,6 +764,8 @@ var m = /^#to=([A-Za-z0-9_][A-Za-z0-9_./-]*\\.html(#[A-Za-z0-9_-]+)?)$/.exec(win
 if (m && m[1].indexOf("..") < 0 && m[1].indexOf("//") < 0) {{ window.location.replace("{newest}/" + m[1]); }}</script>
 <meta http-equiv="refresh" content="0; url={newest}/index.html">
 <title>EA Explorer: the website</title>
+<meta name="description" content="{html.escape(DESCRIPTION)}">
+<link rel="canonical" href="{SITE_URL}{newest}/index.html">
 <link rel="stylesheet" href="{newest}/assets/site.css">
 </head>
 <body>
@@ -763,6 +777,38 @@ if (m && m[1].indexOf("..") < 0 && m[1].indexOf("//") < 0) {{ window.location.re
 </body>
 </html>
 """
+
+
+def sitemap(pages: list[Page]) -> str:
+    """site/sitemap.xml (pure): the newest copy's pages, for Google Search Console (submit SITE_URL + sitemap.xml)."""
+    rows = [f"  <url><loc>{html.escape(SITE_URL + version() + '/' + p.out)}</loc></url>"
+            for p in sorted(pages, key=lambda p: p.out)]
+    return ('<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n'
+            + "\n".join(rows) + "\n</urlset>\n")
+
+
+CANONICAL = re.compile(r'<link rel="canonical" href="[^"]*">')
+
+
+def point_old_copies(newest: str) -> None:
+    """Every older release's copy names the newest copy's page as the one to index (rel=canonical), so search engines
+    show the current site and do not count the copies as the same page many times. Its own text is not changed."""
+    for d in SITE.iterdir():
+        if not (d.is_dir() and _release_dir(d.name)) or d.name == newest:
+            continue
+        for f in d.rglob("*.html"):
+            rel = f.relative_to(d).as_posix()
+            target = rel if (SITE / newest / rel).exists() else "index.html"
+            tag = f'<link rel="canonical" href="{SITE_URL}{newest}/{target}">'
+            t = f.read_text(encoding="utf-8")
+            if CANONICAL.search(t):
+                t2 = CANONICAL.sub(tag, t, count=1)
+            elif "<meta charset=\"utf-8\">" in t:
+                t2 = t.replace("<meta charset=\"utf-8\">", "<meta charset=\"utf-8\">\n" + tag, 1)
+            else:
+                continue
+            if t2 != t:
+                f.write_text(t2, encoding="utf-8")
 
 
 # ---------------------------------------------------------------- build and check
@@ -825,7 +871,8 @@ def build(write: bool = True, made: dict | None = None) -> list[str]:
     if write:
         if SITE.is_dir():   # what an older build left at the top (before each release had its own folder)
             for old in SITE.iterdir():
-                if not (old.is_dir() and _release_dir(old.name)) and old.name not in ("index.html", "README.txt"):
+                if not (old.is_dir() and _release_dir(old.name)) and old.name not in ("index.html", "README.txt", "sitemap.xml") \
+                        and not re.fullmatch(r"google[0-9a-f]+\.html", old.name):
                     shutil.rmtree(old) if old.is_dir() else old.unlink()
         if OUT.exists():
             shutil.rmtree(OUT)
@@ -850,6 +897,10 @@ def build(write: bool = True, made: dict | None = None) -> list[str]:
             "To publish it anywhere (GitHub Pages, a web server, a file share), copy this whole folder.\n"
             f"Inside EA Explorer it is at /site/{version()}/.\n", encoding="utf-8")
         (SITE / "index.html").write_text(front_page(releases_on_disk()), encoding="utf-8")
+        (SITE / "sitemap.xml").write_text(sitemap(pages), encoding="utf-8")
+        for proof in listed(SRC, "google*.html"):   # Google Search Console's own file proving the site is yours
+            shutil.copyfile(proof, SITE / proof.name)
+        point_old_copies(version())
         (SITE / "README.txt").write_text(
             "The EA Explorer website: one folder for each release (made by tools/build_website.py); index.html opens\n"
             "the newest. To publish it, copy this whole folder, or one release's folder on its own.\n", encoding="utf-8")

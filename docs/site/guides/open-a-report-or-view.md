@@ -17,7 +17,7 @@ Views and reports are where the model meets its audience. Choose the one that an
 
 ## The ways to do it
 
-1. Open the model, its **Views** tab: the 49 standard views, each as a diagram, catalogue, heat map, matrix and
+1. Open the model, its **Views** tab: the 58 standard viewpoints, each as a diagram, catalogue, heat map, matrix and
    relationship list, and the drawn views.
 2. Its **Reports** tab: the standard reports and dashboards, the **Report designer** for your own (a type, its columns,
    related types and filters), and the **OData** address for Power BI and Excel.

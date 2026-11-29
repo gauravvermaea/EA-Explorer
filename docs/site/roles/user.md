@@ -36,8 +36,8 @@ You do the content work of the ADM: describing the baseline and target in phases
 | Your work | Architecture Work › My projects, My models | The projects and models you work in, with what needs you |
 | Finding | **/** or Ctrl+K anywhere; Me › Search everything | Any function, model, project or entity by name, ID, description or value; near spellings work |
 | A model | Open a model | **Grid** (a table you edit like a spreadsheet), **Data entry** (one entity at a time in a form), **Views**, **Quality**, **Reports**, **KPIs**, **Changes** (uncommitted), **History** and **Tags** |
-| Views | A model's Views tab | 49 standard views (diagram, catalogue, heat map, matrix, relationships), networks, impact, capability maps, roadmaps, and drawn views in the built-in draw.io |
-| Reports | A model's Reports tab | 30 standard reports and dashboards, the report designer for your own, and the OData address for Power BI and Excel |
+| Views | A model's Views tab | 58 standard viewpoints (diagram, catalogue, heat map, matrix, relationships), networks, impact, capability maps, roadmaps, and drawn views in the built-in draw.io |
+| Reports | A model's Reports tab | 154 ready-made reports and dashboards, the report designer for your own, and the OData address for Power BI and Excel |
 | Compare | Architecture Work › Compare and analyse | Two models or two moments compared; gap analysis; common analysis across many models |
 | Projects | Open a project | Its phases and steps, models, deliverables, stakeholders, key questions and documents |
 | Your tasks | Me › My tasks, Notifications, Surveys to answer | Requests, approvals, reviews and surveys waiting for you |

@@ -3,7 +3,7 @@
 Open items that are not part of a build phase yet, or are waiting on a test or a decision.
 Tick an item (`[x]`) when it is done; remove it at the next tidy-up.
 
-## Release 14.9.0: testing, before anything else is built (owner, 29 Nov 2026, 08:12: "lets accept the release and we can start testing. Lets finish all testing before we build anything else"; D990)
+## Release 14.10.0 (with 14.9.0 inside it, D996): testing this evening, before anything else is built (owner, 29 Nov 2026, 08:12: "lets accept the release and we can start testing. Lets finish all testing before we build anything else"; D990)
 
 Release 22 accepted as 14.9.0 (D989), the first published release since 14.5.0 (it holds 14.6, 14.7, 14.8 and 22). Nothing new is built until every item here passes; what fails is fixed and run again.
 
@@ -14,11 +14,11 @@ Release 22 accepted as 14.9.0 (D989), the first published release since 14.5.0 (
 - [ ] The new commands' refusals, by hand: `.\eax upgrade --from 14.5.0` (refused: the installation reports 14.9.0), `.\eax upgrade --from 14.9.0` (nothing newer published), `.\eax update` (offers only the next release, none yet), `python tools/release.py next 14.8.0` (14.9.0), `python tools/release.py check v14.9.0` (consistent).
 - [ ] The DR check by hand once: `.\dr\eax-drill.ps1 -Install <folder> -Dr <new folder> -Temp <folder> -SmokeAfter -Strict -ThenBack` (a failed smoke test now fails the drill).
 - [ ] The deploy page opened from the deploy repository folder: the newest release at the top, the release choice on the basic and advanced installs, the Upgrade tile naming the next release (14.9.0 after 14.8.0) and refusing 14.5.0, the Commands tile's upgrade.
-- [ ] Then the release: `python tools/release.py commands 14.9.0` (both repositories, the deploy repository tagged v14.9.0 too); Publish images (Actions); the 11 packages made public once; `.\eax test release --published`; the basic install double-clicked on Windows and run on Linux (it now fetches the deploy repository at v14.9.0).
+- [ ] Then the release, 14.10.0 (14.9.0 is not tagged on its own, D996): `python tools/release.py check 14.10.0`, then `python tools/release.py commands 14.10.0`. Was: `python tools/release.py commands 14.9.0` (both repositories, the deploy repository tagged v14.9.0 too); Publish images (Actions); the 11 packages made public once; `.\eax test release --published`; the basic install double-clicked on Windows and run on Linux (it now fetches the deploy repository at v14.9.0).
 
-## Release 14.10: AWS and Azure, built, to test (D995)
-
-Built 29 Nov 2026 as deployment scripts only. Nothing has run in a cloud account yet.
+## Release 14.10: AWS and Azure, accepted in 14.10.0 (D995, D996)
+
+Accepted 29 Nov 2026, 10:14. Nothing has run in a cloud account yet: the owner tries it in his own.
 
 - [ ] `eax dev check` (tests/test_r14_10_cloud.py, and the option and deploy repository tests).
 - [ ] Commit, then `python tools/deploy_repo.py --to ../EA-Explorer-Deploy` (the cloud files are taken from git: they reach the deploy repository only once committed).

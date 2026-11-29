@@ -1,4 +1,4 @@
-# What EA Explorer does today (version 14.9.0)
+# What EA Explorer does today (version 14.10.0)
 
 One page for anyone weighing EA Explorer up: what is **built and in the box today**, area by area, and what is still
 **planned**, with its build phase. "Planned" adds to what is already there; it does not mean an area is missing.
@@ -9,7 +9,7 @@ Every phase in detail: [build-phases.md](build-phases.md). Decisions: [decisions
 | Cost and licence | Free and open source (AGPL-3.0); no charge per user, per object or per module. Self-hosted: one laptop, one server or your cloud |
 | Metamodel and standards | ArchiMate 4 and the TOGAF 10 content metamodel built in; your own metamodels, edited, versioned, reviewed and pushed down to the models that use them |
 | Diagrams and visual analysis | Over a dozen kinds of picture drawn from the repository itself, so they are never out of date; each can be saved as a drawn view |
-| Reports and BI | 30 standard reports and 49 views (each as diagram, catalogue, heat map, matrix and relationship list), roadmaps, value stream maps, gap, comparison and common analysis, quality dashboards; Apache Superset for your own |
+| Reports and BI | 154 ready-made reports and dashboards and 58 viewpoints (each as diagram, catalogue, heat map, matrix and relationship list), roadmaps, value stream maps, gap, comparison and common analysis, quality dashboards; Apache Superset for your own |
 | AI | Bring your own AI: an MCP server with about 140 tools and 11 guided prompts; enterprise discovery run by your AI (discovery projects, sources of every kind, Found in, runs tagged before and after, NOT FOR AI respected); your own language model reads, analyses, cleans up and changes models (copy, dedupe, override the parent, every model wizard), previewing every change for your yes and tagging first, as you and with your permissions; every call in an AI activity log |
 | Collaboration and governance | Private changes until committed, conflicts at commit, child models merged back, reviews and approvals, sign-off with a quorum, stakeholder acceptance of answers, a full change log |
 | Projects (TOGAF ADM) | Architecture projects from 14 templates, the TOGAF 10 library (13 phases, 116 steps, 171 deliverables and artifacts), key questions, Business Model Canvases, customer journey maps (5.7), the Architecture Repository |
@@ -156,7 +156,7 @@ Built — every picture is **drawn from the repository when you open it**, so it
 - **Relationship matrices** between any two types.
 - **Value stream maps** (stages with the capabilities enabling each, coloured by maturity or criticality) and
   **roadmaps** (plateaus, work packages and deliverables on a timeline).
-- **View diagrams** for all 49 views, and the **metamodel diagram**.
+- **View diagrams** for all 58 viewpoints, and the **metamodel diagram**.
 - **Business Model Canvases**, with differences between two shown in colour (D344).
 - **Customer journey maps** (5.7, D730): stages, steps with how the person feels (-2 to +2, drawn as a curve), touchpoints, pain points, moments that matter, opportunities and your own kinds of part, linked to model elements; compared, exported to PDF, PowerPoint and draw.io.
 - **Logo and branding** (5.7, D729): your logo and name in the top bar, four themes, your own as CSS.
@@ -186,8 +186,8 @@ drawn views and scratch views alike.
 
 ## Reports and BI
 Built:
-- **30 standard reports** and audience dashboards in Apache Superset, each checked; heat maps and a model overview.
-- **49 views**, each shown five ways (diagram, catalogue, heat map, matrix, relationships), with the TOGAF
+- **154 ready-made reports and dashboards** (32 standard reports, 58 viewpoint reports, 21 TOGAF catalogues and matrices, 14 dependency, gap, data quality and KPI reports, and 29 for particular audiences) in Apache Superset, each checked; heat maps and a model overview.
+- **58 viewpoints**, each shown five ways (diagram, catalogue, heat map, matrix, relationships), with the TOGAF
   artifact each gives (D345).
 - **Roadmaps, value stream maps, dependency and impact** (phase 8.2).
 - **Compare** any two models or tags; **TOGAF gap analysis** with resolutions and work packages; **common analysis**
@@ -395,6 +395,7 @@ Built ([operations.md](operations.md), [command-line-and-console.md](command-lin
   of the code, databases, files and configuration first, one release at a time, built on the host; a failed step stops
   for Retry or Roll back (`eax rollback`); now or at a time, with a banner beforehand and What's new afterwards.
 - **Upgrades** (Release 22, version 14.9, D982 to D986): one release at a time from 14.8.0 (three behind is three
+- **AWS and Azure as native containers** (Release 14.10, version 14.10.0, D995): ECS on Fargate or Azure Container Apps with the managed PostgreSQL, file storage, secret store, your domain with the cloud's certificate and the cloud's backups, every service included; deployed, tested (`eax test --url`, and the self-test inside the cloud), backed up and upgraded one release at a time from your command line with `./eax-cloud`, or the deploy page's AWS and Azure tile.
   upgrades); `eax upgrade --from <version>` runs the DR check on a copy (smoke or full test), the upgrade to the next
   release with its database scripts, then a smoke or full test; a failed upgrade asks roll back or leave, a failed test
   after it keeps the upgrade. Every release's database scripts frozen by checksum; installations from the deploy

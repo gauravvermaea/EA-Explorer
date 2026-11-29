@@ -14,7 +14,7 @@ a laptop, one server, or a machine in your cloud.
 ## Install it
 
 The [deploy page](https://gauravvermaea.github.io/EA-Explorer-Deploy/) asks where and how you want EA Explorer (this machine or a remote server;
-the operating system, mount points, the database; AWS and Azure as native containers come in Release 14.10) and writes a script for your case to download
+the operating system, mount points, the database; or AWS and Azure as native containers with its AWS and Azure tile) and writes a script for your case to download
 and run. Its other tabs write the scripts to test an installation, back it up, test DR, make a DR pack, recover and
 restore. Everything it uses is in the deploy repository, [EA-Explorer-Deploy](https://github.com/gauravvermaea/EA-Explorer-Deploy).
 It shows the newest release and lets you pick one (14.8.0 or newer). An installation is upgraded one release at a time,
@@ -81,7 +81,7 @@ is filled in for you.
   systems; private until committed; tagged, compared, copied, split and merged back.
 - **Views and diagrams**: networks, impact, capability maps and heat maps, matrices, value stream maps, roadmaps and 49
   standard views, all drawn from the repository when you open them; your own drawn views in the built-in draw.io.
-- **Reports**: 30 standard reports and dashboards, your own in the report designer, KPI trends, data quality, and an
+- **Reports**: 154 ready-made reports and dashboards, your own in the report designer, KPI trends, data quality, and an
   OData feed for Power BI and Excel.
 - **Projects**: architecture projects from 14 templates on the TOGAF 10 library (13 phases, 116 steps, 171 deliverables
   and artifacts), with stakeholders, key questions, principles, sign-off and documents.

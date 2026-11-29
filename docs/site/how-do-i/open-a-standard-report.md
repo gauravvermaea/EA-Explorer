@@ -1,6 +1,6 @@
 ---
 title: Open a standard report
-summary: One of the 30 standard reports and dashboards.
+summary: One of the 154 ready-made reports and dashboards.
 group: Views and reports
 roles: user, executive
 screen: #/metamodel/{m}/reports

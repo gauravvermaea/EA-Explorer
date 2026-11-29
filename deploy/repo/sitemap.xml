@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- The deploy page's sitemap, for Google Search Console (submit https://gauravvermaea.github.io/EA-Explorer-Deploy/sitemap.xml).
+     Made by EA Explorer's tools/deploy_repo.py from deploy/repo/sitemap.xml. -->
+<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">
+  <url><loc>https://gauravvermaea.github.io/EA-Explorer-Deploy/</loc></url>
+</urlset>

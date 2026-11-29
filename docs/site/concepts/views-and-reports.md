@@ -14,7 +14,7 @@ as the model and never contradict each other.
 
 ## What EA Explorer offers
 
-- **49 standard views** in five forms each: diagram, catalogue, heat map, matrix and relationships
+- **58 standard viewpoints** in five forms each: diagram, catalogue, heat map, matrix and relationships
   ([[open-a-standard-view]]). Copy one to make it your own ([[copy-a-view-into-your-model]]).
 - **Drawn views**: diagrams you lay out by hand in draw.io, each shape bound to a real entity ([[draw-a-view]]).
 - **Graphs**: an entity's network and its impact, many steps out ([[see-the-impact-of-a-change]]).

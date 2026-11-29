@@ -5,7 +5,7 @@ A free, open-source enterprise architecture platform you run yourself:
   versioned, reviewed and pushed down to the models that use them;
 - **the repository and its pictures**: networks, domains, impact, capability and hierarchy maps, matrices, value
   stream maps and roadmaps drawn from the data itself (always current), each opening in draw.io;
-- **reports and analysis**: 30 standard reports, 49 views (diagram, catalogue, heat map, matrix), gap,
+- **reports and analysis**: 154 ready-made reports and dashboards, 58 viewpoints (each as diagram, catalogue, heat map, matrix), gap,
   comparison and common analysis, data quality, and Apache Superset for your own;
 - **TOGAF ADM projects**: 14 project templates, the TOGAF 10 library, key questions accepted by stakeholders, Business
   Model Canvases, the Architecture Repository, documents (Mayan EDMS) and libraries;
@@ -35,9 +35,9 @@ documentation**, refreshed at every start (D550 to D552). On the command line, `
 **All the documentation, listed with what each covers: [docs/index.md](docs/index.md).** Backup and restore
 commands: [below](#backup-and-restore-from-the-command-line) and in [docs/operations.md](docs/operations.md#backup-and-restore-from-the-command-line-d227).
 
-**Status: version 14.9.0, Release 22 (upgrading a running installation one release at a time: `eax upgrade`, a DR check first and a test after, and the [deploy page](https://gauravvermaea.github.io/EA-Explorer-Deploy/)'s Upgrade tile; the newest release shown and picked there), accepted 29 Nov 2026**
-(release notes: [releases/14.9.0.md](releases/14.9.0.md); earlier releases' notes are in [releases](releases)). Next:
-testing 14.9.0 (D990), then Release 14.10, AWS and Azure as native containers (D991), then the rest of Release 22's stories. The releases in short are
+**Status: version 14.10.0, Release 14.10 (EA Explorer on AWS and Azure as native containers: `./eax-cloud` in the [deploy repository](https://github.com/gauravvermaea/EA-Explorer-Deploy), the deploy page's AWS and Azure tile, `eax test --url`), with 14.9.0 inside it (upgrading a running installation one release at a time: `eax upgrade`), accepted 29 Nov 2026**
+(release notes: [releases/14.10.0.md](releases/14.10.0.md); earlier releases' notes are in [releases](releases)). Next:
+Releases 15 and 16 (the documents, the pictures, the printed guides and the website), then the books (17, 18, 19 and 23), then the videos (20). The releases in short are
 [below](#releases); every phase in detail: [docs/build-phases.md](docs/build-phases.md). Database design:
 [docs/database.md](docs/database.md). How it is built (for developers and AI agents):
 [docs/architecture.md](docs/architecture.md), [AGENTS.md](AGENTS.md); the high-level technical architecture (under 10 pages):
@@ -77,7 +77,7 @@ area by area: [docs/capabilities.md](docs/capabilities.md).
 | 14.7 | [14.8.0](releases/14.8.0.md) | Monte Carlo simulation: ranges instead of single numbers, run 10,000 times: how likely the roadmap is by a date, an option's net value, the year's risk losses, the chance each scenario option is best; in a project and as MCP tools | accepted 28 Nov 2026 |
 | 14.8 | [14.8.0](releases/14.8.0.md) | Our images published (GitHub's registry, Intel/AMD and ARM); [EA-Explorer-Deploy](https://github.com/gauravvermaea/EA-Explorer-Deploy) and its [deploy page](https://gauravvermaea.github.io/EA-Explorer-Deploy/): a basic install with no questions (Windows and Linux), wizards for servers, backups, DR, commands, Jenkins and a Docker console; eax in its own container; `eax test release` in every full test | accepted 28 Nov 2026 |
 | 22 | [14.9.0](releases/14.9.0.md) | Upgrading a running installation, never a clean restart, one release at a time from 14.8.0: `eax upgrade` (the DR check on a copy, the upgrade and its database scripts, a test after), every release's database scripts frozen, `eax test upgrade` in every full test, the deploy page's Upgrade tile and its release picker | accepted 29 Nov 2026 |
-| 14.10 | | EA Explorer on AWS and Azure as native containers (ECS on Fargate, Azure Container Apps), no VMs: the scripts on the deploy page, the managed database and file storage, backups, upgrades and DR there; `./eax-cloud`, `eax test --url` | built 29 Nov 2026, to test in AWS and Azure (D995) |
+| 14.10 | [14.10.0](releases/14.10.0.md) | EA Explorer on AWS and Azure as native containers (ECS on Fargate, Azure Container Apps), no VMs: the managed database and file storage, your domain with the cloud's certificate, backups, tests and upgrades from your command line (`./eax-cloud`, the deploy page's AWS and Azure tile); `eax test --url`; Monte Carlo's pictures in colour | accepted 29 Nov 2026 |
 | 21 | | Deploy in a Docker container or on distributed servers: done by 14.8 (the images, eax's container, the deploy repository); the rest dropped (D983) | closed 29 Nov 2026 |
 | 15 | | Every document checked and brought up to date | planned |
 | 16 | | Every picture, printed guide and the website brought up to date; every feature listed on the website | planned |
