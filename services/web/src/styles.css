@@ -2954,8 +2954,10 @@ th.sortable { cursor: pointer; }
 .site-purpose-dr, .site-purpose-uat, .site-purpose-pre-prod { background: #fff4d6; border-color: #e3b341; color: #6b4e00; }
 .site-purpose-test, .site-purpose-dev, .site-purpose-content, .site-purpose-training { background: #e6f0ff; border-color: #7aa7e8; color: #1d4a8f; }
 /* System Admin › Site pairings (Release 6.5) */
-.pairing-scope { display: grid; grid-template-columns: 1fr 1fr; gap: 6px 18px; max-height: 260px; overflow: auto; margin: 6px 0; }
-.pairing-scope .check { display: block; }
+.pairing-scope { margin: 6px 0; }
+.pairing-scope .tabs { margin-bottom: 6px; }
+.pairing-list { display: grid; grid-template-columns: 1fr 1fr; gap: 2px 18px; max-height: 260px; overflow: auto; }
+.pairing-list .check { display: block; }
 .pairing-actions { white-space: nowrap; }
 .pairing-actions button, .pairing-actions select { margin: 0 4px 4px 0; }
 .pairing-key { word-break: break-all; user-select: all; font-size: 13px; }

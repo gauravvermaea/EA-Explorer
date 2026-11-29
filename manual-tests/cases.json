@@ -247,6 +247,30 @@
     },
     {
      "id": "02-21",
+     "do": "Site pairings › Make a key › Copy.",
+     "data": "",
+     "expect": "The button says Copied and a line says the key is copied (where the browser refuses, the key is selected with how to copy it)."
+    },
+    {
+     "id": "02-22",
+     "do": "Site pairings › a sending pairing › Open: read what it was set up with; change What: Chosen models and projects; on the Models tab type part of a name in the filter and tick a model; on the Projects tab filter and tick a project; tick Only the chosen ones; Save; Sync now.",
+     "data": "",
+     "expect": "Every detail shown (where it sends, kind, certificate, batches, made by); models and projects are on their own tabs, each with its own filter, the tab shows how many are chosen; after Save the pairing sends only what is chosen."
+    },
+    {
+     "id": "02-23",
+     "do": "With a pairing for The entire site: make a new model on Site 1 after it was paired, with a few entities; Sync now (or wait for it to send by itself).",
+     "data": "",
+     "expect": "The new model arrives on Site 2 at the next sync: the entire site takes in models and projects made later."
+    },
+    {
+     "id": "02-24",
+     "do": "DR sync (as in 02-14): on Site 1 sign in as a person with a role on the model, change an entity and do not commit; let the DR sync send. On Site 2 sign in as that person, then as another person.",
+     "data": "",
+     "expect": "On Site 2 the person sees their own uncommitted change on that model; the other person does not. After the person commits on Site 1 and the next sync, it is committed on Site 2 and no longer pending."
+    },
+    {
+     "id": "02-25",
      "do": "Clean up: on Site 2 .\\eax.cmd down, then delete C:\\EA-Explorer-Site2. On Site 1: Site pairings › remove every pairing these steps made (the sync-sim ones and Site 2); delete the person 'sync-test-person' in Keycloak; .\\eax sync-demo clean (it removes every pairing with the demo); delete the folders work\\sync-demo and work\\sync-sim; Model Admin › 'Protea Claims (02 mirror)' › Delete... (type its name; a package of it is saved first) (Test Sync App goes with it); delete the folder work\\sync-sim.",
      "data": "",
      "expect": "Only Site 1 is left; Site pairings lists none of the test pairings; the model and the person are gone."

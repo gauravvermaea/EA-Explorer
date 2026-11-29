@@ -534,6 +534,10 @@ def _scope_items(core, pc, p: dict) -> list[dict]:
         items.append({"kind": "organisation", "id": "organisation", "name": "The organisation's content"})
     if p.get("kind") == "dr":
         items.append({"kind": "users", "id": "users", "name": "Users and their roles"})
+        # each person's uncommitted changes, DR only and last (after the models they are made on): on the DR copy they
+        # are that person's still, seen by them alone (owner, 29 Nov 2026, 17:50: "Uncommited changes flow only in case of
+        # a DR paring where the person is also there and appears only for that person"; D165 kept for content sync)
+        items.append({"kind": "drafts", "id": "drafts", "name": "Uncommitted changes (each person's own)"})
     return items
 
 
@@ -579,12 +583,14 @@ def item_bytes(core, pc, item: dict, by: str) -> bytes:
         return buf.getvalue()
     if item["kind"] == "users":
         return json.dumps(users_out(), ensure_ascii=False).encode()
+    if item["kind"] == "drafts":
+        return json.dumps(drafts_out(core), ensure_ascii=False, default=str, sort_keys=True).encode()
     raise EditError(f"Unknown item {item['kind']}.")
 
 
 def _item_name(item: dict) -> str:
     return {"model": f"items/model-{item['id']}.zip", "project": f"items/project-{item['id']}.zip",
-            "organisation": "items/organisation.zip", "users": "items/users.json"}[item["kind"]]
+            "organisation": "items/organisation.zip", "users": "items/users.json", "drafts": "items/drafts.json"}[item["kind"]]
 
 
 def build_file(items: list[tuple[dict, bytes]], head: dict) -> bytes:
@@ -637,7 +643,7 @@ def enqueue(core, pc, ident: Any, by: str, scope: dict | None = None, only_chang
     for item in items:
         fp = fingerprint(core, pc, item)
         data = None
-        if item["kind"] in ("organisation", "users"):
+        if item["kind"] in ("organisation", "users", "drafts"):
             data = item_bytes(core, pc, item, by)
             fp = sha256(data)
         if only_changed and fp and sent.get((item["kind"], item["id"])) == fp:
@@ -905,6 +911,8 @@ def apply_item(core, pc, item: dict, data: bytes, who: SyncUser) -> str:
         return (msg or "nothing to put back") + (f" (not done: {'; '.join(problems)})" if problems else "")
     if item["kind"] == "users":
         return users_in(json.loads(data))
+    if item["kind"] == "drafts":
+        return drafts_in(core, json.loads(data))
     raise EditError(f"Unknown item {item['kind']}.")
 
 
@@ -932,6 +940,98 @@ def _model_in(core, data: bytes, item: dict, who: SyncUser) -> str:
             return f"made here as {out['name']} (a draft, with the same id as on the sending site)"
     finally:
         path.unlink(missing_ok=True)
+
+
+# ---------------------------------------------------------------- DR: each person's uncommitted changes (D1003)
+_NOT_COPIED = {"id", "change_set_id", "model_id", "commit_id"}   # this site's own numbers: carried by guid instead
+
+
+def _columns(core, table: str) -> dict[str, str]:
+    """A table's columns and their types, as this site's database has them (a later release may add columns)."""
+    return {r["c"]: r["t"] for r in _rows(core, """SELECT column_name AS c, data_type AS t FROM information_schema.columns
+                                                   WHERE table_schema = 'core' AND table_name = :t ORDER BY ordinal_position""",
+                                         t=table)}
+
+
+def drafts_out(core) -> dict:
+    """Site 1 (DR): every person's uncommitted changes (the open, requested and returned change sets and their pending
+    changes), each with its model's and its set's id, so the DR copy keeps them as that person's own."""
+    core.execute(text("SELECT set_config('eax.rls_bypass', 'on', true)"))
+    sc = [c for c in _columns(core, "change_sets") if c not in _NOT_COPIED]
+    pcols = [c for c in _columns(core, "pending_changes") if c not in _NOT_COPIED]
+    sets = _rows(core, f"""SELECT {', '.join('s.' + c for c in sc)}, m.guid::text AS model
+                             FROM core.change_sets s JOIN core.models m ON m.id = s.model_id
+                            WHERE s.status IN ('open', 'requested', 'returned') AND NOT m.is_deleted
+                              AND NOT coalesce(m.is_test_data, false) ORDER BY s.id""")
+    changes = _rows(core, f"""SELECT {', '.join('c.' + x for x in pcols)}, m.guid::text AS model, s.guid::text AS change_set
+                                FROM core.pending_changes c JOIN core.change_sets s ON s.id = c.change_set_id
+                                JOIN core.models m ON m.id = c.model_id
+                               WHERE c.status = 'pending' AND s.status IN ('open', 'requested', 'returned')
+                                 AND NOT m.is_deleted AND NOT coalesce(m.is_test_data, false) ORDER BY c.id""")
+    return {"change_sets": json.loads(json.dumps(sets, default=str)), "changes": json.loads(json.dumps(changes, default=str))}
+
+
+def _bind(row: dict, types: dict[str, str]) -> tuple[list[str], dict, list[str]]:
+    """The columns of a row this site has (not its own numbers), their values (json as text) and each one's cast."""
+    cols = [c for c in row if c in types and c not in _NOT_COPIED and c != "guid"]
+    vals = {c: (json.dumps(row[c], default=str) if types[c] in ("jsonb", "json") and row[c] is not None else row[c]) for c in cols}
+    return cols, vals, [f"CAST(:{c} AS {types[c]})" for c in cols]
+
+
+def drafts_in(core, data: dict) -> str:
+    """Site 2 (DR): each person's uncommitted changes as Site 1 has them, kept as theirs (only they see them, D165): sets
+    and changes made or brought in line by their ids; a change no longer pending on Site 1 (committed there, then sent as
+    the model, or discarded) is no longer pending here. Models this site does not have are left out."""
+    core.execute(text("SELECT set_config('eax.rls_bypass', 'on', true)"))
+    models = {r["g"]: r["id"] for r in _rows(core, "SELECT guid::text AS g, id FROM core.models WHERE NOT is_deleted")}
+    st, pt = _columns(core, "change_sets"), _columns(core, "pending_changes")
+    sets: dict[str, int] = {}
+    made = brought = 0
+    for s in data.get("change_sets") or []:
+        mid = models.get(s.get("model"))
+        if not mid:
+            continue
+        cols, vals, casts = _bind(s, st)
+        have = _rows(core, "SELECT id FROM core.change_sets WHERE guid = CAST(:g AS uuid)", g=s["guid"])
+        if have:
+            core.execute(text(f"UPDATE core.change_sets SET {', '.join(f'{c} = {k}' for c, k in zip(cols, casts))} WHERE id = :id"),
+                         {**vals, "id": have[0]["id"]})
+            sets[s["guid"]] = have[0]["id"]
+            continue
+        if s.get("status") == "open":   # one open set per person and model (a unique index): one left from before is closed
+            core.execute(text("""UPDATE core.change_sets SET status = 'closed' WHERE model_id = :m AND lower(author) = lower(:a)
+                                  AND status = 'open'"""), {"m": mid, "a": s.get("author") or ""})
+        sets[s["guid"]] = core.execute(text(
+            f"""INSERT INTO core.change_sets (guid, model_id{''.join(', ' + c for c in cols)})
+                VALUES (CAST(:guid AS uuid), :mid{''.join(', ' + k for k in casts)}) RETURNING id"""),
+            {**vals, "guid": s["guid"], "mid": mid}).scalar_one()
+    kept: set[str] = set()
+    for c in data.get("changes") or []:
+        mid, sid = models.get(c.get("model")), sets.get(c.get("change_set"))
+        if not mid or not sid:
+            continue
+        kept.add(c["guid"])
+        cols, vals, casts = _bind(c, pt)
+        have = _rows(core, "SELECT id FROM core.pending_changes WHERE guid = CAST(:g AS uuid)", g=c["guid"])
+        if have:
+            core.execute(text(f"""UPDATE core.pending_changes SET change_set_id = :sid, model_id = :mid
+                                  {''.join(f', {x} = {k}' for x, k in zip(cols, casts))} WHERE id = :id"""),
+                         {**vals, "sid": sid, "mid": mid, "id": have[0]["id"]})
+            brought += 1
+        else:
+            core.execute(text(f"""INSERT INTO core.pending_changes (guid, change_set_id, model_id{''.join(', ' + x for x in cols)})
+                                  VALUES (CAST(:guid AS uuid), :sid, :mid{''.join(', ' + k for k in casts)})"""),
+                         {**vals, "guid": c["guid"], "sid": sid, "mid": mid})
+            made += 1
+    gone = core.execute(text("""UPDATE core.pending_changes SET status = 'discarded', note = 'no longer pending on the sending site'
+                                 WHERE status = 'pending' AND NOT (guid::text = ANY (CAST(:k AS text[])))"""),
+                        {"k": sorted(kept)}).rowcount
+    core.execute(text("""UPDATE core.change_sets s SET status = 'closed' WHERE s.status IN ('open', 'requested', 'returned')
+                          AND NOT (s.guid::text = ANY (CAST(:k AS text[])))
+                          AND NOT EXISTS (SELECT 1 FROM core.pending_changes c WHERE c.change_set_id = s.id AND c.status = 'pending')"""),
+                 {"k": sorted(sets)})
+    return (f"{made} uncommitted changes made, {brought} brought in line, {gone} no longer pending, in "
+            f"{len(sets)} change sets (each seen by its author only)")
 
 
 # ---------------------------------------------------------------- DR: the users and their roles

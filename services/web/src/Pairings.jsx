@@ -4,7 +4,7 @@
 // with the users and their roles; Site 2 read only). Site 2 accepts. Batches go in order, each answered; Site 2 commits
 // them by hand (looking first) or by itself (DR always by itself). A DR copy takes over by stopping its pairing; failing
 // back is pairing the other way. The site's purpose (PROD by default) is a label set on System settings.
-import { useState } from "react";
+import { useRef, useState } from "react";
 import { apiFetch } from "./auth";
 import { useApi } from "./ModelViews";
 import { Field, Modal } from "./ModelOps";
@@ -17,31 +17,78 @@ const KIND = { content: "Content sync", dr: "DR sync" };
 const BATCH = { queued: "queued", sending: "sending", sent: "sent", failed: "failed", received: "received",
   waiting: "waiting for a Super Admin", committing: "being committed", committed: "committed", discarded: "discarded" };
 
-function Scope({ value, onChange }) {
-  const { data: models } = useApi("/api/v1/models");
-  const { data: plist } = useApi("/api/v1/projects");
-  const ms = (Array.isArray(models) ? models : models?.models || []).filter((m) => m.kind !== "template");
-  const ps = plist?.projects || [];
-  const all = value?.all !== false;
-  const pick = (k, id) => {
+// what a content pairing sends (owner, 29 Nov 2026, 17:52: "when we sync what can we sync projects or models or both? Also
+// when selecting models or projects can I have a search"): the entire site, or chosen models, projects and the
+// organisation's content, any mix; one search filters both lists, and the ticked ones stay ticked while hidden
+// What is sent (owner, 29 Nov 2026, 17:52-17:53: "filter on model and project selection"; "show models in one tab project in
+// another and allow me to filter"): the models, the projects and the organisation's content each on a tab, each list with
+// its own filter, only the chosen ones, and tick or untick those shown
+function ChooseList({ items, k, value, onChange, what }) {
+  const [q, setQ] = useState("");
+  const [onlyChosen, setOnlyChosen] = useState(false);
+  const chosen = new Set(value?.[k] || []);
+  const hit = (n) => !q.trim() || String(n || "").toLowerCase().includes(q.trim().toLowerCase());
+  const shown = items.filter((it) => hit(it.name) && (!onlyChosen || chosen.has(it.id)));
+  const set = (ids, on) => {
     const cur = new Set(value?.[k] || []);
-    if (cur.has(id)) cur.delete(id); else cur.add(id);
+    ids.forEach((id) => (on ? cur.add(id) : cur.delete(id)));
     onChange({ ...value, all: false, [k]: [...cur] });
   };
   return (
+    <div role="tabpanel">
+      <input type="search" value={q} onChange={(e) => setQ(e.target.value)} placeholder={`Filter ${what} by name`}
+        aria-label={`Filter ${what}`} />{" "}
+      <label className="check small"><input type="checkbox" checked={onlyChosen} onChange={(e) => setOnlyChosen(e.target.checked)} /> Only
+        the chosen ones</label>
+      <p className="small">{shown.length} of {items.length} shown, {chosen.size} chosen.{" "}
+        <button className="linkish small" onClick={() => set(shown.map((it) => it.id), true)}>Tick those shown</button>{" · "}
+        <button className="linkish small" onClick={() => set(shown.map((it) => it.id), false)}>Untick those shown</button></p>
+      <div className="pairing-list">
+        {shown.map((it) => (
+          <label key={it.id} className="check small"><input type="checkbox" checked={chosen.has(it.id)}
+            onChange={() => set([it.id], !chosen.has(it.id))} /> {it.name}</label>))}
+        {shown.length === 0 && <p className="quiet small">{items.length ? `No ${what.replace(/s$/, "")} matches.` : `There are no ${what} on this site.`}</p>}
+      </div>
+    </div>
+  );
+}
+
+function Scope({ value, onChange }) {
+  const { data: models } = useApi("/api/v1/models");
+  const { data: plist } = useApi("/api/v1/projects");
+  const [tab, setTab] = useState("models");
+  const ms = (Array.isArray(models) ? models : models?.models || []).filter((m) => m.kind !== "template")
+    .map((m) => ({ id: String(m.id), name: m.name }));
+  const ps = (plist?.projects || []).map((p) => ({ id: String(p.guid || p.id), name: p.name }));
+  const all = value?.all !== false;
+  const nM = (value?.models || []).length;
+  const nP = (value?.projects || []).length;
+  const TABS = [["models", `Models (${nM} chosen)`], ["projects", `Projects (${nP} chosen)`],
+    ["organisation", `Organisation${value?.organisation ? " (chosen)" : ""}`]];
+  return (
     <div>
-      <label className="check"><input type="radio" checked={all} onChange={() => onChange({ all: true })} /> The entire site</label>
-      <label className="check"><input type="radio" checked={!all} onChange={() => onChange({ all: false, models: [], projects: [], organisation: false })} /> Chosen models and projects</label>
+      <label className="check"><input type="radio" checked={all} onChange={() => onChange({ all: true })} /> The entire site: every
+        model and project (and any made later) and the organisation's content</label>
+      <label className="check"><input type="radio" checked={!all} onChange={() => onChange({ all: false, models: [], projects: [], organisation: false })} /> Chosen
+        models and projects: any mix of models, projects and the organisation's content</label>
       {!all && (
         <div className="pairing-scope">
-          <div><b>Models</b>{ms.map((m) => (
-            <label key={m.id} className="check small"><input type="checkbox" checked={(value.models || []).includes(String(m.id))}
-              onChange={() => pick("models", String(m.id))} /> {m.name}</label>))}</div>
-          <div><b>Projects</b>{ps.map((p) => (
-            <label key={p.guid || p.id} className="check small"><input type="checkbox" checked={(value.projects || []).includes(String(p.guid || p.id))}
-              onChange={() => pick("projects", String(p.guid || p.id))} /> {p.name}</label>))}</div>
-          <label className="check small"><input type="checkbox" checked={!!value.organisation}
-            onChange={() => onChange({ ...value, organisation: !value.organisation })} /> The organisation's content (its own views, templates, skills, the board, the library)</label>
+          <div className="tabs" role="tablist">
+            {TABS.map(([k, l]) => (
+              <button key={k} role="tab" aria-selected={tab === k} className={tab === k ? "tab on" : "tab"} onClick={() => setTab(k)}>{l}</button>))}
+          </div>
+          {tab === "models" && <ChooseList items={ms} k="models" value={value} onChange={onChange} what="models" />}
+          {tab === "projects" && <>
+            <p className="quiet small">A project brings its own documents and settings; its models are chosen on the Models tab.</p>
+            <ChooseList items={ps} k="projects" value={value} onChange={onChange} what="projects" /></>}
+          {tab === "organisation" && (
+            <div role="tabpanel">
+              <label className="check small"><input type="checkbox" checked={!!value.organisation}
+                onChange={() => onChange({ ...value, all: false, organisation: !value.organisation })} /> The organisation's content (its own
+                views, templates, skills, the board, the library)</label>
+            </div>)}
+          <p className="quiet small">Chosen: {nM} model{nM === 1 ? "" : "s"}, {nP} project{nP === 1 ? "" : "s"}
+            {value.organisation ? ", the organisation's content" : ""}.</p>
         </div>)}
     </div>
   );
@@ -97,6 +144,34 @@ function PairDialog({ onClose, onDone }) {
   );
 }
 
+// Copy with feedback (owner, 29 Nov 2026, 17:48: "When a key is copied i need some sort of feedback its being copied"):
+// Copied for a few seconds, or, where the browser refuses the clipboard, the key selected with how to copy it by hand
+export function CopyButton({ text, what = "It" }) {
+  const [state, setState] = useState("");
+  const ref = useRef(null);
+  async function copy() {
+    try {
+      if (!navigator.clipboard?.writeText) throw new Error("no clipboard");
+      await navigator.clipboard.writeText(text);
+      setState("copied");
+    } catch {
+      const shown = ref.current?.closest(".ed-form")?.querySelector("code.pairing-key");   // the key on the screen
+      const sel = window.getSelection?.();
+      if (sel && shown) { const r = document.createRange(); r.selectNodeContents(shown); sel.removeAllRanges(); sel.addRange(r); }
+      setState("select");
+    }
+    setTimeout(() => setState(""), 4000);
+  }
+  return (
+    <span className="copy-button" ref={ref}>
+      <button onClick={copy} aria-live="polite">{state === "copied" ? "✓ Copied" : "Copy"}</button>
+      {state === "copied" && <span className="status good small" role="status"> {what} is copied: paste it on the other site.</span>}
+      {state === "select" && <span className="status warn small" role="status"> The browser did not let the page copy it: it is
+        selected, press Ctrl+C (Cmd+C on a Mac).</span>}
+    </span>
+  );
+}
+
 function KeyDialog({ onClose, onDone }) {
   const [name, setName] = useState("");
   const [out, setOut] = useState(null);
@@ -119,7 +194,7 @@ function KeyDialog({ onClose, onDone }) {
           <>
             <p>Give this key to the sending site's Super Admin. It is not shown again.</p>
             <p><code className="pairing-key">{out.key}</code></p>
-            <button onClick={() => navigator.clipboard?.writeText(out.key)}>Copy</button>
+            <CopyButton text={out.key} what="The key" />
           </>)}
         {err && <p className="status bad">{err}</p>}
       </div>
@@ -161,8 +236,68 @@ function Batches({ p, onChange }) {
   );
 }
 
+// what a pairing was set up with, and what may be changed (owner, 29 Nov 2026, 17:48: "I need to be able to open the what was
+// configured / edit it"): the sending side's what and when, the receiving side's commit; the address, the key and the kind
+// stay (a pairing is made again for those)
+function OpenDialog({ p, onClose, onDone }) {
+  const sender = p.side === "sender";
+  const [d, setD] = useState({ send_mode: p.send_mode || "manual", every_minutes: p.every_minutes || 60, scope: p.scope || { all: true },
+    commit_mode: p.commit_mode || "manual" });
+  const [busy, setBusy] = useState(false);
+  const [err, setErr] = useState("");
+  const set = (k, v) => setD({ ...d, [k]: v });
+  const dr = p.kind === "dr";
+  async function save() {
+    setBusy(true); setErr("");
+    try {
+      await post(`/api/v1/pairings/${p.id}`, sender ? { action: "change", send_mode: d.send_mode, every_minutes: d.every_minutes, scope: d.scope }
+        : { action: "change", commit_mode: d.commit_mode }, "PUT");
+      onDone(); onClose();
+    } catch (e) { setErr(e.message); setBusy(false); }
+  }
+  return (
+    <Modal title={`${p.name}: ${sender ? "sending" : "receiving"}`} wide onClose={onClose}
+      actions={<><button onClick={onClose}>Close</button><button className="primary" disabled={busy} onClick={save}>{busy ? "Saving..." : "Save the changes"}</button></>}>
+      <div className="ed-form">
+        <table className="grid-table small"><tbody>
+          <tr><th scope="row">This site</th><td>{sender ? "sends (Site 1)" : "takes (Site 2)"}</td></tr>
+          <tr><th scope="row">{sender ? "Sends to" : "Comes from"}</th><td>{p.peer_name || "?"}{p.peer_url ? ` · ${p.peer_url}` : ""}</td></tr>
+          <tr><th scope="row">Kind</th><td>{KIND[p.kind]}{dr ? " (the entire site, sent by itself, committed by itself)" : ""}</td></tr>
+          <tr><th scope="row">State</th><td>{STATUS[p.status] || p.status}{p.last_error ? ` · ${p.last_error}` : ""}</td></tr>
+          {sender && <tr><th scope="row">Certificate trusted</th><td>{p.peer_pin ? <code className="small">{p.peer_pin}</code> : "one this site trusts already"}</td></tr>}
+          <tr><th scope="row">Batches</th><td>{sender ? `next is ${p.next_seq}` : `last taken ${p.last_seq}`}{p.last_sent_at ? `; last sent ${fmtDateTime(p.last_sent_at)}` : ""}
+            {p.last_received_at ? `; last received ${fmtDateTime(p.last_received_at)}` : ""}</td></tr>
+          <tr><th scope="row">Made</th><td>{fmtDateTime(p.created_at)} by {p.created_by}{p.modified_at ? `; changed ${fmtDateTime(p.modified_at)}` : ""}</td></tr>
+          {p.note && <tr><th scope="row">Note</th><td>{p.note}</td></tr>}
+        </tbody></table>
+        {sender && !dr && <>
+          <Field label="When">
+            <select value={d.send_mode} onChange={(e) => set("send_mode", e.target.value)}>
+              <option value="manual">By hand (Sync now)</option>
+              <option value="auto">By itself: what changed, every few minutes</option>
+            </select></Field>
+          {d.send_mode === "auto" && <Field label="Every (minutes)"><input type="number" min={5} max={10080} value={d.every_minutes}
+            onChange={(e) => set("every_minutes", Number(e.target.value))} /></Field>}
+          <Field label="What"><Scope value={d.scope} onChange={(v) => set("scope", v)} /></Field>
+          <p className="quiet small">The entire site takes in models and projects made later by itself; with chosen ones, tick a new
+            one here and it goes at the next sync.</p></>}
+        {sender && dr && <Field label="Every (minutes)"><input type="number" min={5} max={10080} value={d.every_minutes}
+          onChange={(e) => set("every_minutes", Number(e.target.value))} /></Field>}
+        {!sender && !dr && <Field label="Commit">
+          <select value={d.commit_mode} onChange={(e) => set("commit_mode", e.target.value)}>
+            <option value="manual">By a Super Admin (looking first)</option><option value="auto">By itself</option>
+          </select></Field>}
+        <p className="quiet small">The address, the key and the kind stay as they were made: to change them, remove the pairing and
+          pair again.</p>
+        {err && <p className="status bad">{err}</p>}
+      </div>
+    </Modal>
+  );
+}
+
 function Row({ p, refresh, setMsg }) {
   const [open, setOpen] = useState(false);
+  const [editing, setEditing] = useState(false);
   const [mode, setMode] = useState(p.commit_mode);
   const act = async (action, extra = {}) => {
     const sure = { stop: p.side === "receiver" && p.kind === "dr"
@@ -201,11 +336,13 @@ function Row({ p, refresh, setMsg }) {
               {p.commit_mode === "auto" ? "Commit by hand" : "Commit by itself"}</button>)}
           {["waiting", "accepted"].includes(p.status) && <button onClick={() => act("stop")}>{p.side === "receiver" && p.kind === "dr" ? "Stop and take over" : "Stop"}</button>}
           {p.side === "sender" && p.status === "stopped" && <button onClick={() => act("resume")}>Resume</button>}
+          <button onClick={() => setEditing(true)}>Open</button>
           <button onClick={() => setOpen(!open)}>{open ? "Hide batches" : "Batches"}</button>
           <button className="linkish" onClick={() => act("remove")}>Remove</button>
         </td>
       </tr>
       {open && <tr><td colSpan={6}><Batches p={p} onChange={refresh} /></td></tr>}
+      {editing && <OpenDialog p={p} onClose={() => setEditing(false)} onDone={refresh} />}
     </>
   );
 }
