@@ -266,6 +266,8 @@ services:
       # for the AI's documentation tools (R9.3, D796): the printed guides' PDFs and the on-screen help
       - ./documents:/data/docs/documents:ro
       - ./services/web/src/help/catalogue.json:/data/docs/help/catalogue.json:ro
+      # the manual test pack (manual-tests/, owner, 29 Nov 2026): System admin > Self-test > Manual tests reads its steps
+      - ./manual-tests:/data/manual-tests:ro
     networks: [frontend, backend]
     healthcheck:
       test: ["CMD", "python", "-c", "import urllib.request,sys; sys.exit(0 if urllib.request.urlopen('http://localhost:8000/api/health').status==200 else 1)"]

@@ -74,6 +74,7 @@ SHARE = [
     (r"^\./work/tests$", "work/tests"),
     (r"^\./work$", "work"),
     (r"^\./deploy/proxy/templates$", "repo/cloud/proxy/templates"),   # the cloud's copy (proxy_for_cloud)
+    (r"^\./manual-tests$", "repo/manual-tests"),                    # the manual test pack (Self-test > Manual tests)
     (r"^\./deploy/(.+)$", r"repo/deploy/\1"),
     (r"^\./deploy$", "repo/deploy"),
     (r"^jenkins-home$", "jenkins-home"),

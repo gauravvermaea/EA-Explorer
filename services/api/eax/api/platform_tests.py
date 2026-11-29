@@ -11,6 +11,11 @@ System admin > Scaling. Super Admins and IT Admins (system.operate) only; nobody
   POST /api/v1/admin/tests/delete                       {runs | "all", older_than_days}: delete test results for good (R2.43)
   POST /api/v1/admin/tests/prune                        {runs | "all", fulls, older_than_days}: delete only the detailed
                                                         files; the summaries and results stay (D825)
+  GET  /api/v1/admin/tests/manual                       the manual tests (manual-tests/), each step's newest result
+  POST /api/v1/admin/tests/manual                       {case, result, notes}: record one step's result (its history kept)
+  GET  /api/v1/admin/tests/manual/<case>                one step's results, newest first
+  GET  /api/v1/admin/tests/manual/workbook              the steps as Excel with this site's results filled in
+  GET  /api/v1/admin/tests/manual/pack                  the whole pack (test data, prompts, the workbook) as a zip
   GET  /api/v1/admin/tests/full                         the full tests kept (eax test full), newest first (D825)
   GET  /api/v1/admin/tests/full/<id>                    one, with every step's summary;  .../page  its summary page
   GET  /api/v1/admin/tests/coverage?scope=             the code coverage over the last runs (R3.10)
@@ -349,6 +354,83 @@ class TestPrune(MethodView):
                          details={k: v for k, v in out.items() if k not in ("notes", "removed")})
         return {**{k: v for k, v in out.items() if k != "removed"}, "removed": len(out["removed"]),
                 "message": full_tests.message(out)}
+
+
+# ---------------------------------------------------------------- the manual tests (owner, 29 Nov 2026, 11:46)
+@blp.route("/tests/manual")
+class ManualTests(MethodView):
+    """/api/v1/admin/tests/manual: GET the manual tests and each step's newest result; POST one step's result."""
+    @blp.doc(security=SECURITY)
+    @blp.response(200, Free)
+    @require_auth("system.operate")
+    def get(self):
+        """The manual tests (the repository's manual-tests pack): every area and step with its newest result"""
+        from ..testing import manual
+        with store.engine().connect() as conn:
+            return manual.listing(conn)
+
+    @blp.doc(security=SECURITY)
+    @blp.arguments(FreeIn)
+    @blp.response(200, Free)
+    @require_auth("system.operate")
+    def post(self, data):
+        """Record one step's result {case, result: Pass|Fail|Blocked|Not run, notes}; earlier ones are kept"""
+        from .. import __version__
+        from ..metamodel_edit import EditError
+        from ..testing import manual
+        data = data or {}
+        try:
+            with store.engine().begin() as conn:
+                out = manual.record(conn, str(data.get("case") or ""), str(data.get("result") or ""),
+                                    str(data.get("notes") or ""), g.user.username, __version__)
+        except EditError as exc:
+            abort(exc.status, message=str(exc))
+        with get_engine().begin() as conn:
+            audit.record(conn, actor=g.user.username, action="selftest.manual_result", object_type="manual_test",
+                         object_id=out["case"], details={"result": out["result"]})
+        return out
+
+
+@blp.route("/tests/manual/workbook")
+class ManualWorkbook(MethodView):
+    """/api/v1/admin/tests/manual/workbook: GET the manual tests as Excel, this site's results filled in."""
+    @blp.doc(security=SECURITY)
+    @require_auth("system.operate")
+    def get(self):
+        """The manual tests as an Excel workbook with each step's newest result"""
+        from ..testing import manual
+        with store.engine().connect() as conn:
+            data = manual.workbook(conn)
+        return send_file(io.BytesIO(data), as_attachment=True, download_name="manual-tests.xlsx",
+                         mimetype="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet")
+
+
+@blp.route("/tests/manual/pack")
+class ManualPack(MethodView):
+    """/api/v1/admin/tests/manual/pack: GET the whole manual test pack as a zip (test data, prompts, the workbook)."""
+    @blp.doc(security=SECURITY)
+    @require_auth("system.operate")
+    def get(self):
+        """The manual test pack as a zip: its test data, prompts and the workbook with this site's results"""
+        from ..testing import manual
+        if not manual.pack_here():
+            abort(404, message="The manual test pack is not here (manual-tests, mounted at /data/manual-tests).")
+        with store.engine().connect() as conn:
+            data = manual.pack_zip(conn)
+        return send_file(io.BytesIO(data), as_attachment=True, download_name="manual-tests.zip", mimetype="application/zip")
+
+
+@blp.route("/tests/manual/<string:case_id>")
+class ManualCase(MethodView):
+    """/api/v1/admin/tests/manual/{case_id}: GET one step's results, newest first."""
+    @blp.doc(security=SECURITY)
+    @blp.response(200, Free)
+    @require_auth("system.operate")
+    def get(self, case_id):
+        """One manual test step's results, newest first"""
+        from ..testing import manual
+        with store.engine().connect() as conn:
+            return {"case": case_id, "history": manual.history(conn, case_id)}
 
 
 @blp.route("/tests/full")

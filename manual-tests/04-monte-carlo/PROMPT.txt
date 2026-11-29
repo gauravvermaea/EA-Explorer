@@ -1,0 +1,15 @@
+Use EA Explorer's Monte Carlo tools in the project "Protea claims modernisation (test)".
+
+Call how_to_run_monte_carlo first and follow it. The numbers are in the workbook
+manual-tests\04-monte-carlo\monte-carlo-inputs.xlsx (read it with your own file tools; it is the source of every figure).
+
+1. A roadmap study "Claims programme 2027": the six work packages in sheet "Roadmap (weeks)" with their low, most
+   likely and high durations and what each waits for; the group "Guidewire" (medium) of WP3 and WP5; target 26 weeks.
+2. A business case study "Azure Blob business case" from sheet "Business case (ZAR m)", currency ZAR.
+3. A risk study "Claims risks 2027" from sheet "Risks (ZAR m a year)", with the chances after controls, and the
+   amount R5m to report the chance of passing.
+4. A scenarios study "Document storage options" from sheet "Scenarios (scores 1-10)", with the futures' weights
+   F1 0.5, F2 0.3, F3 0.2.
+
+For each: show me the inputs before you save them and wait for my yes; then run it and explain the result in plain
+words: the chance of the target, P50, P80 and P90, what drives it most. Do not delete anything.

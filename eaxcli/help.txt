@@ -604,6 +604,13 @@ and IT Admins.
           changed or signed in; --insecure for a certificate this computer does not trust; --folder for the report
           (default work/tests/url-<time>/report.md). Without --url, eax test smoke and full are as they always were.
           The self-test itself needs the database: on a server run it there; in the cloud, ./eax-cloud test.
+  site-mirror [--port 8080]  the site pairing tested both ways with the simulator (eax sync-sim), no second site:
+          this installation pairs with it and sends (a batch with a model, a gap answered, a damaged batch, the
+          simulator down and back, the pairing stopped), then the simulator sends to it (waiting, accepted, a batch,
+          the same again, a gap, damaged, not a batch, from a newer release, a wrong key, a real batch, stopped).
+          Nothing is committed; the pairings it makes are removed. The containers reach the simulator through this
+          computer on --port. In eax test full after the upgrade test; --no-mirror leaves it out. The report:
+          work/tests/site-mirror-<time>/report.md.
   backup-restore  the backup and restore test, on this installation (R5.6-B1; restore is the same): one command
           after another from eax itself, each waited for (no test container, no job queue). A backup B1; a test
           project and models with content of every kind (documents, a KPI, a custom view, tags, an uncommitted change,
@@ -988,6 +995,19 @@ What {eax} screen falls back to when the full screen cannot open. Each option of
 Enter leaves an optional one out. The whole command is shown before it runs, and it runs only when you answer y. Typing
 a command that does not exist shows the nearest ones (did you mean).
 $ {eax} menu
+
+### sync-sim sink [--port 8080] [--wait] [--refuse] [--gap-at N] [--damage-at N] [--stop-after N] [--folder DIR] | source --key KEY [--url URL] [--replay DIR] [--case CASE]
+The site mirror simulator (owner, 29 Nov 2026): it plays the other site of a site pairing so one installation can be
+tested by hand. sink plays Site 2: it prints a key, an address and the Trust fingerprint to give System Admin >
+Site pairings > Pair with a site, then checks and keeps every batch this site sends (in work/sync-sim/received or
+--folder); --wait answers waiting instead of accepting, --refuse refuses, --gap-at N answers a gap at batch N,
+--damage-at N says batch N arrived damaged, --stop-after N stops the pairing after N batches; Ctrl+C ends it. source
+plays Site 1: make a key on Site pairings > Make a key and give it with --key; it introduces itself, waits until you
+accept, then sends each case (--case all, or one of hello, batch, duplicate, gap, damaged, not-a-batch, newer,
+wrong-key, replay, stopped); --replay DIR sends the batches a sink kept (real models) too; --url another site
+(default this one). The automated form: eax test site-mirror.
+$ {eax} sync-sim sink --port 8080
+$ {eax} sync-sim source --key eaxp_... --replay work/sync-sim/received
 
 ### site [build|check|shots|pdfs] [--only PAGES] [--missing]
 > Makes the website and its pictures, and prints the 24 guides as PDFs.

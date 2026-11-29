@@ -79,6 +79,11 @@
           "path": "work/packs",
           "ro": true,
           "target": "/data/packs-extra"
+        },
+        {
+          "path": "repo/manual-tests",
+          "ro": true,
+          "target": "/data/manual-tests"
         }
       ],
       "ours": "api",
@@ -903,6 +908,7 @@
     "repo/deploy/secrets",
     "repo/deploy/superset",
     "repo/library",
+    "repo/manual-tests",
     "superset-home",
     "tls",
     "work",

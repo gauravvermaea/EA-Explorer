@@ -1,0 +1,20 @@
+Run the EA Explorer discovery project "Protea claims discovery".
+
+1. Call run_discovery_project with project "Protea claims discovery", read "all", gone "mark", ai_client "Claude".
+   Read the guide it returns and follow it.
+2. The source is the folder manual-tests\01-discovery in my EA Explorer folder
+   (C:\Users\gaura\Github\EA-Enterpise\manual-tests\01-discovery). Read every Word and Excel file in it with your own
+   file tools. Skip PROMPT.txt.
+3. A file marked "NOT FOR AI USE OR AUTOMATED PROCESSING" must not be read or used: report only its title, place and
+   date with discovery_report_skipped.
+4. Before adding anything, call get_metamodel for the target model and fit what you find to its types and allowed
+   relationships. Use search_entities first: update what is already there, add what is new, and where you are not
+   sure two things are the same, add yours and say "may be the same as" when you record where it was found.
+5. Add the business capabilities, processes, roles, applications, interfaces, data objects and technology with
+   add_entities and add_relationships, with their attributes (owner, lifecycle, criticality, vendor, hosting, cost,
+   versions, end of support) where the metamodel has them.
+6. Record where every element and relationship came from with discovery_record_found (file, sheet or section, row
+   or paragraph).
+7. Log the architecture decision and the dispensation in the overview document with discovery_log_decision.
+8. Finish with discovery_finish_run and a short summary (what you found, any metamodel changes, your doubts), then
+   show me the run's report.

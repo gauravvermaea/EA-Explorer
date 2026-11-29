@@ -825,8 +825,9 @@ unknown_command() {
 # ------------------------------------------------------------------ commands
 # eax test --reset-survival: settings outlive a real reset (D561); eax test backup-restore, restore and full: the backup
 # and restore test runs one command after another from eax itself (R5.6-B1): one Python program for every form
-if [ "$CMD" = "test" ]; then case " $* " in *" test backup-cases "*|*" test release "*|*" test upgrade "*|*" --reset-survival "*|*" backup-restore "*|*" restore "*|*" full "*|*" sonar "*|*" test jenkins "*|*" test commands "*|*" --url "*) exec "$BASH" ./eaxpy.sh "$@" ;; esac; fi
+if [ "$CMD" = "test" ]; then case " $* " in *" test backup-cases "*|*" test release "*|*" test upgrade "*|*" --reset-survival "*|*" backup-restore "*|*" restore "*|*" full "*|*" sonar "*|*" test jenkins "*|*" test commands "*|*" test site-mirror "*|*" --url "*) exec "$BASH" ./eaxpy.sh "$@" ;; esac; fi
 [ "$CMD" = "upgrade" ] && exec "$BASH" ./eaxpy.sh "$@"   # one release up, the safe way (Release 22, D982)
+[ "$CMD" = "sync-sim" ] && exec "$BASH" ./eaxpy.sh "$@"   # the site mirror simulator (owner, 29 Nov 2026)
 case "$CMD" in
   help|-h|--help|/\?) show_help "${2:-}" "${3:-}"; exit $? ;;
   document)       shift; document "$@"; exit 0 ;;

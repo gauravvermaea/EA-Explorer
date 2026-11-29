@@ -174,7 +174,7 @@ export default function SelfTest() {
         named <code>self_test_&lt;id&gt;_&lt;n&gt;</code> and tests only inside them, so nothing else changes and runs can be repeated.
         The same runs come from <code>eax test</code> and CI. Fixtures stay until you purge them (Test fixtures).</p>
       <div className="tabs sub" role="tablist" aria-label="Self-test">
-        {[["run", "Run"], ["summary", "Summary"], ["history", "History"], ["security", "Security"], ["performance", "Performance"], ["fixtures", "Test data"], ["harness", "API harness"]].map(([k, l]) => (
+        {[["run", "Run"], ["summary", "Summary"], ["history", "History"], ["security", "Security"], ["performance", "Performance"], ["fixtures", "Test data"], ["harness", "API harness"], ["manual", "Manual tests"]].map(([k, l]) => (
           <button key={k} role="tab" aria-selected={tab === k} className={`tab${tab === k ? " on" : ""}`} onClick={() => setTab(k)}>{l}</button>))}
       </div>
       {err && <p className="status bad">{err}</p>}
@@ -192,10 +192,94 @@ export default function SelfTest() {
       {tab === "performance" && <PerformanceTrend />}
       {tab === "fixtures" && <FixturesTab runs={data?.runs || []} />}
       {tab === "harness" && <ApiHarness />}
+      {tab === "manual" && <ManualTests />}
       {open && <RunDetail id={open} busy={!!live} onRepeat={repeated} onClose={() => { setOpen(null); void load(); }} />}
       {watchRun !== null && (watchRun || live) && <TestWatch runId={watchRun || live.id} live
         onClose={() => { setWatchRun(null); window.location.hash = "#/admin/self-test"; }} />}
     </div>
+  );
+}
+
+// ---------------------------------------------------------------- the manual tests (owner, 29 Nov 2026, 11:46)
+// The repository's manual test pack (manual-tests/): every area and step, each step's newest result, a result recorded
+// here (its history kept), and the steps as Excel or the whole pack as a zip to take away.
+const MANUAL_RESULTS = ["Pass", "Fail", "Blocked", "Not run"];
+const RESULT_CLASS = { Pass: "good", Fail: "bad", Blocked: "warn", "Not run": "quiet" };
+
+function ManualTests() {
+  const [data, setData] = useState(null);
+  const [err, setErr] = useState("");
+  const [area, setArea] = useState("");
+  const load = async () => { try { setData(await apiFetch("/api/v1/admin/tests/manual")); setErr(""); } catch (e) { setErr(e.message); } };
+  useEffect(() => { void load(); }, []);
+  if (err) return <p className="status bad">{err}</p>;
+  if (!data) return <p className="quiet">Loading the manual tests...</p>;
+  if (!data.pack) return <p className="status warn">The manual test pack is not here: the folder manual-tests is mounted into the api
+    container at /data/manual-tests (docker-compose.yml). Start EA Explorer again from its folder.</p>;
+  const shown = data.areas.find((a) => a.area === area) || data.areas[0];
+  const c = data.counts || {};
+  const download = (path, name) => apiDownload(path, name).catch((e) => setErr(e.message));
+  return (
+    <section className="manual-tests">
+      <p className="quiet small">What the automated tests cannot do: people, phones, other apps, two sites, real clouds and your own AI
+        through MCP. Do the steps, record each result here (earlier results are kept), or take the steps away as Excel.
+        The test data and prompts are in the pack. New steps are added in the repository (manual-tests/cases.py).</p>
+      <p className="small">
+        {MANUAL_RESULTS.map((r) => <span key={r} className={`status ${RESULT_CLASS[r]}`}>{r}: {c[r] || 0} </span>)}
+        <span className="quiet">Not filled in: {c["not filled in"] || 0}</span>
+      </p>
+      <p>
+        <button className="secondary" onClick={() => download("/api/v1/admin/tests/manual/workbook", "manual-tests.xlsx")}>Download the steps (Excel)</button>{" "}
+        <button className="secondary" onClick={() => download("/api/v1/admin/tests/manual/pack", "manual-tests.zip")}>Download the pack (zip: test data, prompts, steps)</button>
+      </p>
+      <label className="small">Area{" "}
+        <select value={shown?.area || ""} onChange={(e) => setArea(e.target.value)} aria-label="Area">
+          {data.areas.map((a) => {
+            const done = a.steps.filter((s) => s.last).length;
+            return <option key={a.area} value={a.area}>{a.area} ({done}/{a.steps.length})</option>;
+          })}
+        </select>
+      </label>
+      {shown && <>
+        <p className="quiet small">{shown.about}</p>
+        <table className="grid-table small manual-steps">
+          <thead><tr><th scope="col">Id</th><th scope="col">What to do</th><th scope="col">Test data</th><th scope="col">What should happen</th>
+            <th scope="col">Result</th></tr></thead>
+          <tbody>{shown.steps.map((s) => <ManualStep key={s.id} step={s} onSaved={load} />)}</tbody>
+        </table>
+      </>}
+    </section>
+  );
+}
+
+function ManualStep({ step, onSaved }) {
+  const [result, setResult] = useState(step.last?.result || "");
+  const [notes, setNotes] = useState(step.last?.notes || "");
+  const [msg, setMsg] = useState("");
+  const [busy, setBusy] = useState(false);
+  const save = async () => {
+    setBusy(true);
+    try {
+      await apiFetch("/api/v1/admin/tests/manual", { method: "POST", body: JSON.stringify({ case: step.id, result, notes }) });
+      setMsg("Saved."); onSaved();
+    } catch (e) { setMsg(e.message); } finally { setBusy(false); }
+  };
+  const last = step.last;
+  return (
+    <tr>
+      <td>{step.id}</td><td>{step.do}</td><td>{step.data}</td><td>{step.expect}</td>
+      <td>
+        <select value={result} onChange={(e) => setResult(e.target.value)} aria-label={`Result of ${step.id}`}>
+          <option value="">Choose...</option>
+          {MANUAL_RESULTS.map((r) => <option key={r} value={r}>{r}</option>)}
+        </select>
+        <textarea rows={2} value={notes} onChange={(e) => setNotes(e.target.value)} placeholder="What you saw" aria-label={`Notes on ${step.id}`} />
+        <button className="small" disabled={!result || busy} onClick={save}>Save</button>
+        {last && <p className={`small status ${RESULT_CLASS[last.result] || ""}`}>{last.result}, {last.tested_by}, {fmtDateTime(last.tested_at)}
+          {last.version ? ` (${last.version})` : ""}{last.times > 1 ? `; ${last.times} results` : ""}</p>}
+        {msg && <p className="small quiet">{msg}</p>}
+      </td>
+    </tr>
   );
 }
 

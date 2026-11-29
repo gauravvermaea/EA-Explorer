@@ -1,0 +1,8 @@
+# The second site for the site mirror tests (sheet 02 Site mirror): put these lines in C:\EA-Explorer-Site2\work\eaexplorer.env
+# after its first init, so it runs beside your installation on other ports. No password here: the site makes its own.
+EAX_HTTPS_PORT=8443
+EAX_HTTP_PORT=8081
+EAX_MTLS_PORT=9444
+# and write this one word into C:\EA-Explorer-Site2\work\compose-project (its own Docker project):
+#   eaexplorer-site2
+# Site 1 reaches Site 2 from inside its containers at https://host.docker.internal:8443

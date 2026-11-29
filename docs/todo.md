@@ -14,6 +14,8 @@ Release 22 accepted as 14.9.0 (D989), the first published release since 14.5.0 (
 - [ ] The new commands' refusals, by hand: `.\eax upgrade --from 14.5.0` (refused: the installation reports 14.9.0), `.\eax upgrade --from 14.9.0` (nothing newer published), `.\eax update` (offers only the next release, none yet), `python tools/release.py next 14.8.0` (14.9.0), `python tools/release.py check v14.9.0` (consistent).
 - [ ] The DR check by hand once: `.\dr\eax-drill.ps1 -Install <folder> -Dr <new folder> -Temp <folder> -SmokeAfter -Strict -ThenBack` (a failed smoke test now fails the drill).
 - [ ] The deploy page opened from the deploy repository folder: the newest release at the top, the release choice on the basic and advanced installs, the Upgrade tile naming the next release (14.9.0 after 14.8.0) and refusing 14.5.0, the Commands tile's upgrade.
+- [ ] New in tonight's run (D997): `.\eax test site-mirror` on its own first (Windows may ask to let Python listen on port 8080: allow it); then System admin › Self-test › Manual tests opens, a result saves, both downloads work.
+- [ ] The manual tests: manual-tests\manual-tests.xlsx, or on the Self-test page (12 areas, 122 steps).
 - [ ] Then the release, 14.10.0 (14.9.0 is not tagged on its own, D996): `python tools/release.py check 14.10.0`, then `python tools/release.py commands 14.10.0`. Was: `python tools/release.py commands 14.9.0` (both repositories, the deploy repository tagged v14.9.0 too); Publish images (Actions); the 11 packages made public once; `.\eax test release --published`; the basic install double-clicked on Windows and run on Linux (it now fetches the deploy repository at v14.9.0).
 
 ## Release 14.10: AWS and Azure, accepted in 14.10.0 (D995, D996)
