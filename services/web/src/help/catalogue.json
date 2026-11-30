@@ -4433,7 +4433,7 @@
   "tab:Story": {
     "what": "The story of a run: one connected story through the screens, the admin, model admin, project lead, architect, approver and stakeholder taking turns, with each scene's caption and picture.",
     "how": [
-      "Choose a run that ran the story (the full test, or eax test story); open a part to see its scenes, who did each and how it went.",
+      "Choose a run that ran the story (the full test, or eax test story), or The plan to read the story as it will be told, with no run; open a part to see its scenes, who did each and how it went.",
       "Play the story shows the pictures one after another with their captions; the zip and the video are the material for a video of the whole app.",
       "A part that failed stopped the story: the parts after it show as skipped, and the failed scene says what the page showed."
     ]
@@ -4448,6 +4448,17 @@
   "button:⬇ Captions and pictures (zip)": "Downloads the story's captions, its pictures in order and story.json in one zip: the material for a video of the whole app.",
   "button:⬇ The whole story as a video": "Downloads the whole story as one video, as the browser recorded it.",
   "button:‹ Back": "Goes back one step.",
+  "tab:API scenarios": {
+    "what": "Every API scenario: each screen's or workflow's calls in order, without a browser, positive and negative, with how each went in a run (the latest by default).",
+    "how": [
+      "Choose a run that ran the API scenarios (the full test, or eax test api-scenario); with no run yet every scenario shows as not run.",
+      "Narrow by kind, by how it went, or by words; open a scenario to read what it does, its calls in order, its clean-up and, when it failed, why.",
+      "Every step of every scenario, with what each checks, is under Documentation > API scenarios; Documentation > End-to-end tests describes the story and the scenarios for everyone."
+    ],
+    "example": "AS-01 Models: make a model from scratch, find it in the list, delete it (positive)."
+  },
+  "field:How it went": "Shows only the scenarios that passed, failed, had a warning, were skipped, or were not run in the chosen run.",
+  "field:Id, screen or words": "Finds scenarios by their id (AS-01), their screen, or words in their title or description.",
   "step:1. It asks for a key.": {
     "what": "The sync demo's first step (in): the utility asks for the pairing key made on Site pairings.",
     "how": [

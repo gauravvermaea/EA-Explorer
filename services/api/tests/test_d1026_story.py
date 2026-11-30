@@ -474,9 +474,9 @@ def test_a_full_run_from_before_the_story_is_still_a_full_run():
 
 def test_the_story_tab_and_its_endpoint():
     jsx = _src("services/web/src/TestRuns.jsx")
-    assert '["replication", "Full site replication"], ["story", "Story"]]' in jsx
+    assert '["replication", "Full site replication"], ["story", "Story"], ["api-scenarios", "API scenarios"]]' in jsx
     assert '{tab === "story" && data && <StoryTab runs={data.runs} />}' in jsx
-    assert '["replication", "Full site replication"], ["story", "Story"]]' in _src("services/web/src/adminNav.js")
+    assert '["replication", "Full site replication"], ["story", "Story"], ["api-scenarios", "API scenarios"]]' in _src("services/web/src/adminNav.js")
     tab = _src("services/web/src/StoryTab.jsx")
     assert "/api/v1/admin/tests/${id}/story?format=zip" in tab and "/api/v1/admin/tests/${runId}/files/${shot}" in tab
     assert "disabled" not in tab                                   # nothing greyed out without saying why

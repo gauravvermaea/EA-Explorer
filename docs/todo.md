@@ -5,6 +5,8 @@ Tick an item (`[x]`) when it is done; remove it at the next tidy-up.
 
 ## Tonight, after the work of 30 Nov 2026 (D1018 to D1022)
 
+- [ ] D1029: after the rebuild of api and web, Documentation › End-to-end tests opens for any signed-in person; System admin › Self-test › Story shows The plan, and the API scenarios tab shows the latest full run's outcome for each scenario.
+
 - [ ] D1028: after the rebuild of web, System admin > Tools > Setup shows the deploy page; try a Setup guide (values fill the commands) and a tile's Guides links. At the next release, `python tools/deploy_repo.py --to ..\EA-Explorer-Deploy` brings the same page and guides/setup/ to the deploy repository.
 - [ ] D1027's fixes after the rebuild: `.\eax dev check` passes (the help catalogue); in the next full run the Monte Carlo journey and "new model derived" pass, the clean-up removes the earlier runs' models, and Reports' test users go without a 15-minute wait.
 - [ ] The story (D1026): a clean rebuild of api, web and the test runner, then `.\eax test story` on its own first (25 to 45 minutes); System admin › Self-test › Story shows it scene by scene. A scene that fails names the step and what the page showed: a word that differs on the screen is the story's to correct; a screen that misbehaves is discussed first.

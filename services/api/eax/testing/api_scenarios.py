@@ -1829,6 +1829,28 @@ def roles_of(sc: dict) -> set[str]:
     return {s["who"] for s in sc["steps"] + sc["cleanup"]} - {NOBODY}
 
 
+def overview(results: dict[str, dict] | None = None) -> list[dict]:
+    """Every scenario for the Self-test › API scenarios tab (D1029): id, screen, title, kind, about, the roles that take
+    part, its steps in words, risky, and how it went in a run (results: a scenario's id to its outcome, detail and ms;
+    "not run" when the run has none for it)."""
+    results = results or {}
+    out = []
+    for sc in catalogue(DOC_IDS):
+        got = results.get(sc["id"]) or {}
+        out.append({"id": sc["id"], "screen": sc["screen"], "title": sc["title"], "kind": sc["kind"], "about": sc["about"],
+                    "roles": sorted(roles_of(sc)), "risky": bool(sc.get("risky")),
+                    "steps": [f"{x['what']}: {x['method'].upper()} {x['path']} as {x['who']}" for x in sc["steps"]],
+                    "cleanup": [f"{x['what']}: {x['method'].upper()} {x['path']}" for x in sc["cleanup"]],
+                    "outcome": got.get("outcome") or "not run", "detail": got.get("detail") or "",
+                    "ms": int(got.get("ms") or 0)})
+    return out
+
+
+def result_id(name: str) -> str:
+    """The scenario id a recorded result's name starts with ("AS-01 Models: … (positive)" → "AS-01")."""
+    return (name or "").split(" ", 1)[0]
+
+
 def run(base: str, tokens: dict[str, str], ids: dict[str, str], record: Record, register: Register | None = None,
         log=lambda _m: None, only: set[str] | None = None) -> dict[str, int]:
     """Every scenario (or those named in only, a repeat): each recorded once in the suite api-scenario."""

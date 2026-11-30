@@ -122,7 +122,8 @@ The people are the run's own test accounts: the admin (`super-admin`), the model
 3. **The stakeholder**: The approved architecture vision (`#/projects/{id}/signoff`)
 4. **The stakeholder**: The documentation: searched, and three guides (`#/documentation`, `#/documentation/readme`, `#/documentation/capabilities`, `#/documentation/command-line-help`)
 5. **The stakeholder**: The rest of the documentation: setting up, backups, the monthly drill and the sync demo (`#/documentation/setting-up`, `#/documentation/backup-disaster-recovery`, `#/documentation/backup-drill-monthly`, `#/documentation/sync-demo`)
-6. **The architect**: The architect puts their TOGAF skills back as they were (`#/my-profile`)
+6. **The stakeholder**: How EA Explorer is tested end to end: this story, and each screen's calls as API scenarios (`#/documentation/end-to-end-tests`, `#/documentation/api-scenarios`)
+7. **The architect**: The architect puts their TOGAF skills back as they were (`#/my-profile`)
 
 ## Screens left out, and why
 
@@ -131,4 +132,4 @@ The people are the run's own test accounts: the admin (`super-admin`), the model
 - `#/break-glass`: the emergency sign-in, in a browser of its own: the page sweep opens it
 - `#/notifications/requests`: one request's own page, opened from its notification: the story makes no such request
 
-96 scenes in 8 parts; 179 screens opened.
+97 scenes in 8 parts; 181 screens opened.

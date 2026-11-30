@@ -621,6 +621,9 @@ PARTS: list[dict] = [
         S(STAKE, "The rest of the documentation: setting up, backups, the monthly drill and the sync demo",
           look("#/documentation/setting-up"), look("#/documentation/backup-disaster-recovery"),
           look("#/documentation/backup-drill-monthly"), look("#/documentation/sync-demo")),
+        S(STAKE, "How EA Explorer is tested end to end: this story, and each screen's calls as API scenarios",
+          look("#/documentation/end-to-end-tests", "End-to-end tests: the story and the API scenarios"),
+          look("#/documentation/api-scenarios", "API scenarios")),
         S(ARCH, "The architect puts their TOGAF skills back as they were",
           look("#/my-profile", "TOGAF roles and skill levels"),
           {"choose": "Data Architect", "checked": False},
@@ -722,6 +725,29 @@ def summary(entries: list[dict], reached: list[str], started: float, video: str 
             "parts": parts, "video": video,
             "screens": {"reached": sorted(set(reached)), "planned": planned,
                         "not_reached": [s for s in planned if s not in set(reached)],
+                        "left_out": [{"screen": k, "why": v} for k, v in LEFT_OUT.items()]}}
+
+
+PLAN_NAMES = {"{model_name}": "the run's test model"}
+
+
+def plan() -> dict:
+    """The story as it will be told, before any run (D1029): the same shape as story.json, every scene "planned", so the
+    Story tab can show it with or without a run."""
+    parts, n = [], 0
+    for p, part in enumerate(PARTS, 1):
+        mine = []
+        for sc in part["scenes"]:
+            n += 1
+            caption = sc["caption"]
+            for k, v in PLAN_NAMES.items():
+                caption = caption.replace(k, v)
+            screens = list(dict.fromkeys(_canon(s["open"]) for s in sc["steps"] if "open" in s))
+            mine.append({"n": n, "part": p, "who": sc["who"], "who_name": CAST[sc["who"]], "caption": caption,
+                         "outcome": "planned", "screen": ", ".join(screens), "ms": 0, "shot": "", "detail": ""})
+        parts.append({"n": p, "title": part["title"], "outcome": "planned", "scenes": mine})
+    return {"title": TITLE, "cast": {r: CAST[r] for r in CAST}, "parts": parts, "video": "", "planned": True,
+            "screens": {"reached": [], "planned": planned_screens(), "not_reached": [],
                         "left_out": [{"screen": k, "why": v} for k, v in LEFT_OUT.items()]}}
 
 

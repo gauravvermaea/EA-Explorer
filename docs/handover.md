@@ -169,6 +169,10 @@ The working rules, written once (AGENTS.md has them in full):
 
 ## What was just done
 
+30 Nov 2026, night (D1029): the end-to-end tests described for everyone (docs/end-to-end-tests.md, in both
+Documentation menus) and each with its own Self-test tab: Story shows the plan with no run, and the new API scenarios
+tab lists every scenario with how it went in a run. Both were already in every full test; a test now holds them there.
+
 30 Nov 2026, night (D1028): System admin > Tools > Setup is the deploy page itself (tools/deploy_repo.py --web makes
 services/web/public/deploy/), with a new Setup guides tile and every kind of work linking its guides; the deploy
 repository gets the same page and guides/setup/ at its next write.

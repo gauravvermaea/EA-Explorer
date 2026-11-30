@@ -7,7 +7,7 @@ import { useEffect, useRef, useState } from "react";
 import { apiBlobUrl, apiDownload, apiFetch } from "./auth";
 import { fmtDateTime } from "./fmt";
 
-const OUT = { passed: ["ok-text", "✓"], failed: ["bad-text", "✗"], skipped: ["quiet", "–"] };
+const OUT = { passed: ["ok-text", "✓"], failed: ["bad-text", "✗"], skipped: ["quiet", "–"], planned: ["quiet", "○"] };
 const hasStory = (r) => (r.suites || []).includes("story") && r.state !== "queued" && r.state !== "running";
 
 function Shot({ runId, shot, alt }) {
@@ -57,16 +57,12 @@ export default function StoryTab({ runs }) {
   const [err, setErr] = useState("");
   const [play, setPlay] = useState(false);
   const [open, setOpen] = useState({});
-  const id = runId || withStory[0]?.id || null;
+  // runId 0 is the plan: the story as it will be told, shown with no run too (D1029)
+  const id = runId === 0 ? 0 : (runId || withStory[0]?.id || 0);
   useEffect(() => {
-    if (!id) return;
     setData(null); setErr("");
-    apiFetch(`/api/v1/admin/tests/${id}/story`).then(setData).catch((e) => setErr(e.message));
+    apiFetch(id ? `/api/v1/admin/tests/${id}/story` : "/api/v1/admin/tests/story/plan").then(setData).catch((e) => setErr(e.message));
   }, [id]);
-  if (!withStory.length) {
-    return <p className="quiet">No run with the story yet. The story runs in the Full test (or <code>eax test story</code>): the admin,
-      the model admin, the project lead, the architect, the approver and the stakeholder working together through the screens.</p>;
-  }
   const scenes = (data?.parts || []).flatMap((p) => p.scenes);
   const shown = scenes.filter((e) => e.shot);
   const counts = scenes.reduce((o, e) => ({ ...o, [e.outcome]: (o[e.outcome] || 0) + 1 }), {});
@@ -77,21 +73,25 @@ export default function StoryTab({ runs }) {
         and a part that fails stops the story (the parts after it show as skipped). Admin screens are only looked at. The captions and
         pictures, and the whole story as one video, are the material for a video of the whole app.</p>
       <div className="row-gap filters">
-        <label>Run <select value={id || ""} onChange={(e) => setRunId(Number(e.target.value))}>
+        <label>Run <select value={id} onChange={(e) => setRunId(Number(e.target.value))}>
           {withStory.map((r) => <option key={r.id} value={r.id}>{`${r.id} · ${fmtDateTime(r.finished_at || r.started_at)} · ${r.state}`}</option>)}
+          <option value={0}>The plan: the story as it will be told</option>
         </select></label>
         {shown.length > 0 && <button className="primary" onClick={() => setPlay(true)}>▶ Play the story</button>}
-        {data && <button onClick={() => dl(`/api/v1/admin/tests/${id}/story?format=zip`)}>⬇ Captions and pictures (zip)</button>}
+        {data && id > 0 && <button onClick={() => dl(`/api/v1/admin/tests/${id}/story?format=zip`)}>⬇ Captions and pictures (zip)</button>}
         {data?.video && <button onClick={() => dl(`/api/v1/admin/tests/${id}/files/${data.video}`)}>⬇ The whole story as a video</button>}
       </div>
+      {!withStory.length && <p className="quiet">No run with the story yet: below is the plan. The story runs in the Full test (or
+        <code> eax test story</code>); every signed-in person can read it under Documentation › End-to-end tests.</p>}
       {err && <p className="status bad">{err}</p>}
       {!data && !err && <p className="quiet">Loading the story…</p>}
       {data && <>
         <h3>{data.title}</h3>
         <p className="small">{Object.values(data.cast || {}).map((c) => <span key={c} className="chip">{c}</span>)}</p>
-        <p className="small">{scenes.length} scenes: <span className="ok-text">{counts.passed || 0} passed</span>, <span className="bad-text">{counts.failed || 0} failed</span>,
+        {data.planned ? <p className="small">{scenes.length} scenes in {data.parts.length} parts, {data.screens?.planned?.length || 0} screens opened. Open a part to read its scenes.</p>
+        : <p className="small">{scenes.length} scenes: <span className="ok-text">{counts.passed || 0} passed</span>, <span className="bad-text">{counts.failed || 0} failed</span>,
           {" "}<span className="quiet">{counts.skipped || 0} skipped</span> · {data.screens?.reached?.length || 0} screens reached
-          {(data.screens?.not_reached || []).length > 0 && <> · not reached: {data.screens.not_reached.join(", ")}</>}</p>
+          {(data.screens?.not_reached || []).length > 0 && <> · not reached: {data.screens.not_reached.join(", ")}</>}</p>}
         {data.parts.map((p) => (
           <div key={p.n} className="story-part">
             <h4><button className="linkish" onClick={() => setOpen({ ...open, [p.n]: !open[p.n] })}>{open[p.n] ? "▾" : "▸"} Part {p.n}: {p.title}</button>

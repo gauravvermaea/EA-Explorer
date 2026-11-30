@@ -31,6 +31,9 @@ System admin > Scaling. Super Admins and IT Admins (system.operate) only; nobody
   GET  /api/v1/admin/tests/<run>/story?format=json|zip  the run's story (D1026): its parts, scenes and screens (json), or
                                                         its captions, pictures and story.json in one zip (the video's
                                                         material; the video itself is files/story/story.webm)
+  GET  /api/v1/admin/tests/story/plan                   the story as it will be told, before any run (D1029)
+  GET  /api/v1/admin/tests/api-scenarios?run=<id>       every API scenario and how each went in that run, or the latest
+                                                        run with the api-scenario suite (D1029)
   GET  /api/v1/admin/tests/<run>/files/<path>           a file of the run (run.log, a video, zap.json, trivy-*.json)
   GET  /api/v1/admin/tests/fixtures                     every self-test fixture of every run (?run=)
   POST /api/v1/admin/tests/fixtures/purge               {runs: [ids] | "all", fixtures: [ids], confirm: "DELETE"}: purge
@@ -840,6 +843,68 @@ class TestStory(MethodView):
             return send_file(io.BytesIO(story_zip(data, lambda name: _run_file(folder, name))), mimetype="application/zip",
                              as_attachment=True, download_name=f"self-test-{run_id}-story.zip")
         return {"run": run_id, **data}
+
+
+@blp.route("/tests/story/plan")
+class TestStoryPlan(MethodView):
+    """/api/v1/admin/tests/story/plan: GET the story as it will be told, before any run (D1029): its parts and scenes,
+    each "planned", in the same shape as a run's story."""
+    @blp.doc(security=SECURITY)
+    @require_auth("system.operate")
+    def get(self):
+        """The story's parts and scenes, as planned"""
+        from ..testing import story
+        return story.plan()
+
+
+def scenario_counts(rows: list[dict]) -> dict:
+    """How many scenarios, positive, negative, and each outcome (D1029)."""
+    out = {"scenarios": len(rows), "positive": 0, "negative": 0}
+    for r in rows:
+        out[r["kind"]] = out.get(r["kind"], 0) + 1
+        out[r["outcome"]] = out.get(r["outcome"], 0) + 1
+    return out
+
+
+def scenarios_of_run(conn, run_arg) -> dict:
+    """Every API scenario and how each went in a run (D1029): run_arg is ?run= (a run's number), or empty for the latest
+    finished run that had the api-scenario suite; with none, every scenario is "not run". ValueError: run_arg is not a
+    number; LookupError: no such run."""
+    from ..testing import api_scenarios
+    try:
+        want = int(run_arg or 0)
+    except (TypeError, ValueError):
+        raise ValueError("Choose a run by its number, as History lists them (for example ?run=12).") from None
+    if not want:
+        want = conn.execute(text(
+            "SELECT id FROM tests.test_runs WHERE :s = ANY(suites) AND state NOT IN ('queued', 'running') "
+            "ORDER BY id DESC LIMIT 1"), {"s": api_scenarios.SUITE}).scalar() or 0
+    elif not conn.execute(text("SELECT 1 FROM tests.test_runs WHERE id = :id"), {"id": want}).first():
+        raise LookupError(f"No run {want}: choose one of the runs History lists.")
+    rows = conn.execute(text(
+        "SELECT name, outcome, detail, duration_ms FROM tests.test_results WHERE run_id = :id AND suite = :s "
+        "ORDER BY id"), {"id": want, "s": api_scenarios.SUITE}).mappings().all() if want else []
+    got = {api_scenarios.result_id(r["name"]): {"outcome": r["outcome"], "detail": r["detail"], "ms": r["duration_ms"]}
+           for r in rows}                          # a repeat's later row wins
+    scenarios = api_scenarios.overview(got)
+    return {"run": want or None, "scenarios": scenarios, "counts": scenario_counts(scenarios)}
+
+
+@blp.route("/tests/api-scenarios")
+class TestApiScenarios(MethodView):
+    """/api/v1/admin/tests/api-scenarios: GET every API scenario (D1029), each with how it went in a run: ?run=<id>, or
+    the latest finished run that had the api-scenario suite; with no such run, every scenario is "not run"."""
+    @blp.doc(security=SECURITY)
+    @require_auth("system.operate")
+    def get(self):
+        """Every API scenario and how each went in a run"""
+        with store.engine().connect() as conn:
+            try:
+                return scenarios_of_run(conn, request.args.get("run"))
+            except ValueError as e:
+                abort(422, message=str(e))
+            except LookupError as e:
+                abort(404, message=str(e))
 
 
 @blp.route("/tests/<int:run_id>/screenshot/<int:result_id>")

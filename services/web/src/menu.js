@@ -180,6 +180,7 @@ export function menuTree() {
       { label: "Printed guides (PDF)", href: "#/documentation?guides=1" },   // the 24 printed guides (D785)
       { label: "Getting started", href: "#/documentation/readme" },
       { label: "What EA Explorer does", href: "#/documentation/capabilities" },
+      { label: "End-to-end tests: the story and the API scenarios", href: "#/documentation/end-to-end-tests" },   // D1029
       { label: "Release notes", href: "#/documentation?group=Release%20notes" },
       { label: "Command line (eax)", href: "#/documentation/command-line-help" },
       { label: "API (Swagger) ↗", href: "/api/docs" },
@@ -223,6 +224,7 @@ export function menuTree() {
       { label: "Printed guides (PDF)", href: "#/documentation?guides=1" },   // the 24 printed guides (D785)
       { label: "Getting started", href: "#/documentation/readme" },
       { label: "What EA Explorer does", href: "#/documentation/capabilities" },
+      { label: "End-to-end tests: the story and the API scenarios", href: "#/documentation/end-to-end-tests" },   // D1029
       { label: "Release notes", href: "#/documentation?group=Release%20notes" },
       { label: "Command line (eax)", href: "#/documentation/command-line-help" },
       { label: "API (Swagger) ↗", href: "/api/docs" },
