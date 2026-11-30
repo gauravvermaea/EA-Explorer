@@ -70,7 +70,7 @@ export function IterationDialog({ p, onClose, onSaved }) {
   }
   return (
     <Modal title="ADM iteration" onClose={onClose} actions={<>
-      <button className="primary" disabled={bad} onClick={save}>Save</button><button onClick={onClose}>Cancel</button></>}>
+      <button className="primary" disabled={bad} title={(bad) ? "Fix the problem shown above first." : ""} onClick={save}>Save</button><button onClick={onClose}>Cancel</button></>}>
       <div className="iteration-dialog">
       <p className="small">Which of TOGAF's iteration cycles this ADM cycle is. The phases it leaves out become read only (frozen);
         nothing is deleted, and choosing another iteration opens them again. Requirements Management stays open in every iteration.</p>

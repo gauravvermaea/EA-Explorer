@@ -305,8 +305,7 @@ def move_project(pc, user, project: Any, state: str, note: str = "", progress=la
     if p.get("mayan_cabinet_id"):
         try:
             from . import mayan
-            if hasattr(mayan, "delete_cabinet"):
-                mayan.delete_cabinet(p["mayan_cabinet_id"])
+            mayan.delete_cabinet(p["mayan_cabinet_id"])       # its folders and files (D1020: was never there)
         except Exception:  # noqa: BLE001 - Documents off: its files are in the backup file anyway
             pass
     pc.execute(text("DELETE FROM proj.projects WHERE id = :i"), {"i": p["id"]})

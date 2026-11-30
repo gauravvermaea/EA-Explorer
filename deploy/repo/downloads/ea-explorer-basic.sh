@@ -2,10 +2,13 @@
 # EA Explorer {{VERSION}}: the basic install on this computer (the laptop setup, no questions). Run: bash ea-explorer-basic.sh
 # Written by the deploy page; it holds no password.
 set -euo pipefail
-# --silent [folder] (eax test release, D980; a script of your own): no question, no browser, the passwords not shown;
-# the exit code 0 when the smoke test passed, 1 when anything stopped it
+# --silent [folder] [--test] (eax test release, D980; a script of your own): no question, no browser, the passwords not
+# shown; --test runs the smoke test at the end (no test runs unless asked: owner, 30 Nov 2026, 13:22, D1017); the exit
+# code 0 when everything asked for passed, 1 when anything stopped it
 SILENT=""; [ "${1:-}" = "--silent" ] && { SILENT=1; shift; }
 FOLDER="${1:-$HOME/ea-explorer}"
+TEST=""; for a in "$@"; do [ "$a" = "--test" ] && TEST=1; done
+[ "$FOLDER" = "--test" ] && FOLDER="$HOME/ea-explorer"
 TARBALL="{{DEPLOY_REPO}}/archive/refs/tags/v{{VERSION}}.tar.gz"   # this release exactly (D986)
 MAIN="{{DEPLOY_REPO}}/archive/refs/heads/main.tar.gz"                  # only when the release is not tagged there
 step() { printf '\n\033[36m== %s\033[0m\n' "$*"; }
@@ -74,12 +77,21 @@ step "6 of 7: starting EA Explorer (several minutes)"
 $D bash ./eax up --wait-all
 [ -n "$D" ] && sudo chown -R "$USER" "$FOLDER" 2>/dev/null || true
 
-step "7 of 7: the smoke test (a few minutes)"
-if $D bash ./eax test smoke; then SMOKE=0; echo "   the smoke test passed"; else SMOKE=1; echo "   the smoke test found a problem: its report is in $FOLDER/work/tests (and on the Self-test screen)"; fi
+SMOKE=""
+if [ -n "$TEST" ]; then
+  step "7 of 7: the smoke test (a few minutes)"
+  if $D bash ./eax test smoke; then SMOKE=0; echo "   the smoke test passed"; else SMOKE=1; echo "   the smoke test found a problem: its report is in $FOLDER/work/tests (and on the Self-test screen)"; fi
+else
+  step "7 of 7: no test run (run the smoke test when you want: System admin > Self-test, or ./eax test)"
+fi
 if [ -n "$SILENT" ]; then
   $D bash ./eax url || true
-  [ "$SMOKE" = 0 ] && echo "READY: the smoke test passed. The passwords: cd $FOLDER && ./eax shell, then eax logins" || echo "READY, but the smoke test failed"
-  exit "$SMOKE"
+  case "$SMOKE" in
+    0) echo "READY: the smoke test passed. The passwords: cd $FOLDER && ./eax shell, then eax logins" ;;
+    1) echo "READY, but the smoke test failed" ;;
+    *) echo "READY (no test run; add --test for the smoke test). The passwords: cd $FOLDER && ./eax shell, then eax logins" ;;
+  esac
+  exit "${SMOKE:-0}"
 fi
 
 URL=$($D bash ./eax url 2>/dev/null | sed -E 's/\x1b\[[0-9;]*[A-Za-z]//g' | grep -oE 'https?://localhost[^ ,)]*' | head -1 || true)

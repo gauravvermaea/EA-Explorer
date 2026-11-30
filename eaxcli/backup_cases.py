@@ -182,7 +182,9 @@ def _refused(code: int, out: str, *words: str) -> tuple[bool, str]:
 
 def run(c: Cases) -> dict:
     """Every case, one after another (see the module)."""
-    st = c.helper("start", {"by": "eax test backup-cases", "folder": str(c.folder), "version": ""})
+    # the run's folder by its name, as every test run records it (test_runs.folder is a name, never a path; run 7: a
+    # Windows path broke the check and the whole of backup-cases with it, D1016)
+    st = c.helper("start", {"by": "eax test backup-cases", "folder": c.folder.name, "version": ""})
     if st.get("error"):
         c.rec("C0", "the test's models and project made", False, st["error"])
         return st

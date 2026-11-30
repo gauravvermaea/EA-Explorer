@@ -2,7 +2,7 @@
 
 EA Explorer on a PostgreSQL server your DBA manages (R6.6.2).
 
-On screen: System Admin > Setup > Your own database server, where you fill in your values and get every command ready to copy. On the machine: `eax setup external-db` with `--set KEY=VALUE` for each value. In Jenkins: the `setup` pipeline with `external-db`.
+On screen: System Admin > Tools > Setup > Setup guides > Your own database server (the deploy page, the same as the deploy repository's: https://gauravvermaea.github.io/EA-Explorer-Deploy/), where you fill in your values and get every command ready to copy. On the machine: `eax setup external-db` with `--set KEY=VALUE` for each value. In Jenkins: the `setup` pipeline with `external-db`.
 
 ## Your values
 

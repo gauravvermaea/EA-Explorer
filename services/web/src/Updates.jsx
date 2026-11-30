@@ -167,7 +167,7 @@ function UpdateDialog({ r, rows, channel, installed, onClose }) {
   return (
     <Modal wide title={`Update ${installed.version} to ${r.version}`} onClose={onClose}
       actions={<><button onClick={onClose}>Cancel</button>
-        <button className="primary" disabled={busy || (when === "later" && !at)} onClick={go}>{busy ? "Starting…" : when === "later" ? "Schedule" : "Update now"}</button></>}>
+        <button className="primary" disabled={busy || (when === "later" && !at)} title={(busy) ? "Wait: it is still working." : ((when === "later" && !at)) ? "Choose one first." : ""} onClick={go}>{busy ? "Starting…" : when === "later" ? "Schedule" : "Update now"}</button></>}>
       <ol className="small">
         <li>A full backup first: every database, every file, the configuration and the code as it is (local changes included); pinned.</li>
         <li>The maintenance page for everyone, then {steps.length > 1 ? <>each release in turn: <b>{steps.map((x) => x.version).join(" → ")}</b></> : <b>{r.version}</b>}: built here, started, checked.</li>

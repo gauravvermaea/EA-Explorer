@@ -958,7 +958,10 @@ if ($Command -eq "restart") {
 # clean-run and clean-debug: cleanup --all --yes, init, then up or debug, each as its own run of
 # this script (so each step writes its own log, like typing the three commands)
 # clean-restart: down first (when there is a config file to find the containers by), then the same
-if ($Command -in @("clean-run", "clean-debug", "clean-restart")) {
+# clean-restart-full-test (owner, 29 Nov 2026, 23:20: "wait for the clean restart and then runs full test after
+# everything is loaded, wait an hour if you need to"; D1013): clean-restart --wait-all, then up to an hour more for the
+# sample data, then test full (its options passed on: --no-dev-check, --risky, ...), whatever the wait ended with
+if ($Command -in @("clean-run", "clean-debug", "clean-restart", "clean-restart-full-test")) {
     $words = @($RestArgs | Where-Object { -not "$_".StartsWith("--") })
     $kind = if ($words.Count -gt 0) { $words[0] } else { "laptop" }
     # --certificate or --password passed on to init (R11.2): without either, init keeps the choice made before
@@ -967,10 +970,11 @@ if ($Command -in @("clean-run", "clean-debug", "clean-restart")) {
     # built as an array on purpose: an if-expression would turn @("up") into the string "up", and splatting a string
     # passes its letters one by one ("u")
     [string[]]$finish = @($last)
-    if ($WaitAll) { $finish += "--wait-all" }
+    $fullTest = $Command -eq "clean-restart-full-test"
+    if ($WaitAll -or $fullTest) { $finish += "--wait-all" }
     [string[]]$initStep = @("init", $kind) + $modes
     $steps = @(@("cleanup", "--all", "--yes"), $initStep, $finish)
-    if ($Command -eq "clean-restart") {
+    if ($Command -in @("clean-restart", "clean-restart-full-test")) {
         if (Test-Path $EnvFile) { $steps = @(, @("down")) + $steps }
         else { Write-Host "No $EnvFile yet: nothing running to bring down; going straight to clean-run." -ForegroundColor Yellow }
     }
@@ -983,6 +987,17 @@ if ($Command -in @("clean-run", "clean-debug", "clean-restart")) {
             Write-Host "ERROR: .\eax $($step -join ' ') failed (exit $LASTEXITCODE); $Command stopped there." -ForegroundColor Red
             exit $LASTEXITCODE
         }
+    }
+    if ($fullTest) {
+        Write-Host ""
+        Write-Host "=== waiting for the sample data and the rest to load (up to 60 minutes more), then .\eax test full" -ForegroundColor Cyan
+        Wait-All 60
+        Remove-Item Env:EAX_BUILD_PULL -ErrorAction SilentlyContinue   # the test builds its runner as usual
+        [string[]]$testArgs = @("test", "full") + @($RestArgs | Where-Object { "$_".StartsWith("--") -and $_ -notin @("--certificate", "--password") })
+        Write-Host ""
+        Write-Host "=== .\eax $($testArgs -join ' ')" -ForegroundColor Cyan
+        & $PSCommandPath @testArgs
+        exit $LASTEXITCODE
     }
     exit 0
 }
@@ -1068,7 +1083,7 @@ if ($Command -eq "menu") {   # the numbered menu (R2.29): one Python program for
     & (Join-Path $PSScriptRoot "eaxpy.ps1") menu
     exit $LASTEXITCODE
 }
-if (($Command -in @("init", "certs", "deploy", "secrets", "packs", "schedule", "persist", "folders", "allow", "drill", "dr-pack", "sign", "verify", "db", "ticket", "jobs", "optimise", "estimate", "dev", "jenkins", "setup", "access", "hostname", "settings", "site", "errors", "sonar", "images", "diag", "upgrade", "sync-sim", "sync-demo")) -or ($Command -eq "logs" -and $RestArgs.Count -gt 0 -and $RestArgs[0] -in @("backup", "clean")) -or ($Command -eq "test" -and ($RestArgs -contains "--reset-survival" -or $RestArgs -contains "backup-restore" -or $RestArgs -contains "restore" -or $RestArgs -contains "full" -or $RestArgs -contains "sonar" -or $RestArgs[0] -eq "jenkins" -or $RestArgs[0] -eq "commands" -or $RestArgs[0] -eq "backup-cases" -or $RestArgs[0] -eq "release" -or $RestArgs[0] -eq "upgrade" -or $RestArgs[0] -eq "site-mirror" -or $RestArgs -contains "--url"))) {   # packs (D546); schedule (D559); test --reset-survival (D561); test backup-restore, restore, full (R5.6-B1)
+if (($Command -in @("init", "certs", "deploy", "secrets", "packs", "schedule", "persist", "folders", "allow", "drill", "dr-pack", "sign", "verify", "db", "ticket", "jobs", "optimise", "estimate", "dev", "jenkins", "setup", "upgrade", "sync-sim", "sync-demo", "access", "hostname", "settings", "site", "errors", "sonar", "images", "diag")) -or ($Command -eq "logs" -and $RestArgs.Count -gt 0 -and $RestArgs[0] -in @("backup", "clean")) -or ($Command -eq "test" -and ($RestArgs -contains "--reset-survival" -or $RestArgs -contains "backup-restore" -or $RestArgs -contains "restore" -or $RestArgs -contains "full" -or $RestArgs -contains "sonar" -or $RestArgs[0] -eq "jenkins" -or $RestArgs[0] -eq "commands" -or $RestArgs[0] -eq "backup-cases" -or $RestArgs[0] -eq "release" -or $RestArgs[0] -eq "upgrade" -or $RestArgs[0] -eq "site-mirror" -or $RestArgs -contains "--url"))) {   # packs (D546); schedule (D559); test --reset-survival (D561); test backup-restore, restore, full (R5.6-B1)
     # phase 36 (D498, D504): one Python program for every form (D500); eaxpy.ps1 fetches uv and Python into work\tools
     $env:EAX_TYPED = ".\eax"   # messages then say .\eax, as typed, not .\eaxpy (R14)
     & (Join-Path $PSScriptRoot "eaxpy.ps1") $Command @RestArgs

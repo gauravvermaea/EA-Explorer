@@ -26,7 +26,7 @@ Made by tools/manual_tests.py from cases.py. Record the results in manual-tests.
 
 ## 01-04
 
-**Do:** Add a source: kind 'Document folder or share', where 'C:\Users\gaura\Github\EA-Enterpise\manual-tests\01-discovery', sign-in None, attachments yes.
+**Do:** Add a source: kind 'Document folder or share', where: the full path of manual-tests\01-discovery in your EA Explorer folder (for example 'C:\EA-Explorer\manual-tests\01-discovery'), sign-in None, attachments yes.
 
 **Should happen:** The source is saved; Test the link says it is reachable or that the AI reads it itself.
 

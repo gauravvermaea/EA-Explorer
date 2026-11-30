@@ -2,7 +2,7 @@
 
 Getting back in.
 
-On screen: System Admin > Setup > A forgotten password or certificate, where you fill in your values and get every command ready to copy. On the machine: `eax setup forgotten` with `--set KEY=VALUE` for each value. In Jenkins: the `setup` pipeline with `forgotten`.
+On screen: System Admin > Tools > Setup > Setup guides > A forgotten password or certificate (the deploy page, the same as the deploy repository's: https://gauravvermaea.github.io/EA-Explorer-Deploy/), where you fill in your values and get every command ready to copy. On the machine: `eax setup forgotten` with `--set KEY=VALUE` for each value. In Jenkins: the `setup` pipeline with `forgotten`.
 
 ## Your values
 

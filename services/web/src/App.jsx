@@ -11,7 +11,23 @@ import ReferenceLibraryPage from "./ReferenceLibrary";
 import EnterpriseLibraryPage from "./Libraries";
 import MyProfile from "./Skills";
 import ModelAdmin from "./ModelAdmin";
-import { PageProblems } from "./ModelOps";
+import { CustomDialogs, PageProblems } from "./ModelOps";
+
+// Copy buttons where the browser does not allow the clipboard (not on https, a locked-down browser, a headless test):
+// copied the older way, never a script error (D1015; run 6: the MCP page's Copy threw)
+try {
+  const clip = navigator.clipboard;
+  if (clip?.writeText) {
+    const write = clip.writeText.bind(clip);
+    clip.writeText = (text) => write(text).catch(() => {
+      const t = document.createElement("textarea");
+      t.value = String(text ?? ""); t.setAttribute("readonly", ""); t.style.position = "fixed"; t.style.opacity = "0";
+      document.body.appendChild(t); t.select();
+      try { document.execCommand("copy"); } catch { /* nothing more to try */ }
+      t.remove();
+    });
+  }
+} catch { /* a browser that does not let it be changed: as it was */ }
 import Metamodel from "./Metamodel";
 import { DrawnViewFullScreen } from "./DrawnView";
 import { ScratchDrawioFullScreen } from "./ScratchDrawio";
@@ -175,6 +191,7 @@ export default function App() {
       {signedIn && <TaskDrawer />}
       <main>
         {signedIn && <PageProblems route={route} />}
+        {signedIn && <CustomDialogs />}
         {testRunShown && testExempt && !route.startsWith("#/admin/self-test") ? <TestOnlyPage />
           : partOff(route) ? <PartOff part={partOff(route)} />
           : route.startsWith("#/search") ? <SearchPage key={route} route={route} />

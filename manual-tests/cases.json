@@ -55,7 +55,7 @@
     },
     {
      "id": "01-04",
-     "do": "Add a source: kind 'Document folder or share', where 'C:\\Users\\gaura\\Github\\EA-Enterpise\\manual-tests\\01-discovery', sign-in None, attachments yes.",
+     "do": "Add a source: kind 'Document folder or share', where: the full path of manual-tests\\01-discovery in your EA Explorer folder (for example 'C:\\EA-Explorer\\manual-tests\\01-discovery'), sign-in None, attachments yes.",
      "data": "",
      "expect": "The source is saved; Test the link says it is reachable or that the AI reads it itself."
     },
@@ -289,7 +289,7 @@
     },
     {
      "id": "03-02",
-     "do": ".\\dr\\eax-drill.ps1 -Install C:\\Users\\gaura\\Github\\EA-Enterpise -Dr C:\\EA-DR -Temp C:\\EA-DR-Temp -SmokeAfter -Strict -ThenBack",
+     "do": "In your EA Explorer folder: .\\dr\\eax-drill.ps1 -Install $PWD -Dr C:\\EA-DR -Temp C:\\EA-DR-Temp -SmokeAfter -Strict -ThenBack",
      "data": "",
      "expect": "A backup; the installation stopped; the copy in C:\\EA-DR restored, signed in to, compared and smoke-tested; the installation started again. Report with the time to recover (about 10 minutes)."
     },

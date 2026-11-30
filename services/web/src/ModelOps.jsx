@@ -45,11 +45,48 @@ const pageStore = {
 };
 
 // On top of every page (App.jsx): a refused save made from the page itself, in plain words, with the fields marked red
+// The pop-ups that are not drawn by Modal (a role="dialog" of their own, D1015): a refused save shown on top of the
+// pop-up with the red pointers, and Escape closes it (its Close, ✕ or Cancel), as Modal does. Rendered once, in App.
+function customDialog() {
+  const ds = [...document.querySelectorAll('[role="dialog"]')].filter((d) => !d.classList.contains("ed-dialog") && (d.offsetParent !== null || d.getClientRects().length));
+  return openModals === 0 ? ds[ds.length - 1] || null : null;
+}
+export function CustomDialogs() {
+  useEffect(() => {
+    let unmark = () => {};
+    const clear = () => { unmark(); unmark = () => {}; document.querySelectorAll(".dialog-problem").forEach((n) => n.remove()); };
+    const failed = (e) => {
+      const d = customDialog();
+      if (!d || d.dataset.ownProblems) return;        // a pop-up that shows its own refusal on top
+      clear();
+      const host = d.querySelector(".modal, .ed-dialog, .panel") || d;
+      const box = document.createElement("div");
+      box.className = "ed-problem dialog-problem"; box.setAttribute("role", "alert");
+      const b = document.createElement("b"); b.textContent = `⚠ ${e.detail?.message || ""}`; box.appendChild(b);
+      const head = host.querySelector("h2, h3");
+      if (head && head.parentElement === host) head.after(box); else host.prepend(box);
+      unmark = markDom(host, e.detail?.fields || []);
+    };
+    const esc = (e) => {
+      if (e.key !== "Escape") return;
+      const d = customDialog();
+      if (!d) return;
+      const close = d.querySelector('[aria-label="Close"]') || [...d.querySelectorAll("button")].find((x) => /^(cancel|close|no|✕)$/i.test(x.textContent.trim()));
+      if (close) { e.preventDefault(); close.click(); }
+    };
+    window.addEventListener("eax:api-error", failed);
+    window.addEventListener("eax:api-call", clear);
+    window.addEventListener("keydown", esc);
+    return () => { clear(); window.removeEventListener("eax:api-error", failed); window.removeEventListener("eax:api-call", clear); window.removeEventListener("keydown", esc); };
+  }, []);
+  return null;
+}
+
 export function PageProblems({ route }) {
   const v = useSyncExternalStore(pageStore.subscribe, pageStore.get);
   const top = useRef(null);
   useEffect(() => {
-    const failed = (e) => { if (openModals === 0) pageStore.set({ message: e.detail?.message || "", fields: e.detail?.fields || [], fixed: [] }); };
+    const failed = (e) => { if (openModals === 0 && !customDialog()) pageStore.set({ message: e.detail?.message || "", fields: e.detail?.fields || [], fixed: [] }); };
     const started = () => { if (openModals === 0 && pageStore.value.message) pageStore.set({ message: "", fields: [], fixed: [] }); };
     window.addEventListener("eax:api-error", failed);
     window.addEventListener("eax:api-call", started);
@@ -57,6 +94,7 @@ export function PageProblems({ route }) {
   }, []);
   useEffect(() => { pageStore.set({ message: "", fields: [], fixed: [] }); }, [route]);   // another page: the message goes
   useEffect(() => { if (v.message && top.current) top.current.scrollIntoView({ block: "nearest" }); }, [v.message]);
+  useEffect(() => markDom(document.querySelector("main"), v.message ? v.fields : []), [v.message, v.fields]);   // D1009
   if (!v.message) return null;
   const fields = v.fields.filter((f) => !v.fixed.includes(f.label));
   return (
@@ -66,6 +104,43 @@ export function PageProblems({ route }) {
       <button className="linkish" aria-label="Close the message" onClick={() => pageStore.set({ message: "", fields: [], fixed: [] })}>✕</button>
     </div>
   );
+}
+
+// A red pointer at a field that is not one of these Fields (the project wizard's own labels, any label element with its words):
+// found by its label's first words or its control's aria-label, marked until it is changed; the Fields mark themselves
+// (D1009). Returns what takes the marks away.
+export function markDom(root, fields) {
+  if (!root || !fields?.length) return () => {};
+  const offs = [];
+  for (const f of fields) {
+    const want = norm(String(f.label || "").split(" › ")[0]);
+    if (!want) continue;
+    const labels = [...root.querySelectorAll("label")].filter((l) => !l.classList.contains("bad") && !l.classList.contains("bad-field"));
+    const words = (l) => norm([...l.childNodes].filter((n) => n.nodeType === 3 || n.nodeName === "SPAN").map((n) => n.textContent).join(" "));
+    let hit = root.querySelector(`[data-field="${String(f.field || "").split(".")[0]}"]`) || labels.find((l) => words(l).startsWith(want))
+      || labels.find((l) => [...l.querySelectorAll("[aria-label]")].some((x) => norm(x.getAttribute("aria-label")) === want));
+    if (!hit) {
+      const ctl = [...root.querySelectorAll("[aria-label]")].find((x) => norm(x.getAttribute("aria-label")) === want);
+      hit = ctl && (ctl.closest("label") || ctl.parentElement);
+    }
+    if (!hit || hit.classList.contains("bad-field")) continue;
+    hit.classList.add("bad-field");
+    const pointer = document.createElement("span");
+    pointer.className = "ed-pointer";
+    pointer.setAttribute("role", "note");
+    pointer.textContent = `▲ ${f.problem}`;
+    hit.appendChild(pointer);
+    const off = () => {
+      hit.classList.remove("bad-field");
+      pointer.remove();
+      hit.removeEventListener("input", off, true);
+      hit.removeEventListener("change", off, true);
+    };
+    hit.addEventListener("input", off, true);
+    hit.addEventListener("change", off, true);
+    offs.push(off);
+  }
+  return () => offs.forEach((o) => o());
 }
 
 // why a pop-up's main button cannot be pressed, said in words under it (not only when the mouse rests on it): its own
@@ -97,6 +172,7 @@ export function Modal({ title, onClose, children, actions, wide, problem, proble
   const [shown, setShown] = useState(null);   // {message, fields} from a refused save
   const [fixed, setFixed] = useState([]);     // fields changed since
   const top = useRef(null);
+  const dlg = useRef(null);
   const acts = useRef(null);
   const why = useWhyDisabled(acts);
   const depth = useRef(0);
@@ -105,22 +181,28 @@ export function Modal({ title, onClose, children, actions, wide, problem, proble
     window.addEventListener("keydown", esc);
     return () => window.removeEventListener("keydown", esc);
   }, [onClose]);
+  const latest = useRef(null);
   useEffect(() => {
     openModals += 1; depth.current = openModals;
-    const failed = (e) => { if (depth.current === openModals) { setShown(e.detail); setFixed([]); } };
-    const started = () => { if (depth.current === openModals) setShown(null); };
+    const failed = (e) => { if (depth.current === openModals) { latest.current = e.detail; setShown(e.detail); setFixed([]); } };
+    const started = () => { if (depth.current === openModals) { latest.current = null; setShown(null); } };
     window.addEventListener("eax:api-error", failed);
     window.addEventListener("eax:api-call", started);
-    return () => { openModals -= 1; window.removeEventListener("eax:api-error", failed); window.removeEventListener("eax:api-call", started); };
+    return () => {
+      openModals -= 1; window.removeEventListener("eax:api-error", failed); window.removeEventListener("eax:api-call", started);
+      // a pop-up that closes itself after a refused save: what was wrong stays on top of the page (D1015)
+      if (latest.current?.message && openModals === 0) pageStore.set({ message: latest.current.message, fields: latest.current.fields || [], fixed: [] });
+    };
   }, []);
   const message = problem || shown?.message || "";
   const fields = (problem ? problemFields || [] : shown?.fields || []).filter((f) => !fixed.includes(f.label));
   useEffect(() => { if (message && top.current) top.current.scrollIntoView({ block: "nearest" }); }, [message]);
+  useEffect(() => markDom(dlg.current, shown?.fields), [shown]);      // fields that are not Fields: marked too (D1009)
   const clear = (labelText) => setFixed((x) => [...x, labelText]);
   // drawn on the page itself, so the styles of wherever the button sits do not reach the dialog
   return createPortal(
     <div className="ed-backdrop" onMouseDown={(e) => { if (e.target === e.currentTarget) onClose(); }}>
-      <div className="ed-dialog" role="dialog" aria-modal="true" aria-label={title} style={wide ? { width: "min(900px, 100%)" } : undefined}>
+      <div className="ed-dialog" ref={dlg} role="dialog" aria-modal="true" aria-label={title} style={wide ? { width: "min(900px, 100%)" } : undefined}>
         <div className="ed-head"><h2>{title}</h2>
           <button className="linkish help-q" onClick={() => openHelp({ popup: title })} title="Help for this pop-up (F1)" aria-label="Help for this pop-up">?</button>
           <button className="linkish" onClick={onClose} aria-label="Close">✕</button></div>
@@ -399,7 +481,7 @@ export function DownloadDialog({ m, onClose }) {
   }
   return (
     <Modal title={`Download ${m.name}`} onClose={onClose}
-      actions={<><button onClick={onClose}>Cancel</button><button className="primary" disabled={busy || (where === "git" && !gitReady(git))} onClick={get}>{busy ? "Starting..." : where === "git" ? "Put it on git" : "Download"}</button></>}>
+      actions={<><button onClick={onClose}>Cancel</button><button className="primary" disabled={busy || (where === "git" && !gitReady(git))} title={(busy) ? "Wait: it is still working." : ((where === "git" && !gitReady(git))) ? "Set up the git place first." : ""} onClick={get}>{busy ? "Starting..." : where === "git" ? "Put it on git" : "Download"}</button></>}>
       <div className="ed-form">
         <Field label="Format" tip="Both upload again, here or in another EA Explorer. Excel is easiest to read and change; the zip holds JSON and CSV files.">
           <div className="seg small">
@@ -683,7 +765,7 @@ export function FrameworkMoveDialog({ m, onClose }) {
     <Modal title={`Move ${m.name} to another framework`} wide onClose={onClose}
       actions={<>
         <button onClick={onClose}>Cancel</button>
-        <button className={mode === "in_place" ? "danger" : "primary"} disabled={busy || !preview || (mode === "copy" && !name.trim())} onClick={move}>
+        <button className={mode === "in_place" ? "danger" : "primary"} disabled={busy || !preview || (mode === "copy" && !name.trim())} title={busy ? "Working: wait for it to finish." : !preview ? "See what moves first: it is shown above once worked out." : mode === "copy" && !name.trim() ? "Give the copy a name first." : undefined} onClick={move}>
           {busy && preview ? "Moving..." : mode === "copy" ? "Create the moved copy" : "Move this model"}</button>
       </>}>
       <div className="ed-form">
@@ -762,7 +844,7 @@ export function DeleteDialog({ m, onClose }) {
   return (
     <Modal title={`Delete ${m.name}`} onClose={onClose}
       actions={<><button onClick={onClose}>Cancel</button>
-        <button className="danger" disabled={busy || typed !== m.name} onClick={remove}>{busy ? "Deleting..." : "Delete the model"}</button></>}>
+        <button className="danger" disabled={busy || typed !== m.name} title={(busy) ? "Wait: it is still working." : (typed !== m.name) ? "Type the name exactly as shown to confirm." : ""} onClick={remove}>{busy ? "Deleting..." : "Delete the model"}</button></>}>
       <div className="ed-form">
         <p>The model, its metamodel, content and history are deleted. A package of it is saved first in the exports folder
           (deleted-&lt;date&gt;-&lt;name&gt;.zip), so it can be uploaded again. A model other models are built on or merge into cannot be deleted.</p>
@@ -792,7 +874,7 @@ export function PromoteDialog({ m, onClose }) {
   }
   return (
     <Modal title={`Promote ${m.name} to the library`} onClose={onClose}
-      actions={<><button onClick={onClose}>Cancel</button><button className="primary" disabled={busy || !name.trim()} onClick={promote}>{busy ? "Promoting..." : "Promote"}</button></>}>
+      actions={<><button onClick={onClose}>Cancel</button><button className="primary" disabled={busy || !name.trim()} title={(busy) ? "Wait: it is still working." : (!name.trim()) ? "Fill in the name first." : ""} onClick={promote}>{busy ? "Promoting..." : "Promote"}</button></>}>
       <div className="ed-form">
         <p>A copy of this model becomes a library model (a draft until a Library Admin publishes it). This model stays as it is.</p>
         <Field label="Copy">
@@ -972,7 +1054,7 @@ export function TagNowDialog({ m, onClose }) {
   }
   return (
     <Modal title={`Tag ${m.name}`} onClose={onClose}
-      actions={<><button onClick={onClose}>Cancel</button><button className="primary" disabled={busy || !name.trim()} onClick={tag}>🏷 Tag it now</button></>}>
+      actions={<><button onClick={onClose}>Cancel</button><button className="primary" disabled={busy || !name.trim()} title={(busy) ? "Wait: it is still working." : (!name.trim()) ? "Fill in the name first." : ""} onClick={tag}>🏷 Tag it now</button></>}>
       <p className="quiet">A frozen copy of the model as committed now: its metamodel and every entity, value and relationship.
         It is made in the background: you can carry on working.</p>
       <div className="ed-form">
@@ -1145,7 +1227,7 @@ function NewDraftDialog({ onClose }) {
   return (
     <Modal title="New metamodel draft" onClose={onClose}
       actions={<><button onClick={onClose}>Cancel</button>
-        <button className="primary" disabled={busy || (kind === "changes" && !target) || (kind === "root" && !name.trim())} onClick={create}>{busy ? "Creating..." : "Create the draft"}</button></>}>
+        <button className="primary" disabled={busy || (kind === "changes" && !target) || (kind === "root" && !name.trim())} title={(busy) ? "Wait: it is still working." : ((kind === "changes" && !target)) ? "Choose the target first." : ((kind === "root" && !name.trim())) ? "Fill in the name first." : ""} onClick={create}>{busy ? "Creating..." : "Create the draft"}</button></>}>
       <div className="ed-form">
         <Field label="The draft is">
           <div className="seg small">
@@ -1444,7 +1526,7 @@ function CommentDialog({ d, on, sectionName, onClose }) {
   }
   return (
     <Modal title={on === "draft" ? "Comment on the draft" : `Comment on ${sectionName(on.section)} ${on.code}`} onClose={onClose}
-      actions={<><button onClick={onClose}>Cancel</button><button className="primary" disabled={busy || !text.trim()} onClick={send}>Add comment</button></>}>
+      actions={<><button onClick={onClose}>Cancel</button><button className="primary" disabled={busy || !text.trim()} title={(busy) ? "Wait: it is still working." : (!text.trim()) ? "Fill in the text first." : ""} onClick={send}>Add comment</button></>}>
       <div className="ed-form">
         <Field label="Comment" tip="Everyone who can see the draft reads it, including the maker's AI through MCP. Mark it fixed once the draft deals with it.">
           <textarea value={text} onChange={(e) => setText(e.target.value)} autoFocus /></Field>
@@ -1477,7 +1559,7 @@ function ApplyDraftDialog({ d, onClose }) {
   }
   return (
     <Modal title={`Apply ${d.name}`} onClose={onClose}
-      actions={<><button onClick={onClose}>Cancel</button><button className="primary" disabled={busy || (d.kind === "root" && !name.trim())} onClick={go2}>{busy ? "Applying..." : "Apply"}</button></>}>
+      actions={<><button onClick={onClose}>Cancel</button><button className="primary" disabled={busy || (d.kind === "root" && !name.trim())} title={(busy) ? "Wait: it is still working." : ((d.kind === "root" && !name.trim())) ? "Fill in the name first." : ""} onClick={go2}>{busy ? "Applying..." : "Apply"}</button></>}>
       <div className="ed-form">
         {d.kind === "root" ? <>
           <p>A new root metamodel is created under Root with this metamodel. You become its Model Admin. It starts as a draft:

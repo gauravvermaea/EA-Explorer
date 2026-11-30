@@ -159,7 +159,7 @@ def test_clean_restart_passes_the_mode_to_init(monkeypatch, tmp_path):
 def test_the_shell_launcher_passes_the_mode_to_init(tmp_path):
     import subprocess
     sh = (REPO / "eax.sh").read_text(encoding="utf-8")
-    block = sh[sh.index("  clean-run|clean-debug|clean-restart)"):sh.index("    export EAX_BUILD_PULL=1")]
+    block = sh[sh.index("  clean-run|clean-debug|clean-restart|clean-restart-full-test)"):sh.index("    export EAX_BUILD_PULL=1")]
     body = block.split("\n", 1)[1]
     script = f'CMD=clean-restart; ENV_FILE=/nonexistent\nset -- clean-restart server --certificate --wait-all\n{body}\nprintf "%s|" "${{steps[@]}}"\n'
     out = subprocess.run(["bash", "-c", script], capture_output=True, text=True, timeout=20).stdout

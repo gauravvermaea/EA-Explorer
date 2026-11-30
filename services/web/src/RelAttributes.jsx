@@ -52,7 +52,7 @@ export function RelationshipAttributes({ model, id, readOnly, onSave, note = "",
           </tr>))}
       </tbody></table>
       {(d.findings || []).map((f) => <p key={f.kind + f.attribute} className="small status warn">{f.message}</p>)}
-      {!readOnly && <p><button className="primary" disabled={busy || !changed} onClick={save}>{busy ? "Saving…" : saveLabel}</button>
+      {!readOnly && <p><button className="primary" disabled={busy || !changed} title={(busy) ? "Wait: it is still working." : (!changed) ? "Nothing has changed yet." : ""} onClick={save}>{busy ? "Saving…" : saveLabel}</button>
         {note && <span className="quiet"> {note}</span>}</p>}
       {msg && <p className={`small status ${msg.ok ? "ok" : "bad"}`}>{msg.text}</p>}
     </div>

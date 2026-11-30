@@ -5,7 +5,8 @@ level, role and area, fresh fixtures and the clean-up of earlier test data first
 
   api        the failed endpoint checks by name (api_matrix.run only=); the writes run in order up to the last failed
              one (a write needs what earlier ones made), and only the failed ones are recorded
-  ui         the failed pages only (no crawl) and the failed journeys only, as the same roles
+  ui         the failed pages only (no crawl) and the failed journeys only, as the same roles; a failed pop-up: the
+             pop-ups of its page again
   db         every database check (read only, seconds); only the failed ones are recorded
   security   the headers, cookies and Python dependencies when one of them failed; ZAP when it failed; Trivy only for
              the images that failed (the operations helper reads scans.json in the run's folder)
@@ -98,6 +99,8 @@ def plan(rows: list[dict[str, Any]], old_ids: dict[str, str]) -> dict[str, Any]:
         elif name.startswith("page: "):
             out["routes"].append(name[6:])
         elif name.startswith("journey: "):
+            out["journeys"].add(name)
+        elif name.startswith("pop-up: "):              # a pop-up again: its page's pop-ups (ui_popups, D1010)
             out["journeys"].add(name)
         elif suite == "db":
             out["db"] = True

@@ -51,7 +51,7 @@ def test_the_runner_runs_it_only_when_asked_and_only_where_it_may():
 
 def test_the_page_has_the_option_and_the_two_tabs():
     jsx = _src("services/web/src/TestRuns.jsx")
-    assert '["risky", "Risky tests"], ["replication", "Full site replication"]' in jsx
+    assert '["risky", "Risky tests"], ["replication", "Full site replication"]' in jsx   # and the Story tab after them (D1026)
     assert "risky_allowed" in jsx and "/api/v1/admin/tests/suite-runs/" in jsx and "risky }), live_slow" in jsx
     assert '["risky", "Risky tests"], ["replication", "Full site replication"]' in _src("services/web/src/adminNav.js")
     assert "  replication  full site replication" in _src("eaxcli/help.txt")

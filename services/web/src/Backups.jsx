@@ -353,7 +353,7 @@ export function RestoreAll({ r, onClose }) {
   }
   return (
     <Modal title={`Restore every model of ${r.tag}`} onClose={onClose}
-      actions={<><button onClick={onClose}>Cancel</button><button className="danger" disabled={word !== "RESTORE" || busy} onClick={go}>{busy ? "Starting..." : "Restore all"}</button></>}>
+      actions={<><button onClick={onClose}>Cancel</button><button className="danger" disabled={word !== "RESTORE" || busy} title={(word !== "RESTORE") ? "Type RESTORE in the box to confirm." : (busy) ? "Wait: it is still working." : ""} onClick={go}>{busy ? "Starting..." : "Restore all"}</button></>}>
       <p>Backup of {when(r.created)} by {r.by}: {n} model{n === 1 ? "" : "s"}{np ? `, ${np} project${np === 1 ? "" : "s"} with their documents` : ""}.</p>
       <ul className="small">
         <li>Every model in it goes back to how it was in this backup, as one commit of kind restore. What each is now is kept first, as a model backup and a tag.</li>
@@ -388,7 +388,7 @@ export function RestoreInfra({ b, choices, onClose }) {
   }
   return (
     <Modal title={`Restore ${b.tag || b.name}`} onClose={onClose}
-      actions={<><button onClick={onClose}>Cancel</button><button className="danger" disabled={word !== "RESTORE" || busy} onClick={go}>{busy ? "Starting..." : "Restore"}</button></>}>
+      actions={<><button onClick={onClose}>Cancel</button><button className="danger" disabled={word !== "RESTORE" || busy} title={(word !== "RESTORE") ? "Type RESTORE in the box to confirm." : (busy) ? "Wait: it is still working." : ""} onClick={go}>{busy ? "Starting..." : "Restore"}</button></>}>
       <p>Backup of {when(b.created)}{b.version ? `, version ${b.version}` : ""}. What should come back?</p>
       <div className="restore-choices">
         {Object.entries(choices).map(([k, label]) => (
@@ -426,7 +426,7 @@ export function RestoreModel({ b, onClose, modelPage }) {
   return (
     <Modal title={`Restore ${b.modelName}`} onClose={() => onClose(false)}
       actions={<><button onClick={() => onClose(false)}>Cancel</button>
-        <button className={mode === "over" ? "danger" : "primary"} disabled={busy || (mode === "over" && confirm !== b.modelName) || (mode === "new" && !canNew)} onClick={go}>
+        <button className={mode === "over" ? "danger" : "primary"} disabled={busy || (mode === "over" && confirm !== b.modelName) || (mode === "new" && !canNew)} title={busy ? "Working: wait for it to finish." : mode === "over" && confirm !== b.modelName ? `Type ${b.modelName} in the box to confirm.` : mode === "new" && !canNew ? "Fill in the new model's name first." : undefined} onClick={go}>
           {busy ? "Starting..." : "Restore"}</button></>}>
       {!b.newOnly && b.kind !== "template" && (
         <div className="restore-choices">

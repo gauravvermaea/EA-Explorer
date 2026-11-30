@@ -124,6 +124,7 @@ def _wait_task(base: str, token: str, answer, seconds: int = 600) -> tuple[bool,
 
 
 def run(base: str, token: str, ids: dict[str, str], record: Record, register: Register, log=print) -> dict[str, int]:
+    """Models and projects made every way the API offers (scratch, library, derived), checked and recorded; what was made is registered for removal at the end of the run."""
     counts = {"passed": 0, "failed": 0, "skipped": 0}
 
     def rec(what: str, outcome: str, detail: str, t0: float, req: str = "", ans: str = "") -> None:

@@ -79,10 +79,8 @@ def run(ids: dict[str, str], ticket: str, folder: Path, record: Record, role: st
                 continue
             t0 = time.time()
             ctx = browser.new_context(ignore_https_errors=True, record_video_dir=str(videos), viewport={"width": 1400, "height": 900})
-            try:
+            if hasattr(ctx, "grant_permissions"):                   # Copy buttons (run 14; run 6, D1015)
                 ctx.grant_permissions(["clipboard-read", "clipboard-write"], origin=base)
-            except Exception:  # noqa: BLE001
-                pass
             page = ctx.new_page()
             errors: list[str] = []
             page.on("pageerror", lambda e, errs=errors: errs.append(str(e)))
@@ -163,12 +161,8 @@ def run_all(ids: dict[str, str], ticket: str, folder: Path, record: Record, role
         def context(as_role: str, video: bool = True, label: str = ""):
             ctx = browser.new_context(ignore_https_errors=True, viewport={"width": 1400, "height": 900},
                                       **({"record_video_dir": str(videos)} if video else {}))
-            # "Copy the address" writes to the clipboard, which a headless page may only do when allowed (run 14:
-            # "Failed to execute 'writeText' on 'Clipboard': Write permission denied")
-            try:
+            if hasattr(ctx, "grant_permissions"):                   # Copy buttons (run 14; run 6, D1015)
                 ctx.grant_permissions(["clipboard-read", "clipboard-write"], origin=base)
-            except Exception:  # noqa: BLE001 - a browser without these permissions: the copy says so on the page
-                pass
             page = ctx.new_page()
             page.on("dialog", lambda d: d.accept())
             caster = None
@@ -194,15 +188,39 @@ def run_all(ids: dict[str, str], ticket: str, folder: Path, record: Record, role
 
         if (not repeat and not journeys) or (repeat and routes):          # the page sweep (or the failed pages again)
             ctx, page, open_route = context(role if role else "super-admin", video=False, label="the page sweep")
+            opened: list[str] = []
             counts.update({f"pages_{k}" if k != "pages" else k: v
                            for k, v in ui_pages.sweep(page, open_route, ids, rec, role=role or "super-admin",
-                                                      routes=list(routes) if repeat else None, screens=screens).items()})
+                                                      routes=list(routes) if repeat else None, screens=screens,
+                                                      visited=opened).items()})
             _close_caster(page)
             ctx.close()
+            if not repeat and not smoke:           # every pop-up of every page that opened, one line each (D1010); not in a smoke test
+                from . import ui_popups
+                ctx, page, open_route = context(role if role else "super-admin", video=False, label="the pop-up sweep")
+                counts.update(ui_popups.sweep(page, open_route, ui_popups.routes_for(opened, ids), rec,
+                                              role=role or "super-admin"))
+                _close_caster(page)
+                ctx.close()
+                if not role:                       # again as a role that may only read: no save is offered (D1010)
+                    ctx, page, open_route = context("report-viewer", video=False, label="the pop-up sweep, read only")
+                    counts.update({f"viewer_{k}": v for k, v in ui_popups.sweep(
+                        page, open_route, ui_popups.routes_for(opened, ids), rec, role="report-viewer",
+                        coverage=False, read_only=True).items()})
+                    _close_caster(page)
+                    ctx.close()
             if not repeat or "#/break-glass" in (routes or []):        # in a browser of its own (R3.13)
                 alone = browser.new_context(ignore_https_errors=True, viewport={"width": 1400, "height": 900})
                 ui_pages.break_glass_page(alone.new_page(), base, rec)
                 alone.close()
+        if repeat and names and any(n.startswith("pop-up: ") for n in names):   # failed pop-ups again (R2.36, D1010)
+            from . import ui_popups
+            ctx, page, open_route = context(role if role else "super-admin", video=False, label="the pop-ups again")
+            from . import repeat as _repeat
+            again = [x for x in (_repeat.fill(r, ids) for r in ui_popups.repeat_routes(names)) if x]
+            counts.update(ui_popups.sweep(page, open_route, again, rec, role=role or "super-admin", coverage=False))
+            _close_caster(page)
+            ctx.close()
         if not pages_only and (not repeat or names):                      # the journeys
             def factory(as_role: str, name: str = ""):
                 ctx, page, open_route = context(as_role, label=f"journey: {name}" if name else "")

@@ -256,7 +256,7 @@ function DedupeDialog({ model, group, onClose, onDone }) {
   return (
     <Modal wide title={`Merge duplicates: ${group.type}`} onClose={onClose}
       actions={<><button onClick={onClose}>Cancel</button>
-        <button className="primary" disabled={busy || !cmp || inc.length < 2} onClick={merge}>{busy ? "Merging…" : `Merge ${inc.length - 1} into the one kept`}</button></>}>
+        <button className="primary" disabled={busy || !cmp || inc.length < 2} title={(busy) ? "Wait: it is still working." : (!cmp) ? "Choose one first." : (inc.length < 2) ? "Choose at least 2 first." : ""} onClick={merge}>{busy ? "Merging…" : `Merge ${inc.length - 1} into the one kept`}</button></>}>
       <div className="ed-form">
       <p className="quiet">Choose the one to keep and, where the values differ, whose value it takes. The others' relationships move to it
         (one it has already is not repeated) and they are removed; their old IDs still find it.</p>
@@ -477,7 +477,7 @@ function NotApplicableList({ model, data }) {
       <h3>Not applicable, waiting for a Model Admin ({list.length})</h3>
       <p className="quiet small">People asked to leave a field out of one entity's data quality, because it does not apply there. It counts once a Model Admin approves.</p>
       {msg && <p className="status warn small">{msg}</p>}
-      {data.may_manage && <div className="row-gap"><button className="primary" disabled={!sel.size} onClick={() => decideAll("approve")}>Approve {sel.size || ""} selected</button>
+      {data.may_manage && <div className="row-gap"><button className="primary" disabled={!sel.size} title={(!sel.size) ? "Choose at least one first." : ""} onClick={() => decideAll("approve")}>Approve {sel.size || ""} selected</button>
         <button disabled={!sel.size} onClick={() => decideAll("reject")}>Reject {sel.size || ""} selected</button></div>}
       <table className="grid-table">
         <thead><tr>{data.may_manage && <th><input type="checkbox" aria-label="Choose all" checked={sel.size === list.length} onChange={(e) => setSel(e.target.checked ? new Set(list.map((x) => x.id)) : new Set())} /></th>}
@@ -594,7 +594,7 @@ export function ScoreColours({ admin, parts, bands, own, from, onSave, installat
         <span className={`small ${ownBands && !(a > 0 && a < g && g <= 100) ? "bad-text" : "quiet"}`}>{ownBands ? (a > 0 && a < g && g <= 100 ? "" : "amber must be below green") : `inherited from ${from?.bands || "the installation"}`}</span>
       </div>
       {admin && <div className="row-gap">
-        <button className="primary" disabled={(ownParts && total !== 100) || (ownBands && !(a > 0 && a < g && g <= 100))} onClick={() => onSave(body())}>Save score and colours</button>
+        <button className="primary" disabled={(ownParts && total !== 100) || (ownBands && !(a > 0 && a < g && g <= 100))} title={((ownParts && total !== 100)) ? "Fill in or choose what is still needed above first." : ((ownBands && !(a > 0 && a < g && g <= 100))) ? "Fill in or choose what is still needed above first." : ""} onClick={() => onSave(body())}>Save score and colours</button>
         {!installation && (own?.score_parts || own?.bands) && <button onClick={() => { setP({}); setB({}); onSave({ score_parts: null, bands: null }); }}>Inherit again</button>}
       </div>}
     </div>
@@ -873,7 +873,7 @@ export function QualityAdmin() {
       {sa && <>
         <h3>Changes waiting for your approval</h3>
         <p className="quiet small">Model Admins' changes to quality settings, weights and rules apply only when a Super Admin approves them (D239). A rejected change can be asked for again.</p>
-        {pend.length > 0 && <div className="row-gap"><button className="primary" disabled={!chosen.size} onClick={() => decideAll(true)}>Approve {chosen.size || ""} selected</button>
+        {pend.length > 0 && <div className="row-gap"><button className="primary" disabled={!chosen.size} title={(!chosen.size) ? "Choose at least one first." : ""} onClick={() => decideAll(true)}>Approve {chosen.size || ""} selected</button>
           <button disabled={!chosen.size} onClick={() => decideAll(false)}>Reject {chosen.size || ""} selected</button></div>}
         <table className="grid-table">
           <thead><tr><th><input type="checkbox" aria-label="Choose all" checked={pend.length > 0 && chosen.size === pend.length} onChange={(e) => setChosen(e.target.checked ? new Set(pend.map((c) => c.id)) : new Set())} /></th>

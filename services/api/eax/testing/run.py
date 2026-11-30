@@ -105,6 +105,7 @@ class Run:
         self.left_out = 0
         self.ready: dict[str, str] = {}               # each container under test: up, starting, failed, off
         self.dog: watchdog.Watchdog | None = None     # the stall watchdog (D942), started by cmd_run
+        self.run_info: dict = {}                      # its id and guid (the story's own project, D1026)
 
     def where(self) -> str:
         """How far the run is, for the command line (R2.40): "[120 of about 900, 780 left]"."""
@@ -465,6 +466,46 @@ def creation_tests(r: Run, tokens: dict[str, str], ids: dict[str, str]) -> dict[
     return counts
 
 
+def api_scenario_tests(r: Run, tokens: dict[str, str], ids: dict[str, str]) -> dict[str, int]:
+    """The API scenarios (api_scenarios.py, D1019): each screen's or workflow's calls in order, positive and negative,
+    each making and removing its own data; a model of a scenario's own is also recorded as the run's test data, so the
+    end of the run removes it if the scenario could not. A repeat runs only the scenarios that failed."""
+    from . import api_scenarios
+
+    def register(kind: str, ident: str, name: str) -> None:
+        with r.engine.begin() as conn:
+            store.add_fixture(conn, r.id, kind, ident, name)
+        if kind == "model":
+            try:
+                fixtures.mark_model(r.repo, ident)
+            except Exception as exc:  # noqa: BLE001 - still removed by the scenario, or at the end
+                r.log(f"API scenarios: {name} not marked as test data: {exc}")
+    only = {n for s, n in r.only if s == api_scenarios.SUITE} if r.only is not None else None
+    r.log("API scenarios: each screen's calls in order, positive and negative, each making and removing its own data"
+          + (f" ({len(only)} to repeat)" if only is not None else ""))
+    counts = api_scenarios.run(API, tokens, ids, r.recorder(api_scenarios.SUITE), register, r.log, only=only)
+    r.counts.update({f"scenarios {k}": v for k, v in counts.items()})
+    return counts
+
+
+def story_tests(r: Run, ids: dict[str, str], ticket: str) -> dict[str, int]:
+    """The story (story.py, D1026): one connected story through the screens, the people taking turns in one browser;
+    its own project is made first (fixtures.story_project) and removed with the run's other test data. A repeat runs it
+    whole again (its parts depend on each other)."""
+    from . import story
+    if not ids.get("story_project"):
+        made = fixtures.story_project(r.run_info, ids, r.log)
+        if made:
+            ids.update(made)
+            with r.engine.begin() as conn:
+                store.set_fixture_ids(conn, r.id, ids)
+    r.log(f"the story: {story.TITLE}, {len(story.PARTS)} parts, the people taking turns in one browser")
+    dog = getattr(r, "dog", None)
+    counts = story.run(ids, ticket, r.dir, r.recorder(story.SUITE), r.log, touch=(dog.touch if dog is not None else lambda: None))
+    r.counts.update({f"story {k}": v for k, v in counts.items()})
+    return counts
+
+
 def saved_cases(r: Run, tokens: dict[str, str], ids: dict[str, str]) -> int:
     """The API test harness's saved cases (R3.16), each as its role in the run's own test data: "case: <name>"."""
     from .. import api_harness as ah
@@ -795,7 +836,7 @@ def coverage_result(r: Run, token: str, scope: str = "") -> dict | None:
     kind (R3.9)."""
     import json as _json
     t0 = time.time()
-    s, body = api_matrix.call(API, "get", "/api/v1/admin/coverage", token, timeout=180, size=None)
+    s, body = api_matrix.call(API, "get", "/api/v1/admin/coverage?fresh=true", token, timeout=180, size=None)
     rec = r.recorder("api")
     try:
         c = _json.loads(body) if s == 200 else {}
@@ -1066,6 +1107,10 @@ def _repeat_detailed(r: Run, p: dict, spec: dict, tokens: dict[str, str], test_t
     if p["writes"]:
         r.log(f"API writes: up to the last failed one ({len(p['writes'])} to repeat)")
         api_writes.run(API, test_tokens, ids, r.recorder("api"), area=area, only=set(p["writes"]))
+    if "api-scenario" in p["suites"]:                # only the scenarios that failed, each whole (D1019)
+        api_scenario_tests(r, test_tokens, ids)
+    if "story" in p["suites"] and not role:          # the story again, whole: its parts depend on each other (D1026)
+        story_tests(r, ids, ticket)
     routes = [x for x in (repeat.fill(rt, ids) for rt in p["routes"]) if x]
     if routes or p["journeys"]:
         names = set(p["journeys"])
@@ -1124,6 +1169,7 @@ def cmd_run(args) -> int:
                                 {"id": run_id}).mappings().first())
     print(f"RUN_ID={run_id}", flush=True)
     r = Run(engine, run_id, folder, repo)
+    r.run_info = run                                 # the story's own project is made from it (D1026)
     from . import ui_flows as _uf
     _uf.DB_LOOK = db_waits(repo)                     # a failed step says what the database was busy with (D947)
     alive.keep_beating(r.dir)                        # "being run" for as long as this process lives (R2.64)
@@ -1215,6 +1261,8 @@ def cmd_run(args) -> int:
                     )
                     r.log("API and MCP: enterprise discovery as an AI runs it (the reading assumed), decision records and dispensations")
                     discovery_projects_check.run(API, tokens, ids, r.recorder("api"))
+            if "api-scenario" in suites and not area:   # each screen's calls in order, positive and negative (D1019)
+                api_scenario_tests(r, test_tokens, ids)
             guarded = "ui" in suites and _admin_journey(journeys, role, args.pages_only)
             if guarded:                                  # the real banner and schedules, put back however the run ends (D583)
                 admin_before = _admin_guard(tokens, "before", r.log)
@@ -1229,6 +1277,8 @@ def cmd_run(args) -> int:
             finally:
                 if guarded:
                     _admin_guard(tokens, admin_before, r.log, sid=ids.get("sid", ""))
+            if "story" in suites and not area and not role and not args.watch and not args.pages_only and not journeys:
+                story_tests(r, ids, ticket)                  # the story, after the journeys (D1026)
             if "ui" in suites and args.watch:
                 for why in ui_flows.skipped_in_browser():
                     name, _, reason = why.partition(": ")
@@ -1310,7 +1360,7 @@ def _close_access(engine, run_id: int, by: str, repo=None) -> None:
         conn.execute(text("UPDATE tests.test_runs SET browser = jsonb_build_object('done', true) WHERE id = :id"), {"id": run_id})
 
 
-SUITE_NAMES = {"smoke": "Smoke", "api": "API", "ui": "Pages and journeys", "db": "Database", "jobs": "Jobs", "mcp": "MCP", "security": "Security", "reports": "Reports",
+SUITE_NAMES = {"smoke": "Smoke", "api": "API", "api-scenario": "API scenarios", "ui": "Pages and journeys", "story": "The story", "db": "Database", "jobs": "Jobs", "mcp": "MCP", "security": "Security", "reports": "Reports",
                "performance": "Performance", "attack": "Attack", "backup": "Backups", "restore": "Restore",
                "risky": "Risky", "replication": "Full site replication"}
 

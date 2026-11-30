@@ -41,7 +41,7 @@ function PartEditor({ part, kind, item, onSave, onCancel, onRemove, busy }) {
       {(kind?.fields || []).map((k) => <input key={k} value={f[k] || ""} placeholder={k} aria-label={k} onChange={(e) => setF({ ...f, [k]: e.target.value })} />)}
       <input value={n} onChange={(e) => setN(e.target.value)} placeholder="A note (optional)" aria-label="Note" />
       <div className="row-gap small">
-        <button className="primary small" disabled={!t.trim() || busy} onClick={save}>Save</button>
+        <button className="primary small" disabled={!t.trim() || busy} title={(!t.trim()) ? "Fill in the text first." : (busy) ? "Wait: it is still working." : ""} onClick={save}>Save</button>
         {onRemove && <button className="small" onClick={onRemove}>Remove</button>}
         <button className="linkish" onClick={onCancel}>Cancel</button>
       </div>
@@ -178,7 +178,7 @@ function StageEditor({ s, onSave, onCancel, onRemove, onMove, busy }) {
         onKeyDown={(e) => { if (e.key === "Enter" && name.trim()) onSave({ name, note }); if (e.key === "Escape") onCancel(); }} />
       <input value={note} onChange={(e) => setNote(e.target.value)} placeholder="What happens here (optional)" aria-label="Stage note" />
       <div className="row-gap small">
-        <button className="primary small" disabled={!name.trim() || busy} onClick={() => onSave({ name, note })}>Save</button>
+        <button className="primary small" disabled={!name.trim() || busy} title={(!name.trim()) ? "Fill in the name first." : (busy) ? "Wait: it is still working." : ""} onClick={() => onSave({ name, note })}>Save</button>
         {onMove && <><button className="small" onClick={() => onMove(-1)} title="Move left">◀</button><button className="small" onClick={() => onMove(1)} title="Move right">▶</button></>}
         {onRemove && <button className="small" onClick={onRemove}>Remove</button>}
         <button className="linkish" onClick={onCancel}>Cancel</button>
@@ -198,7 +198,7 @@ function Personas({ j, may, url, act, busy, compare }) {
       {!(j.personas || []).length && <span className="quiet">none yet</span>}
       {may && !compare && (adding
         ? <span className="row-gap"><input autoFocus value={t} onChange={(e) => setT(e.target.value)} placeholder="Who, in a few words" aria-label="Persona" />
-          <button className="small primary" disabled={!t.trim() || busy} onClick={() => act(() => apiFetch(`${url}/journeys/${j.id}/items`,
+          <button className="small primary" disabled={!t.trim() || busy} title={(!t.trim()) ? "Fill in the text first." : (busy) ? "Wait: it is still working." : ""} onClick={() => act(() => apiFetch(`${url}/journeys/${j.id}/items`,
             { method: "POST", body: JSON.stringify({ part: "persona", text: t }) })).then((ok) => { if (ok) { setT(""); setAdding(false); } })}>Add</button>
           <button className="linkish" onClick={() => setAdding(false)}>Cancel</button></span>
         : <button className="linkish" onClick={() => setAdding(true)}> ＋ persona</button>)}
@@ -277,7 +277,7 @@ function NewJourney({ url, act, busy, onMade, onCancel, templates }) {
       <input className="wide" placeholder="Whose journey, e.g. a motor policyholder (optional)" value={f.persona} onChange={(e) => setF({ ...f, persona: e.target.value })} aria-label="Whose journey" />
       <input className="wide" placeholder="What it is for (optional)" value={f.description} onChange={(e) => setF({ ...f, description: e.target.value })} aria-label="Description" />
       <div className="row-gap">
-        <button className="primary" disabled={!f.name.trim() || busy}
+        <button className="primary" disabled={!f.name.trim() || busy} title={(!f.name.trim()) ? "Fill in the name first." : (busy) ? "Wait: it is still working." : ""}
           onClick={() => act(() => apiFetch(`${url}/journeys`, { method: "POST", body: JSON.stringify(f) })).then((r) => r && onMade(r.id))}>Make the journey</button>
         <button className="linkish" onClick={onCancel}>Cancel</button>
       </div>
@@ -388,7 +388,7 @@ export function JourneysTab({ p }) {
               <option value="">the project to copy it to…</option>
               {(plist?.projects || []).filter((x) => x.id !== p.id && !x.base_kind).map((x) => <option key={x.id} value={x.id}>{x.name}</option>)}</select>}
             <div className="row-gap">
-              <button className="primary" disabled={busy || (dialog === "copy-to" ? !form.project : !(form.name || "").trim())} onClick={() => {
+              <button className="primary" disabled={busy || (dialog === "copy-to" ? !form.project : !(form.name || "").trim())} title={(busy) ? "Wait: it is still working." : ((dialog === "copy-to" ? !form.project : !(form.name || "").trim())) ? "Fill in or choose what is still needed above first." : ""} onClick={() => {
                 const call = dialog === "rename" ? apiFetch(`${url}/journeys/${j.id}`, { method: "PUT", body: JSON.stringify(form) })
                   : apiFetch(`${url}/journeys/${j.id}/${dialog}`, { method: "POST", body: JSON.stringify(form) });
                 void act(() => call).then((r) => r && made(dialog === "copy" ? r.id : null));

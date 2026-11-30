@@ -2,7 +2,7 @@
 
 What is backed up, when, where to keep it, and checking it works.
 
-On screen: System Admin > Setup > Backups, where you fill in your values and get every command ready to copy. On the machine: `eax setup backups` with `--set KEY=VALUE` for each value. In Jenkins: the `setup` pipeline with `backups`.
+On screen: System Admin > Tools > Setup > Setup guides > Backups (the deploy page, the same as the deploy repository's: https://gauravvermaea.github.io/EA-Explorer-Deploy/), where you fill in your values and get every command ready to copy. On the machine: `eax setup backups` with `--set KEY=VALUE` for each value. In Jenkins: the `setup` pipeline with `backups`.
 
 ## Your values
 

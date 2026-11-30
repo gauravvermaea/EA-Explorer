@@ -316,12 +316,15 @@ def memory_markdown(m: dict) -> str:
 def save_memory(m: dict, folder: Path | None = None) -> Path:
     """Kept in work/footprint (<time>-memory.json and .md, latest-memory.md) and, for a self-test, its run's folder."""
     d = WORK / "footprint"
-    d.mkdir(parents=True, exist_ok=True)
     name = datetime.now(UTC).strftime("%Y%m%dT%H%M%SZ") + "-memory"
     md = memory_markdown(m)
-    (d / f"{name}.json").write_text(json.dumps(m, indent=1), encoding="utf-8")
-    (d / f"{name}.md").write_text(md, encoding="utf-8")
-    (d / "latest-memory.md").write_text(md, encoding="utf-8")
+    try:
+        d.mkdir(parents=True, exist_ok=True)
+        (d / f"{name}.json").write_text(json.dumps(m, indent=1), encoding="utf-8")
+        (d / f"{name}.md").write_text(md, encoding="utf-8")
+        (d / "latest-memory.md").write_text(md, encoding="utf-8")
+    except OSError:      # no work folder to write to (a unit test's container): the run's folder still gets its copy
+        pass
     if folder is not None:
         try:
             (folder / "memory.json").write_text(json.dumps(m, indent=1), encoding="utf-8")

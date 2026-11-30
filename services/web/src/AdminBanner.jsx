@@ -96,7 +96,7 @@ export function BannerAdmin() {
         <div className={`admin-banner level-${form.level}`}><span className="admin-banner-word"><span aria-hidden="true">{icon}</span> {word}:</span> {form.text}
           {form.link && <> <a href="#/admin/banner" onClick={(e) => e.preventDefault()}>{form.link_text || "More"}</a></>}</div></>}
       <div className="toolbar">
-        <button className="primary" disabled={busy || !form.text.trim()} onClick={save}>Save the banner</button>
+        <button className="primary" disabled={busy || !form.text.trim()} title={(busy) ? "Wait: it is still working." : (!form.text.trim()) ? "Fill in the text first." : ""} onClick={save}>Save the banner</button>
         <button disabled={busy || !data.banner} onClick={clear}>Clear the banner</button>
       </div>
       {data.history?.length > 0 && <>

@@ -45,7 +45,7 @@ export default function FrontCertificate() {
         <label>Private key (PEM, no password) <input type="file" accept=".key,.pem" onChange={pick("key")} /></label>
       </div>
       <div className="toolbar">
-        <button className="primary" disabled={busy || !files.certificate || !files.key} onClick={upload}>{busy ? "Checking..." : "Check and use it"}</button>
+        <button className="primary" disabled={busy || !files.certificate || !files.key} title={(busy) ? "Wait: it is still working." : (!files.certificate) ? "Choose the certificate file first." : (!files.key) ? "Choose the key file first." : ""} onClick={upload}>{busy ? "Checking..." : "Check and use it"}</button>
         <button onClick={undo}>Undo the last upload</button>
       </div>
       {msg.text && <p className={`status ${msg.ok ? "ok" : "bad"}`} role="status">{msg.text}</p>}

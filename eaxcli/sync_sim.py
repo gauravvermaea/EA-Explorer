@@ -62,6 +62,7 @@ WORK = ROOT / "work" / "sync-sim"
 
 
 def sha(data: bytes) -> str:
+    """The SHA-256 of some bytes, as hex: how a batch is checked on both sides."""
     return hashlib.sha256(data).hexdigest()
 
 
@@ -135,10 +136,12 @@ class Sink:
             self.gap_at = self.damage_at = self.stop_after = 0
 
     def forget(self) -> None:
+        """Forgets every batch received so far, so the next test starts from nothing."""
         with self.lock:
             self.last_seq = 0
 
     def start(self) -> None:
+        """Starts the simulated Site 2 listening on its port, in a thread of its own."""
         sink = self
 
         class H(BaseHTTPRequestHandler):
@@ -236,6 +239,7 @@ class Sink:
         threading.Thread(target=self.server.serve_forever, daemon=True).start()
 
     def stop(self) -> None:
+        """Stops the simulated Site 2 and frees its port."""
         if self.server:
             self.server.shutdown()
             self.server.server_close()
@@ -255,6 +259,7 @@ class Source:
 
     def call(self, method: str, path: str, body: bytes | None = None, headers: dict | None = None,
              key: str | None = None) -> tuple[int, dict]:
+        """Calls the installation as the simulated Site 1 would, with the pairing key; the status and the answer."""
         h = {"Authorization": f"Pairing {key or self.key}", **(headers or {})}
         req = urllib.request.Request(self.url + path, data=body, method=method, headers=h)
         try:
@@ -269,15 +274,18 @@ class Source:
             return 0, {"message": str(getattr(e, "reason", e))}
 
     def hello(self, kind: str = "content") -> tuple[int, dict]:
+        """Says hello to the installation for a pairing of this kind (content or DR); its answer."""
         body = json.dumps({"sender": {"name": "eax sync simulator", "url": "https://sync-sim.invalid",
                                       "pairing": str(uuid.uuid4()), "purpose": "TEST", "version": "sim"},
                            "kind": kind}).encode()
         return self.call("POST", "/api/v1/sync/hello", body, {"Content-Type": "application/json"})
 
     def status(self) -> tuple[int, dict]:
+        """Asks the installation where the pairing stands; its answer."""
         return self.call("GET", "/api/v1/sync/status")
 
     def batch(self, seq: int, data: bytes, digest: str | None = None, key: str | None = None) -> tuple[int, dict]:
+        """Sends one batch (its number, its bytes and their digest) to the installation; its answer."""
         return self.call("POST", "/api/v1/sync/batch", data, {"Content-Type": "application/zip", "X-Eax-Seq": str(seq),
                                                               "X-Eax-Sha256": digest if digest is not None else sha(data)}, key)
 
@@ -363,6 +371,7 @@ def certificate() -> tuple[Path, Path, str]:
 
 
 def site_url() -> str:
+    """This installation's address, as the simulator reaches it (its hostname and port from the config)."""
     from .core import setting
     port = setting("EAX_HTTPS_PORT", "443") or "443"
     return f"https://localhost{'' if port == '443' else ':' + port}"
@@ -370,16 +379,19 @@ def site_url() -> str:
 
 # ---------------------------------------------------------------- the automated test
 class Report:
+    """The site mirror test's checks, in order, each passed or failed with its detail."""
     def __init__(self) -> None:
         self.rows: list[tuple[str, str, str]] = []
 
     def check(self, ok: bool, what: str, detail: str = "") -> bool:
+        """Records one check and says it on screen; whether it passed."""
         self.rows.append(("pass" if ok else "FAIL", what, detail))
         print(f"  {'pass' if ok else 'FAIL':<5} {what}{': ' + detail if detail and not ok else ''}", flush=True)
         return ok
 
     @property
     def failed(self) -> int:
+        """How many checks failed."""
         return sum(1 for r in self.rows if r[0] == "FAIL")
 
 
@@ -848,6 +860,7 @@ def run_test(port: int) -> int:
 
 # ---------------------------------------------------------------- by hand
 def run_sink(a) -> int:
+    """sync-sim sink: plays Site 2, receiving and checking what this site sends."""
     crt, key, pin = certificate()
     reach = helper("host")
     sink = Sink(a.port, crt, key, Path(a.folder) if a.folder else WORK / "received", accept=not a.wait, refuse=a.refuse)
@@ -875,6 +888,7 @@ def run_sink(a) -> int:
 
 
 def run_source(a) -> int:
+    """sync-sim source: plays Site 1, sending batches to this site with the key it was given."""
     src = Source(a.url or site_url(), a.key)
     cases = ["hello", "early", "batch", "duplicate", "gap", "damaged", "not-a-batch", "newer", "wrong-key", "replay", "stopped"]
     want = cases if a.case == "all" else [a.case]
@@ -933,6 +947,7 @@ def run_source(a) -> int:
 
 
 def main(argv: list[str]) -> int:
+    """eax sync-sim: the site mirror simulator; its exit code."""
     if argv[:1] == ["test"]:
         argv = argv[1:]
     if argv[:1] == ["site-mirror"]:

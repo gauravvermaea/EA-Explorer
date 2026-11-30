@@ -58,7 +58,7 @@ function NewSheet({ scope, upload, onClose }) {
   }
   return (
     <Modal title={upload ? "A sheet from Excel or CSV" : "A new sheet"} onClose={() => onClose()}
-      actions={<><button onClick={() => onClose()}>Cancel</button><button className="primary" disabled={upload ? !file : !name.trim()} onClick={go}>{upload ? "Upload" : "Make it"}</button></>}>
+      actions={<><button onClick={() => onClose()}>Cancel</button><button className="primary" disabled={upload ? !file : !name.trim()} title={(upload ? !file : !name.trim()) ? "Fill in or choose what is still needed above first." : ""} onClick={go}>{upload ? "Upload" : "Make it"}</button></>}>
       {err && <p className="status bad">{err}</p>}
       <div className="ed-form">
         <label className="ed-field"><span>Name {upload && <span className="quiet">(empty: the file's name)</span>}</span><input value={name} onChange={(e) => setName(e.target.value)} autoFocus /></label>
@@ -124,7 +124,7 @@ function SheetEditor({ scope, sid, onBack }) {
         {can && <>
           <button onClick={() => put({ add: [{}] })}>＋ Row</button>
           <button onClick={() => setDlg("column")}>＋ Column</button>
-          <button disabled={!ticked.size} className="danger" onClick={() => put({ delete: [...ticked] }).then(() => setTicked(new Set()))}>Delete {ticked.size || ""} ticked</button>
+          <button disabled={!ticked.size} title={(!ticked.size) ? "Choose at least one first." : ""} className="danger" onClick={() => put({ delete: [...ticked] }).then(() => setTicked(new Set()))}>Delete {ticked.size || ""} ticked</button>
           <button onClick={() => setDlg("upload")}>⬆ Upload…</button>
         </>}
         <button onClick={() => apiDownload(`${url}/xlsx`, `${data.name}.xlsx`).catch((e) => setMsg({ ok: false, text: e.message }))}>⬇ Excel</button>
@@ -187,7 +187,7 @@ function Cell({ value, onSave }) {
 function Ask({ title, label, value = "", onClose }) {
   const [v, setV] = useState(value);
   return (
-    <Modal title={title} onClose={() => onClose()} actions={<><button onClick={() => onClose()}>Cancel</button><button className="primary" disabled={!v.trim()} onClick={() => onClose(v.trim())}>OK</button></>}>
+    <Modal title={title} onClose={() => onClose()} actions={<><button onClick={() => onClose()}>Cancel</button><button className="primary" disabled={!v.trim()} title={(!v.trim()) ? "Fill in the value first." : ""} onClick={() => onClose(v.trim())}>OK</button></>}>
       <label className="ed-field"><span>{label}</span><input value={v} onChange={(e) => setV(e.target.value)} autoFocus onKeyDown={(e) => e.key === "Enter" && v.trim() && onClose(v.trim())} /></label>
     </Modal>
   );
@@ -201,7 +201,7 @@ function ColumnDialog({ col, columns, onClose }) {
     <Modal title={`Column ${col}`} onClose={() => onClose()}
       actions={<><button className="danger" onClick={() => onClose({ columns: columns.filter((c) => c !== col) })}>Remove the column</button>
         <button onClick={() => onClose()}>Cancel</button>
-        <button className="primary" disabled={!name.trim() || name.trim() === col} onClick={() => onClose({ renames: { [col]: name.trim() } })}>Rename</button></>}>
+        <button className="primary" disabled={!name.trim() || name.trim() === col} title={(!name.trim()) ? "Fill in the name first." : (name.trim() === col) ? "Fill in or choose what is still needed above first." : ""} onClick={() => onClose({ renames: { [col]: name.trim() } })}>Rename</button></>}>
       <label className="ed-field"><span>Name</span><input value={name} onChange={(e) => setName(e.target.value)} autoFocus /></label>
       <p className="row-gap"><button disabled={i <= 0} onClick={() => onClose({ columns: moved(-1) })}>◀ Move left</button>
         <button disabled={i >= columns.length - 1} onClick={() => onClose({ columns: moved(1) })}>Move right ▶</button></p>
@@ -222,7 +222,7 @@ function UploadInto({ url, columns, onClose }) {
   }
   return (
     <Modal title="Upload into the sheet" onClose={() => onClose()}
-      actions={<><button onClick={() => onClose()}>Cancel</button><button className="primary" disabled={!file} onClick={go}>Upload</button></>}>
+      actions={<><button onClick={() => onClose()}>Cancel</button><button className="primary" disabled={!file} title={(!file) ? "Choose a file first." : ""} onClick={go}>Upload</button></>}>
       {err && <p className="status bad">{err}</p>}
       <div className="ed-form">
         <label className="ed-field"><span>File <span className="quiet">(Excel's first tab or CSV; its first row gives the columns)</span></span>

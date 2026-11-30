@@ -16,6 +16,7 @@ import { useEffect, useRef, useState } from "react";
 import ApiHarness from "./ApiHarness";
 import CoverageCharts from "./CoverageCharts";
 import FullSummary from "./FullSummary";
+import StoryTab from "./StoryTab";
 import TestWatch from "./TestWatch";
 import { Phases } from "./TestPhases";
 import { journey, makeFrame, sweep } from "./selfTestDriver.js";
@@ -27,7 +28,9 @@ import { useSubTab } from "./adminNav";
 
 const SUITES = [
   ["api", "API", "every endpoint, with no token and as every role: allowed and refused, never a server error"],
+  ["api-scenario", "API scenarios", "each screen's and workflow's calls in order, without a browser: positive and negative, each making and removing its own data, the data read back and checked, each refusal's words checked (D1019, docs/api-scenarios.md)"],
   ["ui", "Browser", "the main journeys through the screens"],
+  ["story", "The story", "one connected story through the screens: the admin, model admin, project lead, architect, approver and stakeholder taking turns, a picture a scene (the Story tab; D1026)"],
   ["db", "Database", "read-only checks of the database"],
   ["jobs", "Jobs", "the job queue: the runner takes jobs, the alert checks run, nothing stuck or left by a stopped runner, every scheduled job has its lock, and Cancel, Move and Kill work (on probe jobs, rolled back) (R5.46)"],
   ["mcp", "MCP", "the MCP server over HTTP, as an AI client calls it: every tool listed, every tool that reads called with the run's own data (never a server error), a change kept as the person's own, refused without a token, with a read-only token and without the role, and every call in the AI activity log"],
@@ -174,7 +177,7 @@ export default function SelfTest() {
         named <code>self_test_&lt;id&gt;_&lt;n&gt;</code> and tests only inside them, so nothing else changes and runs can be repeated.
         The same runs come from <code>eax test</code> and CI. Fixtures stay until you purge them (Test fixtures).</p>
       <div className="tabs sub" role="tablist" aria-label="Self-test">
-        {[["run", "Run"], ["summary", "Summary"], ["history", "History"], ["security", "Security"], ["performance", "Performance"], ["fixtures", "Test data"], ["harness", "API harness"], ["manual", "Manual tests"], ["risky", "Risky tests"], ["replication", "Full site replication"]].map(([k, l]) => (
+        {[["run", "Run"], ["summary", "Summary"], ["history", "History"], ["security", "Security"], ["performance", "Performance"], ["fixtures", "Test data"], ["harness", "API harness"], ["manual", "Manual tests"], ["risky", "Risky tests"], ["replication", "Full site replication"], ["story", "Story"]].map(([k, l]) => (
           <button key={k} role="tab" aria-selected={tab === k} className={`tab${tab === k ? " on" : ""}`} onClick={() => setTab(k)}>{l}</button>))}
       </div>
       {err && <p className="status bad">{err}</p>}
@@ -195,6 +198,7 @@ export default function SelfTest() {
       {tab === "manual" && <ManualTests />}
       {tab === "risky" && data && <SuiteRunsTab kind="risky" runner={data.runner || {}} busy={!!live} onStarted={() => { setTab("run"); void load(); }} onOpen={setOpen} />}
       {tab === "replication" && data && <SuiteRunsTab kind="replication" runner={data.runner || {}} busy={!!live} onStarted={() => { setTab("run"); void load(); }} onOpen={setOpen} />}
+      {tab === "story" && data && <StoryTab runs={data.runs} />}
       {open && <RunDetail id={open} busy={!!live} onRepeat={repeated} onClose={() => { setOpen(null); void load(); }} />}
       {watchRun !== null && (watchRun || live) && <TestWatch runId={watchRun || live.id} live
         onClose={() => { setWatchRun(null); window.location.hash = "#/admin/self-test"; }} />}
@@ -321,7 +325,7 @@ function Chooser({ data, onStarted }) {
             <h3>{label}</h3>
             <p className="small">{what}.</p>
             <p className="quiet small">About {minutes(k)}.</p>
-            <button className={k === "smoke" ? "primary" : ""} disabled={busy || !!runner.build?.busy} onClick={() => setAsk(k)}>
+            <button className={k === "smoke" ? "primary" : ""} disabled={busy || !!runner.build?.busy} title={busy ? "A test run is going on: wait for it to finish." : runner.build?.busy ? "The test runner is still being built: wait a few minutes." : undefined} onClick={() => setAsk(k)}>
               Start the {label.toLowerCase()}</button>
           </div>))}
       </div>
@@ -505,7 +509,7 @@ function SuiteRunsTab({ kind, runner, busy, onStarted, onOpen }) {
       {runner.risky_allowed
         ? <p className="status good small">This installation may run it (a laptop, or one marked as a test installation).</p>
         : <p className="status warn small">Not on this installation: {runner.risky_why || "a laptop or an installation marked as a test one only"}.</p>}
-      <p><button className="primary" disabled={!runner.risky_allowed || busy || starting} onClick={() => setAsk(true)}>{k.label}</button>
+      <p><button className="primary" disabled={!runner.risky_allowed || busy || starting} title={(!runner.risky_allowed) ? "Risky tests are not allowed on this installation (see the note above)." : (busy) ? "Wait: it is still working." : (starting) ? "Wait: it is still working." : ""} onClick={() => setAsk(true)}>{k.label}</button>
         {busy && <span className="quiet small"> A run is going on: wait for it.</span>}</p>
       <h4>From the command line</h4>
       <p className="quiet small">In the EA Explorer folder: <code>.\eax</code> on Windows, <code>./eax</code> on Linux and macOS.</p>
@@ -529,7 +533,7 @@ function SuiteRunsTab({ kind, runner, busy, onStarted, onOpen }) {
       {ask && (
         <Modal title={`${k.label}?`} onClose={() => setAsk(false)}
           actions={<><button onClick={() => setAsk(false)}>Cancel</button>
-            <button className="primary" disabled={starting} onClick={start}>{starting ? "Starting..." : "Start now"}</button></>}>
+            <button className="primary" disabled={starting} title={(starting) ? "Wait: it is still working." : ""} onClick={start}>{starting ? "Starting..." : "Start now"}</button></>}>
           <p>It takes {k.minutes}. It changes this installation and puts it back; content changed by people while it runs may be
             overwritten. Only on a laptop or a test installation.</p>
         </Modal>)}
@@ -804,7 +808,7 @@ function DeleteResults({ keepDays, onChange }) {
       {ask && (
         <Modal title={ask.prune ? "Delete the detailed files?" : "Delete test results for good?"} onClose={() => setAsk(null)}
           actions={<><button onClick={() => setAsk(null)}>Keep them</button>
-            <button className="danger" disabled={typed !== "DELETE"} onClick={go}>Delete</button></>}>
+            <button className="danger" disabled={typed !== "DELETE"} title={(typed !== "DELETE") ? "Type DELETE in the box to confirm." : ""} onClick={go}>Delete</button></>}>
           {ask.prune ? <p>This deletes the detailed files of {ask.label}: the reports, logs, videos, scanners' reports and
             screenshots in work/tests, and the SonarQube, backup and restore and dev check results run by themselves. Their
             summaries, counts and results stay (Summary and History). It cannot be undone. A run still going is left.</p>
@@ -1044,9 +1048,9 @@ function FixturesTab({ runs }) {
         <button onClick={() => setSel(new Set(rows.map((r) => r.id)))} disabled={!rows.length}>{run ? "All of this run" : "All runs"}</button>
         <button onClick={() => setSel(new Set())} disabled={!sel.size}>None</button>
         <button disabled={!sel.size} onClick={() => dryRun([...sel])}>Dry run ({sel.size})</button>
-        <button className="danger" disabled={!sel.size} onClick={() => askFor([...sel])}>Delete selected ({sel.size})</button>
+        <button className="danger" disabled={!sel.size} title={(!sel.size) ? "Choose at least one first." : ""} onClick={() => askFor([...sel])}>Delete selected ({sel.size})</button>
         {/* one click for all of it, as `eax test clean` (R2.0.1, D593); each run also removes what earlier runs left */}
-        {!run && <button className="danger" disabled={!rows.length} onClick={() => askFor(rows.map((r) => r.id))}>
+        {!run && <button className="danger" disabled={!rows.length} title={(!rows.length) ? "Choose at least one of the rows first." : ""} onClick={() => askFor(rows.map((r) => r.id))}>
           Delete all test data</button>}
         {err && <span className="small bad-text">{err}</span>}
       </div>
@@ -1075,7 +1079,7 @@ function FixturesTab({ runs }) {
       {ask && (
         <Modal title={`Delete ${chosen.length} item(s) of test data for good?`} onClose={() => setAsk(false)}
           actions={<><button onClick={() => setAsk(false)}>Cancel</button>
-            <button className="danger" disabled={typed !== "DELETE"} onClick={purge}>Delete for good</button></>}>
+            <button className="danger" disabled={typed !== "DELETE"} title={(typed !== "DELETE") ? "Type DELETE in the box to confirm." : ""} onClick={purge}>Delete for good</button></>}>
           <p><b>This cannot be undone.</b> The self_test models and everything in them (entities, relationships, history, tags,
             measurements, drawn views), the projects with their documents, and the test accounts and credentials are removed.
             Only fixtures the self-test recorded are touched; the runs' reports stay.</p>

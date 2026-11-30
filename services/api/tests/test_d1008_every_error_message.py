@@ -148,7 +148,7 @@ def test_a_page_shows_a_refused_save_on_top():
     assert 'className="ed-problem page-problem" role="alert"' in page and "openModals === 0" in page
     assert "[route]" in page                                      # another page: the message goes
     app = (WEB / "src/App.jsx").read_text(encoding="utf-8")
-    assert 'import { PageProblems } from "./ModelOps";' in app
+    assert 'import { CustomDialogs, PageProblems } from "./ModelOps";' in app
     assert app.index("<PageProblems route={route} />") > app.index("<main>")
     field = ops[ops.index("export function Field("):]
     assert "useSyncExternalStore(pageStore.subscribe, pageStore.get)" in field   # a page's fields are marked too
@@ -164,32 +164,84 @@ def test_a_greyed_main_button_says_why_in_words():
     assert 'title={!d.name ? "Give the pairing a name first."' in (WEB / "src/Pairings.jsx").read_text(encoding="utf-8")
 
 
-RX = re.compile(r'<button\b(?:[^<>]|\{[^{}]*(?:\{[^{}]*\}[^{}]*)*\})*?>')
 BUSY = re.compile(r'\s*!?!?\s*(busy|saving|working|running|loading|sending|b|pending)\s*')
+
+
+def opening_tags(src: str, name: str = "button"):
+    """Each <button ...> opening tag, whole: a > inside {...} or a string (a condition, an arrow) is not its end."""
+    i = 0
+    while (i := src.find("<" + name, i)) >= 0:
+        j, depth, q = i + len(name) + 1, 0, None
+        while j < len(src):
+            c = src[j]
+            if q:
+                if c == q:
+                    q = None
+            elif c in "\"'`":
+                q = c
+            elif c == "{":
+                depth += 1
+            elif c == "}":
+                depth -= 1
+            elif c == ">" and depth == 0:
+                break
+            j += 1
+        yield src[i:j + 1]
+        i = j
+
+
+def disabled_of(tag: str) -> str | None:
+    k = tag.find("disabled={")
+    if k < 0:
+        return None
+    i, depth, q = k + len("disabled={"), 1, None
+    while depth and i < len(tag):
+        c = tag[i]
+        if q:
+            if c == q:
+                q = None
+        elif c in "\"'`":
+            q = c
+        elif c == "{":
+            depth += 1
+        elif c == "}":
+            depth -= 1
+        i += 1
+    return tag[k + len("disabled={"):i - 1]
 
 
 def silent_buttons(src: str) -> int:
     """Main buttons (primary or danger) that can be greyed out for a reason other than waiting, with no title."""
     n = 0
-    for m in RX.finditer(src):
-        tag = m.group(0)
-        if "disabled={" not in tag or not re.search(r'className=\{?["`][^"`]*\b(primary|danger)\b', tag):
-            continue
-        d = re.search(r'disabled=\{(.*?)\}\s*(?:onClick|title|className|>|aria|type|key|style)', tag, re.S)
-        if d and BUSY.fullmatch(d.group(1)):
+    for tag in opening_tags(src):
+        expr = disabled_of(tag)
+        # className="primary", {`… primary`} or a choice {x ? "danger" : "primary"} (run 6, D1015: the choice was missed)
+        if expr is None or not re.search(r'className=(\{?["`][^"`]*\b(primary|danger)\b|\{[^}]*["`](primary|danger)["`])', tag) \
+                or BUSY.fullmatch(expr):
             continue
         n += "title=" not in tag
     return n
 
 
-def test_no_new_greyed_button_without_a_reason():
-    base = json.loads((WEB / "tests/grey_buttons_baseline.json").read_text(encoding="utf-8"))["files"]
-    more = []
-    for f in sorted((WEB / "src").glob("*.jsx")):
+def test_every_greyed_main_button_says_why():
+    """Owner, 29 Nov 2026, 20:50 to 20:52 ("why cant you do 1-4 now?"; "please do it and anything left, have test cases"):
+    every main button that can be greyed out has a title saying why, which the pop-up also shows in words under it."""
+    silent = []
+    for f in sorted((WEB / "src").rglob("*.jsx")):
         n = silent_buttons(f.read_text(encoding="utf-8"))
-        if n > base.get(f.name, 0):
-            more.append(f"{f.name}: {n} (was {base.get(f.name, 0)})")
-    assert not more, "a main button greyed out with no title to say why; add title=\"what is missing\":\n" + "\n".join(more)
+        if n:
+            silent.append(f"{f.name}: {n}")
+    assert not silent, "a main button greyed out with no title to say why; add title=\"what is missing\":\n" + "\n".join(silent)
+
+
+def test_no_reason_is_left_vague_where_the_condition_says_more():
+    """A reason worked out from a condition reads as words, never a variable's name ("Choose the some first.")."""
+    odd = []
+    for f in sorted((WEB / "src").rglob("*.jsx")):
+        for r in re.findall(r'"(Choose the [^"]+ first\.)"', f.read_text(encoding="utf-8")):
+            if re.search(r"Choose the (some|all|may|can|cmp|pick|choice|waiting|risky allowed|name|code) first", r):
+                odd.append(f"{f.name}: {r}")
+    assert not odd, "\n".join(odd)
 
 
 def test_the_count_of_greyed_buttons_is_found_the_same_way():
@@ -197,6 +249,41 @@ def test_the_count_of_greyed_buttons_is_found_the_same_way():
     assert silent_buttons('<button className="primary" disabled={!name} title="Give it a name" onClick={go}>Go</button>') == 0
     assert silent_buttons('<button className="primary" disabled={busy} onClick={go}>Go</button>') == 0
     assert silent_buttons('<button disabled={!name} onClick={go}>Go</button>') == 0
+    assert silent_buttons('<button className="primary" disabled={left > 0} onClick={go}>Go</button>') == 1
+    assert silent_buttons('<button className="primary" disabled={left > 0} title={left > 0 ? "Decide each first." : ""}>Go</button>') == 0
+
+
+# ---------------------------------------------------------------- every required field: the same words on its screen
+SCREEN_FILLS = {"view_kind"}          # set by the screen itself, never typed: no label of its own
+
+
+def test_every_field_the_api_requires_has_its_words_on_a_screen():
+    """So a refusal that names a field points at it (D1009): each required field's label as the API says it (Name,
+    Global role, Stored in) is a label, an aria-label or a data-field on a screen."""
+    from eax import friendly_errors as fe
+    req = set()
+    for f in API.glob("api/*.py"):
+        req |= set(re.findall(r"^\s+(\w+)\s*=\s*fields\.\w+\([^\n]*required=True", f.read_text(encoding="utf-8"), re.M))
+    assert len(req) > 20
+    web = " ".join(f.read_text(encoding="utf-8") for f in (WEB / "src").rglob("*.jsx")).lower()
+    missing = [f"{r} ({fe.label([r])})" for r in sorted(req - SCREEN_FILLS)
+               if not re.search(r'(label=["{`]?|aria-label=["{`]?|>\s*|"\s*)' + re.escape(fe.label([r]).lower()), web)
+               and f'data-field="{r}"' not in web]
+    assert not missing, "fields a refusal would name that no screen calls by those words:\n" + "\n".join(missing)
+
+
+def test_a_refusal_points_at_fields_that_are_not_fields():
+    """The project wizard's own labels and any <label> are marked from a refused save too, by data-field, the label's
+    first words or the control's aria-label (markDom), in pop-ups and on pages."""
+    ops = (WEB / "src/ModelOps.jsx").read_text(encoding="utf-8")
+    dom = ops[ops.index("export function markDom("):ops.index("// why a pop-up's main button cannot be pressed")]
+    assert "[data-field=" in dom and "startsWith(want)" in dom and 'getAttribute("aria-label")' in dom
+    assert 'hit.classList.add("bad-field")' in dom and 'addEventListener("input", off, true)' in dom
+    assert "useEffect(() => markDom(dlg.current, shown?.fields), [shown]);" in ops
+    assert 'markDom(document.querySelector("main"), v.message ? v.fields : [])' in ops
+    assert ".bad-field > input" in (WEB / "src/styles.css").read_text(encoding="utf-8")
+    assert 'data-field="store_in"' in (WEB / "src/Versions.jsx").read_text(encoding="utf-8")
+    assert 'aria-label="Global role">' in (WEB / "src/Users.jsx").read_text(encoding="utf-8")
 
 
 # ---------------------------------------------------------------- the self-test's live checks

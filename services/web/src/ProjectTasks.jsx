@@ -61,7 +61,7 @@ export function TasksTab({ p }) {
             {data.people.filter((u) => u !== me).map((u) => <option key={u} value={u}>{u}</option>)}
           </select>
           <StepSelect steps={data.steps} value={quick.step_id} onChange={(v) => setQuick({ ...quick, step_id: v })} none="No step" />
-          <button className="primary" type="submit" disabled={!quick.title.trim()}>＋ Add</button>
+          <button className="primary" type="submit" disabled={!quick.title.trim()} title={(!quick.title.trim()) ? "Fill in the title first." : ""}>＋ Add</button>
           <button type="button" className="linkish" onClick={() => setOpen({})}>more…</button>
         </form>
       )}
@@ -135,7 +135,7 @@ function TaskDialog({ url, data, task, full, may, onClose, onDone }) {
   }
   return (
     <Modal title={task.id ? "Task" : "A new task"} onClose={onClose} wide
-      actions={<>{may && <button className="primary" onClick={save} disabled={!f.title.trim()}>Save</button>}<button onClick={onClose}>{may ? "Cancel" : "Close"}</button></>}>
+      actions={<>{may && <button className="primary" onClick={save} disabled={!f.title.trim()} title={(!f.title.trim()) ? "Fill in the title first." : ""}>Save</button>}<button onClick={onClose}>{may ? "Cancel" : "Close"}</button></>}>
       {err && <p className="status bad">{err}</p>}
       <Field label="Task"><input value={f.title} onChange={(e) => set("title", e.target.value)} disabled={!full} /></Field>
       <div className="row-gap">

@@ -73,7 +73,7 @@ export function BringInWizard({ m, onClose }) {
   return (
     <Modal wide title={`Bring data into ${m.name}`} onClose={onClose}
       actions={<>{step > 0 && !(discovery && source && step === 2) && <button onClick={() => setStep(step - 1)}>Back</button>}
-        {step < last ? <button className="primary" disabled={nextOff} onClick={next}>{nextLabel}</button>
+        {step < last ? <button className="primary" disabled={nextOff} title={(nextOff) ? "Fill in or choose what is still needed above first." : ""} onClick={next}>{nextLabel}</button>
           : <button className="primary" onClick={() => review(kind === "file" ? "loads" : "deliveries")}>
             {kind === "file" ? "Open Loads" : "Open Deliveries"}</button>}
         <button onClick={onClose}>Close</button></>}>

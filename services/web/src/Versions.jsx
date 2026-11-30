@@ -56,7 +56,7 @@ export function TagsTab({ model, m }) {
           <input placeholder="Tag name, e.g. Baseline 2026" value={name} onChange={(e) => setName(e.target.value)} style={{ minWidth: 240 }} />
           <input placeholder="What it is (optional)" value={desc} onChange={(e) => setDesc(e.target.value)} style={{ minWidth: 260 }} />
           <label><input type="checkbox" checked={lock} onChange={(e) => setLock(e.target.checked)} /> Lock it (never changed or deleted)</label>
-          <button className="primary" disabled={busy || !name.trim()} onClick={() => act(
+          <button className="primary" disabled={busy || !name.trim()} title={(busy) ? "Wait: it is still working." : (!name.trim()) ? "Fill in the name first." : ""} onClick={() => act(
             () => post(`/api/v1/models/${model}/tags`, { name, description: desc, lock }),
             (t) => {
               setName(""); setDesc(""); setLock(false);
@@ -268,7 +268,7 @@ function RenameDialog({ model, t, onClose, onDone }) {
   }
   return (
     <Modal title={`Rename the tag '${t.name}'`} onClose={onClose}
-      actions={<><button onClick={onClose}>Cancel</button><button className="primary" disabled={!name.trim()} onClick={save}>Save</button></>}>
+      actions={<><button onClick={onClose}>Cancel</button><button className="primary" disabled={!name.trim()} title={(!name.trim()) ? "Fill in the name first." : ""} onClick={save}>Save</button></>}>
       <div className="ed-form">
         <label className="ed-field"><span>Name</span><input value={name} onChange={(e) => setName(e.target.value)} autoFocus /></label>
         <label className="ed-field"><span>What it is</span><textarea value={desc} onChange={(e) => setDesc(e.target.value)} /></label>
@@ -289,7 +289,7 @@ function RestoreDialog({ model, m, t, onClose, onDone }) {
   return (
     <Modal title={`Make '${t.name}' the latest version of ${m.name}`} onClose={onClose}
       actions={<><button onClick={onClose}>Cancel</button>
-        <button className="danger" disabled={busy || typed.trim() !== t.name} onClick={go2}>{busy ? "Restoring..." : "Overwrite the model"}</button></>}>
+        <button className="danger" disabled={busy || typed.trim() !== t.name} title={(busy) ? "Wait: it is still working." : (typed.trim() !== t.name) ? "Type the name exactly as shown to confirm." : ""} onClick={go2}>{busy ? "Restoring..." : "Overwrite the model"}</button></>}>
       <p>This is a complete override, like restoring an old backup on top of the model:</p>
       <ol>
         <li>The model as it is now is tagged first (an automatic tag, <em>Before restore</em> with the date and time): nothing is lost.</li>
@@ -391,7 +391,7 @@ function Comparison() {
         <SidePicker label="Baseline (left)" value={left} onChange={(v) => { setLeft(v); setInfo(null); setResult(null); }} />
         <SidePicker label="Target (right)" value={right} onChange={(v) => { setRight(v); setInfo(null); setResult(null); }} />
         <div className="toolbar">
-          <button className="primary" disabled={!ready || !!busy} onClick={filters}>{busy === "fields" ? "Reading..." : "Next: choose what counts"}</button>
+          <button className="primary" disabled={!ready || !!busy} title={(!ready) ? "Not ready yet: what it needs is still loading." : (!!busy) ? "Wait: it is still working." : ""} onClick={filters}>{busy === "fields" ? "Reading..." : "Next: choose what counts"}</button>
           <button disabled={!ready || !!busy} onClick={async () => { setSettings(null); await run(); }} title="Compare with the tool's defaults">Compare with the defaults</button>
         </div>
       </div>
@@ -523,7 +523,7 @@ function FilterScreen({ info, settings, setSettings, onCompare, busy }) {
       </div>
       <label><input type="checkbox" checked={settings.metamodel !== false} onChange={(e) => setSettings({ ...settings, metamodel: e.target.checked })} />
         {" "}Compare the metamodels too{info.metamodel_differs ? " (they differ)" : " (they are the same)"}</label>
-      <div className="toolbar"><button className="primary" disabled={busy || !Object.keys(types).length} onClick={onCompare}>{busy ? "Comparing..." : "3. Compare"}</button></div>
+      <div className="toolbar"><button className="primary" disabled={busy || !Object.keys(types).length} title={(busy) ? "Wait: it is still working." : (!Object.keys(types).length) ? "Choose at least one of the types first." : ""} onClick={onCompare}>{busy ? "Comparing..." : "3. Compare"}</button></div>
     </div>
   );
 }
@@ -726,12 +726,12 @@ export function NewGapDialog({ baseline, target, settings, onClose }) {
   return (
     <Modal wide title="New gap analysis" onClose={onClose}
       actions={<><button onClick={onClose}>Cancel</button>
-        <button className="primary" disabled={busy || !name.trim() || !storeId || !(left.model && right.model)} onClick={save}>{busy ? "Comparing..." : "Compare and keep"}</button></>}>
+        <button className="primary" disabled={busy || !name.trim() || !storeId || !(left.model && right.model)} title={(busy) ? "Wait: it is still working." : (!name.trim()) ? "Fill in the name first." : (!storeId) ? "Choose the model to store it in first." : (!(left.model && right.model)) ? "Fill in or choose what is still needed above first." : ""} onClick={save}>{busy ? "Comparing..." : "Compare and keep"}</button></>}>
       <div className="ed-form">
         <label className="ed-field"><span>Name</span><input value={name} onChange={(e) => setName(e.target.value)} autoFocus placeholder="e.g. Applications 2026 to 2028" /></label>
         <SidePicker label="Source (baseline)" value={left} onChange={setLeft} />
         <SidePicker label="Target" value={right} onChange={setRight} />
-        <label className="ed-field"><span>Store the gaps in</span>
+        <label className="ed-field" data-field="store_in"><span>Store the gaps in</span>
           <select value={storeId} onChange={(e) => setStore(e.target.value)}>
             <option value="">Choose a model...</option>
             {stores.map((x) => <option key={x.id} value={x.id}>{x.name}{x.id === left.model ? " (the baseline's model)" : x.id === right.model ? " (the target's model)" : ""}</option>)}
@@ -849,7 +849,7 @@ function GapResults() {
         <span className="quiet small">{rows.length} of {runs.length}</span>
         <span className="tabs-right">
           <span className="small">{a ? <>A: <b>{label(a)}</b></> : "Tick A (earlier)"} · {b ? <>B: <b>{label(b)}</b></> : "then B (later)"}</span>{" "}
-          <button className="primary" disabled={!a || !b} onClick={() => go(`/compare/gaps/results?a=${a}&b=${b}`)}>Compare</button>
+          <button className="primary" disabled={!a || !b} title={(!a) ? "Choose one first." : (!b) ? "Wait: it is still working." : ""} onClick={() => go(`/compare/gaps/results?a=${a}&b=${b}`)}>Compare</button>
           {(a || b) && <button className="linkish" onClick={() => { setA(""); setB(""); }}>Clear</button>}
         </span>
       </div>

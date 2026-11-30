@@ -2,7 +2,7 @@
 
 EA Explorer on your own computer, to try it or to work alone.
 
-On screen: System Admin > Setup > A laptop, where you fill in your values and get every command ready to copy. On the machine: `eax setup laptop`. In Jenkins: the `setup` pipeline with `laptop`.
+On screen: System Admin > Tools > Setup > Setup guides > A laptop (the deploy page, the same as the deploy repository's: https://gauravvermaea.github.io/EA-Explorer-Deploy/), where you fill in your values and get every command ready to copy. On the machine: `eax setup laptop`. In Jenkins: the `setup` pipeline with `laptop`.
 
 ## Steps
 

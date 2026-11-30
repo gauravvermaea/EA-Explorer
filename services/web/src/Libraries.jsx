@@ -175,7 +175,7 @@ function ProjectSettings({ p, lib, onClose }) {
   }
   return (
     <Modal title="Library settings" onClose={onClose}
-      actions={<><button onClick={onClose}>Cancel</button><button className="primary" onClick={save} disabled={f.own && !f.external_link.trim()}>Save</button></>}>
+      actions={<><button onClick={onClose}>Cancel</button><button className="primary" onClick={save} disabled={f.own && !f.external_link.trim()} title={(f.own && !f.external_link.trim()) ? "Fill in the link first." : ""}>Save</button></>}>
       {err && <p className="status bad">{err}</p>}
       <div className="ed-form">
         <label className="small"><input type="checkbox" checked={f.in_enterprise} disabled={mode !== "ours"} onChange={(e) => setF({ ...f, in_enterprise: e.target.checked })} />
@@ -405,7 +405,7 @@ function EntryEditor({ lib, e, folders, onDone }) {
       </div>
       {e.kind === "page" && <BlocksEditor blocks={f.blocks} onChange={(blocks) => setF({ ...f, blocks })} lib={lib} />}
       <div className="row-gap" style={{ marginTop: 12 }}>
-        <button className="primary" disabled={busy || !f.title.trim()} onClick={save}>{busy ? "Saving…" : "Save"}</button>
+        <button className="primary" disabled={busy || !f.title.trim()} title={(busy) ? "Wait: it is still working." : (!f.title.trim()) ? "Fill in the title first." : ""} onClick={save}>{busy ? "Saving…" : "Save"}</button>
         <button onClick={() => onDone("")}>Cancel</button>
         <span className="small quiet">Saved changes show at once; the history keeps what was there before.</span>
       </div>
@@ -553,7 +553,7 @@ function LinkPicker({ lib, onClose, onPick }) {
         {kind === "web" && <div className="ed-form">
           <Field label="Words to show"><input value={web.label} onChange={(e) => setWeb({ ...web, label: e.target.value })} /></Field>
           <Field label="Address"><input type="url" value={web.href} onChange={(e) => setWeb({ ...web, href: e.target.value })} /></Field>
-          <button className="primary" disabled={!/^(https?:\/\/\S+|mailto:\S+)$/.test(web.href)} onClick={() => onPick(web.label || web.href, web.href)}>Insert</button>
+          <button className="primary" disabled={!/^(https?:\/\/\S+|mailto:\S+)$/.test(web.href)} title={(!/^(https?:\/\/\S+|mailto:\S+)$/.test(web.href)) ? "Give a web address (https://...) or an email (mailto:...)." : ""} onClick={() => onPick(web.label || web.href, web.href)}>Insert</button>
         </div>}
       </div>
     </Modal>
@@ -585,7 +585,7 @@ function AddDialog({ k, lib, folder, onClose }) {
   const ready = k === "file" ? !!file : f.title.trim() && (k !== "link" || f.href.trim());
   return (
     <Modal title={{ page: "A new page", link: "Add a link", file: "Add a file" }[k]} onClose={() => onClose()}
-      actions={<><button onClick={() => onClose()}>Cancel</button><button className="primary" disabled={!ready || busy} onClick={save}>{busy ? "Adding…" : k === "page" ? "Make it and write" : "Add"}</button></>}>
+      actions={<><button onClick={() => onClose()}>Cancel</button><button className="primary" disabled={!ready || busy} title={(!ready) ? "Not ready yet: what it needs is still loading." : (busy) ? "Wait: it is still working." : ""} onClick={save}>{busy ? "Adding…" : k === "page" ? "Make it and write" : "Add"}</button></>}>
       {err && <p className="status bad">{err}</p>}
       <div className="ed-form">
         {k === "file" && <Field label="File" hint="(the text inside PDF, Word, PowerPoint, Excel and text files is kept for search; a link suits large documents better)">
@@ -612,7 +612,7 @@ function FolderDialog({ lib, folder, parent, folders, onClose }) {
   }
   return (
     <Modal title={folder ? "Rename or move the folder" : "A new folder"} onClose={() => onClose()}
-      actions={<><button onClick={() => onClose()}>Cancel</button><button className="primary" disabled={!f.name.trim()} onClick={save}>Save</button></>}>
+      actions={<><button onClick={() => onClose()}>Cancel</button><button className="primary" disabled={!f.name.trim()} title={(!f.name.trim()) ? "Fill in the name first." : ""} onClick={save}>Save</button></>}>
       {err && <p className="status bad">{err}</p>}
       <div className="ed-form">
         <Field label="Name"><input value={f.name} onChange={(e) => setF({ ...f, name: e.target.value })} autoFocus /></Field>

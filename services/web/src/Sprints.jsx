@@ -64,7 +64,7 @@ function PlanSprint({ p, d, onDone, onError }) {
             {b.title} <span className="quiet">{b.kind}{b.returned ? `, back ${b.returned}×` : ""}</span></label>))
           : <p className="quiet small">The backlog is empty: add to it first.</p>}
       </fieldset>
-      <button className="primary" disabled={!f.goal.trim() || !f.phases.length || !f.accepter.trim() || !f.items.length} onClick={go}>Plan the sprint</button>
+      <button className="primary" disabled={!f.goal.trim() || !f.phases.length || !f.accepter.trim() || !f.items.length} title={(!f.goal.trim()) ? "Fill in the goal first." : (!f.phases.length) ? "Choose at least one of the phases first." : (!f.accepter.trim()) ? "Fill in who accepts it first." : (!f.items.length) ? "Choose at least one of the items first." : ""} onClick={go}>Plan the sprint</button>
     </section>
   );
 }
@@ -94,7 +94,7 @@ function Review({ p, s, onDone, onError }) {
       </table>
       <label>Retrospective: how the team worked, and what changes next sprint <textarea rows="2" value={retro} onChange={(e) => setRetro(e.target.value)} /></label>
       <label>Note <input value={note} onChange={(e) => setNote(e.target.value)} /></label>{" "}
-      <button className="primary" disabled={!all} onClick={go}>Record the review</button>
+      <button className="primary" disabled={!all} title={(!all) ? "Choose at least one first." : ""} onClick={go}>Record the review</button>
     </div>
   );
 }

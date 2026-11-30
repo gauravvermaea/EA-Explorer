@@ -20,7 +20,7 @@ PLACES = {"json": "", "form": "", "files": "", "query": " (in the address)", "he
 LABELS = {
     "url": "Address", "every_minutes": "Every (minutes)", "send_mode": "When", "commit_mode": "Commit",
     "version_label": "Version", "source": "Start from", "parent": "Derive from",
-    "copy": "Copy", "_schema": "", "icon": "Icon", "email": "Email", "guid": "Id", "id": "Id",
+    "copy": "Copy", "_schema": "", "icon": "Icon", "email": "Email", "guid": "Id", "id": "Id", "app_role": "Global role", "store_in": "Stored in",
 }
 
 KINDS = {

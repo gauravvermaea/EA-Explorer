@@ -218,7 +218,7 @@ function PickProject({ w, projects, onClose }) {
     && (w.k !== "finish" || p.status === "active"));
   return (
     <Modal title={w.title} onClose={onClose}
-      actions={<><button onClick={onClose}>Cancel</button><button className="primary" disabled={!id} onClick={() => { window.location.hash = w.to(id).slice(1); onClose(); }}>Next</button></>}>
+      actions={<><button onClick={onClose}>Cancel</button><button className="primary" disabled={!id} title={(!id) ? "Choose one first." : ""} onClick={() => { window.location.hash = w.to(id).slice(1); onClose(); }}>Next</button></>}>
       <ol className="wiz-steps"><li className="on">The project</li><li>The wizard's own steps</li></ol>
       <div className="ed-form">
         <p>{w.text}.</p>
@@ -387,7 +387,7 @@ function LibraryProjectDialog({ project, projects = [], onClose, onDone }) {
   return (
     <Modal title={p && !on ? `${p.name}: no longer a library project` : "Make a project a library project"} onClose={onClose}
       actions={<><button onClick={onClose}>Cancel</button>
-        <button className="primary" disabled={!p || busy} onClick={run}>{busy ? "Working..." : on ? "Make it a library project" : "No longer a library project"}</button></>}>
+        <button className="primary" disabled={!p || busy} title={(!p) ? "Choose one first." : (busy) ? "Wait: it is still working." : ""} onClick={run}>{busy ? "Working..." : on ? "Make it a library project" : "No longer a library project"}</button></>}>
       <div className="ed-form">
         {!project && <Field label="Project"><select value={pick} onChange={(e) => setPick(e.target.value)} autoFocus>
           <option value="">Choose a project…</option>
@@ -528,7 +528,7 @@ function AddLibrary({ onAdded, inWizard }) {
       <div className="row-gap">
         <input className="lib-name" placeholder="Library name, e.g. Thotnr 2027" value={name} onChange={(e) => setName(e.target.value)} />
         <input type="file" accept=".zip" onChange={(e) => setFile(e.target.files[0] || null)} />
-        <button className="primary" disabled={busy || !name.trim() || !file} onClick={add}>{busy ? "Uploading..." : "Upload"}</button>
+        <button className="primary" disabled={busy || !name.trim() || !file} title={(busy) ? "Wait: it is still working." : (!name.trim()) ? "Fill in the name first." : (!file) ? "Choose a file first." : ""} onClick={add}>{busy ? "Uploading..." : "Upload"}</button>
       </div>
       {msg && <p className="small">{msg}</p>}
     </div>
@@ -856,7 +856,7 @@ function Wizard({ parent, editId, template, startAt }) {
         <button disabled={step === 0} onClick={() => setStep(step - 1)}>← Back</button>
         {step < steps.length - 1 && <button className="primary" disabled={here.length > 0} title={here.length ? "Fill in what is missing first" : ""}
           onClick={() => go(step + 1)}>Next: {steps[step + 1]} →</button>}
-        {step >= steps.length - 1 && <button className="primary" disabled={busy || problems.length > 0} onClick={save}>
+        {step >= steps.length - 1 && <button className="primary" disabled={busy || problems.length > 0} title={(busy) ? "Wait: it is still working." : (problems.length > 0) ? "Fill in or choose what is still needed above first." : ""} onClick={save}>
           {busy ? "Saving..." : editId ? "Save the changes" : "Create the project"}</button>}
         <a href={editId ? `#/project-admin/${editId}` : "#/project-admin"}>Cancel</a>
         {busy && <span className="small quiet"><span className="spinner" aria-hidden="true" /> In the background{d.files.length
@@ -1027,7 +1027,7 @@ function PickModels({ d, set, models, onClose, role, how, single }) {
   }
   return (
     <Modal wide title="Select existing models" onClose={onClose}
-      actions={<><button onClick={onClose}>Cancel</button><button className="primary" disabled={!n} onClick={add}>Add {n || ""}</button></>}>
+      actions={<><button onClick={onClose}>Cancel</button><button className="primary" disabled={!n} title={(!n) ? "There is nothing to do yet." : ""} onClick={add}>Add {n || ""}</button></>}>
       <div className="pick-filters">
         <input placeholder="Name or description" value={q} onChange={(e) => setQ(e.target.value)} autoFocus />
         {sel("origin", "Kind of model", Object.entries(ORIGINS).filter(([k]) => pool.some((m) => modelOrigin(m).key === k)))}
@@ -1144,7 +1144,7 @@ function NewModel({ models, start, projectName, onClose, onDone, allowed, defaul
         )}
         <div className="row-gap">
           {step === 1 && !start && (!allowed || allowed.length > 1) && <button onClick={() => setStep(0)}>← Back</button>}
-          {step === 1 && <button className="primary" disabled={!ok} onClick={() => onDone({ ...m, name: m.name.trim() })}>{start ? "Save" : "Add the model"}</button>}
+          {step === 1 && <button className="primary" disabled={!ok} title={(!ok) ? "Fix the problem shown above first." : ""} onClick={() => onDone({ ...m, name: m.name.trim() })}>{start ? "Save" : "Add the model"}</button>}
           <button onClick={onClose}>Cancel</button>
         </div>
       </div>
@@ -2252,7 +2252,7 @@ function ViewList({ p }) {
             onChange={() => setV({ ...v, types: v.types.includes(t) ? v.types.filter((x) => x !== t) : [...v.types, t] })} /> {t}</label>)}</div>
           <input className="wide" placeholder="Other element types to build, separated by commas" onChange={(e) => setV({ ...v,
             types: [...v.types.filter((t) => p.model_types.includes(t)), ...e.target.value.split(",").map((t) => t.trim()).filter(Boolean)] })} />
-          <div className="row-gap"><button className="primary" disabled={!v.name.trim() || !v.types.length} onClick={add}>Make it</button><button onClick={() => setAdding(false)}>Cancel</button></div>
+          <div className="row-gap"><button className="primary" disabled={!v.name.trim() || !v.types.length} title={(!v.name.trim()) ? "Fill in the name first." : (!v.types.length) ? "Choose at least one of the types first." : ""} onClick={add}>Make it</button><button onClick={() => setAdding(false)}>Cancel</button></div>
         </div>
       )}
       {msg && <p className="small">{msg}</p>}
@@ -2745,7 +2745,7 @@ function RepoTagsDialog({ p, onClose, onMsg }) {
       {data?.may_tag && <div className="row-gap repo-tag-new">
         <input value={name} onChange={(e) => setName(e.target.value)} placeholder="Tag name, e.g. Phase B sign-off" aria-label="Tag name" />
         <input value={note} onChange={(e) => setNote(e.target.value)} placeholder="Note (optional)" aria-label="Note" style={{ flex: 2 }} />
-        <button className="primary" disabled={!name.trim() || !!busy} onClick={async () => { if (await run("Tagging…", () => apiFetch(`/api/v1/projects/${p.id}/repo-tags`,
+        <button className="primary" disabled={!name.trim() || !!busy} title={(!name.trim()) ? "Fill in the name first." : (!!busy) ? "Wait: it is still working." : ""} onClick={async () => { if (await run("Tagging…", () => apiFetch(`/api/v1/projects/${p.id}/repo-tags`,
           { method: "POST", body: JSON.stringify({ name: name.trim(), note }) }))) { setName(""); setNote(""); } }}>🏷 Tag the repository now</button>
       </div>}
       {err && <p className="status bad small">{err}</p>}
@@ -2785,7 +2785,7 @@ function RevertDialog({ p, t, onClose, onDone }) {
   }
   return (
     <Modal title={`Bring the repository back to ${t.name}`} onClose={onClose}
-      actions={<><button onClick={onClose}>Cancel</button><button className="primary" disabled={busy || !data} onClick={go}>{busy ? "Working… (in the task drawer)" : "Bring it back"}</button></>}>
+      actions={<><button onClick={onClose}>Cancel</button><button className="primary" disabled={busy || !data} title={(busy) ? "Wait: it is still working." : (!data) ? "Not ready yet: what it needs is still loading." : ""} onClick={go}>{busy ? "Working… (in the task drawer)" : "Bring it back"}</button></>}>
       {error && <p className="status bad">{error}</p>}
       {!data ? <p className="quiet">Loading…</p> : <>
         <ol className="small">
@@ -2887,7 +2887,7 @@ function AddDocDialog({ p, items, phase, item, onClose }) {
   const ready = (how === "templates" ? tpls.length > 0 : (files.length || title.trim()) && (!files.length || ver.trim())) && (cls !== "new" || name.trim());
   return (
     <Modal title="Add a document" onClose={onClose}
-      actions={<><button onClick={onClose}>Cancel</button><button className="primary" disabled={!!busy || !ready} onClick={run}>
+      actions={<><button onClick={onClose}>Cancel</button><button className="primary" disabled={!!busy || !ready} title={(!!busy) ? "Wait: it is still working." : (!ready) ? "Not ready yet: what it needs is still loading." : ""} onClick={run}>
         {busy || (how === "templates" ? `Make ${tpls.length || ""} document${tpls.length === 1 ? "" : "s"} from templates`
           : files.length > 1 ? `Add these ${files.length}` : files.length ? "Add it" : "Add it, file later")}</button></>}>
       <div className="ed-form">
@@ -2964,7 +2964,7 @@ function AddClassDialog({ p, phase, onClose }) {
   }
   return (
     <Modal title="Add a document class" onClose={onClose}
-      actions={<><button onClick={onClose}>Cancel</button><button className="primary" disabled={busy || !name.trim()} onClick={run}>{busy ? "Adding…" : "Add the class"}</button></>}>
+      actions={<><button onClick={onClose}>Cancel</button><button className="primary" disabled={busy || !name.trim()} title={(busy) ? "Wait: it is still working." : (!name.trim()) ? "Fill in the name first." : ""} onClick={run}>{busy ? "Adding…" : "Add the class"}</button></>}>
       <div className="ed-form">
         <p className="small quiet">A new kind of document this project delivers, for example Architecture Maturity Assessment or Organisation
           Decomposition Diagram. Its folder is made in Documents; add as many documents to it as you need.</p>
@@ -2987,7 +2987,7 @@ function NotNeededDialog({ p, i, onClose }) {
   }
   return (
     <Modal title={`Won't need ${i.name}`} onClose={onClose}
-      actions={<><button onClick={onClose}>Cancel</button><button className="primary" disabled={!reason.trim()} onClick={run}>Mark it not needed</button></>}>
+      actions={<><button onClick={onClose}>Cancel</button><button className="primary" disabled={!reason.trim()} title={(!reason.trim()) ? "Fill in the reason first." : ""} onClick={run}>Mark it not needed</button></>}>
       <div className="ed-form">
         <p className="small">It moves to the phase's <b>Templates/documents not in use</b> tab with your reason, and its documents are kept. You, the Project Admin or
           the Lead Architect bring it back from there. A class with a document checked out cannot be set aside until it is checked in.</p>
@@ -3015,7 +3015,7 @@ function AcceptDialog({ p, d, onClose }) {
   }
   return (
     <Modal title={`Accept ${d.title || d.file_name}`} onClose={onClose}
-      actions={<><button onClick={onClose}>Cancel</button><button className="primary" disabled={busy || !note.trim()} onClick={run}>{busy ? "Accepting…" : "Accept it"}</button></>}>
+      actions={<><button onClick={onClose}>Cancel</button><button className="primary" disabled={busy || !note.trim()} title={(busy) ? "Wait: it is still working." : (!note.trim()) ? "Fill in the note first." : ""} onClick={run}>{busy ? "Accepting…" : "Accept it"}</button></>}>
       <div className="ed-form">
         <p className="small">Version {d.versions}{d.user_version ? ` (${d.user_version})` : ""} becomes <b>Accepted</b> now, without asking the sign-off people{d.signoff ? "; the open request to them is withdrawn" : ""}.
           The evidence and your name are kept in its history.</p>
@@ -3095,7 +3095,7 @@ function CheckInDialog({ p, d, onClose }) {
   }
   return (
     <Modal title={`Check in ${d.title || d.file_name}`} onClose={onClose}
-      actions={<><button onClick={onClose}>Cancel</button><button className="primary" disabled={busy || !file || !comment.trim()} onClick={run}>{busy ? "Checking in…" : "Check in"}</button></>}>
+      actions={<><button onClick={onClose}>Cancel</button><button className="primary" disabled={busy || !file || !comment.trim()} title={(busy) ? "Wait: it is still working." : (!file) ? "Choose a file first." : (!comment.trim()) ? "Fill in the comment first." : ""} onClick={run}>{busy ? "Checking in…" : "Check in"}</button></>}>
       <div className="ed-form">
         <p className="small">The new file becomes system version {d.versions + 1}; the check-out ends{d.signoff ? ", and the open sign-off is withdrawn" : ""}.</p>
         <Field label="The new file"><input type="file" onChange={(e) => setFile(e.target.files[0] || null)} /></Field>
@@ -3217,7 +3217,7 @@ function StepDialog({ p, phase, parent, steps = [], onClose, call }) {
   }
   return (
     <Modal title={parent ? `Do "${parent.name}" again` : "Add a step"} onClose={onClose}
-      actions={<><button onClick={onClose}>Cancel</button><button className="primary" disabled={!parent && !name.trim()} onClick={save}>{parent ? "Open the sub step" : "Add the step"}</button></>}>
+      actions={<><button onClick={onClose}>Cancel</button><button className="primary" disabled={!parent && !name.trim()} title={(!parent && !name.trim()) ? "Fill in the name first." : ""} onClick={save}>{parent ? "Open the sub step" : "Add the step"}</button></>}>
       <div className="ed-form">
         {parent ? <p className="small">A sub step of the same name is opened under the step, and the step is open again. Tick the sub step when it is done
           (who and when are kept); the step itself is ticked on its own when the whole step is done.</p> : <>
@@ -3401,7 +3401,7 @@ function RecordDialog({ p, r, onClose }) {
           <label><input type="radio" checked={decision === "rejected"} onChange={() => setDecision("rejected")} /> Rejected</label></div>
         <label className="field">Comment <input value={comment} onChange={(e) => setComment(e.target.value)} /></label>
         <label className="field">Evidence: the email or signed document <input type="file" onChange={(e) => setFile(e.target.files[0] || null)} /></label>
-        <div className="row-gap"><button className="primary" disabled={!signer || !file} onClick={save}>Record it</button><button onClick={onClose}>Cancel</button></div>
+        <div className="row-gap"><button className="primary" disabled={!signer || !file} title={(!signer) ? "Choose the signer first." : (!file) ? "Choose a file first." : ""} onClick={save}>Record it</button><button onClick={onClose}>Cancel</button></div>
         {msg && <p className="status bad small">{msg}</p>}
       </div>
     </div>
@@ -3452,7 +3452,7 @@ function FinishDialog({ p, onClose }) {
           ))}
         </tbody></table>
         <label className="field">Note <input value={note} onChange={(e) => setNote(e.target.value)} placeholder="Why, what was delivered (optional)" /></label>
-        <div className="row-gap"><button className="primary" disabled={busy || (mode === "merge" && !target)} onClick={go}>{busy ? "Working..." : mode === "merge" ? "Merge and freeze" : "Freeze"}</button>
+        <div className="row-gap"><button className="primary" disabled={busy || (mode === "merge" && !target)} title={(busy) ? "Wait: it is still working." : ((mode === "merge" && !target)) ? "Choose the target first." : ""} onClick={go}>{busy ? "Working..." : mode === "merge" ? "Merge and freeze" : "Freeze"}</button>
           <button onClick={onClose}>Cancel</button></div>
         {msg && <p className="status bad small">{msg}</p>}
       </div>
@@ -3597,7 +3597,7 @@ export function ProjectLibraryAdmin() {
       </table>
       {!lib.setup.done && lib.may_manage && (
         <div className="row-gap">
-          <button className="primary" disabled={busy || !offer.length} onClick={() => act(() => post("/api/v1/projects/library/setup", { shared: offer }))}>
+          <button className="primary" disabled={busy || !offer.length} title={(busy) ? "Wait: it is still working." : (!offer.length) ? "Choose at least one first." : ""} onClick={() => act(() => post("/api/v1/projects/library/setup", { shared: offer }))}>
             Finish the setup</button>
           <span className="small quiet">{offer.length} offered to projects</span>
         </div>
@@ -3624,7 +3624,7 @@ export function ProjectLibraryAdmin() {
         </div>
       )}
       <div className="row-gap">
-        {lib.may_manage && togafLib && <button className="primary" disabled={busy || togafLib.state === "loading"} onClick={uploadTogaf}>
+        {lib.may_manage && togafLib && <button className="primary" disabled={busy || togafLib.state === "loading"} title={(busy) ? "Wait: it is still working." : (togafLib.state === "loading") ? "Wait: it is still working." : ""} onClick={uploadTogaf}>
           {togafLib.state === "loading" ? "Loading the TOGAF zip..." : "⬆ Upload the TOGAF zip"}</button>}
         {lib.may_manage && <button disabled={busy} onClick={() => act(() => post("/api/v1/projects/library/templates/load"))}>
           {busy ? "Working..." : "Load templates from the folder"}</button>}

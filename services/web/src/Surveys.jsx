@@ -131,7 +131,7 @@ function SurveyList() {
       <Msg m={msg} />
       {data.may_create && <div className="row-gap">
         <input value={title} onChange={(e) => setTitle(e.target.value)} placeholder="A new survey's title" aria-label="New survey title" style={{ minWidth: 320 }} />
-        <button className="primary" disabled={!title.trim()} onClick={make}>＋ New survey</button></div>}
+        <button className="primary" disabled={!title.trim()} title={(!title.trim()) ? "Fill in the title first." : ""} onClick={make}>＋ New survey</button></div>}
       {data.may_create && <Starters onMade={(id) => { refreshAll(); go(`#/surveys/${id}`); }} onError={(t) => setMsg({ ok: false, text: t })} />}
       <div className="tabs" role="tablist">
         {tabs.map(([k, n]) => <button key={k} role="tab" aria-selected={on === k} className={`tab${on === k ? " on" : ""}`} onClick={() => setTab(k)}>
@@ -356,7 +356,7 @@ function Designer({ spec, url, onMsg, maturity }) {
         </fieldset>))}
       <div className="row-gap">
         <button onClick={() => change([...sections, { key: newKey("s"), title: `Section ${sections.length + 1}`, questions: [] }])}>＋ Section</button>
-        <button className="primary" disabled={!dirty} onClick={save}>Save questions</button>
+        <button className="primary" disabled={!dirty} title={(!dirty) ? "Nothing has changed yet." : ""} onClick={save}>Save questions</button>
         {dirty && <span className="small quiet">Not saved yet.</span>}
       </div>
     </div>
@@ -669,7 +669,7 @@ function NewAssessment({ elements }) {
           <td><input type="number" min="0" max="10" step="0.5" value={d.weights[e.key] ?? 1} onChange={(x) => num("weights", e.key, x.target.value)} aria-label={`${e.name} weight`} style={{ width: 70 }} /></td></tr>)}</tbody>
       </table>
       <div className="row-gap"><button onClick={() => make(false)}>Make a draft (change the questions first)</button>
-        <button className="primary" disabled={!d.recipients.length} onClick={() => make(true)}>Make it and send it</button></div>
+        <button className="primary" disabled={!d.recipients.length} title={(!d.recipients.length) ? "Choose at least one of the recipients first." : ""} onClick={() => make(true)}>Make it and send it</button></div>
     </div>
   );
 }

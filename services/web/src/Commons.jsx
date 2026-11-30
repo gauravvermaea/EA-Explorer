@@ -89,7 +89,7 @@ function NewCommon() {
           </div>))}
         <div className="toolbar">
           {sides.length < 12 && <button onClick={() => { setSides((x) => [...x, { model: "", tag: "" }]); setInfo(null); }}>+ Another model</button>}
-          <button className="primary" disabled={!ready || !!busy} onClick={read}>{busy === "read" ? "Reading…" : "Next: choose what counts"}</button>
+          <button className="primary" disabled={!ready || !!busy} title={(!ready) ? "Not ready yet: what it needs is still loading." : (!!busy) ? "Wait: it is still working." : ""} onClick={read}>{busy === "read" ? "Reading…" : "Next: choose what counts"}</button>
         </div>
       </div>
       {info && st && <Setup info={info} st={st} setSt={setSt} />}
@@ -105,7 +105,7 @@ function NewCommon() {
                 {storable.map((m) => <option key={m.id} value={m.id}>{m.name}</option>)}
               </select></Field>
           </div>
-          <div className="toolbar"><button className="primary" disabled={!!busy || !name.trim() || !store} onClick={make}>{busy === "make" ? "Matching…" : "Find what is common"}</button></div>
+          <div className="toolbar"><button className="primary" disabled={!!busy || !name.trim() || !store} title={(!!busy) ? "Wait: it is still working." : (!name.trim()) ? "Fill in the name first." : (!store) ? "Choose the model to store it in first." : ""} onClick={make}>{busy === "make" ? "Matching…" : "Find what is common"}</button></div>
           {busy === "make" && <p className="quiet"><span className="spinner" aria-hidden="true" /> Working in the background: the Tasks tab on the right says when it is done.</p>}
         </div>
       )}
@@ -331,7 +331,7 @@ function Suggestions({ a, may, busy, act, here }) {
               <label><input type="radio" checked={ok[k] === true} onChange={() => setOk((o) => ({ ...o, [k]: true }))} /> yes</label>{" "}
               <label><input type="radio" checked={ok[k] === false} onChange={() => setOk((o) => ({ ...o, [k]: false }))} /> no</label></> : ""}</td></tr>))}</tbody>
       </table>
-      {may && <div className="toolbar"><button className="primary" disabled={!n || !!busy} onClick={save}>{busy === "match" ? "Saving…" : `Save ${n || ""} and compare again`}</button></div>}
+      {may && <div className="toolbar"><button className="primary" disabled={!n || !!busy} title={(!n) ? "There is nothing to do yet." : (!!busy) ? "Wait: it is still working." : ""} onClick={save}>{busy === "match" ? "Saving…" : `Save ${n || ""} and compare again`}</button></div>}
     </div>
   );
 }
@@ -345,7 +345,7 @@ function SettingsDialog({ a, onClose, onRun }) {
   }, [a.id]);   // eslint-disable-line react-hooks/exhaustive-deps
   return (
     <Modal wide title="What counts" onClose={onClose}
-      actions={<><button onClick={onClose}>Cancel</button><button className="primary" disabled={!info} onClick={() => onRun(st)}>Compare again</button></>}>
+      actions={<><button onClick={onClose}>Cancel</button><button className="primary" disabled={!info} title={(!info) ? "Not ready yet: what it needs is still loading." : ""} onClick={() => onRun(st)}>Compare again</button></>}>
       {err && <p className="status bad">{err}</p>}
       {!info && !err && <p>Reading the models…</p>}
       {info && <Setup info={info} st={st} setSt={setSt} />}
@@ -370,7 +370,7 @@ function MakeModelDialog({ a, items, onClose }) {
   return (
     <Modal title="Make a model of the common elements" onClose={onClose}
       actions={done ? <><button onClick={onClose}>Close</button><button className="primary" onClick={() => go(`/model-admin/${done.model.id}`)}>Open it</button></>
-        : <><button onClick={onClose}>Cancel</button><button className="primary" disabled={busy || !name.trim() || first < 0} onClick={run}>{busy ? "Making…" : "Make the model"}</button></>}>
+        : <><button onClick={onClose}>Cancel</button><button className="primary" disabled={busy || !name.trim() || first < 0} title={(busy) ? "Wait: it is still working." : (!name.trim()) ? "Fill in the name first." : (first < 0) ? "Fill in or choose what is still needed above first." : ""} onClick={run}>{busy ? "Making…" : "Make the model"}</button></>}>
       {done ? <p className="status ok">{done.message}</p> : <div className="ed-form">
         <p>A new project model with the {items ? `${items.length} ticked` : "common"} elements and the relationships between them, copied from one of the models
           (its names, values and metamodel). To put it in the library, promote it afterwards (Model admin › Wizards).</p>

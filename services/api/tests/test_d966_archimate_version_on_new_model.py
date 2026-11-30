@@ -44,7 +44,8 @@ def test_it_has_on_screen_help():
 
 def test_the_browser_journey_sees_it():
     j = next(f for f in ui_flows.JOURNEYS if f["name"] == "new model: the ArchiMate version is 4.0")
-    steps = [s.get("expect") or s.get("click") or s.get("expect_not") for s in j["steps"]]
+    # the version is a choice of its drop-down (a select step), not text on the page
+    steps = [s.get("expect") or s.get("click") or s.get("expect_not") or s.get("option") for s in j["steps"]]
     assert steps == ["New model", "+ New model", "ArchiMate version", "ArchiMate 4.0", "Cancel", "ArchiMate version"]
     assert "+ New model" in (WEB / "ModelOps.jsx").read_text(encoding="utf-8")
 

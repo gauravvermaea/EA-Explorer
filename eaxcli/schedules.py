@@ -27,6 +27,29 @@ COMMENT = ("Scheduled eax commands (D559). Survives resets. Edit with care: cron
            "in the installation's time zone; argv is the eax command and its options.")
 
 
+FULL_MARK = "full-test-running"     # work/tests/<it>: a full test is running (eaxcli/stack.py, D1014)
+BEAT = timedelta(minutes=3)         # a self-test's .alive is written every minute
+
+
+def test_running(root: Path | str | None = None, now: float | None = None) -> str:
+    """What test runs now ("" none): a full test (its mark, under a day old) or a self-test (its .alive fresh). A
+    scheduled command waits while one runs: a backup, a restart or a reset would stop what the test uses (run 6, 30 Nov
+    2026, 03:30: the nightly backup broke the full test, D1014)."""
+    import time
+    now = time.time() if now is None else now
+    tests = (Path(root) if root else persist.ROOT) / "work" / "tests"
+    try:
+        mark = tests / FULL_MARK
+        if mark.is_file() and now - mark.stat().st_mtime < 24 * 3600:
+            return "a full test"
+        for beat in tests.glob("*/.alive"):
+            if now - beat.stat().st_mtime < BEAT.total_seconds():
+                return f"the self-test {beat.parent.name}"
+    except OSError:
+        pass
+    return ""
+
+
 class ScheduleError(ValueError):
     """A schedule that cannot be made (the reason is the message)."""
 
@@ -311,7 +334,7 @@ def record(sid: str, last: dict, root: Path | str | None = None, checked: dateti
 def tick(start, busy, root: Path | str | None = None, now: datetime | None = None) -> list[dict]:
     """Start what is due. start(schedule) -> run id; busy() -> True while another command runs. Returns what happened.
     A run found more than an hour late (the machine was off) is skipped and recorded; a due run waits while another
-    command runs and is skipped with a note after 30 minutes."""
+    command runs and is skipped with a note after 30 minutes; a due run while a test runs is skipped with a note (D1014)."""
     tz = zone(root)
     now = now or datetime.now(tz)
     items, _ = load(root)
@@ -343,6 +366,13 @@ def tick(start, busy, root: Path | str | None = None, now: datetime | None = Non
                              "(EA Explorer was not running); runs again at the next time"}, root, checked=now,
                    disable=bool(s.get("once_at")))
             done.append({"id": s["id"], "what": "skipped-missed"})
+            continue
+        testing = test_running(root)
+        if testing:                     # never in the middle of a test (D1014): left out, it runs at its next time
+            record(s["id"], {"at": stamp, "state": "skipped", "note": f"{testing} was running; runs again at the next "
+                             "time"}, root, checked=now, disable=bool(s.get("once_at")))
+            _set(s["id"], "waiting_since", None, root)
+            done.append({"id": s["id"], "what": "skipped-test"})
             continue
         if busy():
             waiting = datetime.fromisoformat(s.get("waiting_since") or stamp)

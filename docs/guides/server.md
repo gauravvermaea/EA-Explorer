@@ -2,7 +2,7 @@
 
 EA Explorer for a team, on a Linux server with Docker.
 
-On screen: System Admin > Setup > A server, where you fill in your values and get every command ready to copy. On the machine: `eax setup server` with `--set KEY=VALUE` for each value. In Jenkins: the `setup` pipeline with `server`.
+On screen: System Admin > Tools > Setup > Setup guides > A server (the deploy page, the same as the deploy repository's: https://gauravvermaea.github.io/EA-Explorer-Deploy/), where you fill in your values and get every command ready to copy. On the machine: `eax setup server` with `--set KEY=VALUE` for each value. In Jenkins: the `setup` pipeline with `server`.
 
 ## Your values
 

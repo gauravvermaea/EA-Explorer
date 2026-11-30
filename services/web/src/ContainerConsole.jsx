@@ -601,7 +601,7 @@ function Terminal({ service, on, running }) {
       <div className="row-gap filters">
         {state === "open"
           ? <button className="danger" onClick={() => end()}>■ End session</button>
-          : <button className="primary" onClick={open} disabled={!running || state === "opening"}>
+          : <button className="primary" onClick={open} disabled={!running || state === "opening"} title={(!running) ? "Wait: it is still working." : (state === "opening") ? "Wait: it is still working." : ""}>
             {state === "opening" ? "Opening..." : state === "ended" ? "▶ Open a new terminal" : "▶ Open a terminal"}</button>}
         <span className="quiet small">
           {state === "open" ? <>Connected to {service}. Ends with <code>exit</code>, End session or leaving this page{idle ? `, or after ${idle} minutes without typing` : ""}.</>

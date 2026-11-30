@@ -14,7 +14,7 @@ Made by tools/manual_tests.py from cases.py. Record the results in manual-tests.
 
 ## 03-02
 
-**Do:** .\dr\eax-drill.ps1 -Install C:\Users\gaura\Github\EA-Enterpise -Dr C:\EA-DR -Temp C:\EA-DR-Temp -SmokeAfter -Strict -ThenBack
+**Do:** In your EA Explorer folder: .\dr\eax-drill.ps1 -Install $PWD -Dr C:\EA-DR -Temp C:\EA-DR-Temp -SmokeAfter -Strict -ThenBack
 
 **Should happen:** A backup; the installation stopped; the copy in C:\EA-DR restored, signed in to, compared and smoke-tested; the installation started again. Report with the time to recover (about 10 minutes).
 

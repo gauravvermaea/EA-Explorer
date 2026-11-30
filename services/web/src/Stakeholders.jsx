@@ -179,7 +179,7 @@ function StakeholderDialog({ p, s, can, onClose }) {
   return (
     <Modal title={isNew ? "Add a stakeholder" : s.name} onClose={() => onClose()} wide
       actions={<>{!isNew && can && <button className="danger" onClick={remove}>Take out…</button>}<button onClick={() => onClose()}>{can ? "Cancel" : "Close"}</button>
-        {can && tab !== "talks" && <button className="primary" disabled={busy || !f.name.trim()} onClick={save}>{busy ? "Saving…" : "Save"}</button>}</>}>
+        {can && tab !== "talks" && <button className="primary" disabled={busy || !f.name.trim()} title={(busy) ? "Wait: it is still working." : (!f.name.trim()) ? "Fill in the name first." : ""} onClick={save}>{busy ? "Saving…" : "Save"}</button>}</>}>
       <div className="tabs sub" role="tablist">
         {tabs.map(([k, v]) => <button key={k} role="tab" aria-selected={tab === k} className={`tab${tab === k ? " on" : ""}`} onClick={() => setTab(k)}>{v}</button>)}
       </div>

@@ -2,7 +2,7 @@
 
 A model, a project, a part or everything put back.
 
-On screen: System Admin > Setup > Restores, where you fill in your values and get every command ready to copy. On the machine: `eax setup restores` with `--set KEY=VALUE` for each value. In Jenkins: the `setup` pipeline with `restores`.
+On screen: System Admin > Tools > Setup > Setup guides > Restores (the deploy page, the same as the deploy repository's: https://gauravvermaea.github.io/EA-Explorer-Deploy/), where you fill in your values and get every command ready to copy. On the machine: `eax setup restores` with `--set KEY=VALUE` for each value. In Jenkins: the `setup` pipeline with `restores`.
 
 ## Your values
 

@@ -67,6 +67,14 @@ $ {eax} clean-restart
 $ {eax} clean-restart laptop --certificate
 $ {eax} clean-restart --wait-all
 
+### clean-restart-full-test [laptop|server] [--certificate|--password] [--no-dev-check] [--risky]
+> clean-restart, waits until everything has loaded, then test full. DELETES everything. Does not ask.
+For a test night in one command: clean-restart --wait-all, then up to an hour more for the sample data and the rest
+to load, then test full with the options given (--no-dev-check, --risky and the other test full options). The full
+test runs whatever the wait ended with: a part that did not load shows in its results.
+$ {eax} clean-restart-full-test
+$ {eax} clean-restart-full-test --no-dev-check
+
 ### clean-run [laptop|server] [--certificate|--password] [--wait-all]
 > DELETES everything (databases included), then starts fresh: cleanup --all, init, up. Does not ask.
 Like clean-restart, it fetches the current base images first and rebuilds our images on them; --certificate or
@@ -500,7 +508,7 @@ $ {eax} import --all
 > Checks that Docker is running and the config and compose files are valid. Starts nothing.
 $ {eax} check
 
-### test [smoke|full|jobs|mcp|reports|security|performance|attack|sonar [--keep|--open|--reset]|backup|backup-restore|restore|jenkins [--only NAMES]|commands [--only NAMES]|failed [run] [--warnings]|watch [run] [--log|--browser]|stop [run]|api <method> <path>|delete <run|all> [--older-than DAYS]|prune <run|full-N|all> [--older-than DAYS]|summary [full-N]|clean] [--yes]
+### test [smoke|full|api-scenario|story|jobs|mcp|reports|security|performance|attack|sonar [--keep|--open|--reset]|backup|backup-restore|restore|jenkins [--only NAMES]|commands [--only NAMES]|failed [run] [--warnings]|watch [run] [--log|--browser]|stop [run]|api <method> <path>|delete <run|all> [--older-than DAYS]|prune <run|full-N|all> [--older-than DAYS]|summary [full-N]|clean] [--yes]
 > Test this installation: smoke or full; only what failed last time; or delete the test data.
 The same two tests as System Admin > Tools > Self-test (owner, 12 Nov 2026, D592: "Smoke or Full. Not too many
 options"); a run started in either place shows in both. Each run first removes any test data earlier runs left
@@ -549,6 +557,15 @@ and IT Admins.
           Semgrep and Gitleaks on the source. An hour or more. A laptop only, or an installation marked as a test one
           (EAX_ATTACK_ALLOWED=yes); a high or critical finding not accepted in writing fails it. The scanners' versions
           are in the report (attack-tools.json).
+  api-scenario  only the API scenarios (part of full, D1019; docs/api-scenarios.md): each screen's and workflow's
+          calls in order, without a browser, positive and negative. Each makes its own data and removes it (even when
+          a step fails), reads back what it saved and checks it field by field, checks a removal is gone, and checks
+          each refusal's status and words ("Give the task a title.") and that nothing was saved.
+  story   only the story (part of full, D1026; System admin > Self-test > Story): one connected story through the
+          screens, the admin, model admin, project lead, architect, approver and stakeholder taking turns in one
+          browser: the team, the current state (backed up and restored), the project, the business picture, ADM
+          phase A's deliverable rejected and approved. Admin screens are only looked at. A screenshot a scene and one
+          video, with the captions, for the video of the whole app; a part that fails stops it (the rest skipped).
   jobs    only the job queue (part of full, R5.46): the job runner takes jobs and the alert checks run (each finished
           in the last 10 minutes); no job stuck being worked on or waiting too long, none left by a job runner that
           stopped; every scheduled job runs one copy at a time; every job has a name in words; and Cancel, Move up and
@@ -674,7 +691,7 @@ and IT Admins.
           Each run removes its own test data when it ends (passed, failed or stopped); lists leave test data out.
 Options for smoke and full (also the Command centre's and Jenkins' fields): --smoke and --detailed choose the level
 (--detailed is the self-test part of full, without the dev check, the attack and backup and restore tests, SonarQube
-and the DR drill); --suite S runs only that suite (api, ui, db, jobs, mcp, security, reports, performance, attack,
+and the DR drill); --suite S runs only that suite (api, api-scenario, ui, story, db, jobs, mcp, security, reports, performance, attack,
 backup or all; give it more than once for more); --role R runs the checks as that test role only (architect,
 super-admin, ...) and --area A only that area's checks. These only read: --status (the run going on now and its
 step), --last (the last finished run and its failed checks), --report (where the last run's report is) and --fixtures
@@ -1029,6 +1046,7 @@ $ {eax} sync-demo in --into "Protea Claims (02 mirror)" --every 15 --count 5
 $ {eax} sync-demo clean
 
 ### sync-sim sink [--port 8080] [--wait] [--refuse] [--gap-at N] [--damage-at N] [--stop-after N] [--folder DIR] | source --key KEY [--url URL] [--replay DIR] [--case CASE]
+> Plays the other site of a site pairing (sink or source), so one installation can be tested alone.
 The site mirror simulator (owner, 29 Nov 2026): it plays the other site of a site pairing so one installation can be
 tested by hand. sink plays Site 2: it prints a key, an address and the Trust fingerprint to give System Admin >
 Site pairings > Pair with a site, then checks and keeps every batch this site sends (in work/sync-sim/received or

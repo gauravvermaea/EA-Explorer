@@ -35,7 +35,8 @@ def test_every_command_in_the_help_is_in_the_catalogue():
     assert listed == in_help
     assert [g["title"] for g in cat["groups"]] == [s["title"] for s in doc["sections"]]
     k = {c["name"]: c for g in cat["groups"] for c in g["commands"]}
-    assert {n for n, c in k.items() if c["kind"] == "wipe"} == {"cleanup", "clean-run", "clean-restart", "clean-debug"}
+    assert {n for n, c in k.items() if c["kind"] == "wipe"} == {"cleanup", "clean-run", "clean-restart", "clean-debug",
+                                                                        "clean-restart-full-test"}
     assert all(k[n]["role"] == "super-admin" for n in C.WIPE)
     assert k["stop"]["kind"] == "offline" and k["init"]["kind"] == "host" and k["console"]["kind"] == "interactive"
     assert k["status"]["summary"] and k["backup"]["examples"]

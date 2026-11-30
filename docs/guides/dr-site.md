@@ -2,7 +2,7 @@
 
 A second site kept up to date, ready to take over.
 
-On screen: System Admin > Setup > A DR site, where you fill in your values and get every command ready to copy. On the machine: `eax setup dr-site`. In Jenkins: the `setup` pipeline with `dr-site`.
+On screen: System Admin > Tools > Setup > Setup guides > A DR site (the deploy page, the same as the deploy repository's: https://gauravvermaea.github.io/EA-Explorer-Deploy/), where you fill in your values and get every command ready to copy. On the machine: `eax setup dr-site`. In Jenkins: the `setup` pipeline with `dr-site`.
 
 ## Steps
 

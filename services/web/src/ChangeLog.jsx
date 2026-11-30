@@ -51,7 +51,7 @@ function DeleteDialog({ filters, total, any, onClose, onDone }) {
   }
   return (
     <Modal title="Delete change log entries" onClose={onClose}
-      actions={<><button onClick={onClose}>Cancel</button><button className="danger" disabled={busy || word !== "DELETE"} onClick={go}>Delete</button></>}>
+      actions={<><button onClick={onClose}>Cancel</button><button className="danger" disabled={busy || word !== "DELETE"} title={(busy) ? "Wait: it is still working." : (word !== "DELETE") ? "Type DELETE in the box to confirm." : ""} onClick={go}>Delete</button></>}>
       <p>{any ? <>This deletes the <b>{total}</b> entries the filters select.</> : <>No filter is set: this deletes <b>every</b> entry of the change log ({total}).</>}</p>
       <p className="quiet small">Only the change log entries go. The history of every item (its History tab and roll back), commits, tags and
         the audit trail are kept. The deletion is logged as an entry of its own. Export first if you need a copy.</p>
@@ -108,7 +108,7 @@ export default function ChangeLog() {
         {you.super_admin && <span className="tabs-right">
           <button onClick={() => downloadTask(`/api/v1/change-log/export?${query(f, { format: "csv" })}`, undefined, "#/change-log").catch(() => {})}>⬇ CSV</button>
           <button onClick={() => downloadTask(`/api/v1/change-log/export?${query(f, { format: "xlsx" })}`, undefined, "#/change-log").catch(() => {})}>⬇ Excel</button>
-          <button className="danger" disabled={!data.total} onClick={() => setDel(true)}>Delete{any ? " these" : ""}...</button>
+          <button className="danger" disabled={!data.total} title={(!data.total) ? "Not ready yet: what it needs is still loading." : ""} onClick={() => setDel(true)}>Delete{any ? " these" : ""}...</button>
         </span>}
       </div>
       {you.super_admin && <TaskFiles kinds={["changelog.export"]} />}

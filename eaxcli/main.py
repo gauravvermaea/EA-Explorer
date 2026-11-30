@@ -268,14 +268,18 @@ def _remove(p: Path) -> None:
 
 
 def clean(command: str, rest: list[str], wait_all: bool) -> int:
-    """clean-run, clean-debug, clean-restart: cleanup --all --yes, init, then up or debug, each a run of its own."""
+    """clean-run, clean-debug, clean-restart: cleanup --all --yes, init, then up or debug, each a run of its own;
+    clean-restart-full-test: clean-restart --wait-all, up to an hour more for the sample data, then test full (D1013)."""
     words = [w for w in rest if not w.startswith("--")]
     kind_ = words[0] if words else "laptop"
     # --certificate or --password passed on to init (R11.2): without either, init keeps the choice made before
     modes = [m for m in ("--certificate", "--password") if m in rest]
     last = ["debug" if command == "clean-debug" else "up", *(["--wait-all"] if wait_all else [])]
     steps = [["cleanup", "--all", "--yes"], ["init", kind_, *modes], last]
-    if command == "clean-restart":
+    full_test = command == "clean-restart-full-test"
+    if full_test:
+        steps[-1] = ["up", "--wait-all"]
+    if command in ("clean-restart", "clean-restart-full-test"):
         if ENV_FILE.exists():
             steps.insert(0, ["down"])
         else:
@@ -288,6 +292,15 @@ def clean(command: str, rest: list[str], wait_all: bool) -> int:
         if code != 0:
             say(f"ERROR: {EAX} {' '.join(step)} failed (exit {code}); {command} stopped there.", "red")
             return code
+    if full_test:                              # then up to an hour more for the sample data, then test full (D1013)
+        say("")
+        say(f"=== waiting for the sample data and the rest to load (up to 60 minutes more), then {EAX} test full", "cyan")
+        stack.wait_all(60)
+        os.environ.pop("EAX_BUILD_PULL", None)
+        step = ["test", "full", *[a for a in rest if a.startswith("--") and a not in ("--certificate", "--password")]]
+        say("")
+        say(f"=== {EAX} {' '.join(step)}", "cyan")
+        return run_self(step)
     return 0
 
 
@@ -560,6 +573,11 @@ def dispatch(command: str, rest: list[str], wait_all: bool) -> None:
     elif command == "down":
         compose(["down"])
         stack.remove_extras()        # the test, scan and platform containers too (owner, 19 Nov 2026, 05:45)
+    elif command == "backup" and rest[:1] == ["nightly"] and stack.test_running():
+        # the scheduled backup waits while a test runs (D1014): it would stop and start what the test uses
+        say(f"{stack.test_running()} is running: tonight's scheduled backup is left out (the next one runs at its "
+            f"time; {EAX} backup takes one now).", "yellow")
+        return 0
     elif command == "backup":
         need_backups()
         stack.backup_helpers()
@@ -677,6 +695,14 @@ def dispatch(command: str, rest: list[str], wait_all: bool) -> None:
             # SonarQube; --no-dev-check and --no-sonar leave one out; then the DR drill (R9.10), --no-dr leaves it out
             steps: list[tuple[str, bool, str]] = []
             began = time.time()                       # each step's files made since then go on the summary page (D825)
+            if last:                                  # SonarQube left behind by a run cut off before: removed (D1011)
+                import atexit
+
+                from . import sonar as _sonar
+                _sonar.after_tests()
+                atexit.register(_sonar.after_tests)    # and at the end however it ends: a failure, Ctrl+C
+                stack.mark_full_test(True)             # a scheduled backup waits until it has finished (D1014)
+                atexit.register(stack.mark_full_test, False)
             no_sonar, no_dr, no_release = "--no-sonar" in rest, "--no-dr" in rest, "--no-release" in rest
             part = last and narrowed(rest)            # only part of the self-test: no backup and restore, Sonar or DR
             if part:
@@ -692,6 +718,9 @@ def dispatch(command: str, rest: list[str], wait_all: bool) -> None:
             no_mirror = "--no-mirror" in rest         # the site mirror both ways with the simulator (owner, 29 Nov 2026, 11:52)
             rest = [a for a in rest if a not in ("--no-dev-check", "--no-sonar", "--no-dr", "--no-release", "--no-upgrade",
                                                  "--no-commands", "--no-mirror")]
+            # a self-test already running (one a schedule started, run 7: the 08:00 smoke test): waited for, never
+            # run beside it; building the runner again would end it, and two runs share the test data (D1016)
+            stack.wait_for_self_test(say)
             # always prepare the runner first (D584): seconds when it is current, rebuilt when the code or version changed
             say("Preparing the test runner... (the first time about 5 to 15 minutes; seconds when it is current)")
             if stack.published_images_wanted():       # an installation from the deploy repository: pulled (D973)
@@ -728,6 +757,8 @@ def dispatch(command: str, rest: list[str], wait_all: bool) -> None:
                 if not no_commands and not part:  # every safe eax command run for real (R9.14; owner, 29 Nov 2026, D992)
                     from . import command_tests
                     steps.append(full_step("every safe eax command", lambda: command_tests.run([])))
+                _sonar.after_tests()               # SonarQube stops once the tests are done (D1011)
+                stack.mark_full_test(False)
                 return full_summary(steps, began)
             if failed:
                 raise failed
@@ -799,7 +830,7 @@ def main(argv: list[str]) -> int:
     wait_all = "--wait-all" in rest
     rest = [a for a in rest if a != "--wait-all"]
     try:
-        if command in ("clean-run", "clean-debug", "clean-restart"):
+        if command in ("clean-run", "clean-debug", "clean-restart", "clean-restart-full-test"):
             return clean(command, rest, wait_all)
         if command == "restart":
             return restart(wait_all)
@@ -846,13 +877,15 @@ def main(argv: list[str]) -> int:
             from . import schedule_cli
             return schedule_cli.main(rest)
         if command == "sync-sim" or (command == "test" and rest[:1] == ["site-mirror"]):   # the site mirror simulator
-            from . import sync_sim                    # and its automated test (owner, 29 Nov 2026, 11:51 and 11:52)
+            from . import sync_sim  # and its automated test (owner, 29 Nov 2026, 11:51 and 11:52)
             return sync_sim.main(rest)
         if command == "sync-demo":               # site pairing shown live (owner, 29 Nov 2026, 17:15; docs/sync-demo.md)
             from . import sync_demo
             return sync_demo.main(rest)
         if command == "test" and "--url" in rest:   # checks over an address from here (Release 14.10, D995); without
-            from . import remote_test                # --url, eax test is exactly as before (owner, 29 Nov 2026, 09:28)
+            from . import (
+                remote_test,  # --url, eax test is exactly as before (owner, 29 Nov 2026, 09:28)
+            )
             return remote_test.main(rest)
         if command == "test" and "--reset-survival" in rest:   # settings outlive a real reset (D561): runs here
             from . import reset_survival

@@ -433,8 +433,84 @@ def upgrade_page(all_services: bool) -> bool:
 
 
 def backup_helpers() -> None:
-    """Backups and restores talk to the operations helper and the backup container: started first (with the database)."""
-    compose(["up", "-d", "db", "backup", "ops"], quiet=True)
+    """Backups and restores talk to the operations helper and the backup container: started first (with the database)
+    when they are not running, never made again when they are (--no-recreate). Run 6 (30 Nov 2026, 03:30): the nightly
+    backup, run by the operations helper, recreated the database, the helper and setup in the middle of the full test;
+    made from inside a container, their folders pointed at nothing, setup could not start and the database stayed down
+    (D1014)."""
+    compose(["up", "-d", "--no-recreate", "db", "backup", "ops"], quiet=True)
+
+
+FULL_MARK = "full-test-running"            # work/tests/<it>: a full test is running (D1014)
+BEAT_MINUTES = 3                           # a self-test's .alive is written every minute (testing/alive.py)
+
+
+def test_running(now: float | None = None) -> str:
+    """What test is running now, "" when none: a full test (its mark, younger than a day) or a self-test (its .alive
+    written in the last few minutes). A scheduled backup waits while one runs (D1014)."""
+    now = time.time() if now is None else now
+    tests = WORK / "tests"
+    mark = tests / FULL_MARK
+    try:
+        if mark.is_file() and now - mark.stat().st_mtime < 24 * 3600:
+            return "a full test"
+    except OSError:
+        pass
+    try:
+        for beat in tests.glob("*/.alive"):
+            if now - beat.stat().st_mtime < BEAT_MINUTES * 60:
+                return f"the self-test {beat.parent.name}"
+    except OSError:
+        pass
+    return ""
+
+
+def self_test_running(now: float | None = None) -> str:
+    """The self-test running now (its .alive written in the last few minutes), "" when none."""
+    now = time.time() if now is None else now
+    try:
+        for beat in (WORK / "tests").glob("*/.alive"):
+            if now - beat.stat().st_mtime < BEAT_MINUTES * 60:
+                return beat.parent.name
+    except OSError:
+        pass
+    return ""
+
+
+def wait_for_self_test(say, minutes: int = 120, pause: float = 30, clock=time.time, sleep=time.sleep) -> bool:
+    """Waits (up to `minutes`) while another self-test runs, saying so every few minutes; True when none runs. A test
+    started now would build the runner again, which ends the one running, and both would use the same test data (D1016;
+    run 7, 30 Nov 2026: the scheduled 08:00 smoke test and the full test's self-test ended each other)."""
+    running = self_test_running()
+    if not running:
+        return True
+    t0 = clock()
+    say(f"Another self-test is running ({running}): waiting for it to finish (up to {minutes} minutes)...", "yellow")
+    last = t0
+    while running and clock() - t0 < minutes * 60:
+        sleep(pause)
+        running = self_test_running()
+        if running and clock() - last >= 300:
+            say(f"  still running ({running}), {int((clock() - t0) / 60)} minutes so far", "yellow")
+            last = clock()
+    if running:
+        say(f"It is still running after {minutes} minutes: this test goes on beside it.", "yellow")
+        return False
+    say(f"  it has finished ({int((clock() - t0) / 60)} minutes): this test starts now.")
+    return True
+
+
+def mark_full_test(on: bool) -> None:
+    """The full test's mark, set at its start and taken away at its end however it ends."""
+    mark = WORK / "tests" / FULL_MARK
+    try:
+        if on:
+            mark.parent.mkdir(parents=True, exist_ok=True)
+            mark.write_text(f"{time.time()}\n", encoding="utf-8")
+        elif mark.exists():
+            mark.unlink()
+    except OSError:
+        pass
 
 
 def compose_attached(args: list[str]) -> int:

@@ -497,6 +497,13 @@
     ],
     "example": "Type 'claims platfrom' to find Claims Platform."
   },
+  "tab:Full site replication": {
+    "what": "Site pairing replicating the whole site to another installation: every model and project, the settings and the people, kept in step both ways.",
+    "how": [
+      "Pair with the other site first (Pair with a site), then switch full replication on; what was sent and what came back is listed with its time."
+    ],
+    "example": "A second site kept as a full copy of this one, so either can carry on if the other is down."
+  },
   "tab:Gaps and comparison": {
     "what": "Gap analyses and comparisons of the project's models.",
     "how": [
@@ -603,6 +610,13 @@
       "New token: pick areas (read or read-write) and an expiry; the secret is shown once. Revoke any time."
     ],
     "example": "A read-only token for Power BI."
+  },
+  "tab:Manual tests": {
+    "what": "The manual test pack: every step a person runs by hand, each with its newest result (Pass, Fail, Blocked, Not run) and its history.",
+    "how": [
+      "Open a step, do what it says, and record the result with a note; download the pack to work through it offline."
+    ],
+    "example": "Step 11-21: open a pop-up, press its main button with nothing filled in, and check the message shows on top."
   },
   "tab:Merge": {
     "what": "Merging content between models.",
@@ -2031,6 +2045,48 @@
     "what": "One test run's results: failures first, each check's outcome and details, screenshots and video of a failed browser journey, the log and the security reports.",
     "how": [
       "Filter by suite; open a failure's screenshot or video; download the reports. The runner uses its own test database, so nothing in the installation changes."
+    ]
+  },
+  "tab:Models ( chosen)": {
+    "what": "The models this pairing sends, with how many are chosen; filter by name to find one.",
+    "how": [
+      "Tick the models to send; the count in the tab's name shows how many are chosen."
+    ]
+  },
+  "tab:Projects ( chosen)": {
+    "what": "The projects this pairing sends, with how many are chosen; filter by name to find one.",
+    "how": [
+      "Tick the projects to send; the count in the tab's name shows how many are chosen."
+    ]
+  },
+  "tab:Risky tests": {
+    "what": "The tests that stop or change the installation (backup and restore, the DR drill, the release and upgrade tests), each with what it does and how long it takes.",
+    "how": [
+      "Run one from the command line on the machine (the command is shown); never while people are working."
+    ]
+  },
+  "popup:New viewpoint": {
+    "what": "A viewpoint of your own for the library: its code, name, the element and relationship types it shows and how.",
+    "how": [
+      "Give it a code and a name, choose what it shows, then Save; it is offered on every model that has those types."
+    ]
+  },
+  "step:--commit itself": {
+    "what": "sync-demo option: each change sent is committed by EA Explorer's minute job instead of at once.",
+    "how": [
+      "Add it to the command to see changes arrive within the minute."
+    ]
+  },
+  "step:--port 8091 --push-every 5": {
+    "what": "sync-demo options: listen on another port and send what changed every 5 seconds.",
+    "how": [
+      "Use another port when 8090 is taken; a shorter interval shows changes sooner."
+    ]
+  },
+  "step:--seed 42": {
+    "what": "sync-demo option: the same random values every time, so two runs can be compared.",
+    "how": [
+      "Add it when you want a repeatable demonstration."
     ]
   },
   "step:Basics": {
@@ -4373,5 +4429,231 @@
   "button:▶ Run": "Runs the study with EA Explorer's engine and keeps the run with the inputs and seed it used.",
   "button:✎ Change the scale": "Changes what Likelihood and Impact 1 to 5 mean (Super Admins).",
   "button:⬇ The figures as CSV": "Downloads the run's figures (percentiles, chances, drivers) as a CSV file.",
-  "field:ArchiMate version": "The version of ArchiMate the new model is made for. ArchiMate 4.0 is the one there is for now; later versions will be offered here when they come."
+  "field:ArchiMate version": "The version of ArchiMate the new model is made for. ArchiMate 4.0 is the one there is for now; later versions will be offered here when they come.",
+  "tab:Story": {
+    "what": "The story of a run: one connected story through the screens, the admin, model admin, project lead, architect, approver and stakeholder taking turns, with each scene's caption and picture.",
+    "how": [
+      "Choose a run that ran the story (the full test, or eax test story); open a part to see its scenes, who did each and how it went.",
+      "Play the story shows the pictures one after another with their captions; the zip and the video are the material for a video of the whole app.",
+      "A part that failed stopped the story: the parts after it show as skipped, and the failed scene says what the page showed."
+    ]
+  },
+  "popup:The story, played": {
+    "what": "The story's pictures one after another, each with its part, who did it and its caption.",
+    "how": [
+      "It moves on every four seconds; Pause stops it, Back and Next move by hand, Close ends it."
+    ]
+  },
+  "button:▶ Play the story": "Shows the story's pictures one after another, with their captions.",
+  "button:⬇ Captions and pictures (zip)": "Downloads the story's captions, its pictures in order and story.json in one zip: the material for a video of the whole app.",
+  "button:⬇ The whole story as a video": "Downloads the whole story as one video, as the browser recorded it.",
+  "button:‹ Back": "Goes back one step.",
+  "step:1. It asks for a key.": {
+    "what": "The sync demo's first step (in): the utility asks for the pairing key made on Site pairings.",
+    "how": [
+      "See the documentation page it is on (Documentation > Sync demo)."
+    ]
+  },
+  "step:1. It listens on port 8080 and shows a key and its certificate's fingerprint.": {
+    "what": "The sync demo's first step (out): the utility listens on port 8080 and shows its key and certificate fingerprint, to pair with.",
+    "how": [
+      "See the documentation page it is on (Documentation > Sync demo)."
+    ]
+  },
+  "step:2. Site pairings > Make a key (any name); copy it (shown once).": {
+    "what": "Make a pairing key on Site pairings for the utility; it is shown once, so copy it.",
+    "how": [
+      "See the documentation page it is on (Documentation > Sync demo)."
+    ]
+  },
+  "step:2. Site pairings > Pair with a site: the other site's address https://localhost:8080; the pairing key it shows; Content sync; The entire site (or Chosen models and projects, and tick them); press Read for the certificate and tick It matches: trust it; Save.": {
+    "what": "Pair this site with the utility: its address, its key, Content sync and what to send; check the certificate and save.",
+    "how": [
+      "See the documentation page it is on (Documentation > Sync demo)."
+    ]
+  },
+  "step:3. Paste it in the utility; choose the model that gets the values (a number from its list, or the name). It pairs and accepts the pairing for you.": {
+    "what": "Give the utility the key and the model that takes the values; it pairs and accepts the pairing itself.",
+    "how": [
+      "See the documentation page it is on (Documentation > Sync demo)."
+    ]
+  },
+  "step:3. Sync now on the pairing. The utility says it is paired, then the first batch: every model sent, with what it holds (entities by type, relationships).": {
+    "what": "Press Sync now on the pairing: the utility shows the first batch, every model sent and what it holds.",
+    "how": [
+      "See the documentation page it is on (Documentation > Sync demo)."
+    ]
+  },
+  "step:4. Change something in a model you chose and commit it: a value, a description, an entity added or deleted, a relationship. Within 10 seconds the utility prints it: ~ the value before -> after, + added, - removed.": {
+    "what": "Change and commit something in a chosen model: within 10 seconds the utility prints what changed.",
+    "how": [
+      "See the documentation page it is on (Documentation > Sync demo)."
+    ]
+  },
+  "step:4. Every 15 seconds it changes one value in that model at random (a number it holds up or down 5 to 25%, else a description), sends it and commits it, and prints the entity and the value.": {
+    "what": "The utility changes one value in the model every 15 seconds, sends it and commits it, and prints it.",
+    "how": [
+      "See the documentation page it is on (Documentation > Sync demo)."
+    ]
+  },
+  "step:5. Ctrl+C; remove the pairing; start it again and pair with Chosen models: only that model comes.": {
+    "what": "Stop the utility, remove the pairing and pair again with chosen models: only that model is sent.",
+    "how": [
+      "See the documentation page it is on (Documentation > Sync demo)."
+    ]
+  },
+  "step:5. Open the model on EA Explorer and refresh: each value is there; Changes shows each as a commit by sync:<the key's name>.": {
+    "what": "Open the model and refresh: each value the utility sent is there, each a commit by sync:<key name> on Changes.",
+    "how": [
+      "See the documentation page it is on (Documentation > Sync demo)."
+    ]
+  },
+  "step:Another port (then https://localhost:8091); send what changed every 5 seconds.": {
+    "what": "sync-demo option: another port (then https://localhost:8091), sending what changed every 5 seconds.",
+    "how": [
+      "See the documentation page it is on (Documentation > Sync demo)."
+    ]
+  },
+  "step:Before you start": {
+    "what": "What the sync demo needs before it starts.",
+    "how": [
+      "See the documentation page it is on (Documentation > Sync demo)."
+    ]
+  },
+  "step:Clean up": {
+    "what": "How to remove what the sync demo made.",
+    "how": [
+      "See the documentation page it is on (Documentation > Sync demo)."
+    ]
+  },
+  "step:Delete the folders work/sync-demo and work/sync-sim when no longer needed.": {
+    "what": "Delete the demo's folders, work/sync-demo and work/sync-sim, when they are no longer needed.",
+    "how": [
+      "See the documentation page it is on (Documentation > Sync demo)."
+    ]
+  },
+  "step:EA Explorer running on this computer (the api rebuilt with D1001, so https://localhost reaches this computer), you signed in as a Super Admin, and a model with entities: for example Model Admin > New model 'Protea Claims (02 mirror)', then Import and export > Upload manual-tests\\\\02-site-mirror\\\\protea-claims-model.zip, and commit.": {
+    "what": "The demo needs EA Explorer on this computer, a Super Admin signed in and a model with entities to send.",
+    "how": [
+      "See the documentation page it is on (Documentation > Sync demo)."
+    ]
+  },
+  "step:EA Explorer to the utility (out): step 02-18": {
+    "what": "The demo from EA Explorer to the utility; the manual test's step 02-18.",
+    "how": [
+      "See the documentation page it is on (Documentation > Sync demo)."
+    ]
+  },
+  "step:Every change shown: step 02-19": {
+    "what": "Every kind of change shown by the utility; the manual test's step 02-19.",
+    "how": [
+      "See the documentation page it is on (Documentation > Sync demo)."
+    ]
+  },
+  "step:Let EA Explorer commit each by itself within the minute (the minute job) instead of at once.": {
+    "what": "sync-demo option: EA Explorer commits each change by itself within the minute instead of at once.",
+    "how": [
+      "See the documentation page it is on (Documentation > Sync demo)."
+    ]
+  },
+  "step:Once, if site pairing was never used here: it sets EAX_REMOTE_SECRET_KEY (pairings keep their keys with it).": {
+    "what": "Run once if site pairing was never used here: it sets the key pairings keep their keys with.",
+    "how": [
+      "See the documentation page it is on (Documentation > Sync demo)."
+    ]
+  },
+  "step:Plays the other site: pair with https://localhost:8080 and what it prints, then Sync now three times: a gap, then a damaged batch, each sent again.": {
+    "what": "sync-sim sink: plays the other site, then a gap and a damaged batch, each sent again.",
+    "how": [
+      "See the documentation page it is on (Documentation > Sync demo)."
+    ]
+  },
+  "step:Removes every pairing with the demo, on either side. The values sent stay in the model (each a commit, with a backup and a tag before it): use a test model and delete it afterwards.": {
+    "what": "sync-demo clean: removes every pairing with the demo; the values sent stay in the model, so use a test model.",
+    "how": [
+      "See the documentation page it is on (Documentation > Sync demo)."
+    ]
+  },
+  "step:Sends to this site with a key made on Site pairings: every answer, then real batches to commit or discard.": {
+    "what": "sync-sim source: sends to this site with a pairing key, every answer and then real batches.",
+    "how": [
+      "See the documentation page it is on (Documentation > Sync demo)."
+    ]
+  },
+  "step:The model named (no question), a value every 10 seconds, five in all.": {
+    "what": "sync-demo in with a model named: no question, a value every 10 seconds, five in all.",
+    "how": [
+      "See the documentation page it is on (Documentation > Sync demo)."
+    ]
+  },
+  "step:The same random values every time.": {
+    "what": "sync-demo option: the same random values on every run.",
+    "how": [
+      "See the documentation page it is on (Documentation > Sync demo)."
+    ]
+  },
+  "step:The simulator by hand (also step 02 of the manual test)": {
+    "what": "The sync simulator run by hand; also the manual test's step 02.",
+    "how": [
+      "See the documentation page it is on (Documentation > Sync demo)."
+    ]
+  },
+  "step:The utility to EA Explorer (in): step 02-20": {
+    "what": "The demo from the utility to EA Explorer; the manual test's step 02-20.",
+    "how": [
+      "See the documentation page it is on (Documentation > Sync demo)."
+    ]
+  },
+  "step:eax sync-demo clean": {
+    "what": "Removes the demo's pairings.",
+    "how": [
+      "See the documentation page it is on (Documentation > Sync demo)."
+    ]
+  },
+  "step:eax sync-demo in": {
+    "what": "Starts the utility that sends values into EA Explorer.",
+    "how": [
+      "See the documentation page it is on (Documentation > Sync demo)."
+    ]
+  },
+  "step:eax sync-demo in --into \\\"Protea Claims (02 mirror)\\\" --every 10 --count 5": {
+    "what": "Sends values into the named model, every 10 seconds, five in all.",
+    "how": [
+      "See the documentation page it is on (Documentation > Sync demo)."
+    ]
+  },
+  "step:eax sync-demo out": {
+    "what": "Starts the utility that receives what EA Explorer sends.",
+    "how": [
+      "See the documentation page it is on (Documentation > Sync demo)."
+    ]
+  },
+  "step:eax sync-sim sink --port 8080 --gap-at 2 --damage-at 3": {
+    "what": "Plays the other site on port 8080, with a gap at the second batch and damage at the third.",
+    "how": [
+      "See the documentation page it is on (Documentation > Sync demo)."
+    ]
+  },
+  "step:eax sync-sim source --key <key> --replay work/sync-sim/received": {
+    "what": "Sends again the batches the sink received, with the pairing key.",
+    "how": [
+      "See the documentation page it is on (Documentation > Sync demo)."
+    ]
+  },
+  "step:eax test site-mirror": {
+    "what": "Runs the site mirror test on its own.",
+    "how": [
+      "See the documentation page it is on (Documentation > Sync demo)."
+    ]
+  },
+  "field:Commit": "How batches from the other site are committed: by a Super Admin, who looks first, or by themselves.",
+  "field:Filter viewpoints, concerns or stakeholders": "Shows only the viewpoints whose name, concerns or stakeholders hold these words.",
+  "field:Its metamodel comes from": "Where the new model's metamodel comes from (or the parent, library or source model, by how it starts).",
+  "field:Notes on *": "What you saw on this manual test step.",
+  "field:Result of *": "This manual test step's result: passed, failed or skipped.",
+  "button:Close the message": "Closes the message and takes the red marks off the fields.",
+  "button:Download the pack (zip: test data, prompts, steps)": "Downloads the manual tests' pack: their test data, prompts and steps in one zip.",
+  "button:Download the steps (Excel)": "Downloads the manual tests' steps as an Excel workbook.",
+  "button:Tick those shown": "Ticks every item the filter shows.",
+  "button:Untick those shown": "Unticks every item the filter shows."
 }

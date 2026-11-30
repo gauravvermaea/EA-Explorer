@@ -336,7 +336,7 @@ export async function sweep(f, browser, errors, report, onPage) {
 // The forms of the eax command (D331). commandLine mirrors store.command_line (services/api/eax/testing/store.py);
 // test_selftest_coverage.py runs both on the same runs and compares them.
 export const CLI_FORMS = [[".\\eax", "Windows"], ["./eax.sh", "Linux or Mac"], [".\\eaxpy", "eaxpy, Windows"], ["./eaxpy.sh", "eaxpy, Linux or Mac"]];
-export const ALL_SUITES = ["api", "ui", "db", "jobs", "mcp", "security", "reports", "backup"];   // jobs (R5.46); reports (R4.1); backup: the last of a full test (R2.45)
+export const ALL_SUITES = ["api", "api-scenario", "ui", "story", "db", "jobs", "mcp", "security", "reports", "backup"];   // story (D1026); api-scenario (D1019); jobs (R5.46); reports (R4.1); backup: the last of a full test (R2.45)
 
 export function commandLine(run, eax = ".\\eax") {
   const bits = [eax, "test"];
@@ -347,7 +347,8 @@ export function commandLine(run, eax = ".\\eax") {
   else if (journeys.length) for (const j of journeys) bits.push(j.includes(" ") ? `--journey "${j}"` : `--journey ${j}`);
   else if (run.level === "detailed") {
     bits.push("--detailed");
-    const all = suites.length === ALL_SUITES.length && ALL_SUITES.every((s) => suites.includes(s));
+    const full = ALL_SUITES.filter((s) => !["api-scenario", "story"].includes(s) || suites.includes(s));   // a full run from before D1019 or D1026 too
+    const all = suites.length === full.length && full.every((s) => suites.includes(s));
     if (suites.length && !all) for (const s of suites) bits.push(`--suite ${s}`);
   } else bits.push("--smoke");
   if (run.role) bits.push(`--role ${run.role}`);

@@ -1,14 +1,16 @@
 <# : batch part of the EA Explorer basic install, the PowerShell is below
 @echo off
-if /i "%~1"=="/silent" powershell -NoProfile -ExecutionPolicy Bypass -STA -Command "$env:EAX_BASIC_SILENT='1'; $env:EAX_BASIC_FOLDER='%~2'; try { Invoke-Expression ([IO.File]::ReadAllText('%~f0')) } catch { ($_ | Out-String) | Set-Content (Join-Path $env:TEMP 'ea-explorer-basic-error.log'); Write-Host ('STOPPED: ' + $_.Exception.Message); exit 1 }" & exit /b
+if /i "%~1"=="/silent" powershell -NoProfile -ExecutionPolicy Bypass -STA -Command "$env:EAX_BASIC_SILENT='1'; $env:EAX_BASIC_FOLDER='%~2'; $env:EAX_BASIC_TEST='%~3'; try { Invoke-Expression ([IO.File]::ReadAllText('%~f0')) } catch { ($_ | Out-String) | Set-Content (Join-Path $env:TEMP 'ea-explorer-basic-error.log'); Write-Host ('STOPPED: ' + $_.Exception.Message); exit 1 }" & exit /b
 start "" /min powershell -NoProfile -ExecutionPolicy Bypass -STA -WindowStyle Hidden -Command "try { Invoke-Expression ([IO.File]::ReadAllText('%~f0')) } catch { ($_ | Out-String) | Set-Content (Join-Path $env:TEMP 'ea-explorer-basic-error.log'); Add-Type -AssemblyName System.Windows.Forms; [Windows.Forms.MessageBox]::Show('The EA Explorer basic install stopped: ' + $_.Exception.Message + [Environment]::NewLine + [Environment]::NewLine + 'The details: ' + (Join-Path $env:TEMP 'ea-explorer-basic-error.log'), 'EA Explorer') | Out-Null; exit 1 }"
 exit /b
 #>
 # EA Explorer {{VERSION}}: the basic install on this computer (the laptop setup, no questions). Written by EA Explorer's
 # deploy page ({{DEPLOY_REPO}}); it holds no password. It installs what is missing, gets EA Explorer, starts it, runs
-# the smoke test, shows the passwords and opens the browser; the full test is a button at the end.
-# /silent [folder] (eax test release, D980; a script of your own): no window, no question, no browser; each step
-# written here, the passwords never; the exit code 0 when the smoke test passed, 1 when anything stopped it.
+# shows the passwords and opens the browser. No test runs by itself (owner, 30 Nov 2026, 13:22: "post install auto
+# tests" off by default, D1017): the smoke and full tests are on System admin > Self-test, or eax.cmd test.
+# /silent [folder] [/test] (eax test release, D980; a script of your own): no window, no question, no browser; each step
+# written here, the passwords never; /test runs the smoke test at the end; the exit code 0 when everything asked for
+# passed, 1 when anything stopped it.
 $ErrorActionPreference = "Stop"
 Add-Type -AssemblyName System.Windows.Forms, System.Drawing
 try { Add-Type -Namespace EaxWin -Name Native -MemberDefinition '[DllImport("user32.dll")] public static extern bool SetProcessDPIAware();'; [EaxWin.Native]::SetProcessDPIAware() | Out-Null } catch { }
@@ -16,6 +18,7 @@ try { Add-Type -Namespace EaxWin -Name Native -MemberDefinition '[DllImport("use
 
 $Version = "{{VERSION}}"
 $Silent = $env:EAX_BASIC_SILENT -eq "1"
+$RunSmoke = $env:EAX_BASIC_TEST -eq "/test"              # the smoke test only when asked (D1017)
 $Folder = $(if ($env:EAX_BASIC_FOLDER) { $env:EAX_BASIC_FOLDER } else { Join-Path $env:USERPROFILE "EA-Explorer" })
 $Zip = "{{DEPLOY_REPO}}/archive/refs/tags/v{{VERSION}}.zip"   # this release exactly (D986)
 $MainZip = "{{DEPLOY_REPO}}/archive/refs/heads/main.zip"   # only when the release is not tagged there
@@ -197,12 +200,17 @@ if ((Run "eax.cmd images pull --missing" $Folder) -ne 0) { Fail "The images coul
 Stage 6 "Starting EA Explorer" "Each part starts and is checked: several minutes."
 if ((Run "eax.cmd up --wait-all" $Folder) -ne 0) { Fail "EA Explorer did not start: the details say why. In its folder, eax.cmd status shows each part." }
 
-Stage 7 "The smoke test" "A few minutes: signing in, the screens, a model, a report."
-$smoke = Run "eax.cmd test smoke" $Folder
+$smoke = -1                                       # not run: no test runs unless asked (D1017)
+if ($RunSmoke) {
+  Stage 7 "The smoke test" "A few minutes: signing in, the screens, a model, a report."
+  $smoke = Run "eax.cmd test smoke" $Folder
+} else {
+  Stage 7 "The smoke test" "Not run: run it when you want, on System admin > Self-test or with eax.cmd test."
+}
 if ($Silent) {                                     # the address and the result; the passwords: eax.cmd logins there
   cmd /c "cd /d ""$Folder"" && eax.cmd url"
-  Write-Host $(if ($smoke -eq 0) { "READY: the smoke test passed. The passwords: eax.cmd logins in $Folder" } else { "READY, but the smoke test failed: its report is in $Folder\work\tests" })
-  exit $(if ($smoke -eq 0) { 0 } else { 1 })
+  Write-Host $(if ($smoke -eq 0) { "READY: the smoke test passed. The passwords: eax.cmd logins in $Folder" } elseif ($smoke -lt 0) { "READY (no test run; add /test for the smoke test). The passwords: eax.cmd logins in $Folder" } else { "READY, but the smoke test failed: its report is in $Folder\work\tests" })
+  exit $(if ($smoke -le 0) { 0 } else { 1 })
 }
 
 Stage 8 "EA Explorer is ready"
@@ -218,7 +226,7 @@ $url = ([regex]::Match(($urlText -join " "), "https?://localhost[^\s,)]*")).Valu
 # the finish page: the address, the passwords in a table, the buttons
 $bar.Visible = $false; $logBox.Visible = $false; $toggle.Visible = $false
 $status.Text = "EA Explorer is running"
-$detail.Text = $(if ($smoke -eq 0) { "The smoke test passed. Sign in with the first line below." } else { "Running, but the smoke test found a problem: its report is on the Self-test screen." })
+$detail.Text = $(if ($smoke -eq 0) { "The smoke test passed. Sign in with the first line below." } elseif ($smoke -lt 0) { "Sign in with the first line below. To check it, run the smoke test on System admin > Self-test." } else { "Running, but the smoke test found a problem: its report is on the Self-test screen." })
 $link = New-Object Windows.Forms.LinkLabel; $link.Text = $url; $link.Font = Font 12 "Bold"; $link.LinkColor = $Accent; $link.AutoSize = $true
 $link.Location = New-Object Drawing.Point(31, 112); $link.Add_LinkClicked({ Start-Process $url }); $body.Controls.Add($link)
 $grid = New-Object Windows.Forms.ListView; $grid.View = "Details"; $grid.FullRowSelect = $true; $grid.HeaderStyle = "Nonclickable"

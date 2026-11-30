@@ -154,6 +154,7 @@ def image_of(image: str) -> dict:
 
 
 def health_of(svc: dict) -> list[str] | None:
+    """A compose service's health check as the cloud's container definition takes it; None when it has none or it is switched off."""
     hc = svc.get("healthcheck") or {}
     test = hc.get("test")
     if not test or hc.get("disable"):
@@ -162,6 +163,7 @@ def health_of(svc: dict) -> list[str] | None:
 
 
 def service(name: str, svc: dict, kind: str) -> dict:
+    """One compose service as the cloud runs it: its image, size, ports, whether it faces the internet, its start command and health check."""
     cpu, mem = SIZES.get(name, (512, 1024))
     out = {"kind": kind, **image_of(svc.get("image", "")), "cpu": cpu, "memory": mem,
            "ports": PORTS.get(name, []), "public": name == "proxy",
@@ -218,6 +220,7 @@ def build() -> dict:
 
 
 def text() -> str:
+    """services.json as it should be, made from docker-compose.yml (sorted, so a change shows as a small difference)."""
     return json.dumps(build(), indent=2, sort_keys=True) + "\n"
 
 
@@ -251,6 +254,7 @@ def upstreams(template: str) -> list[tuple[str, int]]:
 
 
 def main(argv: list[str]) -> int:
+    """Writes deploy/repo/cloud/services.json from docker-compose.yml, or with --check says whether it is in step; the exit code."""
     ap = argparse.ArgumentParser(description=__doc__.split("\n\n")[0])
     ap.add_argument("--check", action="store_true", help="say whether services.json is in step, change nothing")
     a = ap.parse_args(argv)

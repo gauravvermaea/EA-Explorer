@@ -2,7 +2,7 @@
 
 A pipeline per eax command and DR tool, a click away (R6.6-J1).
 
-On screen: System Admin > Setup > Jenkins, where you fill in your values and get every command ready to copy. On the machine: `eax setup jenkins`. In Jenkins: the `setup` pipeline with `jenkins`.
+On screen: System Admin > Tools > Setup > Setup guides > Jenkins (the deploy page, the same as the deploy repository's: https://gauravvermaea.github.io/EA-Explorer-Deploy/), where you fill in your values and get every command ready to copy. On the machine: `eax setup jenkins`. In Jenkins: the `setup` pipeline with `jenkins`.
 
 ## Steps
 

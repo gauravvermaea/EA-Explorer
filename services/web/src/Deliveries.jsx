@@ -153,7 +153,7 @@ export function SourceDialog({ model, source, onClose }) {
   }
   return (
     <Modal title={isNew ? "Add an import source" : `Change ${source.name}`} onClose={onClose}
-      actions={<><button onClick={onClose}>Cancel</button><button className="primary" disabled={!f.name.trim()} onClick={save}>Save</button></>}>
+      actions={<><button onClick={onClose}>Cancel</button><button className="primary" disabled={!f.name.trim()} title={(!f.name.trim()) ? "Fill in the name first." : ""} onClick={save}>Save</button></>}>
       <div className="ed-form">
       <Field label="Name"><input value={f.name} onChange={set("name")} placeholder="The system that delivers, for example Configuration database" autoFocus /></Field>
       <Field label="What it delivers"><textarea rows="2" value={f.description} onChange={set("description")} /></Field>

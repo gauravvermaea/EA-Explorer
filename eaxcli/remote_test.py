@@ -41,7 +41,9 @@ SLOW = 5.0                      # seconds: an answer slower than this is a warni
 
 
 class NoRedirect(urllib.request.HTTPRedirectHandler):
+    """A urllib handler that does not follow redirects, so each one can be checked as it is."""
     def redirect_request(self, req, fp, code, msg, headers, newurl):   # noqa: D102 - see each redirect as it is
+        """Refuses to follow the redirect: the caller sees the 3xx answer itself."""
         return None
 
 
@@ -80,29 +82,35 @@ def cert_days(host: str, port: int = 443) -> tuple[int | None, str]:
 
 
 class Checks:
+    """The checks of a remote test: each one's name, outcome and detail, in order."""
     def __init__(self) -> None:
         self.rows: list[tuple[str, str, str]] = []      # (result, check, detail)
 
     def add(self, ok: bool | None, name: str, detail: str = "") -> None:
+        """Records one check: passed (True), failed (False) or a warning (None), with its detail."""
         result = "pass" if ok else "warning" if ok is None else "FAIL"
         self.rows.append((result, name, detail))
         print(f"  {result:<8} {name}{': ' + detail if detail else ''}", flush=True)
 
     @property
     def failed(self) -> int:
+        """How many checks failed."""
         return sum(1 for r in self.rows if r[0] == "FAIL")
 
     @property
     def warnings(self) -> int:
+        """How many checks ended as a warning."""
         return sum(1 for r in self.rows if r[0] == "warning")
 
 
 def timed(c: Checks, name: str, secs: float) -> None:
+    """Records how long a step took, as a warning when it took longer than it should."""
     if secs > SLOW:
         c.add(None, f"{name}: answer time", f"{secs:.1f} s (over {SLOW:.0f} s)")
 
 
 def smoke(c: Checks, base: str, host: str, a) -> dict:
+    """The quick checks of a remote installation: it answers, its certificate, sign-in and the main pages; what it found."""
     found: dict = {}
     if not a.insecure:
         days, who = cert_days(host)
@@ -138,6 +146,7 @@ def smoke(c: Checks, base: str, host: str, a) -> dict:
 
 
 def full(c: Checks, base: str, host: str, a, found: dict) -> None:
+    """The longer checks of a remote installation, after the quick ones: the API, the reports and the services."""
     s, h, b, t = fetch(f"http://{host}/", follow=False)
     loc = h.get("location", "")
     c.add(s in (301, 302, 307, 308) and loc.startswith("https://"), "http sent to https", f"{s} {loc}".strip())
@@ -171,6 +180,7 @@ def full(c: Checks, base: str, host: str, a, found: dict) -> None:
 
 
 def report(folder: Path, base: str, level: str, c: Checks, began: datetime) -> Path:
+    """Writes the remote test's report (Markdown and JSON) in the folder; the report's path."""
     folder.mkdir(parents=True, exist_ok=True)
     lines = [f"# eax test {level} --url {base}", "",
              f"{began:%Y-%m-%d %H:%M:%S}, {len(c.rows)} checks: {c.failed} failed, {c.warnings} warnings.", "",
@@ -195,6 +205,7 @@ def cloud_hint(host: str) -> str:
 
 
 def main(argv: list[str]) -> int:
+    """eax test --url: tests an installation somewhere else from this machine; its exit code."""
     ap = argparse.ArgumentParser(prog="eax test smoke|full --url", description=__doc__.split("\n\n")[0])
     ap.add_argument("level", choices=["smoke", "full"])
     ap.add_argument("--url", required=True, help="the installation's address (https://eaexplorer.example.com)")

@@ -71,7 +71,7 @@ export default function Scaling() {
         </tbody>
       </table>
       <div className="toolbar">
-        <button className="primary" disabled={!changed || busy} onClick={save}>{busy ? "Saving..." : "Save"}</button>
+        <button className="primary" disabled={!changed || busy} title={(!changed) ? "Nothing has changed yet." : (busy) ? "Wait: it is still working." : ""} onClick={save}>{busy ? "Saving..." : "Save"}</button>
         {changed && <button onClick={() => setForm({ ...d.settings })}>Undo changes</button>}
         {msg && <span className="small">{msg}</span>}
       </div>

@@ -198,14 +198,17 @@ export function ChangeDialog({ model, m, spec, onClose }) {
     setBusy(false);
   }
   const missing = shown.filter((f) => f.required && (values[f.name] === "" || values[f.name] === undefined));
+  // why Save and Check impact are greyed, in words (D1015; run 6: nothing said why)
+  const why = busy ? "Wait: it is still working." : missing.length ? `Fill in ${missing.map((f) => f.label || f.name).join(", ")} first.` : "";
 
   return (
-    <div className="ed-backdrop" role="dialog" aria-modal="true" aria-label={spec.title} onMouseDown={(e) => e.target === e.currentTarget && onClose()}>
+    <div className="ed-backdrop" role="dialog" aria-modal="true" aria-label={spec.title} data-own-problems="1" onMouseDown={(e) => e.target === e.currentTarget && onClose()}>
       <div className="ed-dialog">
         <div className="ed-head">
           <h2>{spec.title}</h2>
           <button className="linkish" onClick={onClose} aria-label="Close">✕</button>
         </div>
+        {error && !saved && <div className="ed-problem" role="alert"><b>⚠ {error}</b></div>}
         {saved ? (
           <div>
             <p className="all-pass">✓ Saved as metamodel version {saved.version}: {saved.note}.</p>
@@ -218,7 +221,6 @@ export function ChangeDialog({ model, m, spec, onClose }) {
           <>
             {spec.intro && <p className="quiet">{spec.intro}</p>}
             {shown.length > 0 && <div className="ed-form">{shown.map((f) => <Field key={f.name} f={f} value={values[f.name]} set={set} values={values} />)}</div>}
-            {error && <p className="status bad">{error}</p>}
             {preview && (
               <>
                 <p className="quiet">Saving publishes metamodel version {preview.version}: <em>{preview.note}</em>.</p>
@@ -230,11 +232,12 @@ export function ChangeDialog({ model, m, spec, onClose }) {
               <span className="quiet">{m && `Now at metamodel version ${m.metamodel_version}.`}</span>
               <span className="er-spacer" />
               <button onClick={onClose}>Cancel</button>
-              <button disabled={busy || missing.length > 0} onClick={() => send(true)} title="What would this change do? Nothing is saved">Check impact</button>
-              <button className={spec.danger ? "danger" : "primary"} disabled={busy || missing.length > 0} onClick={() => send(false)}>
+              <button disabled={busy || missing.length > 0} onClick={() => send(true)} title={why || "What would this change do? Nothing is saved"}>Check impact</button>
+              <button className={spec.danger ? "danger" : "primary"} disabled={busy || missing.length > 0} onClick={() => send(false)} title={why || undefined}>
                 {spec.saveLabel || "Save"}
               </button>
             </div>
+            {why && !busy && <p className="ed-why" role="status">{why}</p>}
           </>
         )}
       </div>

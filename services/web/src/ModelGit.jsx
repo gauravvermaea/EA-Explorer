@@ -36,7 +36,7 @@ export default function ModelGitTab({ m }) {
             </label>))}
         </div>
         <GitFields g={g} set={set} />
-        <div className="toolbar"><button className="primary" disabled={busy || !gitReady(g)} onClick={push}>{busy ? "Putting it on git..." : "Put it on git"}</button></div>
+        <div className="toolbar"><button className="primary" disabled={busy || !gitReady(g)} title={(busy) ? "Wait: it is still working." : (!gitReady(g)) ? "Set up the git place first." : ""} onClick={push}>{busy ? "Putting it on git..." : "Put it on git"}</button></div>
         {msg.text && <p className={`status ${msg.ok ? "ok" : "bad"}`} role="status">{msg.text}</p>}
       </div>
       <h3>Take a model from git</h3>

@@ -57,7 +57,7 @@ export default function WebTerminal({ ticket, openLabel = "▶ Open a terminal",
       <div className="row-gap filters">
         {state === "open"
           ? <button className="danger" onClick={() => end()}>■ End session</button>
-          : <button className="primary" onClick={open} disabled={disabled || state === "opening"}>
+          : <button className="primary" onClick={open} disabled={disabled || state === "opening"} title={(disabled) ? "Fill in or choose what is still needed above first." : (state === "opening") ? "Wait: it is still working." : ""}>
             {state === "opening" ? "Opening..." : state === "ended" ? "▶ Open a new session" : openLabel}</button>}
         <span className="quiet small">
           {state === "open" ? <>Connected to {what}. Ends with <code>exit</code>, End session or leaving this page{idle ? `, or after ${idle} minutes without typing` : ""}.</>

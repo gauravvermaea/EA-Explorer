@@ -1076,12 +1076,15 @@ def _copy_template(conn_factory, project_id: int, t: dict, cabinet: int, item_id
     content, ctype = _template_bytes(t, t["kind"])
     name = f"{t['library']}-{t['file_name'] or t['name']}"
     doc = mayan.upload(name, content, ctype)
-    mayan.add_to_cabinet(cabinet, doc["id"])
+    # recorded at once, before it is put in its folder (D1020): when Documents is slow and putting it in the folder times
+    # out, the build is tried again a minute later and found it not recorded, so it uploaded the template again, every
+    # minute, and each copy gave Documents more to do
     with conn_factory() as conn:
         conn.execute(text("""INSERT INTO proj.documents (project_id, item_id, folder, mayan_document_id, file_name, origin,
                                                          template_id, created_by, modified_by)
                              VALUES (:p, :i, :f, :m, :n, 'template', :t, 'system', 'system')"""),
                      {"p": project_id, "i": item_id, "f": folder, "m": doc["id"], "n": name, "t": t["id"]})
+    mayan.add_to_cabinet(cabinet, doc["id"])
 
 
 def build_repository(conn_factory, project_id: int) -> str:

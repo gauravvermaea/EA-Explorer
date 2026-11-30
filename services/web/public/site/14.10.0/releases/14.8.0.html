@@ -1,0 +1,57 @@
+<!doctype html>
+<html lang="en-GB">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>EA Explorer 14.8.0: Releases 14.6, 14.7 and 14.8 · EA Explorer</title>
+<meta name="description" content="EA Explorer 14.8.0: Releases 14.6, 14.7 and 14.8">
+<link rel="canonical" href="https://gauravvermaea.github.io/EA-Explorer/14.10.0/releases/14.8.0.html">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="EA Explorer">
+<meta property="og:title" content="EA Explorer 14.8.0: Releases 14.6, 14.7 and 14.8 · EA Explorer">
+<meta property="og:description" content="EA Explorer 14.8.0: Releases 14.6, 14.7 and 14.8">
+<meta property="og:url" content="https://gauravvermaea.github.io/EA-Explorer/14.10.0/releases/14.8.0.html">
+<link rel="stylesheet" href="../assets/site.css">
+</head>
+<body data-root="../">
+<a class="skip" href="#main">Skip to the page</a>
+<header class="top">
+  <a class="brand" href="../index.html">EA Explorer</a>
+  <nav class="sections" aria-label="The site"><a href="../index.html">Home</a><a href="../roles/index.html">Your role</a><a href="../concepts/index.html">Concepts</a><a href="../how-do-i/index.html">How do I</a><a href="../faq.html">Questions</a><a href="../guides/index.html">Guides</a><a href="../printed-guides/index.html">Printed guides</a><a href="../reports/index.html">Reports</a><a href="../integrate/index.html">Integrate</a><a href="../platform/index.html">Platform</a><a href="../install/index.html">Install and run</a><a href="../releases/index.html" class="here">Releases</a><a href="../videos.html">Videos</a><a href="../further-reading.html">Further reading</a></nav>
+  <form class="search" role="search" action="../search.html">
+    <input type="search" name="q" placeholder="Search the site" aria-label="Search the site">
+  </form>
+</header>
+<main id="main" class="page">
+  <article>
+    <h1>EA Explorer 14.8.0: Releases 14.6, 14.7 and 14.8</h1>
+    <p class="page-tools"><button type="button" class="print">Print or save as PDF</button></p>
+    
+    
+    <nav class="toc" aria-label="On this page"><strong>On this page</strong><ul><li><a href="#14-6-the-domain-inside-standard-versions-backups-checked">14.6: the domain inside, standard versions, backups checked</a></li><li><a href="#14-7-monte-carlo-simulation">14.7: Monte Carlo simulation</a></li><li><a href="#14-8-published-images-and-a-deploy-repository">14.8: published images and a deploy repository</a></li><li><a href="#still-to-run-the-owner">Still to run (the owner)</a></li></ul></nav>
+    
+    <p>Three releases in one version (built 27 and 28 Nov 2026; <strong>accepted 28 Nov 2026</strong>, the owner: "Lets accept 14.6, 7 and 8"): ArchiMate's domain inside the database too, with each item's ArchiMate version (14.6); Monte Carlo simulation (14.7); and EA Explorer published as ready-made images with a repository of its own for deploying it (14.8).</p>
+<p><strong>Before updating: a breaking change.</strong> 14.6 names ArchiMate's "layer" "domain" inside the database from its first migration on, so an installation of 14.5 or earlier is not upgraded in place: take a backup (<code>eax backup before-14.8.0</code>), then <code>eax clean-restart --wait-all</code>, then restore your content from an application backup (<code>eax restore-app &lt;run&gt;</code>) and run <code>eax test smoke</code>. Migration 0128 records the version only.</p>
+<h2 id="14-6-the-domain-inside-standard-versions-backups-checked">14.6: the domain inside, standard versions, backups checked</h2>
+<ul><li><strong>Domain everywhere</strong>: the tables, columns, report functions and code say domain, as the screens always did (D941, D964).</li><li><strong>Which ArchiMate version each item belongs to</strong>: domains, element types, relationship types and allowed relationships each carry their ArchiMate version (4.0 for now), copied with a model and carried in a model package (D965, D969). The New model form asks which ArchiMate version (4.0 only for now, D966).</li><li><strong>Every backup checked by its fingerprint</strong>: each file's SHA-256 written with it, checked after it is made and before any restore; <code>eax check-backup [latest|all|&lt;run&gt;|&lt;file&gt;]</code> checks any backup and changes nothing (D968).</li><li><strong>One model or one project from the command line</strong>: <code>eax model-backup</code>, <code>eax project-backup</code>, `eax restore-project<code>, and </code>eax app-backup --models &lt;names&gt; --projects &lt;names&gt;` (D970).</li><li><strong>Tested</strong>: <code>eax test backup-cases</code>, every model and project backup and restore case by case through the commands, compared by fingerprint, scheduled backups too, in every full test (D971); the OData feed checked against the database (D972).</li></ul>
+<h2 id="14-7-monte-carlo-simulation">14.7: Monte Carlo simulation</h2>
+<p>Ranges instead of single numbers, run 10,000 times by EA Explorer (D957 to D962): how likely the roadmap is by a date and which work packages are most often on the critical path; an option's net value over the years and the chance it is positive; the year's risk losses from the risk register, before and after controls; and the chance each scenario option is the best. In a project's Monte Carlo tab and its report, and as MCP tools your own AI can call; the same seed gives the same answer.</p>
+<h2 id="14-8-published-images-and-a-deploy-repository">14.8: published images and a deploy repository</h2>
+<ul><li><strong>Our own images published</strong> to GitHub's registry (ghcr.io/gauravvermaea/eaexplorer-&lt;image&gt;), for Intel/AMD and ARM, by GitHub Actions: api, web, backup, library, views, ops, drawio, superset, jenkins, testrunner and eax; PostgreSQL, Keycloak, Valkey, nginx, Mayan and the rest used as their makers publish them, each version pinned (<a href="https://github.com/gauravvermaea/EA-Explorer/blob/main/docs/images.md" target="_blank" rel="noopener">docs/images.md <span class="out" aria-label="opens elsewhere">↗</span></a>: what is ours and what we changed, D973).</li><li><strong><a href="https://github.com/gauravvermaea/EA-Explorer-Deploy" target="_blank" rel="noopener">EA-Explorer-Deploy <span class="out" aria-label="opens elsewhere">↗</span></a></strong>: only how to run EA Explorer (no source), made from this repository by <code>tools/deploy_repo.py</code>; its compose files only pull, and compose files for advanced users are there too (D973, D978).</li><li><strong><a href="https://gauravvermaea.github.io/EA-Explorer-Deploy/" target="_blank" rel="noopener">The deploy page <span class="out" aria-label="opens elsewhere">↗</span></a></strong>: tiles, each a wizard that writes a script for your case: Basic install (no questions: one file for Windows, double-clicked, and one for Linux and macOS), Advanced install (a server, mount points, the database), Backup and restore, Disaster recovery, Commands, Jenkins, a Docker console, Books and guides, and testing an installation. No script holds a password (D974, D977, D979).</li><li><strong>eax in its own container</strong>: in the deploy repository eax runs in its container on Linux and macOS (<code>./eax shell</code> logs into it); <code>eax logins --admins</code> and <code>eax logins</code> show the passwords on the screen only, never in a log, and the audit log keeps who looked (D975, D976, D981).</li><li>**<code>eax test release</code>**, in every full test after the DR drill: the release images built as GitHub Actions builds them, the deploy repository made beside this folder, the basic install run there silently with its smoke test, then everything removed and this installation started again (D980).</li></ul>
+<h2 id="still-to-run-the-owner">Still to run (the owner)</h2>
+<p>The backup and restore cases, the UI and reports suites and the dev check again after a clean restart, <code>eax test release</code>, the images published once and made public, and the basic install on Windows and Linux (docs/todo.md).</p>
+    
+  </article>
+</main>
+<footer class="foot">
+  <span>EA Explorer: free and open source (AGPL-3.0).</span>
+  <span class="site-build" data-version="14.10.0">Version 14.10.0</span>
+  <a href="https://www.youtube.com/@ea-explorer-os" target="_blank" rel="noopener">Videos on YouTube ↗</a>
+  <a href="https://gauravvermaea.github.io/EA-Explorer-Deploy/" target="_blank" rel="noopener">Install it: the deploy page ↗</a>
+  <a href="https://github.com/gauravvermaea/EA-Explorer" target="_blank" rel="noopener">The code on GitHub ↗</a>
+  <span class="printed-from">Printed from the EA Explorer website: releases/14.8.0.html</span>
+</footer>
+<script src="../assets/search-index.js"></script>
+<script src="../assets/site.js"></script>
+</body>
+</html>

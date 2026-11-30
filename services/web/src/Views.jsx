@@ -537,7 +537,7 @@ function ViewDialog({ model, start, onClose, ownView = false }) {
       {editing && <button className="danger" disabled={busy} onClick={remove}>Delete</button>}
       <span className="er-spacer" />
       <button onClick={onClose}>Cancel</button>
-      <button className="primary" disabled={busy || (!ownView && !v.code) || !v.name || !v.element_types.length} onClick={save}>Save</button>
+      <button className="primary" disabled={busy || (!ownView && !v.code) || !v.name || !v.element_types.length} title={(busy) ? "Wait: it is still working." : ((!ownView && !v.code)) ? "Fill in the code first." : (!v.name) ? "Fill in the name first." : (!v.element_types.length) ? "Choose at least one of the element types first." : ""} onClick={save}>Save</button>
     </>}>
       <div className="ed-form">
         {error && <p className="status bad">{error}</p>}

@@ -206,7 +206,7 @@ function PrincipleEditor({ p, r, onDone }) {
           <Field label="Implications"><RichText value={asHtml(f.implications)} onChange={(v) => set("implications", v)} placeholder="What it means in practice" /></Field>
         </>}
         {err && <p className="status bad">{err}</p>}
-        <div className="row-gap"><button className="primary" disabled={busy || !f.name.trim()} onClick={save}>Save</button>
+        <div className="row-gap"><button className="primary" disabled={busy || !f.name.trim()} title={(busy) ? "Wait: it is still working." : (!f.name.trim()) ? "Fill in the name first." : ""} onClick={save}>Save</button>
           <button onClick={() => onDone()}>Cancel</button></div>
       </div>
     </article>

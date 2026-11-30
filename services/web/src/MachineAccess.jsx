@@ -172,7 +172,7 @@ function MakeCredential({ kind, meta, onClose, onMade }) {
   return (
     <Modal title={title} onClose={onClose} wide actions={<>
       <button onClick={onClose}>Cancel</button>
-      <button className="primary" disabled={busy || !name.trim() || (kind === "certificate" && !pem.trim())} onClick={go}>
+      <button className="primary" disabled={busy || !name.trim() || (kind === "certificate" && !pem.trim())} title={(busy) ? "Wait: it is still working." : (!name.trim()) ? "Fill in the name first." : ((kind === "certificate" && !pem.trim())) ? "Fill in the certificate (PEM) first." : ""} onClick={go}>
         {kind === "certificate" ? "Upload and trust" : "Make it"}</button></>}>
       <div className="form-grid">
         <label>Name<input value={name} onChange={(e) => setName(e.target.value)} placeholder="What uses it: Excel OData feed, Claude desktop..." autoFocus /></label>
@@ -328,7 +328,7 @@ function MakeServiceAccount({ meta, isSuper, onClose, onDone }) {
   };
   return (
     <Modal title="New service account" onClose={onClose} actions={<><button onClick={onClose}>Cancel</button>
-      <button className="primary" disabled={slug.length < 2} onClick={go}>Make it</button></>}>
+      <button className="primary" disabled={slug.length < 2} title={(slug.length < 2) ? "The short name needs at least 2 characters." : ""} onClick={go}>Make it</button></>}>
       <label className="block">Name<input value={name} onChange={(e) => setName(e.target.value)} placeholder="Reporting hub" autoFocus />
         <span className="quiet small">Signs in as <code>svc-{slug || "…"}</code></span></label>
       <label className="block">What it is for<input value={description} onChange={(e) => setDescription(e.target.value)} /></label>

@@ -102,7 +102,7 @@ class CreateIn(Schema):
     wait = fields.Boolean(load_default=False, metadata={"description": "Copy the content in this request instead of in the background"})
     # the New model dialog sends the icon it picked (ModelOps.jsx); without the field every create was refused with 422
     # (the owner, 29 Nov 2026, 17:26); create_model keeps it (model_ops._create_row(icon=...))
-    icon = fields.String(load_default=None, metadata={"description": "A library icon's name (building, bank, layers ...)"})
+    icon = fields.String(load_default=None, metadata={"description": "A library icon's name (building, bank, ...)"})
 
 
 class CreateOut(Schema):

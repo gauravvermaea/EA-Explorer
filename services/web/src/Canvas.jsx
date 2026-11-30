@@ -30,7 +30,7 @@ function ItemEditor({ item, onSave, onCancel, busy }) {
         onKeyDown={(e) => { if (e.key === "Enter" && t.trim()) onSave({ text: t, note: n }); if (e.key === "Escape") onCancel(); }} />
       <input value={n} onChange={(e) => setN(e.target.value)} placeholder="A note (optional)" aria-label="Note" />
       <div className="row-gap small">
-        <button className="primary small" disabled={!t.trim() || busy} onClick={() => onSave({ text: t, note: n })}>Save</button>
+        <button className="primary small" disabled={!t.trim() || busy} title={(!t.trim()) ? "Fill in the text first." : (busy) ? "Wait: it is still working." : ""} onClick={() => onSave({ text: t, note: n })}>Save</button>
         <button className="linkish" onClick={onCancel}>Cancel</button>
       </div>
     </div>
@@ -83,7 +83,7 @@ function NewCanvas({ onMade, onCancel, busy, act, url }) {
       </div>
       <input className="wide" placeholder="What it is for (optional)" value={f.description} onChange={(e) => setF({ ...f, description: e.target.value })} aria-label="Description" />
       <div className="row-gap">
-        <button className="primary" disabled={!f.name.trim() || busy}
+        <button className="primary" disabled={!f.name.trim() || busy} title={(!f.name.trim()) ? "Fill in the name first." : (busy) ? "Wait: it is still working." : ""}
           onClick={() => act(() => apiFetch(`${url}/canvases`, { method: "POST", body: JSON.stringify(f) })).then((r) => r && onMade(r.id))}>Make the canvas</button>
         <button className="linkish" onClick={onCancel}>Cancel</button>
       </div>
@@ -231,7 +231,7 @@ export function CanvasTab({ p }) {
               <option value="">the project to copy it to…</option>
               {(plist?.projects || []).filter((x) => x.id !== p.id && !x.base_kind).map((x) => <option key={x.id} value={x.id}>{x.name}</option>)}</select>}
             <div className="row-gap">
-              <button className="primary" disabled={busy || (dialog === "copy-to" ? !form.project : !(form.name || "").trim())} onClick={() => {
+              <button className="primary" disabled={busy || (dialog === "copy-to" ? !form.project : !(form.name || "").trim())} title={(busy) ? "Wait: it is still working." : ((dialog === "copy-to" ? !form.project : !(form.name || "").trim())) ? "Fill in or choose what is still needed above first." : ""} onClick={() => {
                 const call = dialog === "rename" ? apiFetch(`${url}/canvases/${c.id}`, { method: "PUT", body: JSON.stringify(form) })
                   : apiFetch(`${url}/canvases/${c.id}/${dialog === "working" ? "copy" : dialog}`, { method: "POST", body: JSON.stringify(dialog === "working" ? { ...form, kind: "working" } : form) });
                 void act(() => call).then((r) => r && made(dialog === "copy-to" || dialog === "rename" ? null : r.id));

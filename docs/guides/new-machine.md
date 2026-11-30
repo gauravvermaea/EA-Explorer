@@ -2,7 +2,7 @@
 
 A machine made ready for EA Explorer: Docker, disk, folders, network.
 
-On screen: System Admin > Setup > A new machine, where you fill in your values and get every command ready to copy. On the machine: `eax setup new-machine`. In Jenkins: the `setup` pipeline with `new-machine`.
+On screen: System Admin > Tools > Setup > Setup guides > A new machine (the deploy page, the same as the deploy repository's: https://gauravvermaea.github.io/EA-Explorer-Deploy/), where you fill in your values and get every command ready to copy. On the machine: `eax setup new-machine`. In Jenkins: the `setup` pipeline with `new-machine`.
 
 ## Steps
 

@@ -44,14 +44,17 @@ WORDS = ("amber", "basalt", "cobalt", "delta", "ember", "fjord", "garnet", "harb
 
 
 def now() -> str:
+    """The time now, as shown in the demonstration's lines (HH:MM:SS)."""
     return datetime.now().strftime("%H:%M:%S")
 
 
 def say(line: str = "") -> None:
+    """Prints one line of the demonstration, with the time in front."""
     print(line, flush=True)
 
 
 def ask(question: str, default: str = "") -> str:
+    """Asks a question in the terminal; the answer typed, or the default when nothing is typed."""
     got = input(f"{question}{f' [{default}]' if default else ''}: ").strip()
     return got or default
 
@@ -166,10 +169,12 @@ def key_id(key: str) -> str:
 
 # ---------------------------------------------------------------- choosing
 def models() -> list[dict]:
+    """The models of this installation the demonstration can use, read from its API."""
     return helper("models").get("models") or []
 
 
 def find_model(name: str) -> dict:
+    """The model with this name, or an error naming the models there are."""
     ms = models()
     hit = [m for m in ms if m["name"].lower() == name.lower()] or [m for m in ms if name.lower() in m["name"].lower()]
     if not hit:
@@ -180,6 +185,7 @@ def find_model(name: str) -> dict:
 
 
 def pick_model(question: str, default: str = "") -> dict:
+    """Asks which model to use, offering the default; the model chosen."""
     ms = [m for m in models() if m["entities"]]
     for i, m in enumerate(ms, 1):
         say(f"    {i:>2}. {m['name']} ({m['entities']} entities)")
@@ -190,6 +196,7 @@ def pick_model(question: str, default: str = "") -> dict:
 
 
 def load_config() -> dict:
+    """The demonstration's settings kept from last time (work/sync-demo), or none."""
     try:
         return json.loads(CONFIG.read_text(encoding="utf-8"))
     except (OSError, ValueError):
@@ -197,12 +204,14 @@ def load_config() -> dict:
 
 
 def save_config(c: dict) -> None:
+    """Keeps the demonstration's settings for next time (work/sync-demo)."""
     WORK.mkdir(parents=True, exist_ok=True)
     CONFIG.write_text(json.dumps(c, indent=1), encoding="utf-8")      # the model's name only: never a key
 
 
 # ---------------------------------------------------------------- out: EA Explorer to the utility
 def show_batch(sink: Sink, b: dict, last: dict) -> None:
+    """Shows what a batch received from the paired site changed, against the one before."""
     say(f"{now()}  batch {b['seq']} from {b.get('site') or 'EA Explorer'}: "
         f"{'every SHA-256 right' if b['ok'] else 'PROBLEMS: ' + '; '.join(b['bad'])}")
     z = zipfile.ZipFile(io.BytesIO((sink.folder / f"{b['seq']:08d}.zip").read_bytes()))
@@ -218,6 +227,7 @@ def show_batch(sink: Sink, b: dict, last: dict) -> None:
 
 
 def run_out(a) -> int:
+    """sync-demo out: listens as the other site, shows the key to pair with and each change this site sends."""
     say("eax sync-demo out: EA Explorer -> this utility. Ctrl+C ends it.")
     rk = remote_key()
     if rk != "set":
@@ -269,6 +279,7 @@ def run_out(a) -> int:
 
 # ---------------------------------------------------------------- in: the utility to EA Explorer
 def run_in(a) -> int:
+    """sync-demo in: sends random values into a model of this site as the other site would, and shows them arrive."""
     say("eax sync-demo in: this utility -> EA Explorer. Ctrl+C ends it.")
     rk = remote_key()
     if rk != "set":
@@ -323,6 +334,7 @@ def run_in(a) -> int:
 
 
 def clean() -> int:
+    """Removes what the demonstration made: its settings, its received batches and its pairing."""
     out = helper("demo-pairings")
     for p in out.get("pairings") or []:
         helper("remove", p["name"])
@@ -332,6 +344,7 @@ def clean() -> int:
 
 
 def main(argv: list[str]) -> int:
+    """eax sync-demo: site pairing shown live; its exit code."""
     ap = argparse.ArgumentParser(prog="eax sync-demo", description=__doc__.split("\n\n")[0])
     ap.add_argument("mode", nargs="?", default="", choices=["", "out", "in", "clean"])
     ap.add_argument("--port", type=int, default=8080, help="out: the port the utility listens on")

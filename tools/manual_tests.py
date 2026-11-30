@@ -27,6 +27,7 @@ FOLDERS = {"00": "00-setup", "01": "01-discovery", "02": "02-site-mirror", "03":
 
 
 def cases() -> dict:
+    """The manual test steps, read from manual-tests/cases.py (the one place they are written)."""
     spec = importlib.util.spec_from_file_location("manual_cases", PACK / "cases.py")
     mod = importlib.util.module_from_spec(spec)
     spec.loader.exec_module(mod)
@@ -58,6 +59,7 @@ def steps_md(area: str, about: str, steps: list) -> str:
 
 
 def workbook(c: dict):
+    """The manual test pack as an Excel workbook: one row per step, with a result column to choose from and the notes."""
     from openpyxl import Workbook
     from openpyxl.styles import Alignment, Font, PatternFill
     from openpyxl.worksheet.datavalidation import DataValidation
@@ -114,6 +116,7 @@ def workbook(c: dict):
 
 
 def main(argv: list[str]) -> int:
+    """Makes manual-tests/cases.json and the workbook from cases.py, or with --check says whether they are in step; the exit code."""
     c = cases()
     js = as_json(c)
     if "--check" in argv:

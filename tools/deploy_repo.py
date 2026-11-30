@@ -4,6 +4,9 @@ repos to point to each other").
 
     python tools/deploy_repo.py --to ../EA-Explorer-Deploy          write it (only the files it manages)
     python tools/deploy_repo.py --to ../EA-Explorer-Deploy --check  say what would change, change nothing
+    python tools/deploy_repo.py --web                               the same deploy page for EA Explorer itself
+                                                                    (services/web/public/deploy/: System admin > Tools >
+                                                                    Setup shows it; eax dev check makes it, D1028)
 
 Everything in the deploy repository is made here, so the two never disagree: what an installation needs to run (the
 eax command and its launchers, the settings files the third-party images read, the DR tools, the version), a compose
@@ -25,6 +28,8 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(Path(__file__).resolve().parent))   # tools/cloud_spec.py
+if str(ROOT) not in sys.path:
+    sys.path.insert(1, str(ROOT))                         # eaxcli/setup.py: the setup guides (D1028)
 CODE_REPO = "https://github.com/gauravvermaea/EA-Explorer"
 DEPLOY_REPO = "https://github.com/gauravvermaea/EA-Explorer-Deploy"
 REGISTRY = "ghcr.io/gauravvermaea/eaexplorer-"
@@ -83,7 +88,28 @@ def compose_for_deploy(text: str) -> str:
         if im and im.group(2) in OURS:
             out.append(f"{im.group(1)}pull_policy: never")
         i += 1
-    return "\n".join(out) + "\n"
+    return "\n".join(drop_empty_keys(out)) + "\n"
+
+
+def drop_empty_keys(lines: list[str]) -> list[str]:
+    """A volumes: whose every mount was left out (Library's: all of them are in its image) taken out with its comments:
+    an empty one is null, and docker compose refuses it ("services.library.volumes must be a array"; run 7's release
+    test, D1016)."""
+    out: list[str] = []
+    i = 0
+    while i < len(lines):
+        m = re.match(r"^(\s*)volumes:\s*(#.*)?$", lines[i])
+        if m:
+            indent, j = len(m.group(1)), i + 1
+            while j < len(lines) and (not lines[j].strip() or lines[j].lstrip().startswith("#")):
+                j += 1
+            nxt = lines[j] if j < len(lines) else ""
+            if not nxt.strip() or len(nxt) - len(nxt.lstrip()) <= indent:
+                i = j                                    # nothing under it: the key and its comments go
+                continue
+        out.append(lines[i])
+        i += 1
+    return out
 
 
 def template_for_deploy(text: str, version: str) -> str:
@@ -100,6 +126,71 @@ def version() -> str:
     """This release's version, from services/api/version.toml ("dev" when it cannot be read)."""
     m = re.search(r'^version = "(.*)"', (ROOT / "services/api/version.toml").read_text(encoding="utf-8"), re.M)
     return m.group(1) if m else "dev"
+
+
+# ---------------------------------------------------------------- the deploy page, for both repositories (D1028)
+# owner, 30 Nov 2026, 21:16: "can the tools -> Setup be in line with our deployment page and viceversa. The two need to be
+# in sync ... Overall both need to be identical and show full aspects. Both should link to guides where applicable": one
+# page, made here twice from deploy/repo/index.html: the deploy repository's (its index.html, with the written setup guides
+# in guides/setup/) and EA Explorer's own (services/web/public/deploy/, System admin > Tools > Setup), where the screens'
+# Content-Security-Policy runs scripts only from files, so its script is a file of its own (deploy.js).
+WEB_DEPLOY = "services/web/public/deploy"
+SCRIPT = re.compile(r"<script>\n(.*)\n</script>", re.S)
+
+
+def setup_guides_json() -> str:
+    """eaxcli/setup.py's guides (the list System admin > Setup read from the operations helper) as the page's JSON, safe
+    inside a script (pure but for reading eaxcli/setup.py)."""
+    import json
+
+    from eaxcli import setup as guides
+    out = [{**g, "doc": f"guides/setup/{g['id']}.md"} for g in guides.listing()]
+    return json.dumps(out, ensure_ascii=False, separators=(",", ":")).replace("</", "<\\/")
+
+
+def fill_page(text: str, v: str, guides_json: str = "[]") -> str:
+    """A page of deploy/repo/ with its placeholders filled (pure)."""
+    return text.replace("/*{{SETUP_GUIDES}}*/[]", guides_json).replace("{{VERSION}}", v).replace("{{CODE_REPO}}", CODE_REPO) \
+        .replace("{{DEPLOY_REPO}}", DEPLOY_REPO).replace("{{REGISTRY}}", REGISTRY)
+
+
+def setup_guide_files() -> dict[str, bytes]:
+    """The written setup guides (docs/guides/, made from eaxcli/setup.py) for the deploy repository's guides/setup/."""
+    return {f"guides/setup/{p.name}": p.read_bytes() for p in sorted((ROOT / "docs/guides").glob("*.md"))}
+
+
+def web_copy(v: str | None = None, guides_json: str | None = None) -> dict[str, bytes]:
+    """EA Explorer's own copy of the deploy page (services/web/public/deploy/): the same page with its script in deploy.js,
+    and the basic install's files it falls back to when GitHub cannot be reached (from inside EA Explorer it never can:
+    connect-src 'self')."""
+    v = v or version()
+    guides_json = setup_guides_json() if guides_json is None else guides_json
+    page = fill_page((ROOT / "deploy/repo/index.html").read_text(encoding="utf-8"), v, guides_json)
+    m = SCRIPT.search(page)
+    if not m:
+        raise ValueError("deploy/repo/index.html has no <script> block to put in deploy.js")
+    html = page[:m.start()] + '<script src="deploy.js"></script>' + page[m.end():]
+    out = {f"{WEB_DEPLOY}/index.html": html.encode("utf-8"), f"{WEB_DEPLOY}/deploy.js": (m.group(1) + "\n").encode("utf-8")}
+    for p in sorted((ROOT / "deploy/repo/downloads").glob("*")):
+        text = fill_page(p.read_text(encoding="utf-8"), v)
+        if p.suffix == ".cmd":
+            text = text.replace("\r\n", "\n").replace("\n", "\r\n")
+        out[f"{WEB_DEPLOY}/downloads/{p.name}"] = text.encode("utf-8")
+    return out
+
+
+def write_web(check: bool = False) -> list[str]:
+    """Writes EA Explorer's copy of the deploy page; returns what changed."""
+    changed = []
+    for rel, data in web_copy().items():
+        p = ROOT / rel
+        if p.exists() and p.read_bytes() == data:
+            continue
+        changed.append(f"{'changed' if p.exists() else 'added'}  {rel}")
+        if not check:
+            p.parent.mkdir(parents=True, exist_ok=True)
+            p.write_bytes(data)
+    return changed
 
 
 def plan() -> dict[str, bytes]:
@@ -129,6 +220,8 @@ def plan() -> dict[str, bytes]:
     proxy = (ROOT / "deploy/proxy/templates/default.conf.template").read_text(encoding="utf-8")
     files["cloud/proxy/templates/default.conf.template"] = proxy_for_cloud(proxy).encode("utf-8")
     files["guides/images.md"] = (ROOT / "docs/images.md").read_bytes()
+    files.update(setup_guide_files())                    # the setup guides the deploy page links to (D1028)
+    guides_json = setup_guides_json()
     files["releases/LATEST.md"] = (ROOT / "releases" / f"{v}.md").read_bytes() if (ROOT / "releases" / f"{v}.md").exists() \
         else f"# EA Explorer {v}\n\nThe release notes: {CODE_REPO}/tree/main/releases\n".encode()
     for f in git_files("deploy/repo"):
@@ -137,8 +230,7 @@ def plan() -> dict[str, bytes]:
         rel = f[len("deploy/repo/"):]
         data = (ROOT / f).read_bytes()
         if rel.endswith((".md", ".html", ".sh", ".ps1", ".cmd", ".txt", ".yml", ".py")) or rel in ("eax", "eax-cloud", ".gitignore"):
-            text = data.decode("utf-8").replace("{{VERSION}}", v).replace("{{CODE_REPO}}", CODE_REPO) \
-                .replace("{{DEPLOY_REPO}}", DEPLOY_REPO).replace("{{REGISTRY}}", REGISTRY)
+            text = fill_page(data.decode("utf-8"), v, guides_json if rel == "index.html" else "[]")
             if rel.endswith(".cmd"):                     # cmd.exe reads a batch file with Windows line ends only
                 text = text.replace("\r\n", "\n").replace("\n", "\r\n")
             data = text.encode("utf-8")
@@ -180,9 +272,19 @@ def write(target: Path, files: dict[str, bytes], check: bool = False) -> list[st
 def main(argv: list[str]) -> int:
     """python tools/deploy_repo.py --to <folder> [--check]."""
     ap = argparse.ArgumentParser(description=__doc__.split("\n\n")[0])
-    ap.add_argument("--to", required=True, help="the deploy repository's folder")
+    ap.add_argument("--to", help="the deploy repository's folder")
     ap.add_argument("--check", action="store_true", help="say what would change, change nothing")
+    ap.add_argument("--web", action="store_true", help="EA Explorer's own copy of the deploy page (System admin > Tools > Setup)")
     a = ap.parse_args(argv)
+    if a.web:
+        changed = write_web(a.check)
+        for c in changed:
+            print(c)
+        print(f"The deploy page in EA Explorer: {len(changed)} file(s) {'would change' if a.check else 'changed'}.")
+        return 0
+    if not a.to:
+        print("Give --to <the deploy repository's folder>, or --web.")
+        return 2
     target = Path(a.to).resolve()
     if target == ROOT or ROOT in target.parents:
         print("The deploy repository is another folder, not this one or inside it.")

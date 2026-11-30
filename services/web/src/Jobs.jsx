@@ -145,7 +145,7 @@ export function JobSlots({ compact = false }) {
       {!over && overMost && <p className="status warn small">When the scaling rules reach {d.most_servers} servers, {most} at once is
         more than the {d.threads} CPU threads: fewer slots, or a lower "Most servers".</p>}
       <div className="toolbar">
-        <button className="primary" disabled={!changed} onClick={save}>Save</button>
+        <button className="primary" disabled={!changed} title={(!changed) ? "Nothing has changed yet." : ""} onClick={save}>Save</button>
         {!changed &&
           (!asked ? <button onClick={() => setAsked(true)}>Apply now (restart the API servers)</button>
             : <><span className="small">Restart the API servers now? Jobs being worked on stop; the screens are back within a minute.</span>

@@ -126,7 +126,7 @@ function AddTemplateDialog({ lib, classes, onClose, onDone }) {
   }
   return (
     <Modal title={`Upload a template into ${lib.name}`} onClose={onClose} wide
-      actions={<><button onClick={onClose}>Cancel</button><button className="primary" disabled={!file || busy} onClick={send}>{busy ? "Uploading..." : "Upload"}</button></>}>
+      actions={<><button onClick={onClose}>Cancel</button><button className="primary" disabled={!file || busy} title={(!file) ? "Choose a file first." : (busy) ? "Wait: it is still working." : ""} onClick={send}>{busy ? "Uploading..." : "Upload"}</button></>}>
       <div className="form-grid">
         <label>File <input type="file" onChange={(e) => setFile(e.target.files[0] || null)} /></label>
         <label>For the deliverable or artifact <select value={item} onChange={(e) => { setItem(e.target.value); setClassAreas(null); }}>

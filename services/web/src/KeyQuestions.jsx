@@ -96,7 +96,7 @@ function PlaceholderForm({ onAdd, onCancel, busy }) {
       </div>
       <input className="wide" placeholder="What it will show (optional)" value={f.description} onChange={(e) => setF({ ...f, description: e.target.value })} aria-label="What it will show" />
       <div className="row-gap">
-        <button className="primary" disabled={!f.name.trim() || busy} onClick={() => onAdd(f)}>Add the placeholder</button>
+        <button className="primary" disabled={!f.name.trim() || busy} title={(!f.name.trim()) ? "Fill in the name first." : (busy) ? "Wait: it is still working." : ""} onClick={() => onAdd(f)}>Add the placeholder</button>
         <button className="linkish" onClick={onCancel}>Cancel</button>
       </div>
       {f.kind === "file" && <p className="small quiet">An empty .{f.file_type} file is made in the project's files (00_Project/Project files), to fill in later.</p>}
@@ -204,7 +204,7 @@ function QuestionForm({ q, names, onSave, onCancel, busy }) {
         onChange={(e) => setF({ ...f, approach: e.target.value })} aria-label="Expected answer or approach" />
       {q?.status === "accepted" && <p className="small status warn">It is accepted: changing the question takes the acceptance away.</p>}
       <div className="row-gap">
-        <button className="primary" disabled={!f.question.trim() || busy} onClick={() => onSave(f)}>{q ? "Save" : "Add the question"}</button>
+        <button className="primary" disabled={!f.question.trim() || busy} title={(!f.question.trim()) ? "Fill in the question first." : (busy) ? "Wait: it is still working." : ""} onClick={() => onSave(f)}>{q ? "Save" : "Add the question"}</button>
         <button className="linkish" onClick={onCancel}>Cancel</button>
       </div>
     </div>
@@ -253,7 +253,7 @@ function AnswerForm({ p, q, busy, onSave, onCancel }) {
       <p className="small quiet">{q.views.length ? `Its ${q.views.length} view${q.views.length > 1 ? "s" : ""} link too.` : "No view is mapped to it."}
         {!points && <b> Point the answer to at least one document, link or view.</b>}</p>
       <div className="row-gap">
-        <button className="primary" disabled={!plain(summary) || !points || busy}
+        <button className="primary" disabled={!plain(summary) || !points || busy} title={(!plain(summary)) ? "Fill in or choose what is still needed above first." : (!points) ? "There is nothing to do yet." : (busy) ? "Wait: it is still working." : ""}
           onClick={() => onSave({ answer: summary, documents: docs, links: links.filter((l) => l.url.trim()) })}>
           {q.status === "open" ? "Answer it" : "Save the answer"}</button>
         <button className="linkish" onClick={onCancel}>Cancel</button>
@@ -282,7 +282,7 @@ function RecordForm({ q, names, busy, onSave, onCancel }) {
         onChange={(e) => setF({ ...f, note: e.target.value })} aria-label="Note" />
       <label className="small">Evidence (optional: the email, the minutes) <input type="file" onChange={(e) => setFile(e.target.files[0] || null)} /></label>
       <div className="row-gap">
-        <button className="primary" disabled={!f.by.trim() || (f.decision === "rejected" && !f.note.trim()) || busy} onClick={() => onSave(f, file)}>Record it</button>
+        <button className="primary" disabled={!f.by.trim() || (f.decision === "rejected" && !f.note.trim()) || busy} title={(!f.by.trim()) ? "Fill in who it is by first." : ((f.decision === "rejected" && !f.note.trim())) ? "Fill in the note first." : (busy) ? "Wait: it is still working." : ""} onClick={() => onSave(f, file)}>Record it</button>
         <button className="linkish" onClick={onCancel}>Cancel</button>
       </div>
     </div>
@@ -294,7 +294,7 @@ function NoteForm({ label, need, busy, onSave, onCancel, placeholder }) {
   return (
     <div className="own-row">
       <input className="wide" placeholder={placeholder} value={note} onChange={(e) => setNote(e.target.value)} aria-label={label} />
-      <button className="primary" disabled={(need && !note.trim()) || busy} onClick={() => onSave(note)}>{label}</button>
+      <button className="primary" disabled={(need && !note.trim()) || busy} title={((need && !note.trim())) ? "Fill in the note first." : (busy) ? "Wait: it is still working." : ""} onClick={() => onSave(note)}>{label}</button>
       <button className="linkish" onClick={onCancel}>Cancel</button>
     </div>
   );

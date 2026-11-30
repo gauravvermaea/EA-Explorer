@@ -168,7 +168,7 @@ function PickModel({ wizard, onClose }) {
   if (go2 && m) return <Wizards m={m} only={wizard.k} onDone={onClose} />;
   return (
     <Modal title={wizard.title} onClose={onClose}
-      actions={<><button onClick={onClose}>Cancel</button><button className="primary" disabled={!id || go2} onClick={() => setGo2(true)}>{go2 ? "Reading…" : "Next"}</button></>}>
+      actions={<><button onClick={onClose}>Cancel</button><button className="primary" disabled={!id || go2} title={(!id) ? "Choose one first." : (go2) ? "Fill in or choose what is still needed above first." : ""} onClick={() => setGo2(true)}>{go2 ? "Reading…" : "Next"}</button></>}>
       <ol className="wiz-steps"><li className="on">The model</li><li>The wizard's own steps</li></ol>
       <div className="ed-form">
         <p>{wizard.text}.</p>
@@ -393,7 +393,7 @@ function ChildPick({ m, kids, onClose }) {
   if (go2) return <MergeWizard target={kids.find((c) => c.id === child)} source={m} onClose={onClose} />;
   return (
     <Modal title={`Propagate from ${m.name} to a child`} onClose={onClose}
-      actions={<><button onClick={onClose}>Cancel</button><button className="primary" disabled={!child} onClick={() => setGo2(true)}>Next</button></>}>
+      actions={<><button onClick={onClose}>Cancel</button><button className="primary" disabled={!child} title={(!child) ? "Choose the child first." : ""} onClick={() => setGo2(true)}>Next</button></>}>
       <div className="ed-form">
         <Field label="Into which child">
           <select value={child} onChange={(e) => setChild(e.target.value)}>
@@ -480,7 +480,7 @@ function MergeWizard({ target, source, freeze = false, onClose }) {
       {step > 0 && <button disabled={busy} onClick={() => setStep(step - 1)}>Back</button>}
       {step === 0 && <button className="primary" disabled={busy} onClick={makePlan}>{busy ? "Reading both models…" : "Read and compare"}</button>}
       {step > 0 && step < 4 && <button className="primary" onClick={() => setStep(step + 1)}>Next</button>}
-      {step === 4 && <button className="primary" disabled={busy || (!keptEnts.length && !keptRels.length && meta.length === offMeta.size)} onClick={merge}>
+      {step === 4 && <button className="primary" disabled={busy || (!keptEnts.length && !keptRels.length && meta.length === offMeta.size)} title={(busy) ? "Wait: it is still working." : ((!keptEnts.length && !keptRels.length && meta.length === offMeta.size)) ? "Fill in or choose what is still needed above first." : ""} onClick={merge}>
         {busy ? "Merging…" : doFreeze ? "Merge and freeze" : "Merge"}</button>}
     </>
   );
@@ -608,8 +608,8 @@ function SplitWizard({ m, onClose }) {
     <Modal wide title={`Split part of ${m.name} into a new model`} onClose={onClose}
       actions={done ? <><button onClick={onClose}>Close</button><button className="primary" onClick={() => { onClose(); go(`/model-admin/${done.model.id}`); }}>Open {done.model.name}</button></>
         : <><button onClick={onClose}>Cancel</button>{step > 0 && <button onClick={() => setStep(step - 1)}>Back</button>}
-          {step < 2 ? <button className="primary" disabled={step === 1 && !on.size} onClick={() => setStep(step + 1)}>Next</button>
-            : <button className="primary" disabled={busy || !name.trim() || !on.size} onClick={run}>{busy ? "Splitting…" : "Split"}</button>}</>}>
+          {step < 2 ? <button className="primary" disabled={step === 1 && !on.size} title={(step === 1 && !on.size) ? "Choose at least one first." : ""} onClick={() => setStep(step + 1)}>Next</button>
+            : <button className="primary" disabled={busy || !name.trim() || !on.size} title={(busy) ? "Wait: it is still working." : (!name.trim()) ? "Fill in the name first." : (!on.size) ? "Choose at least one first." : ""} onClick={run}>{busy ? "Splitting…" : "Split"}</button>}</>}>
       <ol className="wiz-steps">{["The new model", "What goes in", "Confirm"].map((s, i) => <li key={s} className={i === step ? "on" : i < step ? "done" : ""}>{s}</li>)}</ol>
       {done ? <p className="status ok">{done.message}</p> : step === 0 ? (
         <div className="ed-form">
@@ -677,7 +677,7 @@ function ExtendWizard({ m, onClose }) {
   return (
     <Modal wide title={`Extend ${m.name}'s metamodel`} onClose={onClose}
       actions={done ? <button className="primary" onClick={onClose}>Close</button>
-        : <><button onClick={onClose}>Cancel</button><button className="primary" disabled={busy || !count} onClick={run}>{busy ? "Adding…" : `Add ${count || ""}`}</button></>}>
+        : <><button onClick={onClose}>Cancel</button><button className="primary" disabled={busy || !count} title={(busy) ? "Wait: it is still working." : (!count) ? "There is nothing to do yet." : ""} onClick={run}>{busy ? "Adding…" : `Add ${count || ""}`}</button></>}>
       {done ? <p className="status ok">{done.message}</p> : <>
         <div className="ed-form"><Field label="Take from the metamodel of">
           <select value={source} onChange={(e) => look(e.target.value)}>
@@ -715,7 +715,7 @@ function FreezeDialog({ m, onClose }) {
   }
   return (
     <Modal title={`${frozen ? "Unfreeze" : "Freeze"} ${m.name}`} onClose={onClose}
-      actions={<><button onClick={onClose}>Cancel</button><button className={frozen ? "primary" : "danger"} disabled={busy || (!frozen && typed !== m.name)} onClick={run}>
+      actions={<><button onClick={onClose}>Cancel</button><button className={frozen ? "primary" : "danger"} disabled={busy || (!frozen && typed !== m.name)} title={busy ? "Working: wait for it to finish." : !frozen && typed !== m.name ? `Type ${m.name} in the box to confirm.` : undefined} onClick={run}>
         {busy ? "Working…" : frozen ? "Unfreeze" : "Freeze for good"}</button></>}>
       <div className="ed-form">
         {frozen ? <p>{m.name} opens again for changes, as before it was frozen.</p> : <>
@@ -783,7 +783,7 @@ function ReparentWizard({ m, parent, onClose }) {
   }
   return (
     <Modal title={`Detach or reparent ${m.name}`} onClose={onClose}
-      actions={<><button onClick={onClose}>Cancel</button><button className="primary" disabled={busy || (how === "reparent" && !to)} onClick={run}>{busy ? "Saving…" : "Save"}</button></>}>
+      actions={<><button onClick={onClose}>Cancel</button><button className="primary" disabled={busy || (how === "reparent" && !to)} title={(busy) ? "Wait: it is still working." : ((how === "reparent" && !to)) ? "Choose one first." : ""} onClick={run}>{busy ? "Saving…" : "Save"}</button></>}>
       <div className="ed-form">
         {parent && <label><input type="radio" checked={how === "detach"} onChange={() => setHow("detach")} /> <b>Detach</b> from {parent.name}: a model of its own, never merges back</label>}
         <label><input type="radio" checked={how === "reparent"} onChange={() => setHow("reparent")} /> <b>Derive from</b>{" "}

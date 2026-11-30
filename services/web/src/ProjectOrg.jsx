@@ -55,7 +55,7 @@ export function ProjectOrgTab({ p }) {
           <input value={nw.name} onChange={(e) => setNw({ ...nw, name: e.target.value })} placeholder="Name" aria-label="Name" />
           <input value={nw.role} onChange={(e) => setNw({ ...nw, role: e.target.value })} placeholder="Role on the project" aria-label="Role on the project" list="org-roles" />
           {userPick(nw.username, (v) => setNw({ ...nw, username: v, name: nw.name || v }))}
-          <button className="primary" type="submit" disabled={!nw.name.trim()}>＋ Add</button>
+          <button className="primary" type="submit" disabled={!nw.name.trim()} title={(!nw.name.trim()) ? "Fill in the name first." : ""}>＋ Add</button>
           {data.not_listed.length > 0 && <button type="button" onClick={() => post({ members: true })}
             title={data.not_listed.join(", ")}>＋ The project's members ({data.not_listed.length})</button>}
           {data.stakeholders_not_listed.length > 0 && <button type="button" onClick={() => post({ stakeholders: true })}
@@ -93,7 +93,7 @@ export function ProjectOrgTab({ p }) {
                 <td><input value={edit.role} onChange={(e) => setEdit({ ...edit, role: e.target.value })} list="org-roles" aria-label="Role on the project" /></td>
                 <td className="small quiet">{(x.skills || []).join(", ") || "–"}</td>
                 <td>{userPick(edit.username, (v) => setEdit({ ...edit, username: v }))}</td>
-                <td className="nowrap"><button className="primary" onClick={save} disabled={!edit.name.trim()}>Save</button> <button onClick={() => setEdit(null)}>Cancel</button></td>
+                <td className="nowrap"><button className="primary" onClick={save} disabled={!edit.name.trim()} title={(!edit.name.trim()) ? "Fill in the name first." : ""}>Save</button> <button onClick={() => setEdit(null)}>Cancel</button></td>
               </tr>
             ) : (
               <tr key={x.id}>

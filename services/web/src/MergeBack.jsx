@@ -97,7 +97,7 @@ export function SendForMergeWizard({ m, parent, onClose }) {
   return (
     <Modal wide title={`Send ${m.name} for merge into ${parent?.name || "its parent"}`} onClose={onClose}
       actions={done ? <><button onClick={onClose}>Close</button><a className="button primary" href={`#/merge-requests/${done.id}`} onClick={onClose}>Open the request</a></>
-        : <><button onClick={onClose}>Cancel</button><button className="primary" disabled={busy || !p || !p.changes?.length} onClick={send}>{busy ? "Sending…" : "Send for merge"}</button></>}>
+        : <><button onClick={onClose}>Cancel</button><button className="primary" disabled={busy || !p || !p.changes?.length} title={(busy) ? "Wait: it is still working." : (!p) ? "Choose one first." : (!p.changes?.length) ? "Choose at least one of the changes first." : ""} onClick={send}>{busy ? "Sending…" : "Send for merge"}</button></>}>
       <div className="ed-form">
       {done ? <p className="status ok">Merge request {done.number} sent. {parent?.name}'s Model Admins and Committers review it; you are told when it is merged,
         and then choose to freeze {m.name} or refresh it from {parent?.name}.</p> : <>

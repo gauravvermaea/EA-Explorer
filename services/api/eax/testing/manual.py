@@ -24,6 +24,7 @@ MAX_NOTES = 4000
 
 
 def pack_here() -> bool:
+    """Whether the manual test pack is mounted (manual-tests/cases.json)."""
     return (PACK / "cases.json").is_file()
 
 
@@ -35,6 +36,7 @@ def cases() -> dict:
 
 
 def _ids(c: dict) -> set[str]:
+    """Every step's id in the pack."""
     return {s["id"] for a in c.get("areas", []) for s in a["steps"]}
 
 
@@ -48,6 +50,7 @@ def latest(conn) -> dict[str, dict]:
 
 
 def history(conn, case_id: str, limit: int = 20) -> list[dict]:
+    """One step's results, newest first."""
     return [dict(r) for r in conn.execute(text("""SELECT result, notes, tested_by, tested_at, version FROM tests.manual_results
                                                    WHERE case_id = :c ORDER BY tested_at DESC, id DESC LIMIT :n"""),
                                           {"c": case_id, "n": limit}).mappings().all()]

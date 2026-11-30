@@ -100,7 +100,7 @@ export function GitPushDialog({ title, source, onClose, Modal }) {
   }
   return (
     <Modal title={title} onClose={onClose}
-      actions={<><button onClick={onClose}>Close</button><button className="primary" disabled={busy || !gitReady(g)} onClick={push}>{busy ? "Putting it on git..." : "Put it on git"}</button></>}>
+      actions={<><button onClick={onClose}>Close</button><button className="primary" disabled={busy || !gitReady(g)} title={(busy) ? "Wait: it is still working." : (!gitReady(g)) ? "Set up the git place first." : ""} onClick={push}>{busy ? "Putting it on git..." : "Put it on git"}</button></>}>
       <div className="ed-form">
         <p className="quiet small">One commit under eax-packages/ in the repository; another site takes it with Upload, from the same repository.</p>
         <GitFields g={g} set={set} />

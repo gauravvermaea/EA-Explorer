@@ -202,7 +202,7 @@ function MySet({ model, s, page, busy, note, setNote, message, setMessage, commi
       <div className="toolbar">
         {page.may_commit && <>
           <input placeholder="Commit message (optional)" value={message} onChange={(e) => setMessage(e.target.value)} style={{ minWidth: 240 }} />
-          <button className="primary" disabled={busy || !some} onClick={() => commit({ set: s.id, changes: partial, message })}>
+          <button className="primary" disabled={busy || !some} title={(busy) ? "Wait: it is still working." : (!some) ? "Choose at least one first." : ""} onClick={() => commit({ set: s.id, changes: partial, message })}>
             {partial ? `Commit the ${ids.length} chosen` : "Commit all"}</button>
         </>}
         {s.status !== "requested" ? <>
@@ -212,7 +212,7 @@ function MySet({ model, s, page, busy, note, setNote, message, setMessage, commi
             Ask for a commit</button>
         </> : <button disabled={busy} onClick={() => step("withdraw", { set: s.id }, "Request withdrawn: the changes stay yours, uncommitted.")}>
           Withdraw the request</button>}
-        <button className="danger" disabled={busy || !some} onClick={() => {
+        <button className="danger" disabled={busy || !some} title={(busy) ? "Wait: it is still working." : (!some) ? "Choose at least one first." : ""} onClick={() => {
           // eslint-disable-next-line no-alert
           if (window.confirm(`Discard ${partial ? `the ${ids.length} chosen changes` : "all these changes"}? They are gone for good.`)) {
             step("discard", { set: s.id, changes: partial }, "Discarded.");
@@ -265,9 +265,9 @@ function RequestSet({ model, s, busy, commit, setInfo }) {
       <ChangeRows model={model} changes={s.changes} chosen={chosen} setChosen={setChosen} showConflicts />
       <div className="toolbar">
         <input placeholder="Commit message (optional)" value={message} onChange={(e) => setMessage(e.target.value)} style={{ minWidth: 240 }} />
-        <button className="primary" disabled={busy || !ids.length} onClick={() => commit({ set: s.id, changes: partial, message })}>
+        <button className="primary" disabled={busy || !ids.length} title={(busy) ? "Wait: it is still working." : (!ids.length) ? "Choose at least one first." : ""} onClick={() => commit({ set: s.id, changes: partial, message })}>
           {partial ? `Commit the ${ids.length} chosen` : "Commit all"}</button>
-        <button disabled={busy || !ids.length} className="danger" onClick={() => setAsk("reject")}>
+        <button disabled={busy || !ids.length} title={(busy) ? "Wait: it is still working." : (!ids.length) ? "Choose at least one first." : ""} className="danger" onClick={() => setAsk("reject")}>
           {partial ? "Reject the chosen..." : "Reject all..."}</button>
         <button disabled={busy} onClick={() => setAsk("send-back")}>Send back...</button>
       </div>
@@ -276,7 +276,7 @@ function RequestSet({ model, s, busy, commit, setInfo }) {
         <Modal title={ask === "reject" ? `Reject ${partial ? `${ids.length} changes` : "these changes"} of ${s.author}` : `Send back to ${s.author}`}
           onClose={() => setAsk(null)}
           actions={<><button onClick={() => setAsk(null)}>Cancel</button>
-            <button className="danger" disabled={ask === "send-back" && !note.trim()} onClick={decide}>
+            <button className="danger" disabled={ask === "send-back" && !note.trim()} title={(ask === "send-back" && !note.trim()) ? "Fill in the note first." : ""} onClick={decide}>
               {ask === "reject" ? "Reject" : "Send back"}</button></>}>
           <div className="ed-form">
             <label className="ed-field"><span>{ask === "reject" ? "Why (the author sees it)" : "What to change"}</span>
@@ -315,7 +315,7 @@ function ConflictDialog({ model, conflicts, onResolve, onClose }) {
         <button onClick={() => all("theirs")}>All theirs</button>
         <span style={{ flex: 1 }} />
         <button onClick={onClose}>Cancel</button>
-        <button className="primary" disabled={!settled} onClick={() => onResolve(d)}>Commit with these choices</button>
+        <button className="primary" disabled={!settled} title={(!settled) ? "Not ready yet: what it needs is still loading." : ""} onClick={() => onResolve(d)}>Commit with these choices</button>
       </>}>
       <p className="quiet">Mine: the change as it was made. Theirs: keep what was committed since. Skip: leave the change out.</p>
       {conflicts.map((c) => (

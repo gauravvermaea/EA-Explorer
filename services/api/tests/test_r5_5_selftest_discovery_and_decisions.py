@@ -57,7 +57,7 @@ def test_mcp_answers_are_read_as_an_ai_client_gets_them(monkeypatch):
 def test_the_run_purge_removes_what_the_check_leaves():
     fx = (API / "eax/testing/fixtures.py").read_text()
     assert "DELETE FROM core.discovery_projects WHERE name LIKE" in fx
-    assert "DELETE FROM proj.gov_records WHERE project_id IS NULL AND title LIKE" in fx
+    assert "DELETE FROM proj.gov_records WHERE project_id IS NULL AND (title LIKE :n OR title LIKE :u)" in fx   # both naming forms (D1022)
     dec = (API / "eax/decisions.py").read_text()
     assert dec.count("g.title NOT LIKE 'self\\\\_test\\\\_%'") == 2                       # left out of the report and its feed
 

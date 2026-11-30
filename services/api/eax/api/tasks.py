@@ -24,6 +24,33 @@ blp = Blueprint("tasks", __name__, url_prefix="/api/v1", description="Background
 SECURITY = [{"bearerAuth": []}]
 
 
+def _yes_no(name: str) -> bool:
+    """true or false in the address (1, 0, yes, no too); not given is false; anything else is refused with its name
+    (run 7: active=not-yes-or-no was answered 200, D1027)."""
+    raw = (request.args.get(name) or "").strip().lower()
+    if raw in ("", "false", "0", "no"):
+        return False
+    if raw in ("true", "1", "yes"):
+        return True
+    abort(422, message=f"{name} is true or false, not \"{raw[:40]}\".")
+    return False
+
+
+def _whole(name: str) -> int | None:
+    """A whole number in the address, or None when not given; anything else is refused with its name (a letter in limit
+    or offset was a server error, D1027)."""
+    raw = request.args.get(name)
+    if raw in (None, ""):
+        return None
+    try:
+        n = int(raw)
+    except ValueError:
+        abort(422, message=f"{name} is a whole number, not \"{raw[:40]}\".")
+    if n < 0:
+        abort(422, message=f"{name} is 0 or more.")
+    return n
+
+
 @blp.route("/tasks")
 class Tasks(MethodView):
     """/api/v1/tasks: GET your background tasks, newest first: what, status (queued, running, done, failed) and the
@@ -35,11 +62,12 @@ class Tasks(MethodView):
     @require_auth()
     def get(self):
         """Your background tasks, newest first: what, status (queued, running, done, failed) and the outcome in words"""
+        active, history = _yes_no("active"), _yes_no("history")
+        limit, offset = _whole("limit"), _whole("offset")
         with get_engine().connect() as conn:
-            if request.args.get("history") == "true":
-                return tk.mine(conn, g.user, history=True, limit=int(request.args.get("limit") or 50),
-                               offset=int(request.args.get("offset") or 0))
-            return tk.mine(conn, g.user, request.args.get("active") == "true")
+            if history:
+                return tk.mine(conn, g.user, history=True, limit=limit or 50, offset=offset or 0)
+            return tk.mine(conn, g.user, active)
 
     @blp.doc(security=SECURITY)
     @blp.arguments(FreeIn)

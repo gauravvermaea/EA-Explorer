@@ -221,7 +221,7 @@ export function ProjectGaps({ p }) {
           {models.map((m) => <option key={m.id} value={m.id}>{m.name}</option>)}</select></label>
         <label className="small">Target <select value={target} onChange={(e) => setTarget(e.target.value)}>
           {models.map((m) => <option key={m.id} value={m.id}>{m.name}</option>)}</select></label>
-        <button className="primary" disabled={!base || !target || models.length < 1} onClick={() => setMaking(true)}>+ New gap analysis</button>
+        <button className="primary" disabled={!base || !target || models.length < 1} title={(!base) ? "Choose the base first." : (!target) ? "Choose the target first." : (models.length < 1) ? "Choose at least one of the models first." : ""} onClick={() => setMaking(true)}>+ New gap analysis</button>
         <a className="small" href={`#/compare?left=model:${base}&right=model:${target}`}>or compare them first</a>
       </div>
       {error && <p className="status bad">{error}</p>}
@@ -353,7 +353,7 @@ export function RestoreDialog({ p, b, over = false, onClose }) {
   return (
     <Modal title={over ? `Put ${p.name} back as it was` : "Restore as a new project"} onClose={onClose}
       actions={<><button onClick={onClose}>Cancel</button>
-        <button className={over ? "danger" : "primary"} disabled={busy || (over && word !== "RESTORE")} onClick={run}>{busy ? "Restoring…" : over ? "Put it back" : "Restore"}</button></>}>
+        <button className={over ? "danger" : "primary"} disabled={busy || (over && word !== "RESTORE")} title={busy ? "Working: wait for it to finish." : over && word !== "RESTORE" ? "Type RESTORE in the box to confirm." : undefined} onClick={run}>{busy ? "Restoring…" : over ? "Put it back" : "Restore"}</button></>}>
       <div className="ed-form">
         <p className="small">Backup of {fmtStamp(b.created)} by {b.by}: {b.counts?.documents || 0} documents.</p>
         {over ? <>
@@ -394,7 +394,7 @@ export function RestoreProjectFile({ onClose }) {
   }
   return (
     <Modal title="Restore a project from a backup file" onClose={onClose}
-      actions={<><button onClick={onClose}>Cancel</button><button className="primary" disabled={busy || !file} onClick={run}>{busy ? "Restoring…" : "Restore"}</button></>}>
+      actions={<><button onClick={onClose}>Cancel</button><button className="primary" disabled={busy || !file} title={(busy) ? "Wait: it is still working." : (!file) ? "Choose a file first." : ""} onClick={run}>{busy ? "Restoring…" : "Restore"}</button></>}>
       <div className="ed-form">
         <p className="small">A project backup file (<code>.eaxproject.zip</code>, from Back up now on a project's About tab, here or on another
           installation) becomes a new project, with its models and documents.</p>

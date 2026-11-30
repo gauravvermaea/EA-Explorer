@@ -27,7 +27,7 @@ TOKEN = re.compile(r"^[A-Za-z0-9_.:/@+,=%-]{1,300}$")
 NOT_ALLOWED = set(";|&$`<>()\\\"'\n\r\t*?![]{}~#")
 
 OFFLINE = {"stop", "restart", "up", "update", "rollback", "restore", "restore-app", "maintenance", "standby"}
-WIPE = {"cleanup", "clean-run", "clean-restart", "clean-debug"}
+WIPE = {"cleanup", "clean-run", "clean-restart", "clean-debug", "clean-restart-full-test"}
 HOST = {"init", "check", "trust", "deploy", "document", "schedule", "persist", "drill", "dr-pack"}   # secrets, certs: from the web too (R6-S1)
 INTERACTIVE = {"console", "restore-model", "restore-project"}     # ask as they go: in the Console only
 FOLLOWS = {"logs", "debug"}                       # keep going until stopped: the page offers Stop
@@ -165,8 +165,8 @@ OVERRIDES = {
               "placeholder": "days"},                                     # with delete: runs older than DAYS (R2.43)
              {"key": "--smoke/--detailed", "type": "flags", "choices": ["--smoke", "--detailed"], "required": False},
              {"key": "--suite", "type": "flag-value", "flags": ["--suite"], "required": False,
-              "placeholder": "api|ui|db|jobs|mcp|security|reports|performance|attack|backup|all",
-              "choices": ["api", "ui", "db", "jobs", "mcp", "security", "reports", "performance", "attack", "backup", "all"]},
+              "placeholder": "api|api-scenario|ui|story|db|jobs|mcp|security|reports|performance|attack|backup|all",
+              "choices": ["api", "api-scenario", "ui", "story", "db", "jobs", "mcp", "security", "reports", "performance", "attack", "backup", "all"]},
              {"key": "--size", "type": "flag-value", "flags": ["--size"], "required": False, "placeholder": "small|medium|large",
               "choices": ["small", "medium", "large"]},                    # performance: the benchmark's data (R5.18)
              {"key": "--users", "type": "flag-value", "flags": ["--users"], "required": False, "placeholder": "people at once"},
@@ -355,6 +355,8 @@ def wipe_plan(argv: list[str]) -> dict:
     then = {"cleanup": "Nothing starts again: run eax init and eax up on the machine afterwards.",
             "clean-run": "Then it makes a new config file and starts EA Explorer empty.",
             "clean-restart": "It stops EA Explorer, then makes a new config file and starts it empty.",
+            "clean-restart-full-test": "It stops EA Explorer, starts it empty, waits for everything to load, then runs "
+                                       "the full test.",
             "clean-debug": "Then it starts EA Explorer empty and keeps recording the containers' output."}[name]
     return {"command": " ".join(["eax", *argv]), "deletes": deletes, "backups_deleted": True, "then": then,
             "backup_first": "A fresh infrastructure backup is taken first and copied to persist/safety-backups/ "

@@ -2,7 +2,7 @@
 
 The machine or its data is lost: what to do first, who to tell, what to check.
 
-On screen: System Admin > Setup > A catastrophic failure, where you fill in your values and get every command ready to copy. On the machine: `eax setup catastrophe`. In Jenkins: the `setup` pipeline with `catastrophe`.
+On screen: System Admin > Tools > Setup > Setup guides > A catastrophic failure (the deploy page, the same as the deploy repository's: https://gauravvermaea.github.io/EA-Explorer-Deploy/), where you fill in your values and get every command ready to copy. On the machine: `eax setup catastrophe`. In Jenkins: the `setup` pipeline with `catastrophe`.
 
 ## Steps
 

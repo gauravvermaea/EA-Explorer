@@ -249,7 +249,7 @@ export function MyLook() {
           <div className="row-gap">
             <input value={up.name} maxLength={60} placeholder="Name" aria-label="My theme's name" onChange={(e) => setUp({ ...up, name: e.target.value })} />
             <label className="button-like">Upload a theme…<input type="file" accept=".css,text/css" hidden onChange={readFile} /></label>
-            <button className="primary" disabled={!up.name.trim() || !up.css} onClick={keep}>Keep it</button>
+            <button className="primary" disabled={!up.name.trim() || !up.css} title={(!up.name.trim()) ? "Fill in the name first." : (!up.css) ? "Fill in the style (CSS) first." : ""} onClick={keep}>Keep it</button>
             {up.css && <span className="small quiet">{Math.ceil(up.css.length / 1024)} KB read</span>}
           </div>
           <ThemeDesigner mine themes={offered} fonts={data.fonts || []} />

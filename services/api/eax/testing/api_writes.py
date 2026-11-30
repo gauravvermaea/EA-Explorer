@@ -225,7 +225,88 @@ def plan(ids: dict[str, str], sid: str) -> list[dict]:
     ]
     if ids.get("risky") and m:                       # only when the run asks for it (--risky, D927), last of all
         w += risky_writes(m, ids.get("model_name") or "", sid, tag)
-    return w
+    return with_checks(w, ids)
+
+
+# ---------------------------------------------------------------- the data read back (D1019)
+NAME_KEYS = ("name", "title", "topic", "question", "keycloak_role")
+# where each area's screen reads its list from: a write there is read back the way the screen shows it
+UPDATE_CHECKED = {"project tasks", "project stakeholders", "project standards", "project organisation", "project governance",
+                  "project calendar", "webhooks", "sites", "model KPIs", "saved views", "placeholder views", "report designs"}
+
+
+def list_paths(ids: dict[str, str]) -> dict[str, str]:
+    m, p = ids.get("model") or "", ids.get("project") or ""
+    b, M = f"/api/v1/projects/{p}", f"/api/v1/models/{m}"
+    out = {"surveys": "/api/v1/surveys", "webhooks": "/api/v1/admin/webhooks", "sites": "/api/v1/sites",
+           "role mappings": "/api/v1/role-mappings", "api harness": "/api/v1/admin/api-harness/cases"}
+    if p:
+        out.update({"project tasks": f"{b}/tasks", "project stakeholders": f"{b}/stakeholders",
+                    "project key questions": f"{b}/key-questions", "project canvases": f"{b}/canvases",
+                    "project journeys": f"{b}/journeys", "project principles": b, "project standards": f"{b}/standards",
+                    "project organisation": f"{b}/organisation", "project governance": f"{b}/governance",
+                    "project calendar": f"/api/v1/calendars/{p}", "project tracking sheets": f"/api/v1/tracking-sheets/{p}",
+                    "placeholder views": b})
+    if m:
+        out.update({"model KPIs": f"{M}/kpis", "report designs": f"{M}/report-designer", "model tags": f"{M}/tags",
+                    "saved views": f"/api/v1/me/saved-views?model={m}&kind=entity_grid"})
+    return out
+
+
+def _named(body) -> tuple[str, str] | None:
+    """The field that names what a write makes, and its value (the run's own: self_test_...)."""
+    if not isinstance(body, dict):
+        return None
+    for k in NAME_KEYS:
+        v = body.get(k)
+        if isinstance(v, str) and v.startswith("self_test_"):
+            return k, v
+    return None
+
+
+def _plain_values(body) -> dict:
+    """A change's plain values (not rich text, not ids to fill): what the list must then show."""
+    return {k: v for k, v in (body or {}).items() if isinstance(v, str) and len(v) >= 2 and "<" not in v and "{" not in v}
+
+
+def with_checks(w: list[dict], ids: dict[str, str]) -> list[dict]:
+    """Each write followed by the read its screen makes, checking the data (owner, 30 Nov 2026, 16:31: "Please add the
+    checks to the older suite"; D1019): what was made is in the list, a changed field holds its new value, what was
+    removed is gone, and a refused write saved nothing. One result each, "write <area>: ... (checked)"."""
+    lists, out, names = list_paths(ids), [], {}
+    for x in w:
+        out.append(x)
+        area, path = x.get("area", ""), lists.get(x.get("area", ""))
+        if not path or x.get("method") == "get" or x.get("data"):
+            continue
+        named = _named(x.get("body"))
+        quoted = named and (named[0], json.dumps(named[1], ensure_ascii=False))   # exact: "a tag" is not "a tag bg"
+        keys = re.findall(r"\{([a-z0-9_]+)\}", x.get("path", ""))
+        check = dict(area=area, method="get", path=path, who="super-admin", ok={200})
+        if x.get("refused"):
+            if quoted and x.get("method") == "post":
+                out.append({**check, "what": f"{x['what']}: nothing saved (checked)", "hides": quoted[1]})
+        elif x.get("method") == "post" and x.get("save") and named and not x.get("until") and "{" not in x.get("path", ""):
+            names[x["save"]] = named                         # (a part of something saved, a note or a stage, is not listed)
+            out.append({**check, "what": f"{x['what']}: the list holds it (checked)", "shows": quoted[1],
+                        "needs": [x["save"]]})
+        elif x.get("method") in ("put", "patch") and keys and keys[-1] in names and area in UPDATE_CHECKED:
+            k, v = names[keys[-1]]
+            new = _named(x.get("body"))
+            changed = {c: val for c, val in _plain_values(x.get("body")).items() if c != k}
+            if new and new[1] != v:                           # renamed: the list holds the new name
+                names[keys[-1]] = new
+                out.append({**check, "what": f"{x['what']}: the list holds the new name (checked)",
+                            "shows": json.dumps(new[1], ensure_ascii=False), "needs": [keys[-1]]})
+            elif changed:
+                out.append({**check, "what": f"{x['what']}: the list holds the change (checked)",
+                            "finds": {k: v, **changed}, "needs": [keys[-1]]})
+        elif (x.get("method") == "delete" or x.get("path", "").endswith("/delete")) and keys and keys[-1] in names \
+                and area != "model KPIs":                     # a KPI no longer kept stays in the trend so far
+            k, v = names.pop(keys[-1])
+            out.append({**check, "what": f"{x['what']}: the list no longer holds it (checked)",
+                        "hides": json.dumps(v, ensure_ascii=False), "needs": [keys[-1]]})
+    return out
 
 
 def project_workspace(p: str, tag: str) -> list[dict]:
@@ -349,7 +430,8 @@ def project_workspace(p: str, tag: str) -> list[dict]:
            save="pevent"),
         wr("project calendar", "change it", "put", f"/api/v1/calendars/{p}/events/{{pevent}}", body={"notes": "changed by the self-test"},
            ok={200}),
-        wr("project calendar", "download it as a calendar file", "get", f"/api/v1/calendars/{p}/ics", ok={200}),
+        wr("project calendar", "download it as a calendar file", "get", f"/api/v1/calendars/{p}/ics", ok={200},
+           shows=f"SUMMARY:{tag} event"),            # the file holds the event (D1023)
         wr("project calendar", "delete it", "delete", f"/api/v1/calendars/{p}/events/{{pevent}}", who=su, ok={200, 204}),
         refused("project calendar", f"/api/v1/calendars/{p}", {"topic": f"{tag} refused", "starts_on": "2026-12-01"}),
         wr("project tracking sheets", "make a sheet", "post", f"/api/v1/tracking-sheets/{p}",
@@ -369,13 +451,16 @@ def project_workspace(p: str, tag: str) -> list[dict]:
            until={"path": "/api/v1/tasks/{ptagtask}", "status": ["done"], "seconds": 300}),
         wr("project repository", "upload a file to the project", "post", f"{b}/other-uploads", data="deliveries/good.xlsx",
            ok={200, 201}, save="pupload", save_from="uploads.0.id"),
-        wr("project repository", "the project's uploads", "get", f"{b}/other-uploads", ok={200}, shows="good.xlsx"),
+        # these two need the upload: when it failed they are skipped, not failed again for the same reason (D1020)
+        wr("project repository", "the project's uploads", "get", f"{b}/other-uploads", ok={200}, shows="good.xlsx",
+           needs=["pupload"]),
         wr("project repository", "name the upload", "put", f"{b}/other-uploads/{{pupload}}", body={"title": f"{tag} file"},
            ok={200}),
         wr("project repository", "replace it with a second version", "post", f"{b}/other-uploads/{{pupload}}/replace",
            data="uploads/document-v2.pdf", ok={200, 201}),
         wr("project repository", "the documents' zip (in the background)", "get", f"{b}/repo-zip?background=true", ok={200, 202},
-           save="pziptask", save_at="task", until={"path": "/api/v1/tasks/{pziptask}", "status": ["done"], "seconds": 300}),
+           save="pziptask", save_at="task", until={"path": "/api/v1/tasks/{pziptask}", "status": ["done"], "seconds": 300},
+           needs=["pupload"]),
         wr("project repository", "remove the tag", "delete", f"{b}/repo-tags/{{ptag}}", who=su, ok={200, 204}),
         wr("project repository", "delete the upload", "delete", f"{b}/other-uploads/{{pupload}}", who=su, ok={200, 204}),
         refused("project repository", f"{b}/repo-tags", {"name": f"{tag} refused"}),
@@ -1101,6 +1186,14 @@ def run(base: str, tokens: dict[str, str], ids: dict[str, str], record: Record, 
             want = _fill(w["shows"], saved)
             if want not in (answer if isinstance(answer, str) else json.dumps(answer, ensure_ascii=False)):
                 outcome, detail = "failed", f"{status}, but the answer does not hold {want!r}"
+        if outcome == "passed" and w.get("hides"):      # a read that must not hold what was removed, or refused (D1019)
+            unwanted = _fill(w["hides"], saved)
+            if unwanted in (answer if isinstance(answer, str) else json.dumps(answer, ensure_ascii=False)):
+                outcome, detail = "failed", f"{status}, but the answer still holds {unwanted!r}"
+        if outcome == "passed" and w.get("finds"):      # an item whose fields hold what a change sent (D1019)
+            from .api_scenarios import match
+            if match(answer, _fill(w["finds"], saved)) is None:
+                outcome, detail = "failed", f"{status}, but no item has {json.dumps(_fill(w['finds'], saved), ensure_ascii=False)}"
         if outcome == "passed" and w.get("until"):
             outcome, detail = wait_for(base, token, w["until"], saved)
         counts["writes"] += 1

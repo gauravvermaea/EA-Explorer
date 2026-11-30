@@ -2,7 +2,7 @@
 
 A new release put in, and taken back out if needed.
 
-On screen: System Admin > Setup > Upgrades and rollbacks, where you fill in your values and get every command ready to copy. On the machine: `eax setup upgrades`. In Jenkins: the `setup` pipeline with `upgrades`.
+On screen: System Admin > Tools > Setup > Setup guides > Upgrades and rollbacks (the deploy page, the same as the deploy repository's: https://gauravvermaea.github.io/EA-Explorer-Deploy/), where you fill in your values and get every command ready to copy. On the machine: `eax setup upgrades`. In Jenkins: the `setup` pipeline with `upgrades`.
 
 ## Steps
 

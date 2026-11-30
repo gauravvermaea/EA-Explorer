@@ -20,6 +20,6 @@ The installation is built to look after itself as far as it can, and to ask befo
 
 ## Steps
 
-1. Open **System Admin › Setup** and pick the guide.
+1. Open **System Admin › Tools › Setup** (the deploy page, the same as the deploy repository's), then **Setup guides**, and pick the guide.
 2. **Give your values**: the server's name, the files, the folders.
 3. Copy each command, or download the whole guide.

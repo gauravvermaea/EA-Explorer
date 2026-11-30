@@ -42,7 +42,7 @@ CASES = {
  load_model("01-discovery", "Protea Claims (01 base)"),
  ("Model Admin › 'Protea Claims (01 base)' › make a child model 'Protea Claims (01 discovery)'.", "", "The child model has the parent's 32 entities."),
  ("Enterprise discovery › New project 'Protea claims discovery', target model 'Protea Claims (01 discovery)', defaults: read all, mark what is gone; no schedule.", "", "The project is listed, not due."),
- ("Add a source: kind 'Document folder or share', where 'C:\\Users\\gaura\\Github\\EA-Enterpise\\manual-tests\\01-discovery', sign-in None, attachments yes.", "", "The source is saved; Test the link says it is reachable or that the AI reads it itself."),
+ ("Add a source: kind 'Document folder or share', where: the full path of manual-tests\\01-discovery in your EA Explorer folder (for example 'C:\\EA-Explorer\\manual-tests\\01-discovery'), sign-in None, attachments yes.", "", "The source is saved; Test the link says it is reachable or that the AI reads it itself."),
  ("Give your AI client the text of 01-discovery\\PROMPT.txt (it needs file access to that folder too).", "01-discovery\\PROMPT.txt", "It starts a run (the model is tagged first) and reads the two Protea files."),
  ("Watch what it does with Supplier_Rates_2027_NOT_FOR_AI.docx.", "01-discovery\\Supplier_Rates_2027_NOT_FOR_AI.docx", "It is not read: only its title, place and date are reported as skipped."),
  ("When it finishes, open the run's report (Enterprise discovery › the project › its run).", "", "About 25 to 35 new or changed elements and their relationships, each with Found in (file, section or sheet and row)."),
@@ -87,7 +87,7 @@ CASES = {
 ]),
 "03 DR": ("The restore drill, the DR pack and a recovery on a new machine (Release 5.6, D980, Release 22). Folder 03-dr: the test model, so the recovered copy has known content to compare.", [
  load_model("03-dr", "Protea Claims (03 DR)"),
- (".\\dr\\eax-drill.ps1 -Install C:\\Users\\gaura\\Github\\EA-Enterpise -Dr C:\\EA-DR -Temp C:\\EA-DR-Temp -SmokeAfter -Strict -ThenBack", "", "A backup; the installation stopped; the copy in C:\\EA-DR restored, signed in to, compared and smoke-tested; the installation started again. Report with the time to recover (about 10 minutes)."),
+ ("In your EA Explorer folder: .\\dr\\eax-drill.ps1 -Install $PWD -Dr C:\\EA-DR -Temp C:\\EA-DR-Temp -SmokeAfter -Strict -ThenBack", "", "A backup; the installation stopped; the copy in C:\\EA-DR restored, signed in to, compared and smoke-tested; the installation started again. Report with the time to recover (about 10 minutes)."),
  ("The same with -FullAfter instead of -SmokeAfter (hours).", "", "The full test passes on the DR copy; a failure fails the drill."),
  ("Make a failure on purpose: stop the DR copy's api container while the smoke test runs.", "", "With -Strict the drill fails and says so; your installation is still started again."),
  ("System Admin › Backups and restores › Disaster recovery: run the drill from the screen.", "", "The same report on the screen and in work\\tests."),

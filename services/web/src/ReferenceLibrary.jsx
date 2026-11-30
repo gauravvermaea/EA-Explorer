@@ -135,7 +135,7 @@ function GuidesZipDialog({ onClose }) {
   }
   return (
     <Modal title="Your organisation's guides, as a zip" onClose={() => onClose()} wide
-      actions={<><button onClick={() => onClose()}>Cancel</button><button className="primary" disabled={!file || busy} onClick={save}>{busy ? "Unpacking and storing…" : "Upload"}</button></>}>
+      actions={<><button onClick={() => onClose()}>Cancel</button><button className="primary" disabled={!file || busy} title={(!file) ? "Choose a file first." : (busy) ? "Wait: it is still working." : ""} onClick={save}>{busy ? "Unpacking and storing…" : "Upload"}</button></>}>
       {err && <p className="status bad">{err}</p>}
       <p className="quiet small">Put your guides in folders as you see fit and zip them. Each file is stored in Documents, keeps its folder, is
         tagged Organisation guide and is found by search like any document here. Upload the same zip again after changes: what changed gets a new
@@ -177,7 +177,7 @@ function AddDialog({ k, folder, folders, onClose }) {
   const ready = k === "link" ? f.title.trim() && f.url.trim() : files.length > 0;
   return (
     <Modal title={k === "link" ? "Add a link" : "Add documents"} onClose={() => onClose()} wide
-      actions={<><button onClick={() => onClose()}>Cancel</button><button className="primary" disabled={!ready || !!busy} onClick={save}>{busy || "Add"}</button></>}>
+      actions={<><button onClick={() => onClose()}>Cancel</button><button className="primary" disabled={!ready || !!busy} title={(!ready) ? "Not ready yet: what it needs is still loading." : (!!busy) ? "Wait: it is still working." : ""} onClick={save}>{busy || "Add"}</button></>}>
       {err && <p className="status bad">{err}</p>}
       <div className="ed-form">
         <Field label="Folder"><input list="ref-folders" value={f.folder} onChange={(e) => set("folder", e.target.value)} placeholder="the top of the library" />
@@ -253,7 +253,7 @@ function EntryPage({ id }) {
           ))}</tbody></table></>}
       {edit && (
         <Modal title={`Change ${e.title}`} onClose={() => setEdit(null)} wide
-          actions={<><button onClick={() => setEdit(null)}>Cancel</button><button className="primary" disabled={!edit.title.trim()}
+          actions={<><button onClick={() => setEdit(null)}>Cancel</button><button className="primary" disabled={!edit.title.trim()} title={(!edit.title.trim()) ? "Fill in the title first." : ""}
             onClick={() => act(() => apiFetch(`/api/v1/reference-library/${id}`, { method: "PUT", body: JSON.stringify(edit) })).then((r) => r && setEdit(null))}>Save</button></>}>
           <div className="ed-form">
             <Field label="Title"><input value={edit.title} onChange={(x) => setEdit({ ...edit, title: x.target.value })} /></Field>

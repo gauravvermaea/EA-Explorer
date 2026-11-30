@@ -18,7 +18,8 @@ filled from the run's ids, and {$name}, filled from a "remember" step of the sam
                                              ("*": the first real choice, not "(not set)")
   {"press": "F1"}                            a key
   {"expect": "text"} / {"expect_not": "text"} / {"expect_sel": "css"}   ("timeout": ms to wait longer)
-  {"open": "#/…", "expect": "text", "reload": true}   opened again every few seconds until it shows (a background task)
+  {"open": "#/…", "expect": "text", "reload": true}   opened again every few seconds until it shows (a background task;
+                                             "expect_sel": "css" instead of a text, D1026)
   {"upload": "css of the file input", "data": "deliveries/good.xlsx", "name": "good.xlsx"}
                                              a test data file by its manifest key (testbench/data; EAX_TEST_DATA in the
                                              test runner), or "text": inline contents
@@ -35,6 +36,12 @@ filled from the run's ids, and {$name}, filled from a "remember" step of the sam
                                              deploy/drawio/tests/tests.cjs)
   any step may carry "optional": true (skipped if the control is not there), "wait": ms, "within": "css" (inside the
   last visible match, e.g. the pop-up) or "row": "text" (inside the table row, list item or fieldset holding the text).
+  {"answer": "text"}                         what the next window.prompt is answered with (headless only: the story's
+                                             sign-off comments, D1026)
+  {"absent": "text"}                         no visible button or link with this text ("exact", "row", "within" as a
+                                             click's): what a role may not do is not offered to it (D1026)
+  "last": true on a fill or select           the last visible field with that label, not the first: a row just added
+                                             under others (the project's people, D1026)
 A refused check (the role that may not): {"open": route, "disabled_or_absent": "button text"}: the button is missing or
 disabled, so the save can never be made from the screen (the API matrix checks the same write is refused)."""
 
@@ -51,7 +58,7 @@ from pathlib import Path
 Record = Callable[..., None]
 
 STEP_KINDS = ["open", "click", "click_re", "choose", "fill", "select", "press", "expect", "expect_not", "expect_sel",
-              "upload", "download", "as", "remember", "drawio_ready", "drawio_drop", "drawio", "popup"]
+              "upload", "download", "as", "remember", "drawio_ready", "drawio_drop", "drawio", "popup", "answer", "absent"]
 DIALOG = "[role=dialog]"
 
 # the drawn-view journey's checks inside draw.io (D583): a shape bound to an entity, found by the name it shows
@@ -493,12 +500,13 @@ JOURNEYS: list[dict] = [
      ]},
     {"name": "new model derived: a child of the run's model", "smoke": False, "roles": ["super-admin"],
      "refused": {"role": "report-viewer", "open": "#/metamodel", "disabled_or_absent": "+ New model"},
+     # from the model's own page: the New model list leaves the self-test's models out (withoutSelfTest), so the run's
+     # model is never in its "Start from" (run 6, D1015)
      "steps": [
-         {"open": "#/metamodel", "expect": "New model"},
-         {"click": "+ New model"},
+         {"open": "#/model-admin/{m}", "expect": "Copy with the parent-child link"},
+         # the wizards are cards now, each with its own Start… (run 7, D1027): the card's own button
+         {"click": "Start…", "exact": True, "within": ".wiz-card:has(h4:text-is(\"Copy with the parent-child link\"))"},
          {"fill": "Name", "value": "self_test_{sid} ui model derived"},
-         {"select": "Start from", "option": "{model_name}"},
-         {"choose": "Child model"},
          {"click": "Create", "exact": True, "wait": 2000},
          {"expect": "self_test_{sid} ui model derived", "timeout": 60000},
      ]},
@@ -909,7 +917,8 @@ AREA_JOURNEYS: list[dict] = [
          *_look("#/admin/backups", {"fill": "Search by tag, name or who", "value": "self_test"}),
          *_look("#/admin/branding", {"download": "Download CSS"}),
          *_look("#/admin/settings-transfer", {"choose": "System settings"}),
-         *_look("#/admin/setup", {"click": "A laptop"}),
+         # Setup shows the deploy page in a frame (D1028): its own tests are services/web/tests/deploy_page.test.mjs
+         *_look("#/admin/setup", {"expect_sel": "iframe.setup-deploy-frame"}),
          *_look("#/admin/sql", {"fill": "SQL", "value": "SELECT 1"}),
          {"open": "#/documentation/readme", "expect": "Print or save as PDF"}, {"download": "⬇ Download"},
          {"open": "#/documentation/capabilities", "expect": "Print or save as PDF"}, {"download": "⬇ Download"},
@@ -1347,7 +1356,7 @@ def _enabled(el, wait_ms: int = 30000) -> bool:
         time.sleep(0.25)
 
 
-def _field(page, label: str):
+def _field(page, label: str, last: bool = False):
     """The first visible field to type into with this label or placeholder: an exact label first, and never a checkbox,
     radio or button whose label merely starts the same ("Person" is not "Personal details", R2.0.1)."""
     def fillable(el) -> bool:
@@ -1361,7 +1370,8 @@ def _field(page, label: str):
     inside = page.locator("label").filter(has_text=label).locator("select, input, textarea")
     for loc in (page.get_by_label(label, exact=True), page.get_by_label(label, exact=False),
                 page.get_by_placeholder(label, exact=False), inside):
-        for i in range(min(loc.count(), 10)):
+        n = min(loc.count(), 30 if last else 10)
+        for i in (reversed(range(n)) if last else range(n)):    # last: a row just added under the others (D1026)
             if _visible(loc.nth(i)) and fillable(loc.nth(i)):
                 return loc.nth(i)
     return None
@@ -1446,11 +1456,14 @@ def step(page, s: dict, open_route: Callable[..., None], state: dict | None = No
             open_route(s["open"], state["role"])
         else:
             open_route(s["open"])
-        if s.get("expect") and s.get("reload"):        # what a background task changes: opened again until it shows
-            end = time.time() + max(timeout, 60000) / 1000
+        if (s.get("expect") or s.get("expect_sel")) and s.get("reload"):   # what a background task changes: opened
+            end = time.time() + max(timeout, 60000) / 1000                # again until it shows (a text, or a css: D1026)
             while True:
                 try:
-                    _shows(page, s["expect"], 8000)
+                    if s.get("expect_sel"):
+                        page.wait_for_selector(s["expect_sel"], timeout=8000)
+                    else:
+                        _shows(page, s["expect"], 8000)
                     break
                 except Exception:  # noqa: BLE001
                     if time.time() > end:
@@ -1535,10 +1548,10 @@ def step(page, s: dict, open_route: Callable[..., None], state: dict | None = No
             return f"\"{s['choose']}\" was not chosen"
     elif "fill" in s:
         end = time.time() + (3 if s.get("optional") else timeout / 1000)
-        el = _in_modal_first(page, root, s, lambda w: _field(w, s["fill"]))
+        el = _in_modal_first(page, root, s, lambda w: _field(w, s["fill"], bool(s.get("last"))))
         while el is None and time.time() < end:        # a field that comes with a pop-up or the page's data
             page.wait_for_timeout(300)
-            el = _in_modal_first(page, root, s, lambda w: _field(w, s["fill"]))
+            el = _in_modal_first(page, root, s, lambda w: _field(w, s["fill"], bool(s.get("last"))))
         if el is None:
             return f"no field \"{s['fill']}\""
         el.fill(s["value"])
@@ -1547,7 +1560,7 @@ def step(page, s: dict, open_route: Callable[..., None], state: dict | None = No
         # metamodel), later on a slower machine (R2.0.1, the laptop's smoke run)
         end = time.time() + timeout / 1000
         while True:
-            el = _field(root, s["select"])
+            el = _field(root, s["select"], bool(s.get("last")))
             pick = None
             if el is not None:
                 opts = el.locator("option").all_inner_texts()
@@ -1565,6 +1578,17 @@ def step(page, s: dict, open_route: Callable[..., None], state: dict | None = No
         el.select_option(label=pick)
     elif "press" in s:
         page.keyboard.press(s["press"])
+    elif "answer" in s:                               # the next window.prompt's answer (the story's dialog handler)
+        state["answer"] = str(s["answer"])
+        try:
+            page._eax_answer = state["answer"]
+        except Exception:  # noqa: BLE001 - a page that takes no attribute: the handler reads state instead
+            pass
+    elif "absent" in s:                               # not offered to this role: no visible control with these words
+        page.wait_for_timeout(int(s.get("wait", 1500)))
+        el = _clickable(root, s["absent"], bool(s.get("exact")))
+        if el is not None and _visible(el):
+            return f"\"{s['absent']}\" is offered, where it should not be"
     elif "expect" in s:
         _shows(root, s["expect"], timeout)
     elif "expect_not" in s:

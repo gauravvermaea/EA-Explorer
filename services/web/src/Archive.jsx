@@ -86,7 +86,7 @@ export function MoveToArchiveDialog({ m, superAdmin, onClose }) {
   return (
     <Modal title={`Move ${m.name} to the archive`} onClose={onClose}
       actions={<><button onClick={onClose}>Cancel</button>
-        <button className="danger" disabled={busy || blocked || !refs || typed !== m.name} onClick={go}>{busy ? "Moving…" : state === "deleted" ? "Delete" : "Move to the archive"}</button></>}>
+        <button className="danger" disabled={busy || blocked || !refs || typed !== m.name} title={(busy) ? "Wait: it is still working." : (blocked) ? "Fill in or choose what is still needed above first." : (!refs) ? "There is nothing to do yet." : (typed !== m.name) ? "Type the name exactly as shown to confirm." : ""} onClick={go}>{busy ? "Moving…" : state === "deleted" ? "Delete" : "Move to the archive"}</button></>}>
       <div className="ed-form">
         <p>{m.name} leaves the working database, whole, with its history: it is kept in the archive and can be brought back.
           Archiving is not freezing: to keep it here read only, freeze it instead.</p>
@@ -123,7 +123,7 @@ export function MoveProjectToArchiveDialog({ p, superAdmin, onClose }) {
   return (
     <Modal title={`Move ${p.name} to the archive`} onClose={onClose}
       actions={<><button onClick={onClose}>Cancel</button>
-        <button className="danger" disabled={busy || !refs || typed !== p.name} onClick={go}>{busy ? "Moving…" : state === "deleted" ? "Delete" : "Move to the archive"}</button></>}>
+        <button className="danger" disabled={busy || !refs || typed !== p.name} title={(busy) ? "Wait: it is still working." : (!refs) ? "There is nothing to do yet." : (typed !== p.name) ? "Type the name exactly as shown to confirm." : ""} onClick={go}>{busy ? "Moving…" : state === "deleted" ? "Delete" : "Move to the archive"}</button></>}>
       <div className="ed-form">
         <p>{p.name} leaves the working databases with its people, steps, history and documents: it is kept in the archive and can be brought back.</p>
         {error && <p className="status bad">{error}</p>}

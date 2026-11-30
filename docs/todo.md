@@ -3,6 +3,22 @@
 Open items that are not part of a build phase yet, or are waiting on a test or a decision.
 Tick an item (`[x]`) when it is done; remove it at the next tidy-up.
 
+## Tonight, after the work of 30 Nov 2026 (D1018 to D1022)
+
+- [ ] D1028: after the rebuild of web, System admin > Tools > Setup shows the deploy page; try a Setup guide (values fill the commands) and a tile's Guides links. At the next release, `python tools/deploy_repo.py --to ..\EA-Explorer-Deploy` brings the same page and guides/setup/ to the deploy repository.
+- [ ] D1027's fixes after the rebuild: `.\eax dev check` passes (the help catalogue); in the next full run the Monte Carlo journey and "new model derived" pass, the clean-up removes the earlier runs' models, and Reports' test users go without a 15-minute wait.
+- [ ] The story (D1026): a clean rebuild of api, web and the test runner, then `.\eax test story` on its own first (25 to 45 minutes); System admin › Self-test › Story shows it scene by scene. A scene that fails names the step and what the page showed: a word that differs on the screen is the story's to correct; a screen that misbehaves is discussed first.
+- [ ] Migration 0131 (D1026) runs at the rebuild: without it a run with api-scenario or story is refused when it is recorded.
+- [ ] After the story: the Story tab's Play, the zip of captions and pictures, and the video download; the run's end removes the story's project, survey and model backups.
+- [ ] A clean rebuild of api, ops, web and the test runner (`eax test --build`): today's changes are in all four.
+- [ ] `.\eax dev check`: it now makes the estate diagrams and the website first (D1021).
+- [ ] `.\eax test api-scenario` on its own first (102 scenarios, D1019, D1022), then `.\eax test full`; the first run deletes, for up to two minutes, Documents' folders of earlier test projects (D1020): watch the run's log for "Documents: n of m test project folder(s)" and run again until none are left.
+- [ ] Read the api-scenario results: a field read back under another name is the test's to correct; a refusal in other words, or a 500, is discussed first.
+- [ ] Once, with the risky box (`.\eax test full --risky`): the settings transfer scenarios AS-84 and AS-85.
+- [ ] Watch: `GET /api/v1/admin/coverage` answers within the minute for every role (D1020); the project upload no longer answers 503.
+- [ ] The calendar links (D1023, D1024): AS-103 (a project's) and AS-105 (the organisation's) pass; their events are gone from both calendars after the run.
+- [ ] By 31 Dec 2026: CVE-2026-17106 and CVE-2026-78661 (the ops image's docker:29-cli plug-ins) stop being accepted; check whether a newer docker:29-cli carries the fixes, rebuild ops clean, and the security gate passes, or the owner decides again.
+
 ## Release 14.10.0 (with 14.9.0 inside it, D996): testing this evening, before anything else is built (owner, 29 Nov 2026, 08:12: "lets accept the release and we can start testing. Lets finish all testing before we build anything else"; D990)
 
 Release 22 accepted as 14.9.0 (D989), the first published release since 14.5.0 (it holds 14.6, 14.7, 14.8 and 22). Nothing new is built until every item here passes; what fails is fixed and run again.
@@ -15,7 +31,8 @@ Release 22 accepted as 14.9.0 (D989), the first published release since 14.5.0 (
 - [ ] The DR check by hand once: `.\dr\eax-drill.ps1 -Install <folder> -Dr <new folder> -Temp <folder> -SmokeAfter -Strict -ThenBack` (a failed smoke test now fails the drill).
 - [ ] The deploy page opened from the deploy repository folder: the newest release at the top, the release choice on the basic and advanced installs, the Upgrade tile naming the next release (14.9.0 after 14.8.0) and refusing 14.5.0, the Commands tile's upgrade.
 - [ ] New in tonight's run (D997): `.\eax test site-mirror` on its own first (Windows may ask to let Python listen on port 8080: allow it); then System admin › Self-test › Manual tests opens, a result saves, both downloads work.
-- [ ] First: a clean rebuild of api, web and ops (D999 to D1003, D1007, D1008), `git rm -r manual-tests/data`, commit.
+- [ ] First: a clean rebuild of api, web and ops (D999 to D1003, D1007 to D1010), `git rm -r manual-tests/data`, commit.
+- [ ] On the full test's browser results: every "pop-up: …" line (D1010) passes, and "pop-ups opened" names no pop-up not reached; a pop-up not reached gets a journey, a failed one is fixed and run again (`eax test --repeat`).
 - [ ] `.\eax test replication` and `.\eax test risky` (their tabs on Test runs), then the Full test with the risky box ticked (D999).
 - [ ] `.\eax sync-demo out` and `.\eax sync-demo in` (docs/sync-demo.md; manual 02-18 to 02-20), then `.\eax sync-demo clean`.
 - [ ] The manual tests: manual-tests\manual-tests.xlsx, or on the Self-test page (12 areas, 151 steps; site pairing's new 02-21 to 02-24: Copy, Open and the tabs, a model made later, uncommitted changes with DR; 11-21 to 11-28: plain errors on top with a red pointer, models and projects from scratch, the library and derived, a greyed button saying why, a page's message on top).

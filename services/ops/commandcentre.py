@@ -509,19 +509,21 @@ def seed_samples(deployment: str) -> int:
 
 
 def seed_persist(deployment: str) -> int:
-    """Laptop sample data (AGENTS.md): when persist/ has no schedules yet, four schedules in each state (a nightly
-    backup on, a weekly smoke self-test on, the demo reset off, one whose last run failed), and a banner that was set
+    """Laptop sample data (AGENTS.md): when persist/ has no schedules yet, four schedules, all off until a person
+    switches one on (a weekly smoke self-test: owner, 30 Nov 2026, 13:22, D1017; the nightly backup and the weekly model
+    backups too: owner, 30 Nov 2026, 17:19, asked "Should they start switched off, like the test schedules now do?":
+    "Switch them off", D1021; the demo reset; one whose last run failed), and a banner that was set
     and has ended (in the banner's history only: a banner shows only when an admin sets one, D558)."""
     if deployment != "laptop" or S is None or S.path().exists():
         return 0
     _tz_env()
     who = "user_super_admin"
     items = [
-        {"id": "a1b2c3", "name": "Nightly backup", "argv": ["backup", "nightly"], "cron": "30 1 * * *", "enabled": True,
+        {"id": "a1b2c3", "name": "Nightly backup", "argv": ["backup", "nightly"], "cron": "30 1 * * *", "enabled": False,
          "created_by": "user_it_admin", "created_at": "2026-11-01T09:00:00", "checked": "2026-11-10T01:30:00",
          "wipe": False, "backup_first": False, "keep": 3, "banner": False, "confirmed": None,
          "last": {"run": "", "at": "2026-11-10T01:30:00", "state": "done", "note": "sample"}, "sample": True},
-        {"id": "d4e5f6", "name": "Weekly smoke self-test", "argv": ["test", "--smoke"], "cron": "0 6 * * 1", "enabled": True,
+        {"id": "d4e5f6", "name": "Weekly smoke self-test", "argv": ["test", "--smoke"], "cron": "0 6 * * 1", "enabled": False,
          "created_by": who, "created_at": "2026-11-01T09:05:00", "checked": "2026-11-09T06:00:00",
          "wipe": False, "backup_first": False, "keep": 3, "banner": False, "confirmed": None,
          "last": {"run": "", "at": "2026-11-09T06:00:00", "state": "done", "note": "sample"}, "sample": True},
@@ -530,7 +532,7 @@ def seed_persist(deployment: str) -> int:
          "wipe": True, "backup_first": False, "keep": 3, "banner": True,
          "confirmed": {"by": who, "at": "2026-11-02T18:00:00", "installation": installation_name()},
          "last": {}, "sample": True},
-        {"id": "f41l3d", "name": "Weekly model backups", "argv": ["app-backup", "weekly"], "cron": "0 3 * * 0", "enabled": True,
+        {"id": "f41l3d", "name": "Weekly model backups", "argv": ["app-backup", "weekly"], "cron": "0 3 * * 0", "enabled": False,
          "created_by": "user_it_admin", "created_at": "2026-11-01T09:10:00", "checked": "2026-11-08T03:00:00",
          "wipe": False, "backup_first": False, "keep": 3, "banner": False, "confirmed": None,
          "last": {"run": "", "at": "2026-11-08T03:00:00", "state": "failed", "exit_code": 1,

@@ -48,7 +48,9 @@ export function AreaPicker({ value, dflt = [], onSave, label = "Content framewor
   const [busy, setBusy] = useState(false);
   async function save(list) {
     setBusy(true);
-    try { await onSave(list); setOpen(false); } finally { setBusy(false); }
+    // a refused save stays open with what is wrong shown on top (the API's refusal, eax:api-error), never a script
+    // error (run 7, D1016: "Self-test: this save was stopped on purpose" thrown out of the pop-up)
+    try { await onSave(list); setOpen(false); } catch { /* shown on top already */ } finally { setBusy(false); }
   }
   return (
     <span className="cf-picker">

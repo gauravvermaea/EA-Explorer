@@ -186,8 +186,9 @@ def markdown(gid: str) -> str:
     """The written guide, docs/guides/<guide>.md, made from GUIDES (a test keeps the files the same)."""
     g = BY_ID[gid]
     lines = [f"# {g['title']}", "", f"{g['for']}.", "",
-             f"On screen: System Admin > Setup > {g['title']}, where you fill in your values and get every command ready to "
-             f"copy. On the machine: `eax setup {gid}`" + (" with `--set KEY=VALUE` for each value" if params_of(g) else "")
+             f"On screen: System Admin > Tools > Setup > Setup guides > {g['title']} (the deploy page, the same as the deploy "
+             f"repository's: https://gauravvermaea.github.io/EA-Explorer-Deploy/), where you fill in your values and get every "
+             f"command ready to copy. On the machine: `eax setup {gid}`" + (" with `--set KEY=VALUE` for each value" if params_of(g) else "")
              + ". In Jenkins: the `setup` pipeline with `" + gid + "`.", ""]
     if params_of(g):
         lines += ["## Your values", "", "| Value | What it is | For example |", "|---|---|---|"]

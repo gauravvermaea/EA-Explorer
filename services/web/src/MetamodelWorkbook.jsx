@@ -61,7 +61,7 @@ export function WorkbookDialog({ onClose }) {
     <Modal wide title="A model from a metamodel workbook" onClose={onClose}
       actions={<><button onClick={onClose}>Cancel</button>
         <button onClick={check} disabled={!file || busy}>{busy && !p ? "Checking..." : "Check it"}</button>
-        <button className="primary" disabled={!p || p.errors.length > 0 || !name.trim() || busy} onClick={make}>{busy && p ? "Making..." : "Make the model"}</button></>}>
+        <button className="primary" disabled={!p || p.errors.length > 0 || !name.trim() || busy} title={(!p) ? "Choose one first." : (p.errors.length > 0) ? "Fill in or choose what is still needed above first." : (!name.trim()) ? "Fill in the name first." : (busy) ? "Wait: it is still working." : ""} onClick={make}>{busy && p ? "Making..." : "Make the model"}</button></>}>
       <div className="ed-form">
       <p className="quiet">The workbook holds the metamodel only: domains, pick lists, attributes (a <b>url</b> attribute is a Link), types and
         which attributes they have, relationship types, allowed relationships with their multiplicities, and rules. Load data

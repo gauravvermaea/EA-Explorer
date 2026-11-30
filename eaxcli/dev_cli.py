@@ -4,6 +4,8 @@ started: it runs what CI runs and the documents' cross-checks, and says what is 
 
   eax dev check [--quick] [--web]
 
+  0. made files the estate diagrams (tools/build_estate_diagrams.py, from docker-compose.yml) and the website
+                 (tools/build_website.py) made again, so they are never out of date (owner, 30 Nov 2026, 17:19, D1021)
   1. lint        ruff over the Python (services/api's settings)
   2. tests       pytest in services/api (--quick: stops at the first failure)
   3. documents   the decisions numbered once each, in order; the help (eaxcli/help.txt) ASCII with short summaries;
@@ -165,6 +167,24 @@ def commands(quick: bool, local: bool, py: str = sys.executable, compose_args=No
             ("tests", compose_args(in_runner([*tests, "-p", "no:cacheprovider", *cover(f"/repo/{UNIT_COVERAGE}")], copy=True)), ROOT)]
 
 
+def makers(py: str = sys.executable, local_yaml: bool | None = None, compose_args=None) -> list[tuple[str, list[str], Path]]:
+    """The files made from the repository, made again first (owner, 30 Nov 2026, 17:19: asked "Should eax dev check also
+    make the estate diagrams and the website again, so they are never out of date?": "Yes, make them in dev check";
+    D1021): the website with this Python (it needs nothing else); the estate diagrams need PyYAML, so where this Python
+    has none they are made in the test runner, with this folder mounted (eax's own Python has none: "No module named
+    'yaml'", 30 Nov 2026)."""
+    if local_yaml is None:
+        local_yaml = importlib.util.find_spec("yaml") is not None
+    out = [("website", [py, "tools/build_website.py"], ROOT),
+           # the deploy page in EA Explorer (System admin > Tools > Setup, D1028), the same as the deploy repository's
+           ("deploy page", [py, "tools/deploy_repo.py", "--web"], ROOT)]
+    if local_yaml:
+        out.insert(0, ("estate diagrams", [py, "tools/build_estate_diagrams.py"], ROOT))
+    elif compose_args is not None:
+        out.insert(0, ("estate diagrams", compose_args(in_runner(["../../tools/build_estate_diagrams.py"])), ROOT))
+    return out
+
+
 def main(rest: list[str]) -> int:
     """eax dev check: lint, tests, the documents and (--web) the screens; 1 when any of them failed."""
     if not rest or rest[0] != "check":
@@ -187,6 +207,14 @@ def main(rest: list[str]) -> int:
             results += [("lint", False, f"no ruff here and the test runner could not start: {exc}"),
                         ("tests", False, "no pytest here and the test runner could not start (eax up first?)")]
     (ROOT / UNIT_COVERAGE).unlink(missing_ok=True)        # never last time's figure shown as this one's
+    try:                                                  # the made files first: the tests check they are current
+        from .core import compose_args as _compose_args
+    except Exception:  # noqa: BLE001 - no config file: the estate diagrams need PyYAML here then
+        _compose_args = None
+    made = makers(compose_args=None if local and importlib.util.find_spec("yaml") else _compose_args)
+    if not any(t == "estate diagrams" for t, _c, _w in made):
+        results.append(("estate diagrams", False, "not made: no PyYAML here and no test runner (eax up first)"))
+    steps = made + steps
     for title, cmd, cwd in steps:
         results.append(_run(title, cmd, cwd))
     measured = unit_coverage(ROOT / UNIT_COVERAGE)

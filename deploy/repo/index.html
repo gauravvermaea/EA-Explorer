@@ -63,6 +63,11 @@
   .tile b { font-size:16px; } .tile span { color:var(--muted); font-size:14px; }
   .tile.first { border-color:var(--accent); background:var(--accent-soft); }
   .tile .tag { align-self:flex-start; font-size:12px; background:var(--accent); color:#fff; border-radius:999px; padding:1px 9px; }
+  .guides { margin:8px 0 14px; color:var(--muted); }
+  button.linkish { background:none; border:none; color:var(--accent); font:inherit; cursor:pointer; padding:0; text-decoration:underline; }
+  .guide-steps { padding-left:22px; } .guide-steps li { margin:0 0 14px; } .guide-steps p { margin:4px 0; }
+  .guide-steps pre { margin:6px 0; max-height:none; white-space:pre-wrap; } .missing { color:#ffb4b4; }
+  .values { display:grid; grid-template-columns:repeat(auto-fill, minmax(260px, 1fr)); gap:4px 16px; }
   .crumbs { margin:0 0 12px; } .crumbs button { background:none; border:none; color:var(--accent); font:inherit; cursor:pointer; padding:0; }
   .picks { display:grid; grid-template-columns:repeat(auto-fill, minmax(260px, 1fr)); gap:12px; }
   .latest { max-width:1100px; margin:0 auto; padding:8px 20px 0; color:var(--muted); font-size:14px; }
@@ -84,6 +89,18 @@
 <script>
 "use strict";
 const VERSION = "{{VERSION}}", DEPLOY_REPO = "{{DEPLOY_REPO}}", REGISTRY = "{{REGISTRY}}", CODE_REPO = "{{CODE_REPO}}";
+// the setup guides (D1028): eaxcli/setup.py's GUIDES, put in by tools/deploy_repo.py, the same list as System admin >
+// Tools > Setup, eax setup <guide>, Jenkins' setup pipeline and the written guides (guides/setup/ here)
+const SETUP_GUIDES = /*{{SETUP_GUIDES}}*/[];
+// inside EA Explorer (System admin > Tools > Setup shows this same page, D1028) a link to another site opens in a new tab:
+// GitHub and the website refuse to be shown inside another page
+const EMBEDDED = (() => { try { return window.self !== window.top; } catch (e) { return true; } })();
+if (EMBEDDED) {
+  document.addEventListener("click", (e) => {
+    const a = e.target && e.target.closest ? e.target.closest("a[href^='http']") : null;
+    if (a) { e.preventDefault(); window.open(a.href, "_blank", "noopener"); }
+  });
+}
 
 // ---------------------------------------------------------------- the releases (D982, D986)
 // The published releases, read from GitHub in the browser (nothing else is sent anywhere). The newest is shown at the
@@ -317,23 +334,25 @@ function CONSOLE_TASKS() {
 
 // the front page: a tile for each kind of work; a tile with several wizards asks which first
 const TILES = [
-  { id: "basic", title: "Basic install", tag: "Start here", blurb: "EA Explorer on this computer, no questions: everything installed, started, smoke-tested, the passwords shown and your browser opened. Then a full test if you want.", tabs: ["basic"] },
-  { id: "advanced", title: "Advanced install", blurb: "A server for a team, this machine or a remote one over SSH: the folders, HTTPS, the database, the add-ons, Jenkins, eax in its container.", tabs: ["new"] },
-  { id: "backup", title: "Backup and restore", blurb: "Back up the whole installation, every model and project, or one; check it; copy it off the machine. Or restore from a backup.", tabs: ["backup", "restore"] },
-  { id: "dr", title: "Disaster recovery", blurb: "Test DR with the automated drill, make a DR pack to keep safe, or rebuild EA Explorer on a new machine from a pack.", tabs: ["drill", "drpack", "recover"] },
-  { id: "upgrade", title: "Upgrade", blurb: "One release up, the safe way: a DR copy made and tested first, then the upgrade and its database scripts, then a test of the upgraded installation. One release at a time, from 14.8.0.", tabs: ["upgrade"] },
-  { id: "cloud", title: "AWS and Azure", blurb: "EA Explorer in AWS (ECS on Fargate) or Azure (Container Apps) as native containers, no servers: the managed database and file storage, your domain with the cloud's certificate, backups, tests and upgrades from your command line.", tabs: ["cloud"] },
-  { id: "commands", title: "Commands", blurb: "The everyday admin commands: status, the passwords, someone locked out, maintenance, restarting, updating.", tabs: ["admin"] },
-  { id: "jenkins", title: "Jenkins", blurb: "Start Jenkins and open it in your browser: every eax command as a pipeline, with a history of each run.", tabs: ["jenkins"] },
+  { id: "basic", guides: ["laptop", "new-machine"], title: "Basic install", tag: "Start here", blurb: "EA Explorer on this computer, no questions: everything installed and started, the passwords shown and your browser opened. Tests run only when you start them (System admin > Self-test).", tabs: ["basic"] },
+  { id: "advanced", guides: ["deploy.md", "server", "remote", "new-machine", "external-db", "certificates", "security"], title: "Advanced install", blurb: "A server for a team, this machine or a remote one over SSH: the folders, HTTPS, the database, the add-ons, Jenkins, eax in its container.", tabs: ["new"] },
+  { id: "guides", guides: ["deploy.md", "passwords.md", "backups-and-dr.md", "cloud.md", "jenkins.md", "testing.md"], title: "Setup guides", blurb: "Every job step by step, your values filled into each command: a laptop, a server, backups, restores, a DR site, switching to DR and back, upgrades, moving machines, security, a forgotten password or certificate, your own database, real certificates, Jenkins, database checks.", tabs: ["guides"] },
+  { id: "backup", guides: ["backups", "restores", "backups-and-dr.md"], title: "Backup and restore", blurb: "Back up the whole installation, every model and project, or one; check it; copy it off the machine. Or restore from a backup.", tabs: ["backup", "restore"] },
+  { id: "dr", guides: ["backups-and-dr.md", "catastrophe", "rebuild", "dr-site", "switch-to-dr", "pairings"], title: "Disaster recovery", blurb: "Test DR with the automated drill, make a DR pack to keep safe, or rebuild EA Explorer on a new machine from a pack.", tabs: ["drill", "drpack", "recover"] },
+  { id: "upgrade", guides: ["upgrades", "move"], title: "Upgrade", blurb: "One release up, the safe way: a DR copy made and tested first, then the upgrade and its database scripts, then a test of the upgraded installation. One release at a time, from 14.8.0.", tabs: ["upgrade"] },
+  { id: "cloud", guides: ["cloud.md"], title: "AWS and Azure", blurb: "EA Explorer in AWS (ECS on Fargate) or Azure (Container Apps) as native containers, no servers: the managed database and file storage, your domain with the cloud's certificate, backups, tests and upgrades from your command line.", tabs: ["cloud"] },
+  { id: "commands", guides: ["passwords.md", "forgotten", "db-checks", "security"], title: "Commands", blurb: "The everyday admin commands: status, the passwords, someone locked out, maintenance, restarting, updating.", tabs: ["admin"] },
+  { id: "jenkins", guides: ["jenkins.md", "jenkins"], title: "Jenkins", blurb: "Start Jenkins and open it in your browser: every eax command as a pipeline, with a history of each run.", tabs: ["jenkins"] },
   { id: "console", title: "Docker console", blurb: "Sign in to the machine and look at the containers: their state, one container's log, restart one, open a shell in one or in the database.", tabs: ["console", "shell"] },
   { id: "books", title: "Books and guides", blurb: "The books and guides as PDFs, on the website: deploying, backing up, recovering, and using EA Explorer.", tabs: ["books"] },
-  { id: "test", title: "Test an installation", blurb: "The smoke test, the full test, the backup and restore cases or every eax command, with eax or through Jenkins.", tabs: ["test"] },
+  { id: "test", guides: ["testing.md", "db-checks"], title: "Test an installation", blurb: "The smoke test, the full test, the backup and restore cases or every eax command, with eax or through Jenkins.", tabs: ["test"] },
 ];
 
 const WHERE = ["where", "from_os", "server_os", "ssh_host", "ssh_user", "ssh_port", "ssh_key", "folder"];
 const TABS = [
   { group: "Install", id: "basic", title: "Basic install", quick: true, steps: [], make: null },
   { group: "Read", id: "books", title: "Books and guides", quick: true, page: () => renderBooks(), steps: [], make: null },
+  { group: "Read", id: "guides", title: "Setup guides", quick: true, page: () => renderGuides(), steps: [], make: null },
   { group: "Install", id: "new", title: "New deployment", lead: "A new installation: the script checks the machine, installs what is missing, gets the deploy repository, makes the settings and the folders, pulls the images, starts EA Explorer and Jenkins, and gives you the passwords.",
     steps: [["Where", ["where", "from_os", "server_os", "ssh_host", "ssh_user", "ssh_port", "ssh_key", "folder", "version"]],
             ["New server", ["cloud_name", "region", "size", "ssh_pub", "cloud_db"], cloud],
@@ -369,7 +388,7 @@ const TABS = [
 ];
 
 // ---------------------------------------------------------------- the page
-let tile = null, tab = null, step = 0;
+let tile = null, tab = null, step = 0, guide = null;   // guide: the setup guide open (D1028)
 const $ = (s, r = document) => r.querySelector(s);
 const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" })[c]);
 const fn = (v) => (typeof v === "function" ? v() : v) || "";
@@ -382,8 +401,30 @@ function crumbs() {
   return `<p class="crumbs"><button id="home">← Everything</button>${multi ? ` · <button id="up">${esc(t.title)}</button>` : ""}</p>`;
 }
 function bindCrumbs() {
-  if ($("#home")) $("#home").onclick = () => { tile = null; tab = null; step = 0; render(); };
+  if ($("#home")) $("#home").onclick = () => { tile = null; tab = null; step = 0; guide = null; render(); };
   if ($("#up")) $("#up").onclick = () => { tab = null; step = 0; render(); };
+  document.querySelectorAll("[data-guide]").forEach((b) => b.onclick = () => {
+    tile = "guides"; tab = TAB("guides"); step = 0; guide = b.dataset.guide; render();
+  });
+  document.querySelectorAll("[data-guide-list]").forEach((b) => b.onclick = () => {
+    tile = "guides"; tab = TAB("guides"); step = 0; guide = null; render();
+  });
+}
+
+// ---------------------------------------------------------------- the guides a kind of work has (D1028)
+// a written guide of this repository (name.md, in guides/) or a setup guide (its id, opened on this page)
+const DOCS = { "deploy.md": "Deploying, step by step", "passwords.md": "Passwords and sign-in", "backups-and-dr.md": "Backups and DR",
+  "cloud.md": "AWS and Azure", "jenkins.md": "Jenkins", "testing.md": "Testing an installation" };
+const SG = (id) => SETUP_GUIDES.find((g) => g.id === id);
+function guideLink(x) {
+  if (x.endsWith(".md")) return `<a href="${DEPLOY_REPO}/blob/main/guides/${x}">${esc(DOCS[x] || x)}</a>`;
+  const g = SG(x);
+  return g ? `<button class="linkish" data-guide="${esc(x)}">${esc(g.title)}</button>` : "";
+}
+function guidesLine(id) {
+  const t = TILES.find((x) => x.id === id);
+  const links = ((t && t.guides) || []).map(guideLink).filter(Boolean);
+  return links.length ? `<p class="guides small">Guides: ${links.join(" · ")}</p>` : "";
 }
 const TAB = (id) => TABS.find((t) => t.id === id);
 
@@ -400,7 +441,7 @@ function render() {
   }
   if (!tab) {
     const t = TILES.find((x) => x.id === tile);
-    $("#main").innerHTML = `${crumbs()}<h2>${esc(t.title)}</h2><p class="lead">${esc(t.blurb)}</p>
+    $("#main").innerHTML = `${crumbs()}<h2>${esc(t.title)}</h2><p class="lead">${esc(t.blurb)}</p>${guidesLine(tile)}
       <div class="picks">${t.tabs.map((id) => `<button class="tile" data-tab="${id}"><b>${esc(TAB(id).title)}</b><span>${esc(TAB(id).lead)}</span></button>`).join("")}</div>`;
     bindCrumbs();
     $("#main").querySelectorAll("[data-tab]").forEach((b) => b.onclick = () => { tab = TAB(b.dataset.tab); step = 0; render(); });
@@ -427,7 +468,7 @@ function render() {
   } else {
     const [title, keys] = st[step];
     const fields = keys.filter((k) => !F[k].show || F[k].show()).map(fieldHtml).join("");
-    body = `<h2>${esc(title)}</h2>${step === 0 ? `<p class="lead">${esc(tab.lead)}</p>` : ""}${fields}
+    body = `<h2>${esc(title)}</h2>${step === 0 ? `<p class="lead">${esc(tab.lead)}</p>${guidesLine(tile)}` : ""}${fields}
       <div class="nav">${step > 0 ? '<button class="secondary" id="back">Back</button>' : ""}
       <button class="primary" id="next">${step === st.length - 1 ? "Write my script" : "Next"}</button></div>`;
     $("#main").innerHTML = `${crumbs()}<div class="card"><div class="steps">${bar}</div>${body}</div>`;
@@ -446,8 +487,94 @@ const PRINTED_GUIDES = "https://gauravvermaea.github.io/EA-Explorer/index.html#t
 function renderBooks() {
   $("#main").innerHTML = `${crumbs()}<div class="card"><h2>Books and guides</h2>
     <p class="lead">EA Explorer's books and guides, as PDFs to download, read offline or print, are on its website.</p>
+    <p class="guides small">The setup guides, step by step with your values: <button class="linkish" data-guide-list="1">Setup guides</button></p>
     <div class="nav"><a class="primary button" href="${PRINTED_GUIDES}">Open the printed guides</a></div>
     <p class="small">The newest release's guides; earlier releases' are listed on the website's front page.</p></div>`;
+  bindCrumbs();
+}
+
+// ---------------------------------------------------------------- The setup guides (D1028)
+// owner, 30 Nov 2026, 21:16: "can the tools -> Setup be in line with our deployment page and viceversa ... Overall both
+// need to be identical and show full aspects. Both should link to guides where applicable". Each guide as a document:
+// its values given once (kept in this browser, as on EA Explorer's Setup page), every command filled in for Windows or for
+// Linux and macOS, to copy; nothing runs from here. The same rule for an optional value as eaxcli/setup.py's fill: left
+// empty, its option goes with it.
+const G_VALUES = "eax-setup-values", G_OS = "eax-setup-os", PLACE = /<([A-Z][A-Z_]*)>/g;
+function stored(k, d) { try { const v = JSON.parse(localStorage.getItem(k) || "null"); return v == null ? d : v; } catch (e) { return d; } }
+function store(k, v) { try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) { /* storage blocked: typed again next time */ } }
+function gfill(text, values, optional, command) {
+  let t = text || "";
+  if (command) {
+    (optional || []).forEach((k) => {
+      if (!String(values[k] || "").trim()) t = t.replace(new RegExp(`\\s+(--[a-z-]+\\s+|-[A-Z][A-Za-z]+\\s+)?<${k}>`, "g"), "");
+    });
+  }
+  return t.replace(PLACE, (m, k) => (String(values[k] || "").trim() ? String(values[k]).trim() : m));
+}
+// escaped, with each value still to give marked
+const marked = (t) => esc(t).replace(/&lt;([A-Z][A-Z_]*)&gt;/g, '<b class="missing">&lt;$1&gt;</b>');
+const guideDoc = (g) => `${DEPLOY_REPO}/blob/main/guides/setup/${g.id}.md`;
+
+function renderGuides() {
+  const g = guide && SG(guide);
+  if (!g) {
+    const more = Object.keys(DOCS).map(guideLink).join(" · ");
+    $("#main").innerHTML = `${crumbs()}<div class="card"><h2>Setup guides</h2>
+      <p class="lead">Each guide as a document: give your values once (the server's name, where the files are) and every
+      command in it is filled in, ready to copy. Nothing runs from here. The same guides are System admin &gt; Tools &gt; Setup
+      in EA Explorer, <code>eax setup &lt;guide&gt;</code> on the machine, the <code>setup</code> pipeline in Jenkins, and the
+      written guides.</p>
+      <div class="tiles">${SETUP_GUIDES.map((x) => `<button class="tile" data-open="${esc(x.id)}"><b>${esc(x.title)}</b><span>${esc(x.for)}</span>
+        <span class="small">${x.steps.length} steps${x.params.length ? `, ${x.params.length} value${x.params.length === 1 ? "" : "s"} to give` : ""}</span></button>`).join("")}</div>
+      <p class="guides small">More guides: ${more}</p></div>`;
+    $("#main").querySelectorAll("[data-open]").forEach((b) => b.onclick = () => { guide = b.dataset.open; render(); });
+    bindCrumbs();
+    return;
+  }
+  const values = stored(G_VALUES, {}), os = stored(G_OS, /Windows/i.test(navigator.userAgent || "") ? "windows" : "unix");
+  const optional = g.params.filter((p) => p.optional).map((p) => p.key);
+  const commandOf = (st) => gfill(os === "windows" ? st.windows : st.unix, values, optional, true);
+  const commands = g.steps.filter((st) => st.command).map(commandOf);
+  const missing = g.params.filter((p) => !p.optional && !String(values[p.key] || "").trim());
+  const used = TILES.filter((t) => (t.guides || []).includes(g.id) && t.id !== "guides");
+  $("#main").innerHTML = `${crumbs()}<div class="card"><p class="crumbs"><button id="gback">← The setup guides</button></p>
+    <h2>${esc(g.title)}</h2>
+    <p class="lead">${esc(g.for)}. On the machine: <code>eax setup ${esc(g.id)}</code>; written: <a href="${guideDoc(g)}">the guide</a>.</p>
+    ${used.length ? `<p class="guides small">For a script made for your case: ${used.map((t) => `<button class="linkish" data-tile-go="${esc(t.id)}">${esc(t.title)}</button>`).join(" · ")}</p>` : ""}
+    ${g.params.length ? `<h3>Your values</h3><div class="values">${g.params.map((p) => `<div class="field"><label for="g_${esc(p.key)}">${esc(p.label)}${p.optional ? " (may be left out)" : ""}</label>
+      <input type="text" id="g_${esc(p.key)}" data-gk="${esc(p.key)}" value="${esc(values[p.key] || "")}" placeholder="${esc(p.example)}"></div>`).join("")}</div>
+      ${missing.length ? `<p class="small">Still to give: ${esc(missing.map((p) => p.label.toLowerCase()).join(", "))}. Until then the commands show where each goes.</p>` : ""}` : ""}
+    <div class="field"><label>Commands for</label><div class="choices">
+      <label><input type="radio" name="g_os" value="windows" ${os === "windows" ? "checked" : ""}>Windows (PowerShell)</label>
+      <label><input type="radio" name="g_os" value="unix" ${os === "unix" ? "checked" : ""}>Linux or macOS</label></div></div>
+    <div class="nav"><button class="secondary" id="g_all" ${commands.length ? "" : "disabled title=\"This guide has no commands\""}>Copy every command</button>
+      <button class="secondary" id="g_dl">Download this guide</button><span class="small" id="g_said"></span></div>
+    <ol class="guide-steps">${g.steps.map((st, i) => `<li><b>${esc(st.title)}</b><p>${marked(gfill(st.say, values))}</p>
+      ${st.command ? `<pre>${marked(commandOf(st))}</pre><button class="secondary" data-copy="${i}">Copy</button>` : ""}</li>`).join("")}</ol></div>`;
+  const said = (t) => { const el = $("#g_said"); if (el) { el.textContent = t; setTimeout(() => { el.textContent = ""; }, 2500); } };
+  const copyText = (t) => (navigator.clipboard ? navigator.clipboard.writeText(t).then(() => said("Copied."),
+    () => said("Your browser did not allow copying: select the command and copy it.")) : said("Select the command and copy it."));
+  $("#gback").onclick = () => { guide = null; render(); };
+  $("#main").querySelectorAll("[data-gk]").forEach((el) => el.addEventListener("change", () => {
+    store(G_VALUES, { ...stored(G_VALUES, {}), [el.dataset.gk]: el.value }); render();
+  }));
+  $("#main").querySelectorAll("input[name=g_os]").forEach((el) => el.addEventListener("change", () => { store(G_OS, el.value); render(); }));
+  $("#main").querySelectorAll("[data-copy]").forEach((b) => b.onclick = () => copyText(commandOf(g.steps[Number(b.dataset.copy)])));
+  $("#main").querySelectorAll("[data-tile-go]").forEach((b) => b.onclick = () => {
+    tile = b.dataset.tileGo; const t = TILES.find((x) => x.id === tile); tab = t.tabs.length === 1 ? TAB(t.tabs[0]) : null; step = 0; guide = null; render();
+  });
+  if (commands.length) $("#g_all").onclick = () => copyText(commands.join("\n"));
+  $("#g_dl").onclick = () => {
+    const lines = [`# ${g.title}`, "", `${g.for}.`, ""];
+    if (g.params.length) {
+      lines.push("## Your values", "");
+      g.params.forEach((p) => lines.push(`- ${p.label}: ${String(values[p.key] || "").trim() || `<${p.key}> (not given)`}`));
+      lines.push("");
+    }
+    lines.push(`## Steps (${os === "windows" ? "Windows, PowerShell" : "Linux or macOS"})`, "");
+    g.steps.forEach((st, i) => { lines.push(`### ${i + 1}. ${st.title}`, "", gfill(st.say, values), ""); if (st.command) lines.push("```", commandOf(st), "```", ""); });
+    download(`${g.id}.md`, lines.join("\n"));
+  };
   bindCrumbs();
 }
 
@@ -455,8 +582,8 @@ function renderBooks() {
 function renderQuick() {
   $("#main").innerHTML = `${crumbs()}<div class="card"><h2>Basic install: EA Explorer on this computer, no questions</h2>
     <p class="lead">No questions. Download the file for your computer and run it: it installs what is missing (Docker, and
-    on Windows Docker Desktop), gets EA Explorer, starts it, runs the smoke test (a few minutes), shows you the passwords and opens it in your browser; then it asks whether to run the full test (hours). It is the
-    laptop setup: for trying it, one person or a demo, never for a team (the server tabs are for that).</p>
+    on Windows Docker Desktop), gets EA Explorer, starts it, shows you the passwords and opens it in your browser. No test runs by itself: start the smoke test (minutes) or the full test (hours) on System admin > Self-test when you want. It is the
+    laptop setup: for trying it, one person or a demo, never for a team (the server tabs are for that).</p>${guidesLine("basic")}
     ${fieldHtml("version")}
     <div class="nav"><button class="primary" id="dl_win">Download for Windows (${esc(pickedVersion())})</button>
       <button class="primary" id="dl_sh">Download for Linux or macOS (${esc(pickedVersion())})</button></div>

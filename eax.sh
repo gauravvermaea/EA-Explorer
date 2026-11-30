@@ -420,9 +420,9 @@ wait_core() {
 }
 # --wait-all: waits until every part is up (the API's start-up status, D255): Reports, Documents, Diagrams, the sample data
 wait_all() {
-  local until=$(( $(date +%s) + 1800 )) t0 last="" now
-  t0=$(date +%s)
-  echo "Waiting for everything: Reports, Documents, Diagrams and the sample data (up to 30 minutes)..."
+  local mins=${1:-30} until t0 last="" now
+  until=$(( $(date +%s) + mins * 60 )); t0=$(date +%s)
+  echo "Waiting for everything: Reports, Documents, Diagrams and the sample data (up to $mins minutes)..."
   while [ "$(date +%s)" -lt "$until" ]; do
     now=$(compose exec -T api python -c "import json,urllib.request as u; d=json.load(u.urlopen('http://localhost:8000/api/startup',timeout=20)); print(d['overall']+'|'+', '.join(p['key']+': '+p['status'] for p in d['parts']))" 2>/dev/null | tail -n1 || true)
     if [ -n "$now" ] && [ "$now" != "$last" ]; then echo "  ${now#*|}"; last=$now; fi
@@ -432,7 +432,7 @@ wait_all() {
     esac
     sleep 10
   done
-  echo "Not everything was up after 30 minutes (see above); EA Explorer is usable, the rest may still come."
+  echo "Not everything was up after $mins minutes (see above); EA Explorer is usable, the rest may still come."
 }
 # Containers that are not part of running EA Explorer (owner, 19 Nov 2026, 05:45): SonarQube and its scanner, k6, the
 # platform's always-on test runner and a test run that has finished; up and down remove them (a running test is never
@@ -826,9 +826,9 @@ unknown_command() {
 # eax test --reset-survival: settings outlive a real reset (D561); eax test backup-restore, restore and full: the backup
 # and restore test runs one command after another from eax itself (R5.6-B1): one Python program for every form
 if [ "$CMD" = "test" ]; then case " $* " in *" test backup-cases "*|*" test release "*|*" test upgrade "*|*" --reset-survival "*|*" backup-restore "*|*" restore "*|*" full "*|*" sonar "*|*" test jenkins "*|*" test commands "*|*" test site-mirror "*|*" --url "*) exec "$BASH" ./eaxpy.sh "$@" ;; esac; fi
-[ "$CMD" = "upgrade" ] && exec "$BASH" ./eaxpy.sh "$@"   # one release up, the safe way (Release 22, D982)
-[ "$CMD" = "sync-sim" ] && exec "$BASH" ./eaxpy.sh "$@"   # the site mirror simulator (owner, 29 Nov 2026)
-[ "$CMD" = "sync-demo" ] && exec "$BASH" ./eaxpy.sh "$@"   # site pairing shown live (owner, 29 Nov 2026, 17:15)
+[ "$CMD" = upgrade ] && exec "$BASH" ./eaxpy.sh "$@"   # one release up, the safe way (Release 22, D982)
+[ "$CMD" = sync-sim ] && exec "$BASH" ./eaxpy.sh "$@"   # the site mirror simulator (owner, 29 Nov 2026)
+[ "$CMD" = sync-demo ] && exec "$BASH" ./eaxpy.sh "$@"   # site pairing shown live (owner, 29 Nov 2026, 17:15)
 case "$CMD" in
   help|-h|--help|/\?) show_help "${2:-}" "${3:-}"; exit $? ;;
   document)       shift; document "$@"; exit 0 ;;
@@ -857,17 +857,19 @@ case "$CMD" in
     exit 0 ;;
   console)        shift; console "$@"; exit 0 ;;
   cleanup)        shift; cleanup "$@"; exit 0 ;;
-  clean-run|clean-debug|clean-restart)
+  clean-run|clean-debug|clean-restart|clean-restart-full-test)
     # cleanup --all --yes, init, then up or debug: each as its own run of this script (own log);
-    # clean-restart brings the running containers down first
+    # clean-restart brings the running containers down first; clean-restart-full-test then waits up to an hour more for
+    # the sample data and runs test full with the options given (D1013)
     # the kind is the first word that is not an option; --certificate or --password passed on to init (R11.2)
     kind=laptop; modes=""
     for a in "${@:2}"; do
       case "$a" in --certificate|--password) modes="$modes $a" ;; --*) ;; *) [ "$kind" = laptop ] && kind="$a" ;; esac
     done
     last=up; [ "$CMD" = clean-debug ] && last=debug
+    [ "$CMD" = clean-restart-full-test ] && WAIT_ALL=1
     steps=("cleanup --all --yes" "init $kind$modes" "$last${WAIT_ALL:+ --wait-all}")
-    if [ "$CMD" = clean-restart ]; then
+    if [ "$CMD" = clean-restart ] || [ "$CMD" = clean-restart-full-test ]; then
       if [ -f "$ENV_FILE" ]; then steps=("down" "${steps[@]}")
       else echo "No $ENV_FILE yet: nothing running to bring down; going straight to clean-run."; fi
     fi
@@ -877,6 +879,14 @@ case "$CMD" in
       # shellcheck disable=SC2086
       "$BASH" "./$(basename "${BASH_SOURCE[0]}")" $step || { err "./eax.sh $step failed; $CMD stopped there."; exit 1; }
     done
+    if [ "$CMD" = clean-restart-full-test ]; then
+      echo; echo "=== waiting for the sample data and the rest to load (up to 60 minutes more), then ./eax.sh test full"
+      wait_all 60
+      unset EAX_BUILD_PULL
+      targs=(); for a in "${@:2}"; do case "$a" in --certificate|--password) ;; --*) targs+=("$a") ;; esac; done
+      echo; echo "=== ./eax.sh test full ${targs[*]}"
+      exec "$BASH" "./$(basename "${BASH_SOURCE[0]}")" test full "${targs[@]}"
+    fi
     exit 0 ;;
 esac
 

@@ -52,7 +52,6 @@ def test_services_json_is_in_step_with_docker_compose():
 
 
 def test_every_compose_service_is_in_the_cloud_or_left_out_with_its_reason():
-    import yaml
     yaml_, tags = CS._yaml()
     compose = yaml_.load((REPO / "docker-compose.yml").read_text(encoding="utf-8"), tags)["services"]
     for name, svc in compose.items():
@@ -75,7 +74,6 @@ def test_the_database_is_the_external_db_relay_and_nothing_mounts_the_docker_soc
 
 
 def test_each_password_reaches_the_containers_that_read_it_as_in_compose():
-    import yaml
     yaml_, tags = CS._yaml()
     compose = yaml_.load((REPO / "docker-compose.yml").read_text(encoding="utf-8"), tags)["services"]
     for name, svc in SPEC["services"].items():
@@ -257,6 +255,10 @@ def test_the_deploy_page_has_the_aws_and_azure_tile_and_no_vm():
 
 
 def test_the_deploy_repository_carries_the_cloud():
+    import shutil
+    if not shutil.which("git"):
+        pytest.skip("no git here: the deploy tool reads the files git keeps (the test runner has none; eax dev check on "
+                    "the machine runs it)")
     D = _load("deploy_repo", REPO / "tools" / "deploy_repo.py")
     files = D.plan()
     assert "cloud/proxy/templates/default.conf.template" in files

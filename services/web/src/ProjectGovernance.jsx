@@ -171,7 +171,7 @@ function StandardDialog({ url, data, s, onClose }) {
   }
   return (
     <Modal title={s.id ? `Change ${s.name}` : "Add a standard"} onClose={() => onClose()} wide
-      actions={<><button onClick={() => onClose()}>Cancel</button><button className="primary" disabled={!f.name.trim()} onClick={save}>Save</button></>}>
+      actions={<><button onClick={() => onClose()}>Cancel</button><button className="primary" disabled={!f.name.trim()} title={(!f.name.trim()) ? "Fill in the name first." : ""} onClick={save}>Save</button></>}>
       {err && <p className="status bad">{err}</p>}
       <div className="ed-form">
         <Field label="Area" hint="(Business, Data, Application, Technology, Security, or a new group)">
@@ -251,7 +251,7 @@ export function GovernanceTab({ p }) {
         onClose={(m) => { setDlg(null); if (m) setMsg({ ok: true, text: m }); }} />}
       {newKind && (
         <Modal title="A new kind of record" onClose={() => setNewKind(null)}
-          actions={<><button onClick={() => setNewKind(null)}>Cancel</button><button className="primary" disabled={!newKind.name.trim()}
+          actions={<><button onClick={() => setNewKind(null)}>Cancel</button><button className="primary" disabled={!newKind.name.trim()} title={(!newKind.name.trim()) ? "Fill in the name first." : ""}
             onClick={() => act(() => apiFetch(url, { method: "POST", body: JSON.stringify({ new_kind: { ...newKind, statuses: newKind.statuses.split(",") } }) }))
               .then((ok) => { if (ok) { setKind(newKind.name.trim()); setNewKind(null); } })}>Add</button></>}>
           <div className="ed-form">
@@ -280,7 +280,7 @@ function GovDialog({ url, data, r, can, onClose, onDelete }) {
   return (
     <Modal title={r.id ? `${r.ref} ${r.title}` : `Log a ${f.kind.toLowerCase()}`} onClose={() => onClose()} wide
       actions={<>{r.id && can && <button className="danger" onClick={onDelete}>Take out</button>}<button onClick={() => onClose()}>{can ? "Cancel" : "Close"}</button>
-        {can && <button className="primary" disabled={!f.title.trim()} onClick={save}>Save</button>}</>}>
+        {can && <button className="primary" disabled={!f.title.trim()} title={(!f.title.trim()) ? "Fill in the title first." : ""} onClick={save}>Save</button>}</>}>
       {err && <p className="status bad">{err}</p>}
       <div className="ed-form">
         {!r.id && <Field label="Kind"><select value={f.kind} onChange={(e) => { const nk = data.kinds.find((x) => x.name === e.target.value); setF({ ...f, kind: e.target.value, status: nk.statuses[0] }); }}>
@@ -489,7 +489,7 @@ function ApprovalBox({ url, r, can, onDone }) {
       {mode === "send" && <button className="primary" onClick={() => run(() => post({ action: "send", note: text }))}>Send to the sign-off people</button>}
       {mode === "evidence" && <div className="row-gap">
         <input type="file" onChange={(e) => setFile(e.target.files[0] || null)} aria-label="Evidence file" />
-        <button className="primary" disabled={!text.trim() && !file} onClick={() => run(evidence)}>Mark approved</button>
+        <button className="primary" disabled={!text.trim() && !file} title={(!text.trim() && !file) ? "Choose a file first." : ""} onClick={() => run(evidence)}>Mark approved</button>
         <span className="small quiet">A reason, a file (minutes, an email, a signed page), or both.</span></div>}
       {hist && <table className="grid-table small" style={{ marginTop: 8 }}>
         <thead><tr><th>When</th><th>Who</th><th>What</th><th>Note</th></tr></thead>

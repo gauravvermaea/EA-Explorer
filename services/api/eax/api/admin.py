@@ -1120,9 +1120,10 @@ class Coverage(MethodView):
     @require_auth("system.operate")
     def get(self):
         """Code coverage of the API since it started (D642; EAX_COVERAGE=on): the share of EA Explorer's lines run, by
-        area and by file (the least covered first). The self-test keeps it with its run"""
+        area and by file (the least covered first), kept two minutes; ?fresh=true makes it now. The self-test keeps it
+        with its run"""
         from .. import coverage_probe
-        return coverage_probe.report()
+        return coverage_probe.report(fresh=request.args.get("fresh") == "true")
 
 
 # ---------------------------------------------------------------- the sites (R2.1, D646)

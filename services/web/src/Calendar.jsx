@@ -112,7 +112,7 @@ function EventDialog({ cal, ev, may, onClose }) {
     <Modal title={isNew ? "A new event" : ev.topic} onClose={() => onClose()}
       actions={<>{!isNew && <><button className="danger" onClick={() => go(() => apiFetch(`${base}/events/${ev.id}`, { method: "DELETE" }))}>Delete</button>
         {ev.repeat !== "none" && ev._date && <button onClick={() => go(() => apiFetch(`${base}/events/${ev.id}`, { method: "PUT", body: JSON.stringify({ skip: ev._date }) }))}>Skip {ev._date}</button>}</>}
-        <button onClick={() => onClose()}>Cancel</button>{canEdit && <button className="primary" disabled={!f.topic.trim() || !f.starts_on} onClick={save}>Save</button>}</>}>
+        <button onClick={() => onClose()}>Cancel</button>{canEdit && <button className="primary" disabled={!f.topic.trim() || !f.starts_on} title={(!f.topic.trim()) ? "Fill in the topic first." : (!f.starts_on) ? "Choose the start date first." : ""} onClick={save}>Save</button>}</>}>
       {err && <p className="status bad">{err}</p>}
       <div className="ed-form">
         <label className="ed-field"><span>Topic</span><input value={f.topic} onChange={(e) => set("topic", e.target.value)} autoFocus /></label>

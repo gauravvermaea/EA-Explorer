@@ -276,7 +276,7 @@ function TicketPage({ ident }) {
                 </select>
               </div>
               <div className="desk-actions">
-                <button className="primary" disabled={!to} onClick={() => act("assign", { to })}>Assign</button>
+                <button className="primary" disabled={!to} title={(!to) ? "Choose one first." : ""} onClick={() => act("assign", { to })}>Assign</button>
                 {!t.assigned_to && <button onClick={() => act("assign", {})}>Take it myself</button>}
               </div>
             </section>)}

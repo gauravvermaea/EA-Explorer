@@ -2,7 +2,7 @@
 
 A new machine made from a backup or a DR pack, nothing lost.
 
-On screen: System Admin > Setup > Building an environment from a backup, where you fill in your values and get every command ready to copy. On the machine: `eax setup rebuild` with `--set KEY=VALUE` for each value. In Jenkins: the `setup` pipeline with `rebuild`.
+On screen: System Admin > Tools > Setup > Setup guides > Building an environment from a backup (the deploy page, the same as the deploy repository's: https://gauravvermaea.github.io/EA-Explorer-Deploy/), where you fill in your values and get every command ready to copy. On the machine: `eax setup rebuild` with `--set KEY=VALUE` for each value. In Jenkins: the `setup` pipeline with `rebuild`.
 
 ## Your values
 

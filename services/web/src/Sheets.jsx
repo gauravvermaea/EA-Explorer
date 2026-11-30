@@ -129,7 +129,7 @@ export function Download({ model, m, format = "xlsx", empty = false }) {
         ))}
         <label title="The same columns and drop-downs with no rows: the published format for another system to fill (docs/import-formats.md)">
           <input type="checkbox" checked={blank} onChange={(e) => setBlank(e.target.checked)} /> Empty template</label>
-        <button className="primary" disabled={!types.length || (task && !task.done)} onClick={build}>
+        <button className="primary" disabled={!types.length || (task && !task.done)} title={(!types.length) ? "Choose at least one of the types first." : ((task && !task.done)) ? "Wait: it is still working." : ""} onClick={build}>
           {task && !task.done ? "Building..." : `⬇ Build and download (${types.length} type${types.length === 1 ? "" : "s"})`}</button>
       </div>
       {task?.done && <p className={`status ${task.status === "done" ? "ok" : "bad"}`}>{task.message}
@@ -164,7 +164,7 @@ export function Upload({ model, m, may, onDone }) {
       {!may ? <p className="quiet small">Loading needs a role that changes the content of {m.name}.</p> : (
         <div className="toolbar">
           <input type="file" accept=".xlsx,.xlsm,.csv,.txt,.zip" onChange={(e) => setFile(e.target.files[0] || null)} />
-          <button className="primary" disabled={!file || busy} onClick={upload}>{busy ? "Uploading..." : "⬆ Upload and preview"}</button>
+          <button className="primary" disabled={!file || busy} title={(!file) ? "Choose a file first." : (busy) ? "Wait: it is still working." : ""} onClick={upload}>{busy ? "Uploading..." : "⬆ Upload and preview"}</button>
         </div>
       )}
       {err && <p className="status bad">{err}</p>}
@@ -218,7 +218,7 @@ function LoadPage({ model, m, id }) {
         ) : null}
         <div className="toolbar">
           {delivery && <DeliveryActions model={model} load={l} onMessage={setMsg} />}
-          {l.status === "previewed" && !delivery && <button className="primary" disabled={!toAdd || (task && !task.done)}
+          {l.status === "previewed" && !delivery && <button className="primary" disabled={!toAdd || (task && !task.done)} title={(!toAdd) ? "Choose at least one first." : ((task && !task.done)) ? "Wait: it is still working." : ""}
             onClick={() => act(async () => { const out = await post(`/api/v1/loads/${id}/add`); trackTask(out.task, `#/metamodel/${model}/changes`); setTaskId(out.task.id); return out; },
               "Adding in the background: the bar at the top says when it is done.")}>
             {task && !task.done ? "Adding..." : `Add ${toAdd} change${toAdd === 1 ? "" : "s"} to my uncommitted changes`}</button>}
@@ -352,7 +352,7 @@ function MapColumns({ model, load, onDone }) {
       })}
       <div className="toolbar">
         <input placeholder="Save the mapping as (optional)" value={saveAs} onChange={(e) => setSaveAs(e.target.value)} style={{ minWidth: 260 }} />
-        <button className="primary" disabled={load.needs_mapping.some((n) => !maps[n.sheet].entity_type)} onClick={() => send({
+        <button className="primary" disabled={load.needs_mapping.some((n) => !maps[n.sheet].entity_type)} title={(load.needs_mapping.some((n) => !maps[n.sheet].entity_type)) ? "Fill in or choose what is still needed above first." : ""} onClick={() => send({
           mapping: Object.fromEntries(load.needs_mapping.map((n) => {
             const mp = maps[n.sheet];
             const fields = fieldsFor(mp.entity_type);

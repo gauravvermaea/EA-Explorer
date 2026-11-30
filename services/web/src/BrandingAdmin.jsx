@@ -70,7 +70,7 @@ export default function BrandingAdmin() {
           <span className="small quiet"> Empty: EA Explorer. Another name shows EA Explorer small beside it.</span></td></tr>
       </tbody></table>}
       <div className="row-gap" style={{ marginTop: 10 }}>
-        <button className="primary" disabled={!changed} onClick={() => run(async () => { await apiFetch("/api/v1/admin/branding", { method: "PUT", body: JSON.stringify(form) }); await endPreview(); },
+        <button className="primary" disabled={!changed} title={(!changed) ? "Nothing has changed yet." : ""} onClick={() => run(async () => { await apiFetch("/api/v1/admin/branding", { method: "PUT", body: JSON.stringify(form) }); await endPreview(); },
           "Saved: every screen uses it from the next page they open.")}>Save</button>
         {changed && <button onClick={() => { setForm({ theme: data.theme, personal: !!data.personal, own: !!data.own, hidden: data.hidden || [], product_name: data.product_name || "" }); void endPreview(); }}>Undo my edits</button>}
       </div>
@@ -133,7 +133,7 @@ export default function BrandingAdmin() {
         <textarea rows={8} value={add.css} placeholder=":root { --accent: #0b6e4f; }" aria-label="The theme's CSS" spellCheck={false}
           onChange={(e) => setAdd({ ...add, css: e.target.value })} />
         <div className="row-gap">
-          <button className="primary" disabled={!add.name.trim() || !add.css.trim()} onClick={saveTheme}>{add.replace ? "Replace it" : "Add it"}</button>
+          <button className="primary" disabled={!add.name.trim() || !add.css.trim()} title={(!add.name.trim()) ? "Fill in the name first." : (!add.css.trim()) ? "Fill in the style (CSS) first." : ""} onClick={saveTheme}>{add.replace ? "Replace it" : "Add it"}</button>
           {(add.name || add.css) && <button onClick={() => setAdd({ name: "", css: "", replace: "" })}>Cancel</button>}
         </div>
       </div>
@@ -181,7 +181,7 @@ function Fonts({ fonts, run }) {
         <label className="button-like">{f.file ? f.file.name : "Choose the font file…"}
           <input type="file" accept=".woff2,.woff,.ttf,.otf,font/woff2,font/woff,font/ttf,font/otf" hidden
             onChange={(e) => { const file = e.target.files?.[0]; e.target.value = ""; if (file) setF({ ...f, file, family: f.family || file.name.replace(/\.[^.]+$/, "").replace(/[-_]+/g, " ") }); }} /></label>
-        <button className="primary" disabled={!f.file || !f.family.trim()} onClick={send}>Upload the font</button>
+        <button className="primary" disabled={!f.file || !f.family.trim()} title={(!f.file) ? "Choose a file first." : (!f.family.trim()) ? "Fill in the family first." : ""} onClick={send}>Upload the font</button>
       </div>
     </div>
   );

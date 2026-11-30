@@ -209,6 +209,65 @@ def cabinet_path(path: str, root: int) -> int:
     return cid
 
 
+def cabinet_children(cabinet_id: int) -> list[dict]:
+    """The cabinets right under a cabinet: [{id, label, ...}]."""
+    return [c for c in _json("GET", f"/cabinets/{cabinet_id}/").get("children") or [] if isinstance(c, dict)]
+
+
+def cabinet_documents(cabinet_id: int) -> list[int]:
+    """The documents in a cabinet (not in the cabinets under it), page by page."""
+    out, page = [], f"/cabinets/{cabinet_id}/documents/?page_size={PAGE}"
+    while page:
+        body = _json("GET", page)
+        out += [int(d["id"]) for d in body.get("results", []) if d.get("id") is not None]
+        page = body.get("next")
+    return out
+
+
+def _gone(exc: Exception) -> bool:
+    return getattr(exc, "http", None) == 404
+
+
+def delete_document(document_id: int) -> None:
+    """A document deleted for good: to Mayan's trash, then out of it (a 404 at either step: already gone)."""
+    for path in (f"/documents/{document_id}/", f"/trashed_documents/{document_id}/"):
+        try:
+            _request("DELETE", path)
+        except MayanError as exc:
+            if not _gone(exc):
+                raise
+
+
+def delete_cabinet(cabinet_id: int, documents: bool = True) -> int:
+    """A cabinet deleted with the cabinets under it and (documents) the documents in them, for good: a test project's
+    folder, or an archived project's (its files are in its archive file). Returns the documents deleted. Before this, it
+    was called where it did not exist (fixtures.purge, archive.py: hasattr was False), so every test project's folders
+    and template copies stayed in Documents and each run left more for Mayan to list (the full test of 30 Nov 2026:
+    "Documents (Mayan) cannot be reached: timed out", a project upload answered 503)."""
+    try:
+        body = _json("GET", f"/cabinets/{cabinet_id}/")
+    except MayanError as exc:
+        if _gone(exc):
+            return 0
+        raise
+    n = 0
+    for child in body.get("children") or []:
+        if isinstance(child, dict) and child.get("id"):
+            n += delete_cabinet(int(child["id"]), documents)
+    if documents:
+        for d in cabinet_documents(cabinet_id):
+            delete_document(d)
+            n += 1
+    try:
+        _request("DELETE", f"/cabinets/{cabinet_id}/")
+    except MayanError as exc:
+        if not _gone(exc):
+            raise
+    for k in [k for k, v in _cabinets.items() if v == cabinet_id or k[0] == cabinet_id]:
+        _cabinets.pop(k, None)
+    return n
+
+
 def add_to_cabinet(cabinet_id: int, document_id: int) -> None:
     """Puts a document in a cabinet (a project's folder in Documents)."""
     _json("POST", f"/cabinets/{cabinet_id}/documents/add/", {"document": document_id})

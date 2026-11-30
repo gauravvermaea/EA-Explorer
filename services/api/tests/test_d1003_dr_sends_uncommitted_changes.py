@@ -36,7 +36,8 @@ def test_the_drafts_are_sent_as_their_content_changes_and_put_in_as_their_author
     assert "s.status IN ('open', 'requested', 'returned')" in out and "c.status = 'pending'" in out
     assert "is_test_data" in out                       # the self-test's own models are never sent
     din = inspect.getsource(sp.drafts_in)
-    assert "status = 'discarded', note = 'no longer pending on the sending site'" in din   # committed or discarded there
+    # committed or discarded there; the reason kept where this site has the note column (D1003)
+    assert "SET status = 'discarded'{why}" in din and "\", note = 'no longer pending on the sending site'\" if \"note\" in pt" in din
     assert "CAST(:guid AS uuid)" in din                 # the same ids: the next sync brings them in line
 
 

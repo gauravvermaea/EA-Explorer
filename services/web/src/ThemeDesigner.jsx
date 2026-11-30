@@ -146,8 +146,8 @@ export default function ThemeDesigner({ themes, fonts: uploaded, onSaved, mine =
         </div>
         <div className="row-gap">
           <input value={name} maxLength={60} onChange={(e) => setName(e.target.value)} placeholder="The theme's name" aria-label="Designed theme's name" />
-          {replace && <button className="primary" disabled={!name.trim()} onClick={() => save(false)}>Save changes</button>}
-          <button className={replace ? "" : "primary"} disabled={!name.trim()} onClick={() => save(true)}>Save as a new theme</button>
+          {replace && <button className="primary" disabled={!name.trim()} title={(!name.trim()) ? "Fill in the name first." : ""} onClick={() => save(false)}>Save changes</button>}
+          <button className={replace ? "" : "primary"} disabled={!name.trim()} title={!name.trim() ? "Give the theme a name first." : undefined} onClick={() => save(true)}>Save as a new theme</button>
         </div>
       </>}
       {msg.text && <p className={`status ${msg.ok ? "ok" : "bad"}`} role="status">{msg.text}</p>}

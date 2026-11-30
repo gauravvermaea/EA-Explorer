@@ -162,8 +162,29 @@ def combine(live: dict, unit: dict) -> dict:
     return out
 
 
-def report() -> dict:
-    """Every worker's measurement so far, combined, as a summary (the workers' own files are kept)."""
+REPORT_SECONDS = 120              # a report is kept this long: combining every worker's data takes a minute or more
+_report: dict = {"at": 0.0, "out": None}
+_report_lock = threading.Lock()
+
+
+def report(fresh: bool = False) -> dict:
+    """Every worker's measurement so far, combined, as a summary (the workers' own files are kept). Made once at a time
+    and kept for REPORT_SECONDS (the full test of 30 Nov 2026: the endpoint asked as two roles one after the other made
+    it twice, and the second ran past the minute a call is given: "it-admin: no answer"); fresh: made now (the
+    self-test's own reading at its end)."""
+    if not enabled():
+        return _build()
+    with _report_lock:
+        if not fresh and _report["out"] is not None and time.time() - _report["at"] < REPORT_SECONDS:
+            return {**_report["out"], "made_seconds_ago": int(time.time() - _report["at"])}
+        out = _build()
+        if out.get("percent") is not None:
+            _report.update(at=time.time(), out=out)
+        return out
+
+
+def _build() -> dict:
+    """The report made now."""
     if not enabled():
         return {"on": False, "why": "Code coverage is off: set EAX_COVERAGE=on in the config file and restart (eax up)."}
     try:

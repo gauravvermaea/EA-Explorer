@@ -147,7 +147,7 @@ function ResolveDialog({ n, onClose }) {
   }
   return (
     <Modal title="Resolve" onClose={onClose}
-      actions={<><button onClick={onClose}>Cancel</button><button className="primary" disabled={!note.trim()} onClick={save}>Resolve</button></>}>
+      actions={<><button onClick={onClose}>Cancel</button><button className="primary" disabled={!note.trim()} title={(!note.trim()) ? "Fill in the note first." : ""} onClick={save}>Resolve</button></>}>
       <p><strong>{n.title}</strong></p>
       <p className="quiet small">Resolved once for everyone who got it: say what you did.</p>
       <textarea rows={4} style={{ width: "100%" }} value={note} onChange={(e) => setNote(e.target.value)} placeholder="What was done" autoFocus />
@@ -227,7 +227,7 @@ function NewRequest() {
       <label>Subject <input value={subject} maxLength={200} onChange={(e) => setSubject(e.target.value)} placeholder="What you ask for, in a line" /></label>
       <label>Details <textarea rows={8} value={body} onChange={(e) => setBody(e.target.value)} placeholder="Everything they need to know (no attachments)" /></label>
       <div className="row-gap">
-        <button className="primary" disabled={busy || !to.trim() || !subject.trim()} onClick={send}>{busy ? "Sending..." : note ? "Keep the note" : "Send the request"}</button>
+        <button className="primary" disabled={busy || !to.trim() || !subject.trim()} title={(busy) ? "Wait: it is still working." : (!to.trim()) ? "Fill in who it goes to first." : (!subject.trim()) ? "Fill in the subject first." : ""} onClick={send}>{busy ? "Sending..." : note ? "Keep the note" : "Send the request"}</button>
       </div>
       {err && <p className="status bad">{err}</p>}
     </div>
@@ -286,7 +286,7 @@ function CloseDialog({ what, onClose, onSave }) {
   return (
     <Modal title={label} onClose={onClose}
       actions={<><button onClick={onClose}>Cancel</button>
-        <button className="primary" disabled={what !== "open" && !note.trim()} onClick={() => onSave(note)}>{label}</button></>}>
+        <button className="primary" disabled={what !== "open" && !note.trim()} title={(what !== "open" && !note.trim()) ? "Fill in the note first." : ""} onClick={() => onSave(note)}>{label}</button></>}>
       <p className="quiet small">{what === "done" ? "Say what was done." : what === "declined" ? "Say why it is declined." : "Say why it is opened again."}</p>
       <textarea rows={4} style={{ width: "100%" }} value={note} onChange={(e) => setNote(e.target.value)} autoFocus />
     </Modal>
@@ -432,7 +432,7 @@ function DecideDialog({ model, d, onClose }) {
   return (
     <Modal title={d.accept ? "Accept the metamodel changes" : "Reject the metamodel changes"} onClose={onClose}
       actions={<><button onClick={onClose}>Cancel</button>
-        <button className="primary" disabled={busy || (!d.accept && !note.trim())} onClick={save}>{d.accept ? "Accept" : "Reject"}</button></>}>
+        <button className="primary" disabled={busy || (!d.accept && !note.trim())} title={(busy) ? "Wait: it is still working." : ((!d.accept && !note.trim())) ? "Fill in the note first." : ""} onClick={save}>{d.accept ? "Accept" : "Reject"}</button></>}>
       <p className="small">{d.accept
         ? "The changes are made in this model at once, as a new metamodel version, and everyone on the model gets the change document."
         : "This model keeps its metamodel as it is and differs from its parent from now on; the note stays in its lineage."}</p>
@@ -568,7 +568,7 @@ export function WebhooksPanel() {
         <input placeholder="https://..." value={form.url} onChange={(e) => setForm({ ...form, url: e.target.value })} style={{ minWidth: 320 }} />
         {data.kinds.map((k) => <label key={k} className="small"><input type="checkbox" checked={form.kinds.includes(k)} onChange={() => toggle(k)} /> {CATEGORY[k]}</label>)}
         <span className="quiet small">{form.kinds.length ? "" : "(none ticked: every kind)"}</span>
-        <button className="primary" disabled={!form.name.trim() || !form.url.trim()} onClick={add}>Add webhook</button>
+        <button className="primary" disabled={!form.name.trim() || !form.url.trim()} title={(!form.name.trim()) ? "Fill in the name first." : (!form.url.trim()) ? "Fill in the address first." : ""} onClick={add}>Add webhook</button>
       </div>
       {msg && <p className="status ok">{msg}</p>}
       {err && <p className="status bad">{err}</p>}

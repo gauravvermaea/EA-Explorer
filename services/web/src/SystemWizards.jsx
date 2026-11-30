@@ -117,7 +117,7 @@ function GiveAccess({ onClose }) {
     <Modal wide title="Give a person access" onClose={onClose}
       actions={done ? <button className="primary" onClick={onClose}>Close</button> : <>
         <button onClick={onClose}>Cancel</button>{step > 0 && <button onClick={() => setStep(step - 1)}>Back</button>}
-        {step < 2 ? <button className="primary" disabled={(step === 0 && !person) || (step === 1 && !chosen.length)} onClick={() => setStep(step + 1)}>Next</button>
+        {step < 2 ? <button className="primary" disabled={(step === 0 && !person) || (step === 1 && !chosen.length)} title={((step === 0 && !person)) ? "Choose the person first." : ((step === 1 && !chosen.length)) ? "Choose at least one first." : ""} onClick={() => setStep(step + 1)}>Next</button>
           : <button className="primary" disabled={busy} onClick={run}>{busy ? "Giving…" : `Give ${chosen.length} role${chosen.length === 1 ? "" : "s"}`}</button>}</>}>
       <ol className="wiz-steps">{["The person", "Models and roles", "Confirm"].map((s, i) => <li key={s} className={i === step ? "on" : i < step ? "done" : ""}>{s}</li>)}</ol>
       {done ? <ul>{done.map(([ok, t]) => <li key={t} className={ok ? "status ok" : "status bad"}>{t}</li>)}</ul>
@@ -168,7 +168,7 @@ function TakeAccess({ onClose }) {
     <Modal wide title="Take a person's access away" onClose={onClose}
       actions={done ? <button className="primary" onClick={onClose}>Close</button> : <>
         <button onClick={onClose}>Cancel</button>{step > 0 && <button onClick={() => setStep(step - 1)}>Back</button>}
-        {step < 2 ? <button className="primary" disabled={(step === 0 && !person) || (step === 1 && !chosen.length)} onClick={() => setStep(step + 1)}>Next</button>
+        {step < 2 ? <button className="primary" disabled={(step === 0 && !person) || (step === 1 && !chosen.length)} title={((step === 0 && !person)) ? "Choose the person first." : ((step === 1 && !chosen.length)) ? "Choose at least one first." : ""} onClick={() => setStep(step + 1)}>Next</button>
           : <button className="danger" disabled={busy} onClick={run}>{busy ? "Taking away…" : `Take ${chosen.length} away`}</button>}</>}>
       <ol className="wiz-steps">{["The person", "What goes", "Confirm"].map((s, i) => <li key={s} className={i === step ? "on" : i < step ? "done" : ""}>{s}</li>)}</ol>
       {done ? <ul>{done.map(([ok, t]) => <li key={t} className={ok ? "status ok" : "status bad"}>{t}</li>)}</ul>
@@ -235,7 +235,7 @@ function RestoreWizard({ onClose }) {
     <Modal wide title="Restore" onClose={onClose}
       actions={<><button onClick={onClose}>Cancel</button>{step > 0 && <button onClick={() => { setStep(0); setPick(null); }}>Back</button>}
         {step === 0 ? <button className="primary" onClick={() => setStep(1)}>Next</button>
-          : <button className="primary" disabled={!pick} onClick={() => setFinal(what === "model" ? "model" : what === "all" ? "all" : "infra")}>Next</button>}</>}>
+          : <button className="primary" disabled={!pick} title={(!pick) ? "Choose one first." : ""} onClick={() => setFinal(what === "model" ? "model" : what === "all" ? "all" : "infra")}>Next</button>}</>}>
       <ol className="wiz-steps">{["What comes back", "Which backup", "Confirm"].map((s, i) => <li key={s} className={i === step ? "on" : i < step ? "done" : ""}>{s}</li>)}</ol>
       {error && <p className="status bad">{error}</p>}
       {step === 0 ? <div className="ed-form">

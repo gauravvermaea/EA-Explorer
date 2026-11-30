@@ -111,6 +111,52 @@ def reset() -> None:
     say("SonarQube's own data deleted; it starts afresh.")
 
 
+def running() -> bool | None:
+    """Whether SonarQube's container is there (running or stopped); None when Docker does not answer."""
+    code, out = capture(["docker", "ps", "-a", "--filter", f"name=^{project_name()}-sonarqube-1$", "--format", "{{.Names}}"])
+    if code != 0:
+        return None
+    return bool(out.strip())
+
+
+def stop() -> bool:
+    """SonarQube removed once its tests are done (owner, 29 Nov 2026, 22:07: "moving forward ensure sonar stops after
+    tests are done"; D1011), its data kept, and checked gone; says so when it is not. True when it is gone."""
+    compose(["--profile", "test", "rm", "-sf", "sonarqube"], no_throw=True)
+    there = running()
+    if there:
+        compose(["--profile", "test", "rm", "-sf", "sonarqube"], no_throw=True)     # once more: it was still stopping
+        there = running()
+    if there:
+        warn(f"SonarQube is still there after its tests: docker rm -f {project_name()}-sonarqube-1 removes it "
+             "(its data is kept).")
+        return False
+    return True
+
+
+def scan_running(now: float | None = None) -> bool:
+    """Another scan holds the lock (and the lock is not one left by a scan that stopped without its clean-up)."""
+    now = time.time() if now is None else now
+    if not LOCK.is_file():
+        return False
+    try:
+        since = float(LOCK.read_text(encoding="utf-8").split()[0])
+    except (ValueError, IndexError, OSError):
+        return False
+    return now - since < LOCK_HOURS * 3600
+
+
+def after_tests() -> None:
+    """At the end of a test run, however it ended (failed, stopped with Ctrl+C), and at the start of one (a run cut off
+    before, by a closed window or a laptop asleep, left SonarQube behind): SonarQube removed unless a scan is running
+    now. eax sonar open's pages close too; eax sonar open opens them again (D1011)."""
+    if scan_running():
+        return
+    if running():
+        say("SonarQube was left running: removing it (its data and the last scan kept).")
+        stop()
+
+
 def take_lock(now: float | None = None) -> None:
     """One scan at a time (R14.16, 21 Nov 2026: eax test sonar started while the full test's scan ran; its clean-up
     removed SonarQube under the first, which then could not upload). Refuses while another scan holds the lock."""
@@ -170,7 +216,7 @@ def _scan(rest: list[str]) -> int:
         os.environ.pop("SONAR_TOKEN", None)
         TOKEN.unlink(missing_ok=True)
         if "--keep" not in rest and "--open" not in rest:
-            compose(["--profile", "test", "rm", "-sf", "sonarqube"], no_throw=True)
+            stop()
         if "--open" in rest:
             ok(f"SonarQube is open at {open_address()} (this computer only) until eax down. Sign in as admin; "
                "the password is in work/tests/sonar/admin.")

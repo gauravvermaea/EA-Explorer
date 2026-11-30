@@ -156,7 +156,7 @@ export default function MergeTab({ model, m }) {
               <input type="file" ref={fileRef} accept=".zip,.xlsx" onChange={() => setFrom("file")} /></label>
           </div>
           <div className="toolbar">
-            <button className="primary" disabled={busy || (from === "model" && !source)} onClick={upload}>
+            <button className="primary" disabled={busy || (from === "model" && !source)} title={(busy) ? "Wait: it is still working." : ((from === "model" && !source)) ? "Choose the source first." : ""} onClick={upload}>
               {busy ? "Reading..." : "Read and compare"}</button>
             
           </div>

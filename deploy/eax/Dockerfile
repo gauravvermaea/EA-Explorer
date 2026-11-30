@@ -24,6 +24,6 @@ RUN chmod 0755 /usr/local/bin/eax-entrypoint /usr/local/bin/eax \
 # machine's own user runs it, so what it writes in the folder stays theirs)
 ENV EAX_PYTHON=/usr/local/bin/python3 EAX_IN_CONTAINER=1 HOME=/tmp PYTHONDONTWRITEBYTECODE=1
 # a user of its own by default; the eax wrapper runs it as the machine's user (--user), whose files they are
-RUN useradd --uid 10001 --create-home --shell /bin/bash eax
+RUN groupadd --gid 10001 eax && useradd --uid 10001 --gid 10001 --create-home --shell /bin/bash eax
 USER eax
 ENTRYPOINT ["/usr/local/bin/eax-entrypoint"]

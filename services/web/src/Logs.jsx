@@ -209,7 +209,7 @@ function DeleteLogs() {
       <label className="radio-row"><input type="radio" checked={what === "all"} onChange={() => setWhat("all")} /> All of it</label>
       {what !== "all" && <label>From <input type="date" value={start} onChange={(e) => setStart(e.target.value)} /></label>}
       {what === "period" && <label> to <input type="date" value={end} onChange={(e) => setEnd(e.target.value)} /></label>}
-      <p><button className="danger" disabled={what !== "all" && !start || what === "period" && !end} onClick={go}>Delete</button></p>
+      <p><button className="danger" disabled={what !== "all" && !start || what === "period" && !end} title={(what !== "all" && !start) ? "Choose the start date first." : (what === "period" && !end) ? "Choose the end date first." : ""} onClick={go}>Delete</button></p>
       {err && <p className="status bad" role="alert">{err}</p>}
       {note && <p className="status ok">{note}</p>}
     </div>

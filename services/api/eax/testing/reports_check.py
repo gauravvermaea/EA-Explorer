@@ -516,6 +516,9 @@ def run(base: str, tokens: dict[str, str], ids: dict[str, str], record: Record, 
                         f"{uncommitted} shown" if uncommitted in found else "not in any chart")
                 if viewer is not None:
                     _from_screens(base, tokens, model, viewer, want, rec, send)
+                for s in sessions.values():           # the other people's browsers first: their dashboard pages can
+                    if s is not admin:                # hold the browser up (run 7 waited 15 minutes, D1027)
+                        s.close()
                 _remove_superset_users(admin, [secret[w][0] for w in PEOPLE if w != "super-admin"], log)
                 for s in sessions.values():
                     s.close()
@@ -674,6 +677,10 @@ def _remove_superset_users(admin: Session | None, names: list[str], log) -> None
     if admin is None:
         return
     try:
+        # a new, quiet page on Reports' own address: the last dashboard's page may be too busy to run a script at all,
+        # and Playwright waits for ever for one (run 7: 15 minutes, then the watchdog; D1027)
+        admin._fresh_page()
+        admin.page.goto(f"{admin.base}/api/v1/security/csrf_token/", wait_until="domcontentloaded", timeout=NAV_MS)
         s, d = admin.api("/api/v1/security/csrf_token/")
         token = (d or {}).get("result", "")
         for name in names:

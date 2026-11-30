@@ -60,6 +60,21 @@ def _run(fn, write: bool = False):
         abort(exc.status, message=str(exc))
 
 
+def _whole(name: str) -> int | None:
+    """A whole number in the address, or None when not given; anything else is refused with its name (run 7: limit=
+    not-a-number was answered 200 with the first page, D1027)."""
+    raw = request.args.get(name)
+    if raw in (None, ""):
+        return None
+    try:
+        n = int(raw)
+    except ValueError:
+        abort(422, message=f"{name} is a whole number, not \"{raw[:40]}\".")
+    if n < 0:
+        abort(422, message=f"{name} is 0 or more.")
+    return n
+
+
 @blp.route("")
 class ChangeLog(MethodView):
     """/api/v1/change-log: GET the change log as you may see it (your own; every change of models you administer;
@@ -70,8 +85,8 @@ class ChangeLog(MethodView):
     @require_auth()
     def get(self):
         """The change log as you may see it (your own; every change of models you administer; Super Admin: all), newest first"""
-        return _run(lambda c, log: cl.entries(c, g.user, _filters(), request.args.get("limit", type=int) or cl.LIMIT,
-                                              request.args.get("offset", type=int) or 0, cl=log))
+        limit, offset = _whole("limit"), _whole("offset")
+        return _run(lambda c, log: cl.entries(c, g.user, _filters(), limit or cl.LIMIT, offset or 0, cl=log))
 
 
 @blp.route("/export")

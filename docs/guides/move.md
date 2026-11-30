@@ -2,7 +2,7 @@
 
 A laptop to a server, or one server to another, nothing lost.
 
-On screen: System Admin > Setup > Moving to a new machine, where you fill in your values and get every command ready to copy. On the machine: `eax setup move` with `--set KEY=VALUE` for each value. In Jenkins: the `setup` pipeline with `move`.
+On screen: System Admin > Tools > Setup > Setup guides > Moving to a new machine (the deploy page, the same as the deploy repository's: https://gauravvermaea.github.io/EA-Explorer-Deploy/), where you fill in your values and get every command ready to copy. On the machine: `eax setup move` with `--set KEY=VALUE` for each value. In Jenkins: the `setup` pipeline with `move`.
 
 ## Your values
 

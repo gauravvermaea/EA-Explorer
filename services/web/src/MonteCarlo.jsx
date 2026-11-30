@@ -263,7 +263,9 @@ function StudyPage({ project, studyId, base }) {
     setSettings(s.settings || {});
     setRuns(s.runs);
     setView(null);
-  }, [s]);
+  // only when the study itself changed (another one, or saved): a page refresh that reads it again (refreshAll, after
+  // any background task) wiped the rows being typed, and Save then kept none (run 7's Monte Carlo journey, D1027)
+  }, [s?.id, s?.updated_at]); // eslint-disable-line react-hooks/exhaustive-deps
   if (error) return <p className="status bad">{error}</p>;
   if (!s) return <p>Loading…</p>;
   const may = base?.may_change;
@@ -359,7 +361,7 @@ function NewStudy({ project, kinds, units }) {
       <label>The question <input size={50} value={f.question} onChange={(e) => setF({ ...f, question: e.target.value })} /></label>
       {f.kind === "roadmap" ? <label>Durations in <select value={f.unit} onChange={(e) => setF({ ...f, unit: e.target.value })}>{units.map((u) => <option key={u}>{u}</option>)}</select></label>
         : <label>Currency <input size={5} value={f.currency} placeholder="ZAR" onChange={(e) => setF({ ...f, currency: e.target.value })} /></label>}
-      <button className="primary" disabled={!f.name.trim()} onClick={make}>Make the study</button>
+      <button className="primary" disabled={!f.name.trim()} title={(!f.name.trim()) ? "Fill in the name first." : ""} onClick={make}>Make the study</button>
       {msg && <p className="status bad small">{msg}</p>}
     </details>
   );

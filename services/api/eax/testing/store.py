@@ -137,7 +137,7 @@ def estimate_minutes(level: str, suites: list[str], watch: bool = False) -> tupl
     if level == "smoke":
         return (2, 5)
     lo, hi = 1, 2                                                   # its fixtures: models, a project, accounts
-    add = {"api": (3, 10), "ui": (2, 5), "db": (0, 1), "jobs": (0, 1), "mcp": (1, 3), "security": (5, 15), "reports": (5, 15), "performance": (5, 20), "attack": (60, 180), "backup": (3, 15), "restore": (20, 90)}
+    add = {"api": (3, 10), "api-scenario": (10, 30), "ui": (2, 5), "story": (25, 45), "db": (0, 1), "jobs": (0, 1), "mcp": (1, 3), "security": (5, 15), "reports": (5, 15), "performance": (5, 20), "attack": (60, 180), "backup": (3, 15), "restore": (20, 90)}
     for s in suites:
         lo, hi = lo + add[s][0], hi + add[s][1]
     if watch:
@@ -221,6 +221,8 @@ def command_line(run: dict[str, Any], eax: str = ".\\eax") -> str:
         # full: every suite, or every one the web runs; a full run from before the performance suite (R5.18) too
         fulls = (set(SUITES), set(WEB_SUITES), set(SUITES) - {"performance"}, set(WEB_SUITES) - {"performance"},
                  set(SUITES) - {"performance", "attack"}, set(WEB_SUITES) - {"performance", "attack"})
+        fulls += tuple(f - {"api-scenario"} for f in fulls)     # a full run from before the API scenarios (D1019)
+        fulls += tuple(f - {"story"} for f in fulls)            # a full run from before the story (D1026)
         if suites and set(suites) not in fulls:
             bits += [f"--suite {x}" for x in suites]
     else:
@@ -349,7 +351,7 @@ def progress(conn, run: dict[str, Any], done: int) -> dict[str, Any]:
             "percent": round(100 * done / total) if total else 100}
 
 
-PHASE_NAMES = {"api": "API", "ui": "Browser", "db": "Database", "jobs": "Jobs", "mcp": "MCP", "security": "Security", "reports": "Reports",
+PHASE_NAMES = {"api": "API", "api-scenario": "API scenarios", "ui": "Browser", "story": "The story", "db": "Database", "jobs": "Jobs", "mcp": "MCP", "security": "Security", "reports": "Reports",
                "performance": "Performance", "attack": "Attack", "backup": "Backups", "restore": "Restore", "smoke": "Smoke"}
 
 

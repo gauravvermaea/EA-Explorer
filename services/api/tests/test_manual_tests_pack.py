@@ -8,7 +8,6 @@ from __future__ import annotations
 import csv
 import importlib.util
 import io
-import json
 import re
 import zipfile
 from pathlib import Path

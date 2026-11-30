@@ -151,12 +151,37 @@ def csp_blocked(kind: str, text: str) -> bool:
     return kind == "error" and ("content security policy" in t or "content-security-policy" in t)
 
 
+UNAVAILABLE = re.compile(r": 50[234]$")
+
+
+def unavailable(errors: list[str]) -> bool:
+    """The page failed because the API's front door said it was unavailable (502, 503, 504), and for nothing else."""
+    calls = [e for e in errors if not e.startswith(("script error", "blocked by"))]
+    return bool(calls) and all(UNAVAILABLE.search(e) for e in calls) and len(calls) == len(errors)
+
+
+def wait_for_api(page, limit: int = 300) -> int:
+    """Up to `limit` seconds until the API answers its heartbeat again; the seconds waited."""
+    t0 = time.time()
+    while time.time() - t0 < limit:
+        try:
+            status = page.evaluate("() => fetch('/api/health', {cache: 'no-store'}).then((r) => r.status, () => 0)")
+        except Exception:  # noqa: BLE001 - the page itself may be changing: try again
+            status = 0
+        if status == 200:
+            break
+        page.wait_for_timeout(5000)
+    return int(time.time() - t0)
+
+
 def sweep(page, open_route: Callable[[str], None], ids: dict[str, str], record: Record, max_pages: int = MAX_PAGES,
-          role: str = "super-admin", routes: list[str] | None = None, screens=None) -> dict[str, int]:
+          role: str = "super-admin", routes: list[str] | None = None, screens=None,
+          visited: list[str] | None = None) -> dict[str, int]:
     """Opens every page reachable from the seeds through tab links, in scope; records one result per page
     ("page: <route>"). open_route(route) loads a route (the self-test's sign-in in the URL). Returns the counts.
     routes: these pages only, no links followed (a repeat of the failed pages, R2.36). screens: a
-    screen_coverage.Collector given each page's controls (R14.5.1, D924)."""
+    screen_coverage.Collector given each page's controls (R14.5.1, D924). visited: given a list, the pages that opened
+    are added to it (the pop-up sweep opens each one's pop-ups after, D1010)."""
     errors: list[str] = []
     mine: set[int] = set()            # the requests this page made: a late answer to the page before is not this one's (R12.2)
     page.on("request", lambda q: mine.add(id(q)))
@@ -173,6 +198,7 @@ def sweep(page, open_route: Callable[[str], None], ids: dict[str, str], record: 
         if route not in TESTED_ALONE:
             record(f"page: {route}", "skipped", why, 0)
     loaded = 0
+    again: dict[str, int] = {}                       # a page opened again once the API was back: how long it waited
     while queue and counts["pages"] < max_pages:
         route = queue.pop(0)
         t0 = time.time()
@@ -214,8 +240,19 @@ def sweep(page, open_route: Callable[[str], None], ids: dict[str, str], record: 
                     queue.append(n)
         except Exception as exc:  # noqa: BLE001 - a page that breaks the browser is a failed page
             outcome, detail = "failed", str(exc).splitlines()[0][:300]
+        if outcome == "failed" and route not in again and unavailable(errors):
+            # every failure the API's front door answering 502, 503 or 504 (the maintenance page, the API restarting):
+            # wait until it answers again and open the page once more, rather than fail page after page (D1015; run 6)
+            again[route] = wait_for_api(page)
+            queue.insert(0, route)
+            loaded = 0
+            continue
+        if route in again:
+            detail = f"{detail}; opened again after {again[route]} s with the API unavailable"
         counts["pages"] += 1
         counts[outcome] = counts.get(outcome, 0) + 1
+        if visited is not None and outcome != "failed":
+            visited.append(route)
         shot = None
         if outcome == "failed":
             try:

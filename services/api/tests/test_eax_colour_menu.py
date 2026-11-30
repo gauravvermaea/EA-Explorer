@@ -110,7 +110,7 @@ def test_the_help_is_grouped_as_agreed():
 
 
 @pytest.mark.parametrize("word,near", [("stauts", ["status"]), ("bakup", ["backup", "backups"]), ("x", []),
-                                       ("clean", ["clean-debug", "clean-restart", "clean-run"]), ("tset", ["test"])])
+                                       ("clean", ["clean-debug", "clean-restart", "clean-restart-full-test"]), ("tset", ["test"])])
 def test_did_you_mean(word, near):
     assert eax_help.suggest(word) == near
     msg = eax_help.unknown(word, "./eax.sh")

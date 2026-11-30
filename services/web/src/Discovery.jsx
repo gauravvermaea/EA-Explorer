@@ -74,7 +74,7 @@ export default function DiscoveryTab({ model }) {
             <input value={adding.auth_ref || ""} onChange={(e) => setAdding({ ...adding, auth_ref: e.target.value.toUpperCase() })} placeholder="EAX_SOURCE_INVENTORY" /></Field>
           <Field label="Runs"><select value={adding.schedule} onChange={(e) => setAdding({ ...adding, schedule: e.target.value })}>
             {SCHEDULES.map(([k, l]) => <option key={k} value={k}>{l}</option>)}</select></Field>
-          <button className="primary" onClick={add} disabled={!adding.name}>Add it</button> <button onClick={() => setAdding(null)}>Cancel</button>
+          <button className="primary" onClick={add} disabled={!adding.name} title={(!adding.name) ? "Fill in the name first." : ""}>Add it</button> <button onClick={() => setAdding(null)}>Cancel</button>
         </div>)}
       {deleting && <Modal title="Delete this discovery source" onClose={() => setDeleting(null)}
         actions={<><button className="danger" onClick={remove}>Delete {deleting.name}</button> <button onClick={() => setDeleting(null)}>Cancel</button></>}>

@@ -54,7 +54,7 @@ export default function PersistPage() {
           <p>This deletes <b>{asking.all ? "everything in persist/" : asking.item}</b> for good. It cannot be brought back.</p>
           <label>Type DELETE to confirm <input value={typed} onChange={(e) => setTyped(e.target.value)} autoFocus /></label>
           <div className="row-gap">
-            <button className="danger" disabled={busy || typed !== "DELETE"} onClick={go}>{busy ? "Deleting..." : "Delete"}</button>
+            <button className="danger" disabled={busy || typed !== "DELETE"} title={(busy) ? "Wait: it is still working." : (typed !== "DELETE") ? "Type DELETE in the box to confirm." : ""} onClick={go}>{busy ? "Deleting..." : "Delete"}</button>
             <button onClick={() => setAsking(null)}>Cancel</button>
           </div>
         </div>)}

@@ -105,7 +105,7 @@ def test_the_self_test_has_a_jobs_item():
     from eax import testing
     assert "jobs" in testing.SUITES and "jobs" in testing.FULL_SUITES and "jobs" in testing.WEB_FULL_SUITES
     ops = (REPO / "services" / "ops" / "testruns.py").read_text()
-    assert 'SUITES = ("api", "ui", "db", "jobs",' in ops
+    assert 'SUITES = ("api", "api-scenario", "ui", "story", "db", "jobs",' in ops
     run = (API / "eax" / "testing" / "run.py").read_text()
     assert run.count("jobs_check.run(") == 2 and '"jobs": "Jobs"' in run
     store = (API / "eax" / "testing" / "store.py").read_text()
@@ -113,7 +113,7 @@ def test_the_self_test_has_a_jobs_item():
     web = (REPO / "services" / "web" / "src" / "TestRuns.jsx").read_text(encoding="utf-8")
     assert '["jobs", "Jobs",' in web
     assert '"jobs"' in (REPO / "eaxcli" / "commands.py").read_text()
-    assert "### test [smoke|full|jobs|" in (REPO / "eaxcli" / "help.txt").read_text()
+    assert "### test [smoke|full|api-scenario|story|jobs|" in (REPO / "eaxcli" / "help.txt").read_text()
 
 
 def test_the_jobs_page_says_why_a_job_waits_and_offers_mark_stopped():

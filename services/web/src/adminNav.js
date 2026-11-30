@@ -85,7 +85,7 @@ export const ADMIN_GROUPS = [
       subs: [["commands", "Commands"], ["console", "Console"], ["history", "History"], ["schedules", "Schedules"]] },
     { key: "self-test", label: "Self-test", ok: ops, roles: IT,
       subs: [["run", "Run"], ["summary", "Summary"], ["history", "History"], ["security", "Security"],
-        ["performance", "Performance"], ["fixtures", "Test data"], ["harness", "API harness"], ["manual", "Manual tests"], ["risky", "Risky tests"], ["replication", "Full site replication"]] },
+        ["performance", "Performance"], ["fixtures", "Test data"], ["harness", "API harness"], ["manual", "Manual tests"], ["risky", "Risky tests"], ["replication", "Full site replication"], ["story", "Story"]] },
     // owner, 18 Nov 2026, 18:26: "make it a menu item to open in admin. It will just open the jenkins URL"
     { key: "jenkins", label: "Jenkins ↗", ok: ops, roles: IT, href: () => myInfo()?.jenkins || `http://${window.location.hostname}:8088` },
   ] },

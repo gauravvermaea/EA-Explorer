@@ -240,7 +240,7 @@ function Settings({ group }) {
       )}
       {may && (
         <div className="toolbar">
-          <button className="primary" disabled={busy || !changed.length} onClick={save}>{busy ? "Saving..." : `Save ${changed.length || ""} change${changed.length === 1 ? "" : "s"}`}</button>
+          <button className="primary" disabled={busy || !changed.length} title={(busy) ? "Wait: it is still working." : (!changed.length) ? "Nothing has changed yet." : ""} onClick={save}>{busy ? "Saving..." : `Save ${changed.length || ""} change${changed.length === 1 ? "" : "s"}`}</button>
           {changed.length > 0 && <button className="linkish" onClick={() => setDraft({})}>Undo</button>}
         </div>
       )}
@@ -727,7 +727,7 @@ function RestartDialog({ onClose }) {
     <Modal title="Restart the system" onClose={onClose}
       actions={state === "back" ? <button className="primary" onClick={() => window.location.reload()}>Reload the page</button>
         : <><button onClick={onClose} disabled={state === "restarting"}>Cancel</button>
-          <button className="danger" disabled={word !== "RESTART" || !!state} onClick={go}>Restart</button></>}>
+          <button className="danger" disabled={word !== "RESTART" || !!state} title={(word !== "RESTART") ? "Type RESTART in the box to confirm." : (!!state) ? "Wait: it is still working." : ""} onClick={go}>Restart</button></>}>
       {!state && <>
         <p>Every service of this installation restarts. People working now lose what they have not saved and sign in again.</p>
         <label className="ed-field"><span>Type RESTART to confirm</span><input value={word} onChange={(e) => setWord(e.target.value)} autoFocus /></label>

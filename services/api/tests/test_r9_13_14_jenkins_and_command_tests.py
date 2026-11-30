@@ -121,7 +121,8 @@ def test_every_pipeline_probed_and_the_commands_compared(monkeypatch, tmp_path):
     # what the test found on its first run (22 Nov 2026), a bug for Release 12 (R12.18): these pipelines start a
     # command that takes EA Explorer offline but have no CONFIRM field, so the agent always refuses them
     assert {r["pipeline"] for r in report["pipelines"] if r["outcome"] == "failed"} == KNOWN_BROKEN
-    assert {r["pipeline"] for r in report["pipelines"] if r["outcome"] == "skipped"} == {"footprint", "restore-model"}
+    # sync-sim: the simulator waits for the other site, so its pipeline is probed but not run (29 Nov 2026)
+    assert {r["pipeline"] for r in report["pipelines"] if r["outcome"] == "skipped"} == {"footprint", "restore-model", "sync-sim"}
 
 
 KNOWN_BROKEN: set[str] = set()      # R14.18: the four that could never run now carry CONFIRM

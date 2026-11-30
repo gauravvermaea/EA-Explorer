@@ -2,7 +2,7 @@
 
 Integrity and recent records, weekly and after restores (R6.6.1).
 
-On screen: System Admin > Setup > Database checks, where you fill in your values and get every command ready to copy. On the machine: `eax setup db-checks`. In Jenkins: the `setup` pipeline with `db-checks`.
+On screen: System Admin > Tools > Setup > Setup guides > Database checks (the deploy page, the same as the deploy repository's: https://gauravvermaea.github.io/EA-Explorer-Deploy/), where you fill in your values and get every command ready to copy. On the machine: `eax setup db-checks`. In Jenkins: the `setup` pipeline with `db-checks`.
 
 ## Steps
 

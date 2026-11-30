@@ -75,7 +75,7 @@ function Preview({ preview, file, onDone }) {
         </section>))}
       {Object.entries(preview.not_read || {}).map(([p, why]) => <p key={p} className="status warn">{p}: not read here ({why})</p>)}
       {err && <p className="status bad">{err}</p>}
-      <button className="primary" disabled={busy || !total} onClick={take}>
+      <button className="primary" disabled={busy || !total} title={(busy) ? "Wait: it is still working." : (!total) ? "There is nothing to do yet." : ""} onClick={take}>
         {busy ? "Taking..." : `Take the ${total} ticked (a safety copy first)`}</button>
     </div>
   );
@@ -137,7 +137,7 @@ export default function SettingsTransfer() {
 
       <h3>Export</h3>
       <p>
-        <button className="primary" disabled={!ticked.length || !!busy} onClick={exportFile}>{busy === "export" ? "Making the file..." : "Export to a file"}</button>{" "}
+        <button className="primary" disabled={!ticked.length || !!busy} title={(!ticked.length) ? "Choose at least one first." : (!!busy) ? "Wait: it is still working." : ""} onClick={exportFile}>{busy === "export" ? "Making the file..." : "Export to a file"}</button>{" "}
         <button disabled={!ticked.length} onClick={() => setGitOpen(true)}>Put on git</button>
       </p>
 

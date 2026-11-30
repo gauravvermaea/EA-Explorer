@@ -33,7 +33,7 @@ PASSED_ON = {
     "--no-cache": "docker build", "--ignore-buildable": "docker compose pull",
     "--follow": "docker logs (the screen only refuses a typed -f or --follow; eax logs follows by itself)",
     # git
-    "--count": "git rev-list", "--porcelain": "git status", "--untracked-files": "git status", "--bare": "git init",
+    "--porcelain": "git status", "--untracked-files": "git status", "--bare": "git init",
     "--load": "docker buildx bake (eax test release loads the images it builds into Docker here)",
     "--depth": "git fetch and git clone", "--branch": "git clone (eax test upgrade: the deploy repository at a tag)", "--heads": "git ls-remote", "--tags": "git ls-remote", "--no-tags": "git fetch",
     "--quiet": "git, docker compose and uv",

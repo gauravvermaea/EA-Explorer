@@ -56,7 +56,7 @@ export function LinkDialog({ p, d = null, item = null, folder = null, onClose })
   return (
     <Modal title={d ? `Change the link ${d.file_name}` : "Add a link"} onClose={() => onClose()}
       actions={<><button onClick={() => onClose()}>Cancel</button>
-        <button className="primary" disabled={busy || !title.trim() || (!url.trim() && !lp)} onClick={save}>{busy ? "Saving…" : d ? "Save" : "Add the link"}</button></>}>
+        <button className="primary" disabled={busy || !title.trim() || (!url.trim() && !lp)} title={(busy) ? "Wait: it is still working." : (!title.trim()) ? "Fill in the title first." : ((!url.trim() && !lp)) ? "Choose one first." : ""} onClick={save}>{busy ? "Saving…" : d ? "Save" : "Add the link"}</button></>}>
       <div className="ed-form">
         <p className="small quiet">A link has no file here: it points to a web page, or to another project's document or document class (shown as it is there now).
           It can still be tagged, marked a deliverable, accepted or sent for sign-off.</p>

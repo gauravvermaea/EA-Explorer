@@ -33,7 +33,7 @@ import threading
 import time
 
 H: dict = {}                                   # ops.py's globals: docker, containers, jobs, _in_background...
-SUITES = ("api", "ui", "db", "jobs", "mcp", "security", "reports", "performance", "attack", "backup", "restore")   # performance (R5.18); attack (R8.2); backup (R2.45), then restore (R3.8, the command line only)
+SUITES = ("api", "api-scenario", "ui", "story", "db", "jobs", "mcp", "security", "reports", "performance", "attack", "backup", "restore")   # story (D1026); performance (R5.18); attack (R8.2); backup (R2.45), then restore (R3.8, the command line only)
 # only when asked for by name, never in the full test (owner, 15 Nov 2026: "I dont want full test to run performance test"; R5.29)
 ON_DEMAND = ("performance", "attack")            # by name only, never in the full test (R5.29, R8.2)
 FULL_SUITES = tuple(s for s in SUITES if s not in ON_DEMAND)

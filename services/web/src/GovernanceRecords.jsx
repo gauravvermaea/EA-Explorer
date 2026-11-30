@@ -183,7 +183,7 @@ function OrgDialog({ url, r, data, onClose }) {
   }
   return (
     <Modal title={r.id ? `${r.ref} ${r.title}` : `Log ${f.kind === ADR ? "an ADR" : "a dispensation"}`} onClose={() => onClose()} wide
-      actions={<><button onClick={() => onClose()}>{can ? "Cancel" : "Close"}</button>{can && <button className="primary" disabled={!f.title.trim()} onClick={save}>Save</button>}</>}>
+      actions={<><button onClick={() => onClose()}>{can ? "Cancel" : "Close"}</button>{can && <button className="primary" disabled={!f.title.trim()} title={(!f.title.trim()) ? "Fill in the title first." : ""} onClick={save}>Save</button>}</>}>
       {err && <p className="status bad">{err}</p>}
       <div className="ed-form">
         <Field label="Title"><input value={f.title} onChange={(e) => set("title", e.target.value)} disabled={!can} autoFocus /></Field>
@@ -204,7 +204,7 @@ function OrgDialog({ url, r, data, onClose }) {
           <h4>The Architecture Board's decision</h4>
           <input value={why} onChange={(e) => setWhy(e.target.value)} placeholder="Comment (needed to reject)" aria-label="Comment" />
           <div className="row-gap"><button className="primary" onClick={() => decide("accept")}>Accept</button>
-            <button className="danger" onClick={() => decide("reject")} disabled={!why.trim()}>Reject</button></div>
+            <button className="danger" onClick={() => decide("reject")} disabled={!why.trim()} title={(!why.trim()) ? "Fill in the reason first." : ""}>Reject</button></div>
         </div>)}
     </Modal>
   );

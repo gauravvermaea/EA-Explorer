@@ -26,6 +26,8 @@ dry run: what a purge would delete, nothing deleted."""
 from __future__ import annotations
 
 import asyncio
+import re
+import time
 from typing import Any
 
 from sqlalchemy import text
@@ -151,9 +153,7 @@ def models_and_project(engine, run: dict, by: str, roles: list[str], log) -> dic
            "other_name": m2["name"], "dup": "Self-test duplicate ap", **view_ids}
     if ent:
         ids.update(entity=ent, entity_id=ent)
-    with engine.connect() as conn:                 # a library model to start from (D1007: the journeys that make one from it)
-        lib = conn.execute(text("SELECT name FROM core.models WHERE kind = 'reference' AND NOT COALESCE(is_test_data, false) "
-                                "AND name NOT LIKE 'self\\_test\\_%' ESCAPE '\\' ORDER BY id LIMIT 1")).scalar()
+    lib = library_model_name(engine, log)          # a library model to start from (D1007: the journeys that make one from it)
     if lib:
         ids["library_name"] = lib
     try:
@@ -181,6 +181,69 @@ def models_and_project(engine, run: dict, by: str, roles: list[str], log) -> dic
         log(f"no project made: {exc}")
     log(f"fixtures made: {m1['name']}, {m2['name']}" + (f", {ids['project_name']}" if "project" in ids else ""))
     return ids
+
+
+# the story's project (D1026): its Project Lead is the run's model-creator account; the people after him the Project Lead
+# adds on the About tab in the story itself
+STORY_LEAD = "model-creator"
+
+
+def story_project(run: dict, ids: dict[str, str], log) -> dict[str, str]:
+    """The story's transformation project (story.py, D1026), made like the run's own project: "self_test_<id>_4 Claims
+    modernisation" on the run's model (the current state) and its child (the target), with the run's model-creator
+    account as its Project Admin (the project lead). Recorded as the run's test data, so the end of the run removes it.
+    Returns {story_project, story_project_name}; {} when it cannot be made (the story is then skipped, with why)."""
+    if not ids.get("model"):
+        log("no story project: the run has no model")
+        return {}
+    from .. import mcp_build as mb
+    from .. import (
+        mcp_server,  # noqa: F401 - loads the MCP tools in their order (mcp_build is one of them)
+    )
+    from .. import project_templates as pt
+    from .. import projects as pj
+    sid = store.short(run["run_guid"])
+    me = _principal(f"svc-self-test-{sid}-super-admin", (perms.SUPER_ADMIN,))
+    name = f"self_test_{sid}_4 Claims modernisation"
+    try:
+        with pj.connections() as pc:
+            tpl = (pt.listing(pc) or [{}])[0].get("code")
+        if not tpl:
+            log("no story project: no project template")
+            return {}
+        models = [{"how": "referred", "model": ids["model"], "role": "current", "home": True}]
+        if ids.get("other_model"):
+            models.append({"how": "referred", "model": ids["other_model"], "role": "target"})
+        p = _as(me, mb.create_project(name, tpl, models, description=DESCRIPTION.format(run=run["id"], guid=run["run_guid"])))
+        with store.engine().begin() as tc:
+            store.add_fixture(tc, run["id"], "project", p["project"], name)
+        with pj.connections() as pc:
+            pc.execute(text("UPDATE proj.projects SET is_test_data = true WHERE guid::text = :g"), {"g": str(p["project"])})
+            pc.execute(text("""INSERT INTO proj.members (project_id, username, role, added_by)
+                               SELECT id, :u, 'project-admin', :by FROM proj.projects WHERE guid::text = :g
+                               ON CONFLICT DO NOTHING"""),
+                       {"u": f"svc-self-test-{sid}-{STORY_LEAD}", "by": me.username, "g": str(p["project"])})
+    except Exception as exc:  # noqa: BLE001 - the story is then skipped, with why
+        log(f"no story project: {str(exc).splitlines()[0][:200]}")
+        return {}
+    log(f"the story's project made: {name}")
+    return {"story_project": str(p["project"]), "story_project_name": name}
+
+
+LIBRARY_SQL = ("SELECT name FROM core.models WHERE kind_code = 'reference' AND NOT is_deleted "
+               "AND NOT COALESCE(is_test_data, false) AND name NOT LIKE 'self\\_test\\_%' ESCAPE '\\' ORDER BY id LIMIT 1")
+
+
+def library_model_name(engine, log) -> str:
+    """The first library model's name (kind_code 'reference'), for the journeys that make a model from the library; ""
+    when there is none or it cannot be read: those journeys are then skipped with why, and the run goes on (run 6, 29 Nov
+    2026: a wrong column name here stopped the whole self-test after 72 s)."""
+    try:
+        with engine.connect() as conn:
+            return conn.execute(text(LIBRARY_SQL)).scalar() or ""
+    except Exception as exc:  # noqa: BLE001 - never stops the run; the journeys that need it say why they were skipped
+        log(f"no library model to start from: {str(exc).splitlines()[0][:200]}")
+        return ""
 
 
 def mark_model(engine, guid) -> None:
@@ -308,6 +371,65 @@ def _plan(conn) -> list[tuple[str, str]]:
     return [(t, " OR ".join(f"({w})" for w in ws)) for t, ws in where.items() if t != "core.models"]
 
 
+def ours(name: str, sid: str) -> bool:
+    """A name the run gave what it made: self_test_<run>_<n> (its fixtures, the API scenarios' self_test_<run>_as01...)
+    or self_test_<run> <what> (the create checks', D1007: "self_test_<run> model from scratch"; the purge refused those
+    until D1020, and a derived one left behind kept its parent, the run's model, from being deleted: "violates foreign key
+    constraint models_parent_model_id_fkey")."""
+    return bool(sid) and (name or "").startswith((f"self_test_{sid}_", f"self_test_{sid} "))
+
+
+def _children_of_ours(conn, models: list, sid: str, notes: list) -> list:
+    """The run's own models built on the ones going (derived, or copied) that the run did not record (a browser journey's
+    copy): they go too, children first. A model of someone else's built on a test model keeps its content and loses only
+    the link (noted), so the test model can go."""
+    ids, more = [int(m["id"]) for m in models], []
+    for _ in range(10):
+        rows = conn.execute(text("""SELECT id, guid::text AS g, name FROM core.models
+                                     WHERE (parent_model_id = ANY(:ids) OR source_model_id = ANY(:ids)) AND id <> ALL(:ids)"""),
+                            {"ids": ids}).mappings().all()
+        if not rows:
+            break
+        for r in rows:
+            if ours(r["name"], sid):
+                more.append(r)
+                ids.append(int(r["id"]))
+            else:
+                conn.execute(text("""UPDATE core.models SET parent_model_id = CASE WHEN parent_model_id = ANY(:ids) THEN NULL
+                                                                                  ELSE parent_model_id END,
+                                                            source_model_id = CASE WHEN source_model_id = ANY(:ids) THEN NULL
+                                                                                  ELSE source_model_id END WHERE id = :i"""),
+                             {"ids": ids, "i": r["id"]})
+                notes.append(f"{r['name']} was built on a test model: kept, the link taken away")
+    return more
+
+
+def sweep_documents(log, seconds: float = 120.0, project_names: set[str] | None = None) -> int:
+    """Test projects' folders left in Documents by runs before D1020 (the purge could not delete them): the folders under
+    "EA Explorer projects" named self_test_... whose project is gone, deleted with their files, for up to `seconds` a run
+    (the first run after the fix may find many; the rest wait for the next run). Returns the folders deleted."""
+    from .. import mayan
+    from .. import projects as pj
+    if not mayan.enabled() or not mayan.ping():
+        return 0
+    if project_names is None:
+        with pj.connections() as pc:
+            project_names = set(pc.execute(text("SELECT name FROM proj.projects")).scalars().all())
+    root = mayan.cabinet("EA Explorer projects")
+    kids = mayan.cabinet_children(root)
+    stale = [c for c in kids if str(c.get("label", "")).startswith("self_test_") and c.get("label") not in project_names]
+    t0, done, files = time.time(), 0, 0
+    for c in stale:
+        if time.time() - t0 > seconds:
+            break
+        files += mayan.delete_cabinet(int(c["id"]))
+        done += 1
+    if stale:
+        log(f"Documents: {done} of {len(stale)} test project folder(s) left by earlier runs deleted ({files} file(s))"
+            + ("; the rest on the next run" if done < len(stale) else ""))
+    return done
+
+
 def _purge_models(conn, model_ids: list[int], by: str) -> int:
     """Deletes the models and everything that refers to them, children first; then their history versions with the
     guard lifted inside this transaction only. Returns the history versions removed."""
@@ -331,6 +453,12 @@ def _purge_models(conn, model_ids: list[int], by: str) -> int:
             break
     for mid in sorted(model_ids, reverse=True):    # children (made later) first
         conn.execute(text("UPDATE core.models SET parent_model_id = NULL, source_model_id = NULL WHERE id = :i"), {"i": mid})
+    # anything else still built on them (found by neither the fixtures nor _children_of_ours) loses only the link, so
+    # the models can go: the delete below never fails on a parent or source link
+    conn.execute(text("""UPDATE core.models SET parent_model_id = CASE WHEN parent_model_id = ANY(:ids) THEN NULL ELSE parent_model_id END,
+                                               source_model_id = CASE WHEN source_model_id = ANY(:ids) THEN NULL ELSE source_model_id END
+                          WHERE (parent_model_id = ANY(:ids) OR source_model_id = ANY(:ids)) AND id <> ALL(:ids)"""),
+                 {"ids": model_ids})
     from .. import personal
     personal.forget_models(conn, model_ids)       # notifications, favourites, views about them (no FK crosses, D632)
     conn.execute(text("DELETE FROM core.models WHERE id = ANY(:ids)"), {"ids": model_ids})
@@ -342,6 +470,32 @@ def _purge_models(conn, model_ids: list[int], by: str) -> int:
     if on != "O":
         raise RuntimeError("The history guard did not come back on: nothing is purged.")
     return max(0, int(getattr(n, "rowcount", 0) or 0))
+
+
+def model_backups_gone(guids: list[str], notes: list[str]) -> int:
+    """The model backups of the run's models (the story backs its model up and restores it, D1026; the restore keeps
+    what was there as a backup too): each model's own folder of backups goes with the model. Returns the folders
+    removed; one that cannot be removed is noted, and the purge goes on."""
+    import shutil
+    try:
+        from .. import backups as bk
+        base = (bk.app_dir() / "models").resolve()
+    except Exception as exc:  # noqa: BLE001 - no backups folder here: nothing to remove
+        notes.append(f"model backups not looked at: {exc}")
+        return 0
+    n = 0
+    for g in guids:
+        if not re.fullmatch(r"[0-9a-fA-F-]{36}", str(g or "")):
+            continue
+        d = (base / str(g)).resolve()
+        if base not in d.parents or not d.is_dir():
+            continue
+        try:
+            shutil.rmtree(d)
+            n += 1
+        except OSError as exc:
+            notes.append(f"model backups of {g} kept: {exc}")
+    return n
 
 
 def purge(conn, run_id: int, by: str, kinds: list[str] | None = None, fixture_ids: list[int] | None = None,
@@ -386,14 +540,13 @@ def purge(conn, run_id: int, by: str, kinds: list[str] | None = None, fixture_id
                                {"g": r["ident"]}).mappings().first()
                 if not p:
                     continue
-                if not p["name"].startswith(f"self_test_{sid}_"):
+                if not ours(p["name"], sid):
                     counts["notes"].append(f"refused project {p['name']}: not this run's")
                     continue
                 if p["mayan_cabinet_id"]:
                     try:
                         from .. import mayan
-                        if hasattr(mayan, "delete_cabinet"):
-                            mayan.delete_cabinet(p["mayan_cabinet_id"])
+                        mayan.delete_cabinet(p["mayan_cabinet_id"])     # its folders and template copies (D1020)
                     except Exception as exc:  # noqa: BLE001 - Documents may be off: noted, the project still goes
                         counts["notes"].append(f"Documents kept {p['name']}'s folder: {exc}")
                 pc.execute(text("DELETE FROM proj.projects WHERE id = :i"), {"i": p["id"]})
@@ -402,20 +555,43 @@ def purge(conn, run_id: int, by: str, kinds: list[str] | None = None, fixture_id
     if not kinds and not fixture_ids:            # Release 5.5's self-test data, named for the run (discovery_projects_check)
         n = conn.execute(text("DELETE FROM core.discovery_projects WHERE name LIKE :n"), {"n": f"self\\_test\\_{sid}\\_%"})
         counts["discovery_projects"] = max(0, n.rowcount or 0)
+        sp = None                                  # the surveys the journeys and the story send (D1026): named for the run
+        try:
+            sp = conn.begin_nested()
+            n = conn.execute(text("DELETE FROM core.surveys WHERE title LIKE :n OR title LIKE :u"),
+                             {"n": f"self\\_test\\_{sid} %", "u": f"self\\_test\\_{sid}\\_%"})
+            counts["surveys"] = max(0, n.rowcount or 0)
+            sp.commit()
+        except Exception as exc:  # noqa: BLE001 - before the surveys' migration: nothing to remove
+            if sp is not None:
+                sp.rollback()
+            counts["notes"].append(f"surveys not cleaned: {str(exc).splitlines()[0][:200]}")
         try:
             from .. import projects as pj
             with pj.connections(True) as pc:
-                n = pc.execute(text("DELETE FROM proj.gov_records WHERE project_id IS NULL AND title LIKE :n"),
-                               {"n": f"self\\_test\\_{sid} %"})
+                # both ways the run names things: "self_test_<run> decision" and the API scenarios' "self_test_<run>_as90 ..."
+                n = pc.execute(text("DELETE FROM proj.gov_records WHERE project_id IS NULL AND (title LIKE :n OR title LIKE :u)"),
+                               {"n": f"self\\_test\\_{sid} %", "u": f"self\\_test\\_{sid}\\_%"})
                 counts["governance_records"] = max(0, n.rowcount or 0)
+                # the organisation calendar's events a scenario left (D1024), and the run's accounts' calendar links
+                n = pc.execute(text("DELETE FROM proj.cal_events WHERE project_id IS NULL AND (topic LIKE :n OR topic LIKE :u)"),
+                               {"n": f"self\\_test\\_{sid} %", "u": f"self\\_test\\_{sid}\\_%"})
+                counts["calendar_events"] = max(0, n.rowcount or 0)
+                pc.execute(text("DELETE FROM proj.cal_feeds WHERE username LIKE :a"), {"a": f"svc-self-test-{sid}-%"})
         except Exception as exc:  # noqa: BLE001 - projects switched off: nothing was logged there
             counts["notes"].append(f"Governance Log not cleaned: {exc}")
     model_rows = [x for x in rows if x["kind"] == "model"]
     if model_rows:
+        # read as a Super Admin first: core.models' read policy hides a model the purge's session may not read (a
+        # journey's copy of a test model), which then still held the test model by its parent link and the delete
+        # failed (run 7 removing run 6's data: models_parent_model_id_fkey)
+        conn.execute(text("SELECT set_config('eax.actor', :a, true), set_config('eax.user_roles', 'super-admin', true)"),
+                     {"a": by})
         found = conn.execute(text("SELECT id, guid::text AS g, name FROM core.models WHERE guid::text = ANY(:g)"),
                              {"g": [r["ident"] for r in model_rows]}).mappings().all()
-        ok = [m for m in found if m["name"].startswith(f"self_test_{sid}_")]
+        ok = [m for m in found if ours(m["name"], sid)]
         counts["notes"] += [f"refused model {m['name']}: not this run's" for m in found if m not in ok]
+        ok += _children_of_ours(conn, ok, sid, counts["notes"])
         for m in ok:
             try:
                 from .. import views_client as vc
@@ -424,6 +600,7 @@ def purge(conn, run_id: int, by: str, kinds: list[str] | None = None, fixture_id
                 pass
         counts["history_versions"] = _purge_models(conn, [int(m["id"]) for m in ok], by)
         counts["models"] = len(ok)
+        counts["model_backups"] = model_backups_gone([m["g"] for m in ok], counts["notes"])
     say(90, "models removed")
     with store.tests(conn) as tc:
         if rows:
@@ -470,5 +647,9 @@ def clean_leftovers(engine, this_run: int, by: str, log, stale_hours: int = 6) -
             log(f"  run {run}: could not remove all of its test data: {exc}")
     log(f"removed {total['models']} model(s), {total['projects']} project(s), {total['service_accounts']} account(s) and "
         f"{total['credentials']} credential(s) of earlier runs")
+    try:
+        sweep_documents(log)
+    except Exception as exc:  # noqa: BLE001 - Documents off or slow: tried again on the next run
+        log(f"Documents: the test folders left by earlier runs are not cleaned yet: {str(exc)[:200]}")
     return total
 

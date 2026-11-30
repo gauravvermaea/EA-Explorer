@@ -82,7 +82,7 @@ def test_suites_are_the_self_tests():
     # and the restore test (R3.8): the command line only
     # and the reports (R4.1): Keycloak test users made with the installation's own administrator, inside only
     # and the MCP suite (R5.5): its read-only token is made with the installation's own database, inside only
-    assert set(SUITES) == set(INSIDE_SUITES) - {"backup", "restore", "reports", "performance", "jobs", "mcp", "attack"}   # performance: the bench has its own load test; attack: the helper's scanners (R8.2)
+    assert set(SUITES) == set(INSIDE_SUITES) - {"backup", "restore", "reports", "performance", "jobs", "mcp", "attack", "api-scenario", "story"}   # performance: the bench has its own load test; attack: the helper's scanners (R8.2)
 
 
 def _calls(fn: ast.FunctionDef, modules: set[str]) -> set[str]:

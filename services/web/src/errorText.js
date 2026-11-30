@@ -7,7 +7,7 @@ const PLACES = { json: "", form: "", files: "", query: " (in the address)", head
 const LABELS = {
   url: "Address", every_minutes: "Every (minutes)", send_mode: "When", commit_mode: "Commit", version_label: "Version",
   source: "Start from", parent: "Derive from", copy: "Copy", _schema: "",
-  icon: "Icon", email: "Email", guid: "Id", id: "Id",
+  icon: "Icon", email: "Email", guid: "Id", id: "Id", app_role: "Global role", store_in: "Stored in",
 };
 const KINDS = {
   string: "text", integer: "a whole number", number: "a number", float: "a number", decimal: "a number", boolean: "yes or no",
@@ -51,7 +51,9 @@ export function phrase(field, msg) {
   if ((k = /^Shorter than minimum length (\d+)\.$/.exec(m))) return `${who} must be at least ${k[1]} characters long`;
   if ((k = /^Longer than maximum length (\d+)\.$/.exec(m))) return `${who} must be at most ${k[1]} characters long`;
   if ((k = /^Length must be (\d+)\.$/.exec(m))) return `${who} must be exactly ${k[1]} characters long`;
-  const bare = m.replace(/\.+$/, "");
+  let end = m.length;                                     // the full stops at the end taken off (no backtracking, S8786)
+  while (end > 0 && m[end - 1] === ".") end -= 1;
+  const bare = m.slice(0, end);
   return field ? `${who}: ${bare}` : bare;
 }
 

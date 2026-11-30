@@ -154,7 +154,7 @@ function Guided({ cmd, cat, onBack, onStarted }) {
           {wipe && <WipeConfirm argv={argv} cat={cat} typed={typed} setTyped={setTyped} understood={understood} setUnderstood={setUnderstood} />}
           {err && <p className="status bad">{err}</p>}
           <div className="toolbar">
-            <button className={wipe ? "danger" : "primary"} disabled={busy || !ready} onClick={go}>
+            <button className={wipe ? "danger" : "primary"} disabled={busy || !ready} title={busy ? "Working: wait for it to finish." : !ready ? "Fill in what the command needs first (and the confirm, for one that deletes)." : undefined} onClick={go}>
               {busy ? "Starting…" : wipe ? "Back up, then delete everything" : `Run ${cmd.name}`}</button>
             <button onClick={onBack}>Cancel</button>
           </div>
@@ -316,7 +316,7 @@ function Console() {
       <div className="row-gap filters">
         {state === "open"
           ? <button className="danger" onClick={() => end()}>■ End the Console</button>
-          : <button className="primary" onClick={open} disabled={state === "opening"}>
+          : <button className="primary" onClick={open} disabled={state === "opening"} title={(state === "opening") ? "Wait: it is still working." : ""}>
             {state === "opening" ? "Opening…" : state === "ended" ? "▶ Open the Console again" : "▶ Open the Console"}</button>}
         <span className="quiet small">
           {state === "open" ? <>Type eax commands as on the machine (<code>status</code>, <code>backup nightly</code>, <code>help restore</code>); <code>console</code> opens the numbered menu; <code>exit</code> ends.</>
@@ -532,7 +532,7 @@ function ScheduleForm({ cat, demo, superAdmin, onDone }) {
       </>}
       {err && <p className="status bad">{err}</p>}
       <div className="toolbar">
-        <button className={wipe ? "danger" : "primary"} disabled={busy || !ready} onClick={save}>{busy ? "Saving…" : "Make the schedule"}</button>
+        <button className={wipe ? "danger" : "primary"} disabled={busy || !ready} title={busy ? "Working: wait for it to finish." : !ready ? "Fill in the schedule's name, time and command first (and the confirm, for one that deletes)." : undefined} onClick={save}>{busy ? "Saving…" : "Make the schedule"}</button>
         <button onClick={() => onDone("")}>Cancel</button>
       </div>
     </div>

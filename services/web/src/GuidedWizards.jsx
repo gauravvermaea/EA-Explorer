@@ -58,7 +58,7 @@ export function QualityWizard({ m, onClose }) {
   return (
     <Modal wide title={`Improve the data quality of ${m.name}`} onClose={onClose}
       actions={step === 0 ? <><button onClick={onClose}>Cancel</button>
-        <button className="primary" disabled={!queue.length} onClick={() => setStep(1)}>Start with {queue.length} entit{queue.length === 1 ? "y" : "ies"}</button></>
+        <button className="primary" disabled={!queue.length} title={(!queue.length) ? "Choose at least one of the queue first." : ""} onClick={() => setStep(1)}>Start with {queue.length} entit{queue.length === 1 ? "y" : "ies"}</button></>
         : step === 1 ? <><button onClick={() => setStep(2)}>Stop here</button></> : <button className="primary" onClick={() => { refreshAll(); onClose(); }}>Close</button>}>
       <Steps names={names} at={step} />
       {step === 0 && <div className="ed-form">
@@ -199,7 +199,7 @@ export function ComplianceWizard({ p, onClose }) {
     <Modal wide title={`Architecture compliance review in ${p.name}`} onClose={onClose}
       actions={step === 3 ? <button className="primary" onClick={onClose}>Close</button> : <>
         {step > 0 && <button onClick={() => setStep(step - 1)}>Back</button>}
-        {step < 2 && <button className="primary" disabled={step === 0 ? !subject.trim() || !items.length : !answered.length} onClick={() => setStep(step + 1)}>Next</button>}
+        {step < 2 && <button className="primary" disabled={step === 0 ? !subject.trim() || !items.length : !answered.length} title={(step === 0 ? !subject.trim() || !items.length : !answered.length) ? "Fill in or choose what is still needed above first." : ""} onClick={() => setStep(step + 1)}>Next</button>}
         {step === 2 && <button className="primary" onClick={record}>Record it in the governance log</button>}</>}>
       <Steps names={names} at={step} />
       {step === 0 && <div className="ed-form">
@@ -267,7 +267,7 @@ export function MigrationWizard({ m, onClose }) {
     <Modal wide title={`A migration plan in ${m.name}`} onClose={onClose}
       actions={step === 3 ? <button className="primary" onClick={onClose}>Close</button> : <>
         {step > 0 && <button onClick={() => setStep(step - 1)}>Back</button>}
-        {step < 2 && <button className="primary" disabled={step === 0 ? !analysis || !pk?.length : !pk?.some((p) => p.gaps.length && p.name.trim())}
+        {step < 2 && <button className="primary" disabled={step === 0 ? !analysis || !pk?.length : !pk?.some((p) => p.gaps.length && p.name.trim())} title={(step === 0 ? !analysis || !pk?.length : !pk?.some((p) => p.gaps.length && p.name.trim())) ? "Fill in or choose what is still needed above first." : ""}
           onClick={() => setStep(step + 1)}>Next</button>}
         {step === 2 && <button className="primary" disabled={busy} onClick={make}>{busy ? "Making…" : "Make the work packages"}</button>}</>}>
       <Steps names={names} at={step} />
@@ -333,7 +333,7 @@ export function CollectWizard({ m, onClose }) {
     <Modal wide title={`Collect data for ${m.name}`} onClose={onClose}
       actions={step === 3 ? <button className="primary" onClick={onClose}>Close</button> : <>
         {step > 0 && <button onClick={() => setStep(step - 1)}>Back</button>}
-        {step < 2 && <button className="primary" disabled={step === 0 ? !types.length : !who.length} onClick={() => setStep(step + 1)}>Next</button>}
+        {step < 2 && <button className="primary" disabled={step === 0 ? !types.length : !who.length} title={(step === 0 ? !types.length : !who.length) ? "Fill in or choose what is still needed above first." : ""} onClick={() => setStep(step + 1)}>Next</button>}
         {step === 2 && <button className="primary" onClick={send}>Send the request</button>}</>}>
       <Steps names={names} at={step} />
       {step === 0 && <div>

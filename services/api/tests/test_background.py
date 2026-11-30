@@ -84,6 +84,6 @@ def test_task_history_kept_until_deleted_and_drawer_pinned():
     src = (root / "eax" / "tasks.py").read_text(encoding="utf-8")
     assert "def delete_history" in src and "status IN ('done', 'failed')" in src     # running tasks are never deleted
     api = (root / "eax" / "api" / "tasks.py").read_text(encoding="utf-8")
-    assert 'request.args.get("history") == "true"' in api and "def delete(self, data)" in api
+    assert 'active, history = _yes_no("active"), _yes_no("history")' in api and "def delete(self, data)" in api   # D1027
     web = (root.parent / "web" / "src" / "TaskDrawer.jsx").read_text(encoding="utf-8")
     assert "function TaskHistory" in web and "eax-tasks-pinned" in web and "tasks-pinned" in web

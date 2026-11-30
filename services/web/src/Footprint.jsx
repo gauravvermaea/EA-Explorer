@@ -206,7 +206,7 @@ function DeleteHistory({ data, del, setDel, done }) {
   }
   return (
     <Modal title="Delete resource history" onClose={() => setDel(null)}
-      actions={<><button className="danger" disabled={busy || !choice} onClick={go}>{busy ? "Deleting..." : "Delete"}</button>
+      actions={<><button className="danger" disabled={busy || !choice} title={(busy) ? "Wait: it is still working." : (!choice) ? "Choose one first." : ""} onClick={go}>{busy ? "Deleting..." : "Delete"}</button>
         <button onClick={() => setDel(null)}>Cancel</button></>}>
       <div className="ed-radio">
         <label><input type="radio" checked={del.kind === "period"} onChange={() => setDel({ ...del, kind: "period" })} /> The period shown

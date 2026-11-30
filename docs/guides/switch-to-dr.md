@@ -2,7 +2,7 @@
 
 The DR site takes over; later the primary comes back.
 
-On screen: System Admin > Setup > Switching to DR and back, where you fill in your values and get every command ready to copy. On the machine: `eax setup switch-to-dr`. In Jenkins: the `setup` pipeline with `switch-to-dr`.
+On screen: System Admin > Tools > Setup > Setup guides > Switching to DR and back (the deploy page, the same as the deploy repository's: https://gauravvermaea.github.io/EA-Explorer-Deploy/), where you fill in your values and get every command ready to copy. On the machine: `eax setup switch-to-dr`. In Jenkins: the `setup` pipeline with `switch-to-dr`.
 
 ## Steps
 

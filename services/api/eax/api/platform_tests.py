@@ -28,6 +28,9 @@ System admin > Scaling. Super Admins and IT Admins (system.operate) only; nobody
   POST /api/v1/admin/tests/<run>/browser                {results: [...], done}: journeys watched in this browser
   GET  /api/v1/admin/tests/<run>/report?format=html|xlsx  its report
   GET  /api/v1/admin/tests/<run>/screenshot/<id>        a failed journey's screenshot (PNG)
+  GET  /api/v1/admin/tests/<run>/story?format=json|zip  the run's story (D1026): its parts, scenes and screens (json), or
+                                                        its captions, pictures and story.json in one zip (the video's
+                                                        material; the video itself is files/story/story.webm)
   GET  /api/v1/admin/tests/<run>/files/<path>           a file of the run (run.log, a video, zap.json, trivy-*.json)
   GET  /api/v1/admin/tests/fixtures                     every self-test fixture of every run (?run=)
   POST /api/v1/admin/tests/fixtures/purge               {runs: [ids] | "all", fixtures: [ids], confirm: "DELETE"}: purge
@@ -458,7 +461,11 @@ class ManualCase(MethodView):
         """One manual test step's results, newest first"""
         from ..testing import manual
         with store.engine().connect() as conn:
-            return {"case": case_id, "history": manual.history(conn, case_id)}
+            history = manual.history(conn, case_id)
+        if not history and manual.pack_here() and case_id not in manual._ids(manual.cases()):
+            # a step that is not in the pack and was never tested: not found (run 6: it answered 200, D1015)
+            abort(404, message=f"No manual test step {case_id}: the steps are on System Admin > Self-test > Manual tests.")
+        return {"case": case_id, "history": history}
 
 
 @blp.route("/tests/full")
@@ -788,6 +795,51 @@ class TestReport(MethodView):
             except KeyError:
                 abort(404, message=f"No self-test run {run_id}.")
         return Response(body, mimetype="text/html", headers={"Content-Disposition": f'attachment; filename="self-test-{run_id}.html"'})
+
+
+def story_zip(data: dict, read) -> bytes:
+    """The story's material in one zip (D1026): story.json, captions.txt and each scene's picture, in order. read(name)
+    gives a file of the run's story folder (bytes or None)."""
+    import zipfile
+
+    from ..testing import story
+    buf = io.BytesIO()
+    with zipfile.ZipFile(buf, "w", zipfile.ZIP_DEFLATED) as z:
+        z.writestr("story.json", json.dumps(data, indent=1))
+        z.writestr("captions.txt", story.captions(data))
+        for part in data.get("parts", []):
+            for e in part.get("scenes", []):
+                shot = str(e.get("shot") or "")
+                if not shot.startswith(f"{story.FOLDER}/") or ".." in shot:
+                    continue
+                png = read(shot)
+                if png:
+                    z.writestr(shot.split("/", 1)[1], png)
+    return buf.getvalue()
+
+
+@blp.route("/tests/<int:run_id>/story")
+class TestStory(MethodView):
+    """/api/v1/admin/tests/{run_id}/story: GET the run's story (D1026): ?format=json (default) its title, cast, parts,
+    scenes and screens; ?format=zip its captions, pictures and story.json in one zip, for the video of the whole app."""
+    @blp.doc(security=SECURITY)
+    @require_auth("system.operate")
+    def get(self, run_id):
+        """The run's story: its parts, scenes and screens (json), or its captions and pictures in one zip"""
+        from ..testing import story
+        with store.engine().connect() as conn:
+            folder = conn.execute(text("SELECT folder FROM tests.test_runs WHERE id = :id"), {"id": run_id}).scalar()
+        raw = _run_file(folder, f"{story.FOLDER}/{story.FILE}") if folder else None
+        if not raw:
+            abort(404, message=f"Run {run_id} has no story: the story runs in the full test (or eax test story).")
+        try:
+            data = json.loads(raw)
+        except ValueError:
+            abort(404, message=f"Run {run_id}'s story could not be read.")
+        if request.args.get("format") == "zip":
+            return send_file(io.BytesIO(story_zip(data, lambda name: _run_file(folder, name))), mimetype="application/zip",
+                             as_attachment=True, download_name=f"self-test-{run_id}-story.zip")
+        return {"run": run_id, **data}
 
 
 @blp.route("/tests/<int:run_id>/screenshot/<int:result_id>")

@@ -2,7 +2,7 @@
 
 Content sync or DR sync between two sites.
 
-On screen: System Admin > Setup > Sync and DR pairings, where you fill in your values and get every command ready to copy. On the machine: `eax setup pairings`. In Jenkins: the `setup` pipeline with `pairings`.
+On screen: System Admin > Tools > Setup > Setup guides > Sync and DR pairings (the deploy page, the same as the deploy repository's: https://gauravvermaea.github.io/EA-Explorer-Deploy/), where you fill in your values and get every command ready to copy. On the machine: `eax setup pairings`. In Jenkins: the `setup` pipeline with `pairings`.
 
 ## Steps
 

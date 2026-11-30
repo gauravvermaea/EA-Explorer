@@ -47,12 +47,15 @@ from datetime import datetime
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 
+from .. import httpopen
+
 FORMAT = "eax-sync/1"
 PORT = int(os.environ.get("EAX_REPLICATION_PORT", "8443"))
 SITE = os.environ.get("EAX_TEST_PROXY", "https://proxy")
 
 
 def sha(data: bytes) -> str:
+    """The SHA-256 of some bytes, as hex: how a batch is checked on both sides."""
     return hashlib.sha256(data).hexdigest()
 
 
@@ -126,10 +129,12 @@ class Sink:
             self.gap_at = self.damage_at = self.stop_after = 0
 
     def forget(self) -> None:
+        """Forgets every batch received so far, so the next test starts from nothing."""
         with self.lock:
             self.last_seq = 0
 
     def start(self) -> None:
+        """Starts the simulated Site 2 listening on its port, in a thread of its own."""
         sink = self
 
         class H(BaseHTTPRequestHandler):
@@ -227,6 +232,7 @@ class Sink:
         threading.Thread(target=self.server.serve_forever, daemon=True).start()
 
     def stop(self) -> None:
+        """Stops the simulated Site 2 and frees its port."""
         if self.server:
             self.server.shutdown()
             self.server.server_close()
@@ -246,10 +252,11 @@ class Source:
 
     def call(self, method: str, path: str, body: bytes | None = None, headers: dict | None = None,
              key: str | None = None) -> tuple[int, dict]:
+        """Calls the installation as the simulated Site 1 would, with the pairing key; the status and the answer."""
         h = {"Authorization": f"Pairing {key or self.key}", **(headers or {})}
         req = urllib.request.Request(self.url + path, data=body, method=method, headers=h)
         try:
-            with urllib.request.urlopen(req, timeout=60, context=self.ctx) as r:  # noqa: S310 - https, the site named
+            with httpopen.urlopen(req, timeout=60, context=self.ctx) as r:   # http and https only (B310)
                 return r.status, json.loads(r.read() or b"{}")
         except urllib.error.HTTPError as e:
             try:
@@ -260,15 +267,18 @@ class Source:
             return 0, {"message": str(getattr(e, "reason", e))}
 
     def hello(self, kind: str = "content") -> tuple[int, dict]:
+        """Says hello to the installation for a pairing of this kind (content or DR); its answer."""
         body = json.dumps({"sender": {"name": "eax sync simulator", "url": "https://sync-sim.invalid",
                                       "pairing": str(uuid.uuid4()), "purpose": "TEST", "version": "sim"},
                            "kind": kind}).encode()
         return self.call("POST", "/api/v1/sync/hello", body, {"Content-Type": "application/json"})
 
     def status(self) -> tuple[int, dict]:
+        """Asks the installation where the pairing stands; its answer."""
         return self.call("GET", "/api/v1/sync/status")
 
     def batch(self, seq: int, data: bytes, digest: str | None = None, key: str | None = None) -> tuple[int, dict]:
+        """Sends one batch (its number, its bytes and their digest) to the installation; its answer."""
         return self.call("POST", "/api/v1/sync/batch", data, {"Content-Type": "application/zip", "X-Eax-Seq": str(seq),
                                                               "X-Eax-Sha256": digest if digest is not None else sha(data)}, key)
 
@@ -323,6 +333,7 @@ def helper(*args: str, timeout: int = 3600) -> dict:
 
 
 def certificate(folder: Path) -> tuple[Path, Path, str]:
+    """A self-signed certificate for the simulator, made in the folder: the certificate, the key and its fingerprint."""
     c = helper("cert")
     folder.mkdir(parents=True, exist_ok=True)
     crt, key = folder / "sim.crt", folder / "sim.key"

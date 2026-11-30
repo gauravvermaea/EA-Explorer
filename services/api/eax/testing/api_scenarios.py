@@ -1,0 +1,1965 @@
+"""API scenarios (D1019; owner, 30 Nov 2026, 16:25: "every screen or workflow needs to call a set of APIs in a sequence to
+achieve an action. We want all such scenarios documented and calling the apis as if they were called by a UI, without any
+UI ... both positive and negative ... All scenarios create test and remove data ... missing data error messages";
+16:30: "When U call an API or do actions on screen do you validate data").
+
+A scenario is what one screen or workflow does, as the calls it makes in order: the lists it reads first, the write, the
+read back that shows the change, then the removal and the read that shows it gone. Every scenario makes its own data
+(named self_test_<run>_<scenario>) and removes it in its clean-up, which runs even when a step fails; whatever cannot be
+removed through the API (a model of its own, if its deletion fails) is recorded as the run's test data, so the end of the
+run removes it. The containers it works in are the run's own fixtures: its model, its second model and its project.
+
+Positive scenarios check the data, not only the status: each read back must hold what was sent (shows: the text is in
+the answer; has: a field holds exactly that value), and each removal is followed by a read that must not hold it (hides).
+Negative scenarios check the refusal: the status (400 for data that is missing or wrong, 404 for what is not there, 409
+for a clash, 401/403 for a role that may not), the words of the message (says: "Give the task a title."), and then a read
+that shows nothing was saved.
+
+One result per scenario, in the suite "api-scenario": its id, screen and title; failed at the first step that fails,
+with that step's request and answer; a clean-up that fails fails the scenario too ("left data behind"). The catalogue is
+documented in docs/api-scenarios.md, made from this file: python -m eax.testing.api_scenarios (a test keeps it in step).
+"""
+
+from __future__ import annotations
+
+import json
+import re
+import time
+from collections.abc import Callable
+from pathlib import Path
+
+from .api_writes import call, ident, judge, upload, wait_for
+
+SUITE = "api-scenario"
+ZERO = "00000000-0000-0000-0000-000000000000"        # an id nothing has
+Record = Callable[..., None]
+Register = Callable[[str, str, str], None]
+SU, IT, MA, AR, RV, NR = "super-admin", "it-admin", "model-admin", "architect", "report-viewer", "no-role"
+NOBODY = "nobody"           # a call with no sign-in at all: a calendar application reading a published link
+
+
+# ---------------------------------------------------------------- the steps' shapes
+def st(what: str, method: str, path: str, who: str = SU, body=None, ok=None, **kw) -> dict:
+    """One call: what the screen does, the method and path, as whom, the body, the statuses that pass, and what to check
+    or keep (shows, hides, has, says, save, save_from, save_at, find, find_key, until, data, register, optional)."""
+    return dict(what=what, method=method, path=path, who=who, body=body,
+                ok=ok or ({200} if method == "get" else {200, 201}), **kw)
+
+
+def no(what: str, method: str, path: str, who: str, body=None, also=frozenset({404})) -> dict:
+    """A call the role may not make: refused (401 or 403; 404 where what it may not read is not shown to exist)."""
+    return dict(what=what, method=method, path=path, who=who, body=body, refused=True, refused_also=set(also))
+
+
+def bad(what: str, method: str, path: str, body=None, says: str = "", who: str = SU, status=frozenset({400})) -> dict:
+    """Data that is missing or wrong: refused with the status and, in the message, the words a person reads."""
+    return dict(what=what, method=method, path=path, who=who, body=body, ok=set(status), says=says, refusal=True)
+
+
+def gone(what: str, path: str, text: str, who: str = SU) -> dict:
+    """The list read again does not hold it (removed, or never saved)."""
+    return st(what, "get", path, who, hides=text)
+
+
+# ---------------------------------------------------------------- the catalogue
+def own_model(t: str, key: str = "own", suffix: str = "model") -> tuple[list[dict], list[dict]]:
+    """A model of the scenario's own (New model › from scratch, on the ArchiMate 4 root), and its removal: committed,
+    deleted with its name typed, then shown gone. key: the {name} later steps use for it; suffix: its name's end."""
+    name = f"{t}_{suffix}"
+    one = "a second model" if key != "own" else "a model"
+    setup = [
+        st("the New model dialog lists the root metamodels: the ArchiMate 4 one", "get", "/api/v1/models", save="root",
+           find={"kind": "template", "name": "ArchiMate 4*"}, optional=True),
+        st(f"make {one} from it, its metamodel only", "post", "/api/v1/models",
+           body={"kind": "project", "name": name, "source": "{root}", "copy": "metamodel", "icon": "building", "wait": True,
+                 "description": "made by an API scenario"}, ok={200, 201}, save=key, register="model", timeout=600),
+        st("open it: the model page reads it", "get", f"/api/v1/models/{{{key}}}", shows=name),
+    ]
+    cleanup = [
+        st("commit what is pending (none may be left before a delete)", "post", f"/api/v1/models/{{{key}}}/changes/commit",
+           body={"message": f"{t} done"}, ok={200, 201, 409}),
+        st("delete the model, its name typed to confirm", "delete", f"/api/v1/models/{{{key}}}?confirm={name}", ok={200, 204}),
+        st("the model is gone", "get", f"/api/v1/models/{{{key}}}", ok={404}),
+    ]
+    return setup, cleanup
+
+
+def catalogue(ids: dict[str, str]) -> list[dict]:
+    """Every scenario: id, screen, title, kind (positive or negative), about, needs (the run's fixtures it works in),
+    steps and clean-up. Unit tested: unique ids, every placeholder filled by an earlier step, every name the run's own."""
+    sid = ids.get("sid", "run")
+    m, other, p = ids.get("model") or "", ids.get("other_model") or "", ids.get("project") or ""
+    M, b = f"/api/v1/models/{m}", f"/api/v1/projects/{p}"
+    nowhere = f"https://self-test-{sid}.invalid"
+    out: list[dict] = []
+
+    def sc(code: str, screen: str, title: str, kind: str, about: str, steps: list[dict], cleanup: list[dict] | None = None,
+           needs: tuple[str, ...] = (), kept: str = "", risky: bool = False) -> None:
+        """kept: what the API cannot delete, recorded as the run's test data and removed at the run's end; risky: only
+        in a run with the risky suite (--risky, D927: a laptop or an installation marked as a test one)."""
+        out.append(dict(id=code, screen=screen, title=title, kind=kind, about=about, steps=steps, cleanup=cleanup or [],
+                        needs=list(needs), kept=kept, risky=risky))
+
+    def T(code: str) -> str:
+        return f"self_test_{sid}_{code.lower().replace('-', '')}"
+
+    # ======================================================= models
+    t = T("AS-01")
+    setup, clean = own_model(t)
+    sc("AS-01", "Models", "make a model from scratch, find it in the list, delete it", "positive",
+       "The New model dialog: the root metamodels listed, a model made from ArchiMate 4, opened; then Model Admin › "
+       "Delete with the name typed, and the list read again.",
+       setup + [st("the models list holds it", "get", "/api/v1/models", shows=f"{t}_model"),
+                st("its metamodel came with it", "get", "/api/v1/models/{own}/metamodel-spec", shows="entity_types")],
+       clean + [gone("the models list no longer holds it", "/api/v1/models", f"{t}_model")])
+    t = T("AS-02")
+    sc("AS-02", "Models", "a new model with missing or wrong data is refused, nothing made", "negative",
+       "The New model dialog sent without a name, with a field it does not take, and by someone who may not make models.",
+       [bad("no name", "post", "/api/v1/models", {"kind": "project"}, "Name is needed"),
+        bad("a field the form does not take", "post", "/api/v1/models",
+            {"kind": "project", "name": f"{t}_never", "no_such_field": 1}, "not something this form takes"),
+        no("a Report Viewer makes a model", "post", "/api/v1/models", RV,
+           {"kind": "project", "name": f"{t}_never", "source": m, "copy": "metamodel", "wait": True}),
+        gone("the models list holds none of them", "/api/v1/models", f"{t}_never")])
+    t = T("AS-03")
+    setup, clean = own_model(t)
+    sc("AS-03", "Models", "deleting a model needs its name typed exactly, and the right role", "negative",
+       "Model Admin › Delete with the wrong name typed, and asked for by an Architect: refused, the model still there.",
+       setup + [bad("the wrong name typed", "delete", "/api/v1/models/{own}?confirm=not-its-name", None,
+                    "Type the model's name exactly"),
+                no("an Architect deletes it", "delete", f"/api/v1/models/{{own}}?confirm={t}_model", AR, also={404}),
+                st("the model is still there", "get", "/api/v1/models/{own}", shows=f"{t}_model")],
+       clean)
+    sc("AS-04", "Models", "a model that does not exist", "negative",
+       "A link to a model that is not there (deleted, or never was): the page and Delete answer 404.",
+       [st("open it", "get", f"/api/v1/models/{ZERO}", ok={404}),
+        st("its metamodel", "get", f"/api/v1/models/{ZERO}/metamodel-spec", ok={404}),
+        st("delete it", "delete", f"/api/v1/models/{ZERO}?confirm=nothing", ok={404})])
+
+    # ======================================================= model content
+    t = T("AS-05")
+    setup, clean = own_model(t)
+    sc("AS-05", "Model content", "add an application, change it, remove it", "positive",
+       "The entity form: the form for the type read, an application saved, read back, its description changed and read "
+       "back, then deleted and the type's list read again.",
+       setup + [
+           st("the form for applications", "get", "/api/v1/models/{own}/forms/ApplicationComponent"),
+           st("save the application", "post", "/api/v1/models/{own}/content/entities",
+              body={"entity_type": "ApplicationComponent", "name": f"{t} claims portal", "description": "first words"},
+              save="ent"),
+           st("open it: the name and description saved", "get", "/api/v1/models/{own}/entities/{ent}",
+              has={"name": f"{t} claims portal", "description": "first words"}),
+           st("change its description", "patch", "/api/v1/models/{own}/content/entities/{ent}",
+              body={"description": "changed words"}, ok={200}),
+           st("open it again: the new description", "get", "/api/v1/models/{own}/entities/{ent}",
+              has={"description": "changed words"}),
+           st("the applications list holds it", "get", "/api/v1/models/{own}/entities?type=ApplicationComponent&limit=500",
+              shows=f"{t} claims portal"),
+           st("delete it", "delete", "/api/v1/models/{own}/content/entities/{ent}", ok={200, 204}),
+           gone("the applications list no longer holds it", "/api/v1/models/{own}/entities?type=ApplicationComponent&limit=500",
+                f"{t} claims portal")],
+       clean)
+    t = T("AS-06")
+    setup, clean = own_model(t)
+    sc("AS-06", "Model content", "relate two applications, read the relationship, remove both", "positive",
+       "The relationships tab: two applications, an Association between them read back with its two ends, then removed.",
+       setup + [
+           st("the first application", "post", "/api/v1/models/{own}/content/entities",
+              body={"entity_type": "ApplicationComponent", "name": f"{t} portal"}, save="a"),
+           st("the second application", "post", "/api/v1/models/{own}/content/entities",
+              body={"entity_type": "ApplicationComponent", "name": f"{t} ledger"}, save="b"),
+           st("what the first may relate to", "get", "/api/v1/models/{own}/content/entities/{a}/relationship-options"),
+           st("relate them", "post", "/api/v1/models/{own}/content/relationships",
+              body={"relationship_type": "Association", "source": "{a}", "target": "{b}"}, save="rel"),
+           st("the relationship, read back, names both ends", "get", "/api/v1/models/{own}/content/relationships/{rel}",
+              shows=[f"{t} portal", f"{t} ledger"]),
+           st("the first application lists it", "get", "/api/v1/models/{own}/entities/{a}", shows=f"{t} ledger"),
+           st("remove the relationship", "delete", "/api/v1/models/{own}/content/relationships/{rel}", ok={200, 204}),
+           st("the first application no longer lists it", "get", "/api/v1/models/{own}/entities/{a}", hides=f"{t} ledger"),
+           st("remove the first", "delete", "/api/v1/models/{own}/content/entities/{a}", ok={200, 204}),
+           st("remove the second", "delete", "/api/v1/models/{own}/content/entities/{b}", ok={200, 204})],
+       clean)
+    t = T("AS-07")
+    setup, clean = own_model(t)
+    sc("AS-07", "Model content", "an entity with missing or wrong data is refused, nothing saved", "negative",
+       "The entity form sent with no name, a type the metamodel does not have, a change to an entity that is not there, "
+       "and a relationship to nothing.",
+       setup + [
+           bad("no name", "post", "/api/v1/models/{own}/content/entities", {"entity_type": "ApplicationComponent"},
+               "Give the entity a name."),
+           bad("a type the metamodel does not have", "post", "/api/v1/models/{own}/content/entities",
+               {"entity_type": "NoSuchType", "name": f"{t} never"}, "No entity type", status={404}),
+           bad("change an entity that is not there", "patch", f"/api/v1/models/{{own}}/content/entities/{ZERO}",
+               {"description": "x"}, status={404}),
+           st("one application to relate from", "post", "/api/v1/models/{own}/content/entities",
+              body={"entity_type": "ApplicationComponent", "name": f"{t} lonely"}, save="a"),
+           bad("a relationship to an entity that is not there", "post", "/api/v1/models/{own}/content/relationships",
+               {"relationship_type": "Association", "source": "{a}", "target": ZERO}, status={400, 404}),
+           gone("nothing named 'never' was saved", "/api/v1/models/{own}/entities?type=ApplicationComponent&limit=500",
+                f"{t} never")],
+       [st("remove the application", "delete", "/api/v1/models/{own}/content/entities/{a}", ok={200, 204})] + clean)
+    sc("AS-08", "Model content", "roles that may not change content are refused", "negative",
+       "The run's model, as its Report Viewer, History Viewer and someone with no role: the save is refused and nothing "
+       "is made.",
+       [no("a Report Viewer saves an application", "post", f"{M}/content/entities", RV,
+           {"entity_type": "ApplicationComponent", "name": f"{T('AS-08')} never"}),
+        no("a History Viewer saves one", "post", f"{M}/content/entities", "history-viewer",
+           {"entity_type": "ApplicationComponent", "name": f"{T('AS-08')} never"}),
+        no("someone with no role saves one", "post", f"{M}/content/entities", NR,
+           {"entity_type": "ApplicationComponent", "name": f"{T('AS-08')} never"}),
+        gone("the applications list holds none", f"{M}/entities?type=ApplicationComponent&limit=500", f"{T('AS-08')} never",
+             MA)], needs=("model",))
+
+    # ======================================================= model tags, KPIs, report designs, saved views
+    t = T("AS-09")
+    setup, clean = own_model(t)
+    sc("AS-09", "Model tags", "tag a model, describe it, download it, compare it with now, remove it", "positive",
+       "Model › Tags: a tag made at once, described and read back, downloaded, compared with the model as it is now, "
+       "removed and the tags read again.",
+       setup + [
+           st("tag the model", "post", "/api/v1/models/{own}/tags?wait=true", body={"name": f"{t} baseline"},
+              ok={200, 201, 202}, save="tag"),
+           st("describe the tag", "patch", "/api/v1/models/{own}/tags/{tag}", body={"description": "the scenario's tag"},
+              ok={200}),
+           st("the tags list holds it, described", "get", "/api/v1/models/{own}/tags",
+              shows=[f"{t} baseline", "the scenario's tag"]),
+           st("download it", "get", "/api/v1/models/{own}/tags/{tag}/download"),
+           st("compare it with the model now", "post", "/api/v1/compare?wait=true",
+              body={"left": {"kind": "tag", "id": "{tag}"}, "right": {"kind": "model", "id": "{own}"}}, ok={200}),
+           st("remove the tag", "delete", "/api/v1/models/{own}/tags/{tag}", ok={200, 204}),
+           gone("the tags list no longer holds it", "/api/v1/models/{own}/tags", f"{t} baseline")],
+       clean)
+    t = T("AS-10")
+    sc("AS-10", "Model tags", "a tag with no name, by a role that may not, or that is not there", "negative",
+       "Model › Tags sent with no name, by a Report Viewer, and a tag removed that does not exist.",
+       [bad("no name", "post", f"{M}/tags?wait=true", {"name": ""}, "Give the tag a name", who=MA),
+        no("a Report Viewer tags the model", "post", f"{M}/tags?wait=true", RV, {"name": f"{t} never"}),
+        st("remove a tag that is not there", "delete", f"{M}/tags/{ZERO}", MA, ok={404}),
+        gone("the tags list holds none", f"{M}/tags", f"{t} never", MA)], needs=("model",))
+    t = T("AS-11")
+    setup, clean = own_model(t)
+    sc("AS-11", "Model KPIs", "add a KPI, rename it, read it in the trends, stop keeping it", "positive",
+       "Model › KPIs: a count of applications added, renamed, read back in the trends with its new name, then removed.",
+       setup + [
+           st("add the KPI", "post", "/api/v1/models/{own}/kpis/definitions",
+              body={"name": f"{t} applications", "kind": "count", "entity_type_code": "ApplicationComponent",
+                    "description": "made by an API scenario"}, save="kpi"),
+           st("rename it", "put", "/api/v1/models/{own}/kpis/definitions/{kpi}",
+              body={"name": f"{t} applications kept", "kind": "count", "entity_type_code": "ApplicationComponent"}, ok={200}),
+           st("the trends hold the new name", "get", "/api/v1/models/{own}/kpis", shows=f"{t} applications kept"),
+           st("stop keeping it", "post", "/api/v1/models/{own}/kpis/definitions/{kpi}/delete", ok={200}),
+           bad("stopping it again: it is no longer kept", "post", "/api/v1/models/{own}/kpis/definitions/{kpi}/delete",
+               None, "No such KPI on this model.", status={404})],
+       clean)
+    t = T("AS-12")
+    setup, clean = own_model(t)
+    sc("AS-12", "Model KPIs", "a KPI with missing or wrong data is refused, nothing kept", "negative",
+       "Model › KPIs › Add sent with no name, a kind that is not one, no entity type; and by a Report Viewer.",
+       setup + [
+           bad("no name", "post", "/api/v1/models/{own}/kpis/definitions",
+               {"kind": "count", "entity_type_code": "ApplicationComponent"}, "Give the KPI a name"),
+           bad("a kind that is not one", "post", "/api/v1/models/{own}/kpis/definitions",
+               {"name": f"{t} never", "kind": "average", "entity_type_code": "ApplicationComponent"}, "A KPI is a count or a sum."),
+           bad("no entity type", "post", "/api/v1/models/{own}/kpis/definitions",
+               {"name": f"{t} never", "kind": "count"}, "Choose the entity type"),
+           no("a Report Viewer adds one", "post", f"{M}/kpis/definitions", RV,
+              {"name": f"{t} never", "kind": "count", "entity_type_code": "ApplicationComponent"}),
+           gone("the trends hold none", "/api/v1/models/{own}/kpis", f"{t} never")],
+       clean, needs=("model",))
+    t = T("AS-13")
+    spec = {"entity_type": "{rdtype}", "columns": ["name"]}
+    sc("AS-13", "Report designer", "design a report, preview it, keep it, rename it, delete it", "positive",
+       "Reports › Designer, as the run model's Architect: a type the designer offers, a preview, the design kept, renamed "
+       "and read back, then deleted.",
+       [st("the designer lists the types it offers", "get", f"{M}/report-designer", AR, save="rdtype",
+           find={"code": "ApplicationComponent", "has_view": True}, find_key="code"),
+        st("preview the design", "post", f"{M}/report-designs/preview", AR, {"spec": spec}, ok={200}),
+        st("keep it", "post", f"{M}/report-designs", AR, {"name": f"{t} design", "spec": spec}, save="design"),
+        st("rename it", "put", f"{M}/report-designs/{{design}}", AR, {"name": f"{t} design renamed", "spec": spec}, ok={200}),
+        st("the designer lists it renamed", "get", f"{M}/report-designer", AR, shows=f"{t} design renamed")],
+       [st("delete it", "post", f"{M}/report-designs/{{design}}/delete", AR, ok={200}),
+        gone("the designer no longer lists it", f"{M}/report-designer", f"{t} design renamed", AR)], needs=("model",))
+    t = T("AS-14")
+    sc("AS-14", "Report designer", "a design with no name, and another's design changed, are refused", "negative",
+       "Reports › Designer › Keep with no name; and a Report Viewer changing the Architect's design.",
+       [st("the designer lists the types it offers", "get", f"{M}/report-designer", AR, save="rdtype",
+           find={"code": "ApplicationComponent", "has_view": True}, find_key="code"),
+        bad("keep it with no name", "post", f"{M}/report-designs", {"name": "", "spec": spec}, "Give the report a name", who=AR),
+        st("the Architect keeps one", "post", f"{M}/report-designs", AR, {"name": f"{t} design", "spec": spec}, save="design"),
+        no("a Report Viewer renames it", "put", f"{M}/report-designs/{{design}}", RV, {"name": f"{t} taken", "spec": spec}),
+        st("its name is unchanged", "get", f"{M}/report-designer", AR, shows=f"{t} design", hides=f"{t} taken")],
+       [st("delete it", "post", f"{M}/report-designs/{{design}}/delete", AR, ok={200})], needs=("model",))
+    t = T("AS-15")
+    sc("AS-15", "Saved views", "save a grid view, rename it, make it a favourite, delete it", "positive",
+       "A grid's Save view and the star: a view saved, renamed and read back, starred and unstarred, deleted.",
+       [st("save the grid's view", "post", "/api/v1/me/saved-views",
+           body={"name": f"{t} view", "view_kind": "entity_grid", "model": m, "target": "ApplicationComponent", "config": {}},
+           save="view"),
+        st("rename it", "post", "/api/v1/me/saved-views",
+           body={"id": "{view}", "name": f"{t} view renamed", "view_kind": "entity_grid", "config": {}}, ok={200}),
+        st("the grid's views hold the new name", "get", f"/api/v1/me/saved-views?model={m}&kind=entity_grid",
+           shows=f"{t} view renamed"),
+        st("star it", "post", "/api/v1/me/favourites", body={"kind": "view", "id": "{view}", "favourite": True,
+                                                            "label": f"{t} view"}, ok={200}),
+        st("the favourites hold it", "get", "/api/v1/me/favourites", shows=f"{t} view"),
+        st("unstar it", "post", "/api/v1/me/favourites", body={"kind": "view", "id": "{view}", "favourite": False,
+                                                              "label": ""}, ok={200}),
+        gone("the favourites no longer hold it", "/api/v1/me/favourites", f"{t} view")],
+       [st("delete the view", "delete", "/api/v1/me/saved-views/{view}", ok={200, 204}),
+        gone("the grid's views no longer hold it", f"/api/v1/me/saved-views?model={m}&kind=entity_grid", f"{t} view")],
+       needs=("model",))
+    t = T("AS-16")
+    sc("AS-16", "Saved views", "someone else's saved view cannot be deleted", "negative",
+       "A view saved by one person; another (an Architect) asks to delete it: refused, the view still there.",
+       [st("save a view", "post", "/api/v1/me/saved-views",
+           body={"name": f"{t} view", "view_kind": "entity_grid", "model": m, "target": "ApplicationComponent", "config": {}},
+           save="view"),
+        no("an Architect deletes it", "delete", "/api/v1/me/saved-views/{view}", AR),
+        st("it is still there", "get", f"/api/v1/me/saved-views?model={m}&kind=entity_grid", shows=f"{t} view")],
+       [st("its owner deletes it", "delete", "/api/v1/me/saved-views/{view}", ok={200, 204})], needs=("model",))
+
+    # ======================================================= loads and backups of a model
+    t = T("AS-17")
+    sc("AS-17", "Sheets and loads", "load an Excel file, preview it, map its columns, delete it before it is added",
+       "positive",
+       "Model › Load from Excel, as the run model's Architect: the file uploaded, its preview waited for, its columns "
+       "mapped, the loads listed, then the load deleted: nothing reaches the model.",
+       [st("upload the file", "post", f"{M}/loads", AR, ok={200, 201, 202}, data="deliveries/good.xlsx", save="load",
+           save_from="load.id"),
+        st("its preview is ready", "get", "/api/v1/loads/{load}", AR,
+           until={"path": "/api/v1/loads/{load}", "status": ["previewed"], "seconds": 300}),
+        st("map its columns as they are", "post", "/api/v1/loads/{load}/mapping", AR, {"mapping": {}}, ok={200, 202}),
+        st("the model's loads list it", "get", f"{M}/loads", AR, shows="{load}")],
+       [st("delete the load before it is added", "delete", "/api/v1/loads/{load}", AR, ok={200, 204}),
+        st("the load is gone", "get", "/api/v1/loads/{load}", AR, ok={404})], needs=("model",))
+    sc("AS-18", "Sheets and loads", "a load deleted by someone who may not, or that is not there", "negative",
+       "A Report Viewer deletes the Architect's load; a load that does not exist is opened and deleted.",
+       [st("the Architect uploads a file", "post", f"{M}/loads", AR, ok={200, 201, 202}, data="deliveries/good.xlsx",
+           save="load", save_from="load.id"),
+        no("a Report Viewer deletes it", "delete", "/api/v1/loads/{load}", RV),
+        st("it is still there", "get", "/api/v1/loads/{load}", AR),
+        st("open a load that is not there", "get", f"/api/v1/loads/{ZERO}", AR, ok={404}),
+        st("delete a load that is not there", "delete", f"/api/v1/loads/{ZERO}", AR, ok={404})],
+       [st("the Architect deletes it", "delete", "/api/v1/loads/{load}", AR, ok={200, 204})], needs=("model",))
+    t = T("AS-19")
+    sc("AS-19", "Model backups", "back a model up, pin it, unpin it, delete the backup", "positive",
+       "Model › Backups, as its Model Admin: a backup made in the background and followed to its end, found in the list, "
+       "pinned and unpinned (read back each time), deleted.",
+       [st("back the model up", "post", f"{M}/backups", MA, {"note": t}, ok={200, 202}, save="task", save_at="task",
+           until={"path": "/api/v1/tasks/{task}", "status": ["done"], "seconds": 300}),
+        st("the backups list it", "get", f"{M}/backups", MA, save="file", find={"where": "model"}, find_key="file"),
+        st("pin it", "post", f"{M}/backups/{{file}}/pin", MA, {"pinned": True}, ok={200}),
+        st("it reads back pinned", "get", f"{M}/backups", MA, finds={"file": "{file}", "pinned": True}),
+        st("unpin it", "post", f"{M}/backups/{{file}}/pin", MA, {"pinned": False}, ok={200}),
+        st("it reads back unpinned", "get", f"{M}/backups", MA, finds={"file": "{file}", "pinned": False})],
+       [st("delete the backup", "post", f"{M}/backups/{{file}}/delete", MA, ok={200}),
+        gone("the backups list no longer holds it", f"{M}/backups", "{file}", MA)], needs=("model",))
+    sc("AS-20", "Model backups", "a backup asked for by a role that may not", "negative",
+       "Model › Backups › Back up now, as the model's Report Viewer and as someone with no role: refused.",
+       [no("a Report Viewer backs it up", "post", f"{M}/backups", RV, {"note": T("AS-20")}),
+        no("someone with no role backs it up", "post", f"{M}/backups", NR, {"note": T("AS-20")}),
+        gone("no backup with the scenario's note", f"{M}/backups", T("AS-20"), MA)], needs=("model",))
+
+    # ======================================================= the project workspace (the run's project)
+    def ptask():
+        t = T("AS-21")
+        sc("AS-21", "Project › Tasks", "add a task, move it to Done, delete it", "positive",
+           "The project's Tasks tab, as its Architect: the tasks listed, one added and read back, its status changed "
+           "and read back, then deleted and the list read again.",
+           [st("the tasks tab lists the tasks", "get", f"{b}/tasks", AR),
+            st("add a task", "post", f"{b}/tasks", AR, {"title": f"{t} task", "notes_html": "<p>first</p>"}, save="task"),
+            st("the list holds it, To do", "get", f"{b}/tasks", AR, finds={"title": f"{t} task"}),
+            st("move it to Done", "put", f"{b}/tasks/{{task}}", AR, {"status": "Done"}, ok={200}),
+            st("the list holds it Done", "get", f"{b}/tasks", AR, finds={"title": f"{t} task", "status": "Done"})],
+           [st("delete it", "delete", f"{b}/tasks/{{task}}", SU, ok={200, 204}),
+            gone("the list no longer holds it", f"{b}/tasks", f"{t} task", AR)], needs=("project",))
+        t = T("AS-22")
+        sc("AS-22", "Project › Tasks", "a task or status with missing data, or by the Stakeholder, is refused", "negative",
+           "The Tasks tab's Add sent with no title, a status of the project's own with no name, and a task added by the "
+           "project's Stakeholder (who only reads).",
+           [bad("a task with no title", "post", f"{b}/tasks", {"notes_html": "<p>x</p>"}, "Give the task a title.", who=AR),
+            bad("a status with no name", "post", f"{b}/task-statuses", {"name": "  "}, "Give the status a name.", who=AR),
+            no("the Stakeholder adds a task", "post", f"{b}/tasks", RV, {"title": f"{t} never"}),
+            gone("the list holds none", f"{b}/tasks", f"{t} never", AR)], needs=("project",))
+    ptask()
+    t = T("AS-23")
+    sc("AS-23", "Project › Stakeholders", "add a stakeholder, note a discussion, change both, remove them", "positive",
+       "The stakeholder matrix: a stakeholder added and read back with its power and interest, its interest changed, a "
+       "discussion noted and renamed, then the note and the stakeholder removed.",
+       [st("the matrix lists the stakeholders", "get", f"{b}/stakeholders", AR),
+        st("add a stakeholder", "post", f"{b}/stakeholders", AR,
+           {"name": f"{t} claims office", "power": "High", "interest": "Low", "concerns": "turnaround"}, save="sh"),
+        st("the matrix holds it, High power, Low interest", "get", f"{b}/stakeholders", AR,
+           finds={"name": f"{t} claims office", "power": "High", "interest": "Low"}),
+        st("raise its interest", "put", f"{b}/stakeholders/{{sh}}", AR, {"interest": "High"}, ok={200}),
+        st("the matrix holds it, High interest", "get", f"{b}/stakeholders", AR,
+           finds={"name": f"{t} claims office", "interest": "High"}),
+        st("note a discussion", "post", f"{b}/stakeholders/{{sh}}/notes", AR, {"title": f"{t} kick-off", "html": "<p>agreed</p>"},
+           save="note"),
+        st("rename the note", "put", f"{b}/stakeholder-notes/{{note}}", AR, {"title": f"{t} kick-off, held"}, ok={200}),
+        st("the stakeholder's notes hold the new title", "get", f"{b}/stakeholders/{{sh}}/notes", AR, shows=f"{t} kick-off, held")],
+       [st("delete the note", "delete", f"{b}/stakeholder-notes/{{note}}", SU, ok={200, 204}),
+        st("take the stakeholder out", "delete", f"{b}/stakeholders/{{sh}}", SU, ok={200, 204}),
+        gone("the matrix no longer holds it", f"{b}/stakeholders", f"{t} claims office", AR)], needs=("project",))
+    t = T("AS-24")
+    sc("AS-24", "Project › Stakeholders", "a stakeholder with no name, or added by the Stakeholder, is refused", "negative",
+       "The matrix's Add sent with no name; and by the project's Stakeholder.",
+       [bad("no name", "post", f"{b}/stakeholders", {"power": "High"}, "Give the stakeholder a name", who=AR),
+        no("the Stakeholder adds one", "post", f"{b}/stakeholders", RV, {"name": f"{t} never"}),
+        gone("the matrix holds none", f"{b}/stakeholders", f"{t} never", AR)], needs=("project",))
+    t = T("AS-25")
+    sc("AS-25", "Project › Key questions", "ask, answer, accept, open again, remove", "positive",
+       "Key questions: asked by the Architect and read back, answered with a link, accepted by the project's Stakeholder "
+       "(read back as accepted), opened again, removed.",
+       [st("ask a key question", "post", f"{b}/key-questions", AR, {"question": f"{t} which claims system stays?"},
+           save="kq"),
+        st("the key questions hold it", "get", f"{b}/key-questions", AR, shows=f"{t} which claims system stays?"),
+        st("the project page holds it too", "get", b, AR, shows=f"{t} which claims system stays?"),
+        st("answer it, pointing to a page", "post", f"{b}/key-questions/{{kq}}/answer", AR,
+           {"answer": "<p>the portal stays</p>", "links": [{"url": "#/projects", "label": "the projects"}]}, ok={200}),
+        st("the answer reads back", "get", f"{b}/key-questions", AR, shows="the portal stays"),
+        st("the Stakeholder accepts it", "post", f"{b}/key-questions/{{kq}}/decide", RV,
+           {"decision": "accepted", "note": f"{t} accepted"}, ok={200}),
+        st("it reads back accepted", "get", f"{b}/key-questions", AR, shows=f"{t} accepted"),
+        st("open it again", "post", f"{b}/key-questions/{{kq}}/reopen", AR, {"note": "more to say"}, ok={200})],
+       [st("remove it", "delete", f"{b}/key-questions/{{kq}}", SU, ok={200, 204}),
+        gone("the key questions no longer hold it", f"{b}/key-questions", f"{t} which claims system stays?", AR)],
+       needs=("project",))
+    t = T("AS-26")
+    sc("AS-26", "Project › Key questions", "an empty question, or one asked by the Stakeholder, is refused", "negative",
+       "Key questions › Ask with nothing written; and asked by the project's Stakeholder.",
+       [bad("nothing written", "post", f"{b}/key-questions", {"question": "   "}, "Write the question.", who=AR),
+        no("the Stakeholder asks one", "post", f"{b}/key-questions", RV, {"question": f"{t} never"}),
+        gone("the key questions hold none", f"{b}/key-questions", f"{t} never", AR)], needs=("project",))
+    t = T("AS-27")
+    sc("AS-27", "Project › Canvases", "make a canvas, add an item, copy it, compare, export, remove", "positive",
+       "Business Model Canvas: a canvas made and described, an item added to Key partners and changed, a working copy "
+       "made and compared with it, exported for draw.io, then all removed.",
+       [st("make a canvas", "post", f"{b}/canvases", AR, {"name": f"{t} canvas", "kind": "current"}, save="cv"),
+        st("describe it", "put", f"{b}/canvases/{{cv}}", AR, {"description": "the claims business today"}, ok={200}),
+        st("add a key partner", "post", f"{b}/canvases/{{cv}}/items", AR, {"block": "key_partners", "text": f"{t} reinsurer"},
+           save="item"),
+        st("the canvases hold it, described", "get", f"{b}/canvases", AR, shows=[f"{t} canvas", "the claims business today"]),
+        st("change the item's note", "put", f"{b}/canvas-items/{{item}}", AR, {"note": "two of them"}, ok={200}),
+        st("make a working copy", "post", f"{b}/canvases/{{cv}}/copy", AR, {"kind": "working"}, save="cv2"),
+        st("compare the two", "get", f"{b}/canvases/{{cv}}/compare/{{cv2}}", AR),
+        st("export it for draw.io", "get", f"{b}/canvases/{{cv}}/export?format=drawio", AR)],
+       [st("remove the item", "delete", f"{b}/canvas-items/{{item}}", SU, ok={200, 204}),
+        st("remove the working copy", "delete", f"{b}/canvases/{{cv2}}", SU, ok={200, 204}),
+        st("remove the canvas", "delete", f"{b}/canvases/{{cv}}", SU, ok={200, 204}),
+        gone("the canvases no longer hold it", f"{b}/canvases", f"{t} canvas", AR)], needs=("project",))
+    t = T("AS-28")
+    sc("AS-28", "Project › Canvases", "canvases with missing data, a clash, a wrong export, and none there", "negative",
+       "A canvas with no name, a second with the same name, an item with no block or no text, an export in a format it "
+       "does not make, a canvas that is not there, and one made by the Stakeholder.",
+       [bad("no name", "post", f"{b}/canvases", {"kind": "current"}, "Name the canvas.", who=AR),
+        st("one canvas", "post", f"{b}/canvases", AR, {"name": f"{t} canvas", "kind": "current"}, save="cv"),
+        bad("a second with the same name", "post", f"{b}/canvases", {"name": f"{t} canvas", "kind": "current"},
+            "already", who=AR, status={409}),
+        bad("an item with no block", "post", f"{b}/canvases/{{cv}}/items", {"text": "x"}, "Choose the block.", who=AR),
+        bad("an item with no text", "post", f"{b}/canvases/{{cv}}/items", {"block": "key_partners"}, "Write the item.", who=AR),
+        bad("export as svg", "get", f"{b}/canvases/{{cv}}/export?format=svg", None, "Export as pdf, pptx or drawio.", who=AR),
+        bad("a canvas that is not there", "put", f"{b}/canvases/{ZERO}", {"description": "x"}, "No such canvas",
+            who=AR, status={404}),
+        no("the Stakeholder makes one", "post", f"{b}/canvases", RV, {"name": f"{t} never", "kind": "current"}),
+        gone("no second canvas and none of the Stakeholder's", f"{b}/canvases", f"{t} never", AR)],
+       [st("remove the canvas", "delete", f"{b}/canvases/{{cv}}", SU, ok={200, 204})], needs=("project",))
+    t = T("AS-29")
+    sc("AS-29", "Project › Journeys", "map a journey: a persona, a stage, a step; copy, compare, export, remove",
+       "positive",
+       "Customer journey map: a journey made and given a persona, a stage and a step (with its emotion) added and "
+       "changed, a working copy compared, exported for draw.io, then all removed.",
+       [st("make a journey", "post", f"{b}/journeys", AR, {"name": f"{t} claim journey"}, save="j"),
+        st("give it a persona", "put", f"{b}/journeys/{{j}}", AR, {"persona": "a policyholder"}, ok={200}),
+        st("add a stage", "post", f"{b}/journeys/{{j}}/stages", AR, {"name": f"{t} report the loss"}, save="stage"),
+        st("add a step to it, unhappy", "post", f"{b}/journeys/{{j}}/items", AR,
+           {"stage": "{stage}", "part": "step", "text": f"{t} phones the call centre", "score": -1}, save="step"),
+        st("the journeys hold it with its persona", "get", f"{b}/journeys", AR, shows=[f"{t} claim journey", "a policyholder"]),
+        st("change the step's note", "put", f"{b}/journey-items/{{step}}", AR, {"note": "waits 20 minutes"}, ok={200}),
+        st("make a working copy", "post", f"{b}/journeys/{{j}}/copy", AR, {"kind": "working"}, save="j2"),
+        st("compare the two", "get", f"{b}/journeys/{{j}}/compare/{{j2}}", AR),
+        st("export it for draw.io", "get", f"{b}/journeys/{{j}}/export?format=drawio", AR)],
+       [st("remove the step", "delete", f"{b}/journey-items/{{step}}", SU, ok={200, 204}),
+        st("remove the stage", "delete", f"{b}/journey-stages/{{stage}}", SU, ok={200, 204}),
+        st("remove the working copy", "delete", f"{b}/journeys/{{j2}}", SU, ok={200, 204}),
+        st("remove the journey", "delete", f"{b}/journeys/{{j}}", SU, ok={200, 204}),
+        gone("the journeys no longer hold it", f"{b}/journeys", f"{t} claim journey", AR)], needs=("project",))
+    t = T("AS-30")
+    sc("AS-30", "Project › Journeys", "journeys with missing data, a clash, an emotion out of range, and none there",
+       "negative",
+       "A journey with no name, a second with the same name, a stage with no name, a step whose emotion is 5 or a word, "
+       "a journey that is not there, and one made by the Stakeholder.",
+       [bad("no name", "post", f"{b}/journeys", {}, "Name the journey.", who=AR),
+        st("one journey", "post", f"{b}/journeys", AR, {"name": f"{t} journey"}, save="j"),
+        bad("a second with the same name", "post", f"{b}/journeys", {"name": f"{t} journey"}, "already", who=AR, status={409}),
+        bad("a stage with no name", "post", f"{b}/journeys/{{j}}/stages", {"name": ""}, "Name the stage.", who=AR),
+        st("one stage", "post", f"{b}/journeys/{{j}}/stages", AR, {"name": f"{t} stage"}, save="stage"),
+        bad("a step whose emotion is 5", "post", f"{b}/journeys/{{j}}/items",
+            {"stage": "{stage}", "part": "step", "text": "x", "score": 5}, "The emotion is from -2", who=AR),
+        bad("a step whose emotion is a word", "post", f"{b}/journeys/{{j}}/items",
+            {"stage": "{stage}", "part": "step", "text": "x", "score": "sad"}, "whole number", who=AR),
+        bad("a journey that is not there", "put", f"{b}/journeys/{ZERO}", {"persona": "x"}, "No such journey",
+            who=AR, status={404}),
+        no("the Stakeholder makes one", "post", f"{b}/journeys", RV, {"name": f"{t} never"}),
+        gone("none of the refused ones were saved", f"{b}/journeys", f"{t} never", AR)],
+       [st("remove the stage", "delete", f"{b}/journey-stages/{{stage}}", SU, ok={200, 204}),
+        st("remove the journey", "delete", f"{b}/journeys/{{j}}", SU, ok={200, 204})], needs=("project",))
+    t = T("AS-31")
+    sc("AS-31", "Project › Principles", "add an area and a principle, change it, remove both", "positive",
+       "Principles: an area added, a principle in it with its statement, its rationale changed and read back on the "
+       "project page, then the principle and the area removed.",
+       [st("add an area", "post", f"{b}/principle-areas", AR, {"name": f"{t} data"}, ok={200}),
+        st("add a principle in it", "post", f"{b}/principles", AR,
+           {"name": f"{t} one source of truth", "area": f"{t} data", "statement": "<p>each fact kept once</p>"}, save="pr"),
+        st("change its rationale", "put", f"{b}/principles/{{pr}}", AR,
+           {"name": f"{t} one source of truth", "rationale": "<p>fewer reconciliations</p>"}, ok={200}),
+        st("the project page holds it with its rationale", "get", b, AR,
+           shows=[f"{t} one source of truth", "fewer reconciliations"])],
+       [st("remove the principle", "delete", f"{b}/principles/{{pr}}", SU, ok={200, 204}),
+        st("remove the area", "post", f"{b}/principle-areas", AR, {"name": f"{t} data", "remove": True}, ok={200}),
+        gone("the project page no longer holds either", b, f"{t} one source of truth", AR)], needs=("project",))
+    t = T("AS-32")
+    sc("AS-32", "Project › Principles", "a principle with no name, or added by the Stakeholder, is refused", "negative",
+       "Principles › Add with no name; and by the project's Stakeholder.",
+       [bad("no name", "post", f"{b}/principles", {"statement": "<p>x</p>"}, "Give the principle a name.", who=AR),
+        no("the Stakeholder adds one", "post", f"{b}/principles", RV, {"name": f"{t} never"}),
+        gone("the project page holds none", b, f"{t} never", AR)], needs=("project",))
+    t = T("AS-33")
+    sc("AS-33", "Project › Standards", "add a standard, make it Active, take it out", "positive",
+       "Standards: one added and read back, its status and source changed and read back, then taken out.",
+       [st("the standards listed", "get", f"{b}/standards", AR),
+        st("add a standard", "post", f"{b}/standards", AR, {"name": f"{t} TLS 1.3", "area": "Technology"}, save="std"),
+        st("make it Active", "put", f"{b}/standards/{{std}}", AR,
+           {"name": f"{t} TLS 1.3", "status": "Active", "source": "security office"}, ok={200}),
+        st("the standards hold it, Active", "get", f"{b}/standards", AR,
+           finds={"name": f"{t} TLS 1.3", "status": "Active"})],
+       [st("take it out", "delete", f"{b}/standards/{{std}}", SU, ok={200, 204}),
+        gone("the standards no longer hold it", f"{b}/standards", f"{t} TLS 1.3", AR)], needs=("project",))
+    t = T("AS-34")
+    sc("AS-34", "Project › Standards", "a standard with no name, or added by the Stakeholder, is refused", "negative",
+       "Standards › Add with no name; and by the project's Stakeholder.",
+       [bad("no name", "post", f"{b}/standards", {"area": "Technology"}, "Give the standard a name.", who=AR),
+        no("the Stakeholder adds one", "post", f"{b}/standards", RV, {"name": f"{t} never"}),
+        gone("the standards hold none", f"{b}/standards", f"{t} never", AR)], needs=("project",))
+    t = T("AS-35")
+    sc("AS-35", "Project › Organisation", "add a person, change their role, take them out", "positive",
+       "The project organisation: a person added as Reviewer, made Lead reviewer and read back, then taken out.",
+       [st("add a person", "post", f"{b}/organisation", AR, {"name": f"{t} Thandi", "role": "Reviewer"}, save="who"),
+        st("the organisation holds them as Reviewer", "get", f"{b}/organisation", AR,
+           finds={"name": f"{t} Thandi", "role": "Reviewer"}),
+        st("make them Lead reviewer", "put", f"{b}/organisation/{{who}}", AR, {"name": f"{t} Thandi", "role": "Lead reviewer"},
+           ok={200}),
+        st("the organisation holds them as Lead reviewer", "get", f"{b}/organisation", AR,
+           finds={"name": f"{t} Thandi", "role": "Lead reviewer"})],
+       [st("take them out", "delete", f"{b}/organisation/{{who}}", SU, ok={200, 204}),
+        gone("the organisation no longer holds them", f"{b}/organisation", f"{t} Thandi", AR)], needs=("project",))
+    t = T("AS-36")
+    sc("AS-36", "Project › Organisation", "a person with no name, or added by the Stakeholder, is refused", "negative",
+       "Organisation › Add with no name; and by the project's Stakeholder.",
+       [bad("no name", "post", f"{b}/organisation", {"role": "Reviewer"}, "Give the person's name.", who=AR),
+        no("the Stakeholder adds one", "post", f"{b}/organisation", RV, {"name": f"{t} never"}),
+        gone("the organisation holds none", f"{b}/organisation", f"{t} never", AR)], needs=("project",))
+    t = T("AS-37")
+    sc("AS-37", "Project › Governance", "log a risk, change it, send it for approval, read its history, take it out",
+       "positive",
+       "The governance log: a risk logged and read back, its owner changed and read back, sent for approval (409 when "
+       "nobody signs off in the project), its history read, taken out; and a kind of record of the project's own added "
+       "and removed.",
+       [st("log a risk", "post", f"{b}/governance", AR, {"kind": "Risk", "title": f"{t} vendor exit"}, save="rec"),
+        st("give it an owner", "put", f"{b}/governance/{{rec}}", AR, {"owner": f"{t} owner"}, ok={200}),
+        st("the log holds it with its owner", "get", f"{b}/governance", AR, shows=[f"{t} vendor exit", f"{t} owner"]),
+        st("send it for approval", "post", f"{b}/governance/{{rec}}/approval", AR, {"action": "send", "note": t},
+           ok={200, 409}),
+        st("its history", "get", f"{b}/governance/{{rec}}/history", AR),
+        st("add a kind of record", "post", f"{b}/governance", AR, {"new_kind": {"name": f"{t} kind"}}, ok={200, 201}),
+        st("the log offers the kind", "get", f"{b}/governance", AR, shows=f"{t} kind"),
+        st("remove the kind", "post", f"{b}/governance", AR, {"remove_kind": f"{t} kind"}, ok={200, 201})],
+       [st("take the risk out", "delete", f"{b}/governance/{{rec}}", SU, ok={200, 204}),
+        gone("the log no longer holds it", f"{b}/governance", f"{t} vendor exit", AR)], needs=("project",))
+    t = T("AS-38")
+    sc("AS-38", "Project › Governance", "a record with no title or a kind not offered, or by the Stakeholder", "negative",
+       "The governance log's Add with no title, with a kind the project does not have, and by the Stakeholder.",
+       [bad("no title", "post", f"{b}/governance", {"kind": "Risk"}, "Give the record a title.", who=AR),
+        bad("a kind that is not one", "post", f"{b}/governance", {"kind": f"{t} nonsense", "title": f"{t} never"},
+            "The kind is one of", who=AR),
+        no("the Stakeholder logs one", "post", f"{b}/governance", RV, {"kind": "Risk", "title": f"{t} never"}),
+        gone("the log holds none", f"{b}/governance", f"{t} never", AR)], needs=("project",))
+    t = T("AS-39")
+    sc("AS-39", "Project › Calendar", "add an event, change it, download the calendar, delete it", "positive",
+       "The project calendar: an event added and read back on its day, its notes changed and read back, the calendar "
+       "downloaded as an .ics file holding it, then deleted.",
+       [st("add an event", "post", f"/api/v1/calendars/{p}", AR, {"topic": f"{t} design review", "starts_on": "2026-12-01"},
+           save="ev"),
+        st("the calendar holds it on its day", "get", f"/api/v1/calendars/{p}", AR,
+           finds={"topic": f"{t} design review", "starts_on": "2026-12-01"}),
+        st("change its notes", "put", f"/api/v1/calendars/{p}/events/{{ev}}", AR, {"notes": f"{t} bring the gaps"}, ok={200}),
+        st("the calendar holds the notes", "get", f"/api/v1/calendars/{p}", AR, shows=f"{t} bring the gaps"),
+        st("download it as a calendar file", "get", f"/api/v1/calendars/{p}/ics", AR, shows=f"{t} design review")],
+       [st("delete it", "delete", f"/api/v1/calendars/{p}/events/{{ev}}", SU, ok={200, 204}),
+        gone("the calendar no longer holds it", f"/api/v1/calendars/{p}", f"{t} design review", AR)], needs=("project",))
+    t = T("AS-40")
+    sc("AS-40", "Project › Calendar", "an event with no topic, or added by the Stakeholder, is refused", "negative",
+       "The calendar's Add with no topic; and by the project's Stakeholder.",
+       [bad("no topic", "post", f"/api/v1/calendars/{p}", {"starts_on": "2026-12-01"}, "Give the event a topic.", who=AR),
+        no("the Stakeholder adds one", "post", f"/api/v1/calendars/{p}", RV, {"topic": f"{t} never", "starts_on": "2026-12-01"}),
+        gone("the calendar holds none", f"/api/v1/calendars/{p}", f"{t} never", AR)], needs=("project",))
+    t = T("AS-41")
+    sc("AS-41", "Project › Tracking sheets", "make a sheet, describe it, download it, delete it", "positive",
+       "Tracking sheets: one made with two columns and read back, described, downloaded as Excel, deleted.",
+       [st("make a sheet", "post", f"/api/v1/tracking-sheets/{p}", AR, {"name": f"{t} actions", "columns": ["Name", "Owner"]},
+           save="sheet"),
+        st("read it: its name and columns", "get", f"/api/v1/tracking-sheets/{p}/{{sheet}}", AR,
+           shows=[f"{t} actions", "Owner"]),
+        st("describe it", "put", f"/api/v1/tracking-sheets/{p}/{{sheet}}", AR, {"description": f"{t} weekly"}, ok={200}),
+        st("it reads back described", "get", f"/api/v1/tracking-sheets/{p}/{{sheet}}", AR, shows=f"{t} weekly"),
+        st("download it as Excel", "get", f"/api/v1/tracking-sheets/{p}/{{sheet}}/xlsx", AR)],
+       [st("delete it", "delete", f"/api/v1/tracking-sheets/{p}/{{sheet}}", SU, ok={200, 204}),
+        gone("the sheets no longer hold it", f"/api/v1/tracking-sheets/{p}", f"{t} actions", AR)], needs=("project",))
+    t = T("AS-42")
+    sc("AS-42", "Project › Tracking sheets", "a sheet with no name, or made by the Stakeholder, is refused", "negative",
+       "Tracking sheets › New with no name; and by the project's Stakeholder.",
+       [bad("no name", "post", f"/api/v1/tracking-sheets/{p}", {"columns": ["Name"]}, "Give the sheet a name.", who=AR),
+        no("the Stakeholder makes one", "post", f"/api/v1/tracking-sheets/{p}", RV, {"name": f"{t} never"}),
+        gone("the sheets hold none", f"/api/v1/tracking-sheets/{p}", f"{t} never", AR)], needs=("project",))
+    t = T("AS-43")
+    sc("AS-43", "Project › Repository", "tag the repository, upload a file, rename it, replace it, zip, remove",
+       "positive",
+       "The project repository: a tag made and read, a file uploaded and listed, renamed and read back, replaced with a "
+       "second version, the documents' zip made in the background, then the file and the tag removed.",
+       [st("tag the repository", "post", f"{b}/repo-tags", AR, {"name": f"{t} tag"}, save="tag"),
+        st("read the tag", "get", f"{b}/repo-tags/{{tag}}", AR, shows=f"{t} tag"),
+        st("upload a file", "post", f"{b}/other-uploads", AR, ok={200, 201}, data="deliveries/good.xlsx", save="up",
+           save_from="uploads.0.id"),
+        st("name it", "put", f"{b}/other-uploads/{{up}}", AR, {"title": f"{t} file"}, ok={200}),
+        st("the uploads hold it by its name", "get", f"{b}/other-uploads", AR, shows=f"{t} file"),
+        st("replace it with a second version", "post", f"{b}/other-uploads/{{up}}/replace", AR, ok={200, 201},
+           data="uploads/document-v2.pdf"),
+        st("the documents' zip, in the background", "get", f"{b}/repo-zip?background=true", AR, ok={200, 202}, save="ztask",
+           save_at="task", until={"path": "/api/v1/tasks/{ztask}", "status": ["done"], "seconds": 300})],
+       [st("delete the file", "delete", f"{b}/other-uploads/{{up}}", SU, ok={200, 204}),
+        gone("the uploads no longer hold it", f"{b}/other-uploads", f"{t} file", AR),
+        st("remove the tag", "delete", f"{b}/repo-tags/{{tag}}", SU, ok={200, 204}),
+        st("the tag is gone", "get", f"{b}/repo-tags/{{tag}}", AR, ok={404})], needs=("project",))
+    t = T("AS-44")
+    sc("AS-44", "Project › Repository", "a tag by the Stakeholder, and a tag or file that is not there", "negative",
+       "The repository's Tag by the project's Stakeholder; a tag and an upload that do not exist.",
+       [no("the Stakeholder tags it", "post", f"{b}/repo-tags", RV, {"name": f"{t} never"}),
+        st("a tag that is not there", "get", f"{b}/repo-tags/{ZERO}", AR, ok={404}),
+        st("rename an upload that is not there", "put", f"{b}/other-uploads/{ZERO}", AR, {"title": f"{t} never"}, ok={404})],
+       needs=("project",))
+    t = T("AS-45")
+    sc("AS-45", "Project › Placeholder views", "add a placeholder view, rename it, remove it", "positive",
+       "Views › Add a placeholder: added and read back on the project page, renamed and read back, removed.",
+       [st("add a placeholder view", "post", f"{b}/placeholder-views", AR,
+           {"name": f"{t} target state", "kind": "text", "description": "to be drawn"}, ok={200, 201}, save="ph",
+           save_from="code"),
+        st("the project page holds it", "get", b, AR, shows=f"{t} target state"),
+        st("rename it", "put", f"{b}/placeholder-views/{{ph}}", AR, {"name": f"{t} target state 2028"}, ok={200}),
+        st("the project page holds the new name", "get", b, AR, shows=f"{t} target state 2028")],
+       [st("remove it", "delete", f"{b}/placeholder-views/{{ph}}", AR, ok={200, 204}),
+        gone("the project page no longer holds it", b, f"{t} target state", AR)], needs=("project",))
+    sc("AS-46", "Project › Placeholder views", "a placeholder view added by the Stakeholder is refused", "negative",
+       "Views › Add a placeholder, as the project's Stakeholder.",
+       [no("the Stakeholder adds one", "post", f"{b}/placeholder-views", RV, {"name": f"{T('AS-46')} never", "kind": "text"}),
+        gone("the project page holds none", b, f"{T('AS-46')} never", AR)], needs=("project",))
+    t = T("AS-47")
+    sc("AS-47", "Project › Reference", "add a folder to Reference, read it, take it away", "positive",
+       "Reference: a folder added and read back, then taken away and Reference read again.",
+       [st("add a folder", "post", f"{b}/reference/folders", AR, {"path": f"{t} regulations"}, ok={200, 201}, save="folder",
+           save_from="folder"),
+        st("Reference holds it", "get", f"{b}/reference", AR, shows=f"{t} regulations")],
+       [st("take it away", "post", f"{b}/reference/folders", AR, {"path": "{folder}", "delete": True}, ok={200, 201}),
+        gone("Reference no longer holds it", f"{b}/reference", f"{t} regulations", AR)], needs=("project",))
+    sc("AS-48", "Project › Reference", "a folder added by the Stakeholder is refused", "negative",
+       "Reference › Add a folder, as the project's Stakeholder.",
+       [no("the Stakeholder adds one", "post", f"{b}/reference/folders", RV, {"path": f"{T('AS-48')} never"}),
+        gone("Reference holds none", f"{b}/reference", f"{T('AS-48')} never", AR)], needs=("project",))
+
+    # ======================================================= administration
+    t = T("AS-49")
+    sc("AS-49", "Admin › Webhooks", "add a webhook (off), rename it, read its deliveries, delete it", "positive",
+       "System Admin › Webhooks: one added switched off (its address never resolves), renamed and read back, its "
+       "deliveries read, deleted.",
+       [st("add a webhook, switched off", "post", "/api/v1/admin/webhooks",
+           body={"name": f"{t} hook", "url": f"{nowhere}/hook", "kinds": [], "enabled": False}, save="hook"),
+        st("the webhooks hold it, off", "get", "/api/v1/admin/webhooks", finds={"name": f"{t} hook", "enabled": False}),
+        st("rename it", "patch", "/api/v1/admin/webhooks/{hook}", body={"name": f"{t} hook renamed"}, ok={200}),
+        st("the webhooks hold the new name", "get", "/api/v1/admin/webhooks", shows=f"{t} hook renamed"),
+        st("its deliveries (none)", "get", "/api/v1/admin/webhooks/{hook}/deliveries")],
+       [st("delete it", "delete", "/api/v1/admin/webhooks/{hook}", ok={200, 204}),
+        gone("the webhooks no longer hold it", "/api/v1/admin/webhooks", f"{t} hook")])
+    t = T("AS-50")
+    sc("AS-50", "Admin › Webhooks", "a webhook with missing or wrong data, or by an Architect, is refused", "negative",
+       "Webhooks › Add with no name, an address that is not a web address, a kind of event that is not one; and by an "
+       "Architect.",
+       [bad("no name", "post", "/api/v1/admin/webhooks", {"url": f"{nowhere}/hook"}, "Give the webhook a name."),
+        bad("an address that is not a web address", "post", "/api/v1/admin/webhooks",
+            {"name": f"{t} never", "url": "ftp://nowhere"}, "The address starts with https://"),
+        bad("a kind of event that is not one", "post", "/api/v1/admin/webhooks",
+            {"name": f"{t} never", "url": f"{nowhere}/hook", "kinds": ["no.such.kind"]}, "Unknown kinds"),
+        no("an Architect adds one", "post", "/api/v1/admin/webhooks", AR, {"name": f"{t} never", "url": f"{nowhere}/no"}),
+        gone("the webhooks hold none", "/api/v1/admin/webhooks", f"{t} never")])
+    t = T("AS-51")
+    sc("AS-51", "Admin › Sites", "add a site, change its note, remove it", "positive",
+       "The sites list (Farm): a site added (an address that never resolves) and read back, its note changed and read "
+       "back, removed.",
+       [st("add a site", "post", "/api/v1/sites", body={"name": f"{t} site", "url": nowhere, "note": "first"}, save="site"),
+        st("the sites hold it", "get", "/api/v1/sites", finds={"name": f"{t} site", "url": nowhere}),
+        st("change its note", "put", "/api/v1/sites/{site}", body={"note": f"{t} the DR site"}, ok={200}),
+        st("the sites hold the new note", "get", "/api/v1/sites", shows=f"{t} the DR site")],
+       [st("remove it", "delete", "/api/v1/sites/{site}", ok={200, 204}),
+        gone("the sites no longer hold it", "/api/v1/sites", f"{t} site")])
+    t = T("AS-52")
+    sc("AS-52", "Admin › Sites", "a site with missing or wrong data, not there, or by an Architect", "negative",
+       "Sites › Add with no name and with an address that is not one; a site that does not exist; and by an Architect.",
+       [bad("no name", "post", "/api/v1/sites", {"url": nowhere}, "Give the site a name"),
+        bad("an address that is not one", "post", "/api/v1/sites", {"name": f"{t} never", "url": "not an address"},
+            "The address is the site's web address"),
+        bad("a site that is not there", "put", f"/api/v1/sites/{ZERO}", {"note": "x"}, "No such site.", status={404}),
+        no("an Architect adds one", "post", "/api/v1/sites", AR, {"name": f"{t} never", "url": f"{nowhere}/no"}),
+        gone("the sites hold none", "/api/v1/sites", f"{t} never")])
+    t = T("AS-53")
+    sc("AS-53", "Admin › Alerting", "add a check of your own, change its levels, silence it, remove it", "positive",
+       "System Admin › Alerting: a SQL check added and read back with its levels, the levels changed, silenced for a "
+       "minute, removed.",
+       [st("add a check", "post", "/api/v1/admin/alerting/custom",
+           body={"key": f"{t}", "name": f"{t} check", "kind": "sql", "target": "SELECT 1", "warning": 5, "critical": 10},
+           ok={200}),
+        st("the alerting page holds it", "get", "/api/v1/admin/alerting", shows=f"{t} check"),
+        st("change its levels", "post", f"/api/v1/admin/alerting/custom:{t}/config", body={"warning": 6, "critical": 12},
+           ok={200}),
+        st("silence it for a minute", "post", "/api/v1/admin/alerting/silence",
+           body={"key": f"custom:{t}", "minutes": 1, "reason": "an API scenario"}, ok={200})],
+       [st("remove it", "post", f"/api/v1/admin/alerting/custom:{t}/delete", body={}, ok={200}),
+        gone("the alerting page no longer holds it", "/api/v1/admin/alerting", f"{t} check")])
+    sc("AS-54", "Admin › Alerting", "a check added by an Architect is refused", "negative",
+       "Alerting › Add a check, as an Architect.",
+       [no("an Architect adds one", "post", "/api/v1/admin/alerting/custom", AR,
+           {"key": T("AS-54"), "name": f"{T('AS-54')} never", "kind": "sql", "target": "SELECT 1"}),
+        gone("the alerting page holds none", "/api/v1/admin/alerting", f"{T('AS-54')} never")])
+    t = T("AS-55")
+    sc("AS-55", "Admin › Role mappings", "map a Keycloak role to Auditor, take it away", "positive",
+       "Access › Role mappings: a Keycloak role nobody has mapped to Auditor and read back, then taken away.",
+       [st("map the role", "post", "/api/v1/role-mappings", body={"keycloak_role": f"{t}_role", "app_role": "auditor"},
+           ok={200, 201}, save="map"),
+        st("the mappings hold it, to Auditor", "get", "/api/v1/role-mappings",
+           finds={"keycloak_role": f"{t}_role", "app_role": "auditor"})],
+       [st("take it away", "delete", "/api/v1/role-mappings/{map}", ok={200, 204}),
+        gone("the mappings no longer hold it", "/api/v1/role-mappings", f"{t}_role")])
+    t = T("AS-56")
+    sc("AS-56", "Admin › Role mappings", "a mapping to a role that is not one, or by an Architect, is refused",
+       "negative",
+       "Role mappings › Add to an application role that does not exist; and by an Architect.",
+       [bad("a role that is not one", "post", "/api/v1/role-mappings", {"keycloak_role": f"{t}_role", "app_role": "wizard"},
+            "is not a global role"),
+        no("an Architect maps one", "post", "/api/v1/role-mappings", AR, {"keycloak_role": f"{t}_role", "app_role": "auditor"}),
+        gone("the mappings hold none", "/api/v1/role-mappings", f"{t}_role")])
+    t = T("AS-57")
+    sc("AS-57", "Admin › API harness", "call the API as yourself, save a case, delete it", "positive",
+       "Self-test › API harness: one call made, a case saved and read back, deleted.",
+       [st("one call as yourself", "post", "/api/v1/admin/api-harness/call",
+           body={"method": "get", "path": "/api/v1/me", "as": "me"}, ok={200}),
+        st("save a case", "post", "/api/v1/admin/api-harness/cases",
+           body={"name": f"{t} case", "method": "get", "path": "/api/v1/me", "as": "super-admin", "expect_status": 200},
+           save="case"),
+        st("the cases hold it", "get", "/api/v1/admin/api-harness/cases", finds={"name": f"{t} case", "path": "/api/v1/me"})],
+       [st("delete it", "delete", "/api/v1/admin/api-harness/cases/{case}", ok={200, 204}),
+        gone("the cases no longer hold it", "/api/v1/admin/api-harness/cases", f"{t} case")])
+    sc("AS-58", "Admin › API harness", "the harness used by an Architect is refused", "negative",
+       "API harness › Call and Save case, as an Architect.",
+       [no("an Architect makes a call", "post", "/api/v1/admin/api-harness/call", AR, {"method": "get", "path": "/api/v1/me"}),
+        no("an Architect saves a case", "post", "/api/v1/admin/api-harness/cases", AR,
+           {"name": f"{T('AS-58')} never", "method": "get", "path": "/api/v1/me"}),
+        gone("the cases hold none", "/api/v1/admin/api-harness/cases", f"{T('AS-58')} never")])
+
+    # ======================================================= people's own work
+    t = T("AS-59")
+    sc("AS-59", "Service desk", "raise a request, comment, add a file, set its priority, cancel it", "positive",
+       "Service desk, as an Architect: a request raised and read back, a comment and a file added and read back, its "
+       "priority set by the desk and read back, then cancelled by the one who asked (requests are never deleted: "
+       "cancelled is where a test's ends, and it is listed as cancelled).",
+       [st("raise a request", "post", "/api/v1/service-desk/tickets", AR,
+           {"type": "other", "title": f"{t} request", "priority": "low", "fields": {"what": f"{t}: nothing, a test"}},
+           ok={200, 201}, save="ticket", save_from="id"),
+        st("read it: the title and priority", "get", "/api/v1/service-desk/tickets/{ticket}", AR,
+           has={"title": f"{t} request", "priority": "low"}),
+        st("comment on it", "post", "/api/v1/service-desk/tickets/{ticket}/comment", AR, {"note": f"{t} comment"},
+           ok={200, 201}),
+        st("add a file", "post", "/api/v1/service-desk/tickets/{ticket}/files", AR, ok={200, 201},
+           data="deliveries/good.xlsx", save="file", save_from="id"),
+        st("it reads back with the comment and the file", "get", "/api/v1/service-desk/tickets/{ticket}", AR,
+           shows=[f"{t} comment", "good.xlsx"]),
+        st("download the file", "get", "/api/v1/service-desk/tickets/{ticket}/files/{file}", AR),
+        st("the desk sets its priority", "post", "/api/v1/service-desk/tickets/{ticket}/priority", body={"priority": "normal"},
+           ok={200}),
+        st("it reads back at normal priority", "get", "/api/v1/service-desk/tickets/{ticket}", AR,
+           has={"priority": "normal"})],
+       [st("cancel it", "post", "/api/v1/service-desk/tickets/{ticket}/cancel", AR, {"note": f"{t}: done with"}, ok={200}),
+        st("it reads back cancelled", "get", "/api/v1/service-desk/tickets/{ticket}", AR, has={"status": "cancelled"})])
+    t = T("AS-60")
+    sc("AS-60", "Service desk", "a request with a wrong priority or type, or cancelled by another, is refused",
+       "negative",
+       "Service desk › Raise with a priority that is not one and a type that does not exist; and a Report Viewer "
+       "cancelling an Architect's request.",
+       [bad("a priority that is not one", "post", "/api/v1/service-desk/tickets",
+            {"type": "other", "title": f"{t} never", "priority": "urgent!", "fields": {"what": "x"}}, "priority: one of",
+            who=AR),
+        bad("a type that does not exist", "post", "/api/v1/service-desk/tickets",
+            {"type": "no-such-type", "title": f"{t} never"}, "No request type", who=AR, status={404}),
+        st("the Architect raises one", "post", "/api/v1/service-desk/tickets", AR,
+           {"type": "other", "title": f"{t} request", "priority": "low", "fields": {"what": f"{t}: a test"}},
+           ok={200, 201}, save="ticket", save_from="id"),
+        no("a Report Viewer cancels it", "post", "/api/v1/service-desk/tickets/{ticket}/cancel", RV, {"note": "no"}),
+        st("it is not cancelled", "get", "/api/v1/service-desk/tickets/{ticket}", AR, hides='"status": "cancelled"'),
+        gone("none of the refused ones was raised", "/api/v1/service-desk/tickets?view=mine&status=all", f"{t} never", AR)],
+       [st("the Architect cancels it", "post", "/api/v1/service-desk/tickets/{ticket}/cancel", AR, {"note": "done"},
+           ok={200})])
+    t = T("AS-61")
+    sc("AS-61", "Surveys", "draft a survey, delete it", "positive",
+       "Surveys › New: a draft made and read back in the list, then deleted.",
+       [st("make a draft", "post", "/api/v1/surveys", body={"title": f"{t} survey", "description": "an API scenario"},
+           save="survey"),
+        st("the surveys hold it", "get", "/api/v1/surveys", shows=f"{t} survey")],
+       [st("delete it", "delete", "/api/v1/surveys/{survey}", ok={200, 204}),
+        gone("the surveys no longer hold it", "/api/v1/surveys", f"{t} survey")])
+    t = T("AS-62")
+    sc("AS-62", "Surveys", "a survey with no title, or by a Report Viewer, is refused", "negative",
+       "Surveys › New with no title; and by a Report Viewer.",
+       [bad("no title", "post", "/api/v1/surveys", {"description": "x"}, "Give the survey a title."),
+        no("a Report Viewer makes one", "post", "/api/v1/surveys", RV, {"title": f"{t} never"}),
+        gone("the surveys hold none", "/api/v1/surveys", f"{t} never")])
+    sc("AS-63", "Admin › Background jobs", "ask the job runner for a heartbeat and follow it to its end", "positive",
+       "System Admin › Jobs: a heartbeat job queued and followed until it has succeeded (it makes nothing to remove).",
+       [st("queue a heartbeat", "post", "/api/v1/jobs/heartbeat", body={"note": T("AS-63")}, ok={200, 202}, save="job",
+           save_from="job_id", until={"path": "/api/v1/jobs/{job}", "status": ["succeeded"], "seconds": 300}),
+        st("the job reads back succeeded", "get", "/api/v1/jobs/{job}", has={"status": "succeeded"})])
+    sc("AS-64", "Admin", "administration pages used by an Architect are refused", "negative",
+       "Settings, job slots, the database's upkeep and the SQL window, each asked for by an Architect: refused, nothing "
+       "changed.",
+       [no("save the settings", "put", "/api/v1/admin/settings", AR, {}),
+        no("change the job slots", "put", "/api/v1/jobs/slots", AR, {}),
+        no("check every database", "post", "/api/v1/admin/db-maintenance/check", AR, {}),
+        no("run a query in the SQL window", "post", "/api/v1/sql/query", AR, {"database": "", "sql": "SELECT 1"})])
+    sc("AS-65", "Admin › Database upkeep", "previews of a table and a session that are not there", "negative",
+       "Database upkeep › Compact and Stop session, previewed for a table and a session that do not exist: refused "
+       "with a reason, nothing compacted or stopped.",
+       [bad("compact a table that is not there", "post", "/api/v1/admin/db-maintenance/compact-preview",
+            {"database": f"{T('AS-65')}", "table": "none"}),
+        bad("stop a session that is not there", "post", "/api/v1/admin/db-maintenance/stop-preview", {"pid": 0})])
+    if other:
+        OM = f"/api/v1/models/{other}"
+        arch = f"svc-self-test-{sid}-architect"
+        sc("AS-66", "Model › People", "give someone a role on a model, then take it away", "positive",
+           "Model › People: the run's Architect given Report Viewer on the run's second model and read back, then the "
+           "role taken away and the people read again.",
+           [st("give the role", "post", f"{OM}/people", body={"username": arch, "role": "report-viewer"}, ok={200, 201}),
+            st("the people hold them as Report Viewer", "get", f"{OM}/people", finds={"username": arch, "role": "report-viewer"})],
+           [st("take the role away", "delete", f"{OM}/people/{arch}?role=report-viewer", ok={200, 204}),
+            st("the people no longer hold them with it", "get", f"{OM}/people",
+               nofinds={"username": arch, "role": "report-viewer"})], needs=("other_model",))
+        sc("AS-67", "Model › People", "a role given by an Architect is refused", "negative",
+           "Model › People › Add, as an Architect who is not its Model Admin.",
+           [no("an Architect gives a role", "post", f"{OM}/people", AR, {"username": arch, "role": "report-viewer"}),
+            st("the people do not hold it", "get", f"{OM}/people", nofinds={"username": arch, "role": "report-viewer"})],
+           needs=("other_model",))
+    # ======================================================= batch 2 (owner, 30 Nov 2026, 16:46: "go ahead and do the
+    # scenarios where data can not be deleted ... Touch shared data"): what the API cannot delete is recorded as the run's
+    # test data and removed at its end (kept); what touches the installation's own settings runs only with --risky (D927)
+    t = T("AS-68")
+    pname = f"{t} project"
+    sc("AS-68", "Projects", "make a project from scratch with a model of its own, and open it", "positive",
+       "Projects › New project, from scratch: the root metamodels listed, the project made in the background and followed "
+       "to its end, found in the projects list, opened with its own model. The API has no delete for a project: it and its "
+       "model are recorded as the run's test data and removed at the run's end.",
+       [st("the wizard lists the root metamodels: the ArchiMate 4 one", "get", "/api/v1/models", save="root",
+           find={"kind": "template", "name": "ArchiMate 4*"}, optional=True),
+        st("make the project", "post", "/api/v1/projects",
+           body={"name": pname, "purpose": "project", "description": "made by an API scenario",
+                 "models": [{"how": "created", "start": "empty", "from": "{root}", "name": f"{t} project model",
+                             "role": "current", "home": True}], "members": [], "views": [], "items": []},
+           ok={200, 201, 202}, save="ptask", save_at="task", timeout=600,
+           until={"path": "/api/v1/tasks/{ptask}", "status": ["done"], "seconds": 600}),
+        st("the projects list holds it", "get", "/api/v1/projects?test_data=1", save="proj", find={"name": pname},
+           find_key="guid", register="project"),
+        st("open it: its name and its own model", "get", "/api/v1/projects/{proj}", shows=[pname, f"{t} project model"],
+           save="pmodel", find={"name": f"{t} project model"}, register="model"),
+        st("its model opens", "get", "/api/v1/models/{pmodel}", shows=f"{t} project model")],
+       kept="the project and its model (no delete in the API; removed with the run's test data)")
+    t = T("AS-69")
+    sc("AS-69", "Projects", "a project with no name, and one that is not there", "negative",
+       "Projects › New project sent with no name; a project that does not exist opened.",
+       [bad("no name", "post", "/api/v1/projects", {"purpose": "project"}, "Give the project a name"),
+        st("open a project that is not there", "get", f"/api/v1/projects/{ZERO}", ok={404}),
+        gone("the projects list holds none named so", "/api/v1/projects?test_data=1", f"{t} never")])
+    t = T("AS-70")
+    setup, clean = own_model(t)
+    sc("AS-70", "Imports", "add an import source, deliver a file, accept it, undo it", "positive",
+       "Model › Imports, in a model of the scenario's own: a source added and read back, a delivery uploaded and its "
+       "preview waited for, accepted (committed as the load) and read back added, then undone and read back undone. The "
+       "source has no delete: it goes with the model.",
+       setup + [
+           st("add an import source", "post", "/api/v1/models/{own}/import-sources",
+              body={"name": f"{t} CMDB", "description": "made by an API scenario"}, save="src"),
+           st("the model's sources hold it", "get", "/api/v1/models/{own}/import-sources", shows=f"{t} CMDB"),
+           st("deliver a file", "post", "/api/v1/import-sources/{src}/deliveries", ok={200, 201, 202},
+              data="deliveries/good.xlsx", save="load", save_at="load",
+              until={"path": "/api/v1/loads/{load}", "status": ["previewed"], "seconds": 300}),
+           st("accept it", "post", "/api/v1/loads/{load}/accept", body={}, ok={200, 202},
+              until={"path": "/api/v1/loads/{load}", "status": ["added"], "seconds": 300}),
+           st("it reads back added", "get", "/api/v1/loads/{load}", has={"status": "added"}),
+           st("undo it", "post", "/api/v1/loads/{load}/undo", body={}, ok={200}),
+           st("it reads back undone", "get", "/api/v1/loads/{load}", has={"status": "undone"})],
+       clean)
+    t = T("AS-71")
+    setup, clean = own_model(t)
+    sc("AS-71", "Imports", "a source with no name, a delivery accepted twice, by a role that may not", "negative",
+       "Model › Imports: a source added with no name; a delivery accepted, then accepted again; and accepted by a Report "
+       "Viewer.",
+       setup + [
+           bad("a source with no name", "post", "/api/v1/models/{own}/import-sources", {"description": "x"},
+               "Give the source a name"),
+           st("add a source", "post", "/api/v1/models/{own}/import-sources", body={"name": f"{t} CMDB"}, save="src"),
+           st("deliver a file", "post", "/api/v1/import-sources/{src}/deliveries", ok={200, 201, 202},
+              data="deliveries/good.xlsx", save="load", save_at="load",
+              until={"path": "/api/v1/loads/{load}", "status": ["previewed"], "seconds": 300}),
+           no("a Report Viewer accepts it", "post", "/api/v1/loads/{load}/accept", RV, {}),
+           st("it is still waiting", "get", "/api/v1/loads/{load}", has={"status": "previewed"}),
+           st("accept it", "post", "/api/v1/loads/{load}/accept", body={}, ok={200, 202},
+              until={"path": "/api/v1/loads/{load}", "status": ["added"], "seconds": 300}),
+           bad("accept it again", "post", "/api/v1/loads/{load}/accept", {}, "already accepted", status={409}),
+           st("undo it", "post", "/api/v1/loads/{load}/undo", body={}, ok={200})],
+       clean)
+    t = T("AS-72")
+    setup, clean = own_model(t)
+    sc("AS-72", "Metamodel drafts", "draft changes, comment, send back, resubmit, apply", "positive",
+       "Metamodel › Drafts, for a model of the scenario's own: a draft made and read back, commented, sent back by the "
+       "approver, resubmitted, then applied in the background (one new metamodel version) and read back. A draft has no "
+       "delete: it goes with the model.",
+       setup + [
+           st("draft changes to the model's metamodel", "post", "/api/v1/metamodel-drafts",
+              body={"kind": "changes", "target": "{own}", "name": f"{t} draft"}, save="draft"),
+           st("read the draft", "get", "/api/v1/metamodel-drafts/{draft}", shows=f"{t} draft"),
+           st("comment on it", "post", "/api/v1/metamodel-drafts/{draft}/comments", body={"body": f"{t} a comment"},
+              ok={200, 201}),
+           st("the draft holds the comment", "get", "/api/v1/metamodel-drafts/{draft}", shows=f"{t} a comment"),
+           st("send it back for changes", "post", "/api/v1/metamodel-drafts/{draft}/send-back", body={"note": f"{t} back"},
+              ok={200}),
+           st("resubmit it", "post", "/api/v1/metamodel-drafts/{draft}/resubmit", body={"note": ""}, ok={200}),
+           st("apply it, in the background", "post", "/api/v1/metamodel-drafts/{draft}/apply",
+              body={"version_label": f"{t}", "description": "applied by an API scenario"}, ok={200, 202}, save="atask",
+              save_at="task", until={"path": "/api/v1/tasks/{atask}", "status": ["done"], "seconds": 300}),
+           st("the model's metamodel reads", "get", "/api/v1/models/{own}/metamodel-spec", shows="entity_types")],
+       clean)
+    t = T("AS-73")
+    setup, clean = own_model(t)
+    sc("AS-73", "Metamodel drafts", "a draft rejected, opened again and rejected for good; one by a role that may not",
+       "negative",
+       "Metamodel › Drafts: a draft rejected with its reason, opened again, rejected for good (read back each time); and a "
+       "draft started by a Report Viewer for the run's model.",
+       setup + [
+           st("draft changes", "post", "/api/v1/metamodel-drafts", body={"kind": "changes", "target": "{own}",
+                                                                          "name": f"{t} draft"}, save="draft"),
+           st("reject it", "post", "/api/v1/metamodel-drafts/{draft}/reject", body={"reason": f"{t} not now"}, ok={200}),
+           st("the draft reads back with the reason", "get", "/api/v1/metamodel-drafts/{draft}", shows=f"{t} not now"),
+           st("open it again", "post", "/api/v1/metamodel-drafts/{draft}/reopen", body={"note": ""}, ok={200}),
+           st("reject it for good", "post", "/api/v1/metamodel-drafts/{draft}/reject", body={"reason": f"{t} no"}, ok={200}),
+           no("a Report Viewer drafts the run's model", "post", "/api/v1/metamodel-drafts", RV,
+              {"kind": "changes", "target": m, "name": f"{t} never"})],
+       clean, needs=("model",))
+    t = T("AS-74")
+    setup, clean = own_model(t)
+    sc("AS-74", "Gap analysis", "compare the run's model with one of your own, look into it, compare again, download, delete",
+       "positive",
+       "Analyses › Gap analysis: the run's second model against a model of the scenario's own, kept in the scenario's "
+       "model, made in the background; found, opened, its work packages read, compared again and downloaded as Excel, "
+       "then deleted and the list read again.",
+       setup + [
+           st("make the gap analysis", "post", "/api/v1/gaps",
+              body={"store_in": "{own}", "name": f"{t} gap", "baseline": {"kind": "model", "id": other},
+                    "target": {"kind": "model", "id": "{own}"}, "template": "all"}, ok={200, 201, 202}, save="gtask",
+              save_at="task", until={"path": "/api/v1/tasks/{gtask}", "status": ["done"], "seconds": 300}),
+           st("the gap analyses list it", "get", "/api/v1/gaps?model={own}", save="gap", find={"name": f"{t} gap"}),
+           st("open it", "get", "/api/v1/gaps/{gap}", shows=f"{t} gap"),
+           st("the work packages it suggests", "get", "/api/v1/gaps/{gap}/migration-plan?by=domain"),
+           st("compare it again, in the background", "post", "/api/v1/gaps/{gap}/refresh", body={}, ok={200, 202},
+              save="rtask", save_at="task", until={"path": "/api/v1/tasks/{rtask}", "status": ["done"], "seconds": 300}),
+           st("download it as Excel, in the background", "get", "/api/v1/gaps/{gap}/download?background=true&format=xlsx",
+              ok={200, 202}, save="xtask", save_at="task",
+              until={"path": "/api/v1/tasks/{xtask}", "status": ["done"], "seconds": 300})],
+       [st("delete it", "delete", "/api/v1/gaps/{gap}", ok={200, 204}),
+        gone("the gap analyses no longer list it", "/api/v1/gaps?model={own}", f"{t} gap")] + clean,
+       needs=("other_model",))
+    t = T("AS-75")
+    sc("AS-75", "Gap analysis", "a gap analysis with no name, or by someone with no role", "negative",
+       "Analyses › New gap analysis with no name; and by someone with no role on the models.",
+       [bad("no name", "post", "/api/v1/gaps", {"store_in": m, "baseline": {"kind": "model", "id": other},
+                                                 "target": {"kind": "model", "id": m}}, "Give the gap analysis a name"),
+        no("someone with no role makes one", "post", "/api/v1/gaps", NR,
+           {"store_in": m, "name": f"{t} never", "baseline": {"kind": "model", "id": other},
+            "target": {"kind": "model", "id": m}}),
+        gone("the gap analyses list none", f"/api/v1/gaps?model={m}", f"{t} never")], needs=("model", "other_model"))
+    t = T("AS-76")
+    setup, clean = own_model(t)
+    sc("AS-76", "Common analysis", "find what two models have in common, compare again, download, delete", "positive",
+       "Analyses › Common analysis: the run's second model and a model of the scenario's own, kept in the scenario's "
+       "model, made in the background; found, compared again, downloaded as Word, deleted.",
+       setup + [
+           st("make the common analysis", "post", "/api/v1/commons",
+              body={"store_in": "{own}", "name": f"{t} common", "sides": [{"kind": "model", "id": other},
+                                                                          {"kind": "model", "id": "{own}"}]},
+              ok={200, 201, 202}, save="ctask", save_at="task",
+              until={"path": "/api/v1/tasks/{ctask}", "status": ["done"], "seconds": 300}),
+           st("the common analyses list it", "get", "/api/v1/commons?model={own}", save="com", find={"name": f"{t} common"}),
+           st("compare it again, in the background", "post", "/api/v1/commons/{com}/refresh", body={}, ok={200, 202},
+              save="rtask", save_at="task", until={"path": "/api/v1/tasks/{rtask}", "status": ["done"], "seconds": 300}),
+           st("download it as Word, in the background", "get", "/api/v1/commons/{com}/download?background=true&format=docx",
+              ok={200, 202}, save="dtask", save_at="task",
+              until={"path": "/api/v1/tasks/{dtask}", "status": ["done"], "seconds": 300})],
+       [st("delete it", "delete", "/api/v1/commons/{com}", ok={200, 204}),
+        gone("the common analyses no longer list it", "/api/v1/commons?model={own}", f"{t} common")] + clean,
+       needs=("other_model",))
+    t = T("AS-77")
+    sc("AS-77", "Common analysis", "a common analysis with no name, or by someone with no role", "negative",
+       "Analyses › New common analysis with no name; and by someone with no role on the models.",
+       [bad("no name", "post", "/api/v1/commons", {"store_in": m, "sides": [{"kind": "model", "id": other},
+                                                                          {"kind": "model", "id": m}]},
+            "Give the common analysis a name"),
+        no("someone with no role makes one", "post", "/api/v1/commons", NR,
+           {"store_in": m, "name": f"{t} never", "sides": [{"kind": "model", "id": other}, {"kind": "model", "id": m}]}),
+        gone("the common analyses list none", f"/api/v1/commons?model={m}", f"{t} never")], needs=("model", "other_model"))
+    t = T("AS-78")
+    s1, c1 = own_model(t)
+    s2, c2 = own_model(t, key="src", suffix="source")
+    sc("AS-78", "Model › Merge", "merge another model into yours: plan, apply, and find its content", "positive",
+       "Model Admin › Merge, between two models of the scenario's own: an application saved and committed in the source, "
+       "the merge planned (nothing changes yet), applied as one commit, and the application then read in the target.",
+       s1 + s2 + [
+           st("an application in the source", "post", "/api/v1/models/{src}/content/entities",
+              body={"entity_type": "ApplicationComponent", "name": f"{t} merged app"}, save="app"),
+           st("commit it", "post", "/api/v1/models/{src}/changes/commit", body={"message": f"{t} for the merge"},
+              ok={200, 201}),
+           st("plan the merge (nothing changes yet)", "post", "/api/v1/models/{own}/merges?wait=true",
+              body={"source_model": "{src}"}, ok={200}, save="merge", save_from="id"),
+           gone("the target does not hold it yet", "/api/v1/models/{own}/entities?type=ApplicationComponent&limit=500",
+                f"{t} merged app"),
+           st("apply it", "post", "/api/v1/models/{own}/merges/{merge}/apply?wait=true", body={"add_metamodel": True},
+              ok={200}),
+           st("the target holds the application", "get",
+              "/api/v1/models/{own}/entities?type=ApplicationComponent&limit=500", shows=f"{t} merged app")],
+       c2 + c1)
+    t = T("AS-79")
+    setup, clean = own_model(t)
+    sc("AS-79", "Model › Merge", "a merge with nothing named, by a role that may not, and one that is not there", "negative",
+       "Model Admin › Merge sent with no model and no file; planned by a Report Viewer; a merge that does not exist "
+       "applied.",
+       setup + [
+           bad("no model and no file", "post", "/api/v1/models/{own}/merges", {}, "give source_model"),
+           no("a Report Viewer plans one", "post", f"{M}/merges?wait=true", RV, {"source_model": other}),
+           bad("apply a merge that is not there", "post", f"/api/v1/models/{{own}}/merges/{ZERO}/apply?wait=true",
+               {"add_metamodel": True}, status={400, 404, 409})],
+       clean, needs=("model", "other_model"))
+    t = T("AS-80")
+    setup, clean = own_model(t)
+    sc("AS-80", "Model › Publishing", "ask for a draft model to be published, approve it", "positive",
+       "Model › Publishing, for a model of the scenario's own: a draft at first; publishing asked for and read back "
+       "waiting; approved by a Super Admin and read back published (no longer a draft).",
+       setup + [
+           st("it is a draft", "get", "/api/v1/models/{own}/publishing", has={"draft": True}),
+           st("ask for it to be published", "post", "/api/v1/models/{own}/request-publish", body={"note": f"{t} ready"},
+              ok={200}),
+           st("it reads back waiting", "get", "/api/v1/models/{own}/publishing", has={"state": "requested"}),
+           st("approve it", "post", "/api/v1/models/{own}/publish", body={"note": f"{t} approved"}, ok={200}),
+           st("it reads back published", "get", "/api/v1/models/{own}/publishing", has={"draft": False})],
+       clean)
+    t = T("AS-81")
+    setup, clean = own_model(t)
+    sc("AS-81", "Model › Publishing", "approved before it was asked for, asked twice, and asked by a role that may not",
+       "negative",
+       "Model › Publishing: approved while still a draft no one asked for; asked for twice; withdrawn; and asked for by "
+       "a Report Viewer.",
+       setup + [
+           bad("approve it before anyone asked", "post", "/api/v1/models/{own}/publish", {"note": ""},
+               "request publishing first", status={409}),
+           st("ask for it to be published", "post", "/api/v1/models/{own}/request-publish", body={"note": t}, ok={200}),
+           bad("ask again", "post", "/api/v1/models/{own}/request-publish", {"note": t}, "already waiting", status={409}),
+           st("withdraw the request", "post", "/api/v1/models/{own}/withdraw-publish-request", body={"note": t}, ok={200}),
+           st("it reads back a draft again", "get", "/api/v1/models/{own}/publishing", has={"draft": True}),
+           no("a Report Viewer asks for the run's model", "post", f"{M}/request-publish", RV, {"note": t},
+              also={404, 409})],
+       clean, needs=("model",))
+    t = T("AS-82")
+    setup, clean = own_model(t)
+    sc("AS-82", "Model › Restore", "back a model up, change it, put it back over itself from the backup", "positive",
+       "Model › Backups and Restore, for a model of the scenario's own: an application kept, a backup made, a second "
+       "application added after it, then the model put back over itself from the backup (in the background): the first "
+       "is there, the second is not. The backup is deleted.",
+       setup + [
+           st("an application to keep", "post", "/api/v1/models/{own}/content/entities",
+              body={"entity_type": "ApplicationComponent", "name": f"{t} kept app"}, save="a"),
+           st("commit it", "post", "/api/v1/models/{own}/changes/commit", body={"message": f"{t} kept"}, ok={200, 201}),
+           st("back the model up", "post", "/api/v1/models/{own}/backups", body={"note": t}, ok={200, 202}, save="btask",
+              save_at="task", until={"path": "/api/v1/tasks/{btask}", "status": ["done"], "seconds": 300}),
+           st("the backups list it", "get", "/api/v1/models/{own}/backups", save="file", find={"where": "model"},
+              find_key="file"),
+           st("an application added after the backup", "post", "/api/v1/models/{own}/content/entities",
+              body={"entity_type": "ApplicationComponent", "name": f"{t} later app"}, save="b"),
+           st("commit it", "post", "/api/v1/models/{own}/changes/commit", body={"message": f"{t} later"}, ok={200, 201}),
+           st("put the model back over itself", "post", "/api/v1/admin/backups/restore-model",
+              body={"where": "model", "model": "{own}", "file": "{file}", "mode": "over", "confirm": f"{t}_model"},
+              ok={200, 202}, save="rtask", until={"path": "/api/v1/tasks/{rtask}", "status": ["done"], "seconds": 600}),
+           st("the application kept is there", "get", "/api/v1/models/{own}/entities?type=ApplicationComponent&limit=500",
+              shows=f"{t} kept app", hides=f"{t} later app")],
+       [st("delete the backup", "post", "/api/v1/models/{own}/backups/{file}/delete", ok={200})] + clean)
+    t = T("AS-83")
+    setup, clean = own_model(t)
+    sc("AS-83", "Model › Restore", "a restore over a model with the wrong name typed, or by a role that may not", "negative",
+       "Model › Restore over itself with the wrong name typed; and the run model's backup put back by its Report Viewer.",
+       setup + [
+           st("back the model up", "post", "/api/v1/models/{own}/backups", body={"note": t}, ok={200, 202}, save="btask",
+              save_at="task", until={"path": "/api/v1/tasks/{btask}", "status": ["done"], "seconds": 300}),
+           st("the backups list it", "get", "/api/v1/models/{own}/backups", save="file", find={"where": "model"},
+              find_key="file"),
+           bad("the wrong name typed", "post", "/api/v1/admin/backups/restore-model",
+               {"where": "model", "model": "{own}", "file": "{file}", "mode": "over", "confirm": "not-its-name"},
+               "Type the model's name"),
+           no("a Report Viewer puts it back", "post", "/api/v1/admin/backups/restore-model", RV,
+              {"where": "model", "model": "{own}", "file": "{file}", "mode": "over", "confirm": f"{t}_model"})],
+       [st("delete the backup", "post", "/api/v1/models/{own}/backups/{file}/delete", ok={200})] + clean)
+    sc("AS-84", "Admin › Settings transfer", "export the settings, compare them, take the same ones in", "positive",
+       "System Admin › Settings transfer, touching the installation's own settings: the application settings exported, "
+       "compared with the installation (nothing differs), and taken in again as they are; the settings read before and "
+       "after are the same. Only with the risky suite (--risky: a laptop or a test installation, D927).",
+       [st("the settings as they are", "get", "/api/v1/admin/settings", save="before", save_whole=True),
+        st("export the application settings", "post", "/api/v1/admin/settings-transfer/export",
+           body={"parts": ["application"]}, ok={200}, save="file", save_whole=True),
+        st("compare the file with the installation", "post", "/api/v1/admin/settings-transfer/preview",
+           body={"file": "{file}"}, ok={200}),
+        st("take the same settings in", "post", "/api/v1/admin/settings-transfer/import",
+           body={"file": "{file}", "picks": {"application": "all"}}, ok={200}),
+        st("the settings read the same as before", "get", "/api/v1/admin/settings", same_as="before")], risky=True)
+    sc("AS-85", "Admin › Settings transfer", "a settings file that is not one, or taken in by a role that may not",
+       "negative",
+       "Settings transfer › Import with an empty file, and by an Architect: refused, nothing changed. Only with the risky "
+       "suite (--risky).",
+       [st("the settings as they are", "get", "/api/v1/admin/settings", save="before", save_whole=True),
+        bad("an empty file", "post", "/api/v1/admin/settings-transfer/import", {"file": "{}", "picks": {"application": "all"}},
+            status={400, 409, 422}),
+        no("an Architect takes settings in", "post", "/api/v1/admin/settings-transfer/import", AR,
+           {"file": "{}", "picks": {"application": "all"}}),
+        st("the settings read the same as before", "get", "/api/v1/admin/settings", same_as="before")], risky=True)
+    # ======================================================= batch 3 (owner, 30 Nov 2026, 17:19: "Yes, write batch 3")
+    adr, disp = "Architecture Decision Record", "Dispensation"
+    adr_fields = {"context": "the claims platforms overlap", "options": "keep both; keep one", "decision": "keep one",
+                  "rationale": "one source of truth", "consequences": "a migration"}
+    disp_fields = {"waived": "TLS 1.3 everywhere", "systems": "the legacy ledger", "justification": "vendor end of life",
+                   "risks": "older ciphers", "remediation": "replace the ledger"}
+    soon = (__import__("datetime").date.today() + __import__("datetime").timedelta(days=10)).isoformat()
+    t = T("AS-86")
+    sc("AS-86", "Governance Log", "log a decision record, fill it in, accept it, read its history", "positive",
+       "The organisation's Governance Log: the templates read, an ADR logged and read back numbered ADR-<year>-<n>, its "
+       "fields filled in, accepted by the Architecture Board (a Super Admin here) and read back Accepted, its history read. "
+       "The log has no delete: the record is removed with the run's test data.",
+       [st("the ADR's and the dispensation's forms", "get", "/api/v1/governance/templates", shows=[adr, disp]),
+        st("log a decision record", "post", "/api/v1/governance", body={"kind": adr, "title": f"{t} one claims system",
+                                                                       "owner": f"{t} owner"}, ok={201}, save="rec"),
+        st("the log holds it, numbered", "get", "/api/v1/governance", finds={"title": f"{t} one claims system"},
+           shows="ADR-"),
+        st("fill in its fields", "put", "/api/v1/governance/{rec}", body={"record_type": "Architecture", "fields": adr_fields},
+           ok={200}),
+        st("accept it", "post", "/api/v1/governance/{rec}/decision", body={"action": "accept", "comment": f"{t} agreed"},
+           ok={200}),
+        st("the log holds it Accepted", "get", "/api/v1/governance",
+           finds={"title": f"{t} one claims system", "status": "Accepted"}),
+        st("its history", "get", "/api/v1/governance/{rec}/history", shows=f"{t} agreed")],
+       kept="the decision record (the log has no delete; removed with the run's test data)")
+    t = T("AS-87")
+    sc("AS-87", "Governance Log", "a record accepted before its fields, a dispensation with no end date, by an Architect",
+       "negative",
+       "Governance Log: an ADR accepted before its template is filled in (refused, naming what is missing); a dispensation "
+       "logged with no expiry date; an ADR logged by an Architect.",
+       [st("log a decision record", "post", "/api/v1/governance", body={"kind": adr, "title": f"{t} half done"}, ok={201},
+           save="rec"),
+        bad("accept it before its fields", "post", "/api/v1/governance/{rec}/decision", {"action": "accept", "comment": "x"},
+            "record type", status={400, 409}),
+        st("it is not Accepted", "get", "/api/v1/governance", nofinds={"title": f"{t} half done", "status": "Accepted"}),
+        bad("a dispensation with no end date", "post", "/api/v1/governance",
+            {"kind": disp, "title": f"{t} never", "status": "Accepted"}, "expiry"),
+        no("an Architect logs one", "post", "/api/v1/governance", AR, {"kind": adr, "title": f"{t} never"}),
+        gone("none of the refused ones is in the log", "/api/v1/governance", f"{t} never")],
+       kept="the decision record (the log has no delete; removed with the run's test data)")
+    t = T("AS-88")
+    sc("AS-88", "Governance Log", "a dispensation ending soon is listed", "positive",
+       "Governance Log › Dispensation: logged with its fields and an end date ten days away, accepted, then listed as "
+       "ending soon.",
+       [st("log a dispensation", "post", "/api/v1/governance",
+           body={"kind": disp, "title": f"{t} ledger waiver", "owner": f"{t} owner", "sponsor": f"{t} sponsor",
+                 "fields": disp_fields, "expires_on": soon}, ok={201}, save="rec"),
+        st("accept it", "post", "/api/v1/governance/{rec}/decision", body={"action": "accept", "comment": f"{t} ok"},
+           ok={200}),
+        st("it is listed as ending soon", "get", "/api/v1/governance/ending-soon", finds={"id": "{rec}"}),
+        st("the report holds it", "get", "/api/v1/governance/report", shows=f"{t} ledger waiver")],
+       kept="the dispensation (the log has no delete; removed with the run's test data)")
+    t = T("AS-89")
+    sc("AS-89", "Enterprise discovery", "set up a discovery project, add sources, change it, remove both", "positive",
+       "Enterprise discovery › New project into the run's model: set up and read back with its schedule, two sources "
+       "added and read back, its purpose changed and read back, a source removed, then the project deleted and shown "
+       "gone (404).",
+       [st("set up the project", "post", "/api/v1/discovery-projects",
+           body={"name": f"{t} discovery", "target_model": m, "purpose": "an API scenario", "read_default": "new",
+                 "gone_default": "mark", "schedule": "daily", "schedule_time": "02:00"}, ok={201}, save="dp"),
+        st("it reads back with its schedule", "get", "/api/v1/discovery-projects/{dp}",
+           has={"name": f"{t} discovery", "schedule": "daily"}),
+        st("add a Git repository", "post", "/api/v1/discovery-projects/{dp}/sources",
+           body={"kind": "git", "name": f"{t} repository", "location": "https://git.example.com/claims.git",
+                 "include": "README files", "sign_in": "key"}, ok={201}, save="src"),
+        st("add a SharePoint site", "post", "/api/v1/discovery-projects/{dp}/sources",
+           body={"kind": "sharepoint", "name": f"{t} site", "location": "https://example.sharepoint.com/sites/claims",
+                 "sign_in": "sso", "attachments": False}, ok={201}, save="src2"),
+        st("the project holds both", "get", "/api/v1/discovery-projects/{dp}", shows=[f"{t} repository", f"{t} site"]),
+        st("change its purpose", "put", "/api/v1/discovery-projects/{dp}", body={"purpose": f"{t} weekly look"}, ok={200}),
+        st("it reads back changed", "get", "/api/v1/discovery-projects/{dp}", has={"purpose": f"{t} weekly look"}),
+        st("remove the site", "delete", "/api/v1/discovery-projects/{dp}/sources/{src2}", ok={200, 204}),
+        st("the project no longer holds it", "get", "/api/v1/discovery-projects/{dp}", hides=f"{t} site")],
+       [st("delete the project", "delete", "/api/v1/discovery-projects/{dp}", ok={200, 204}),
+        st("it is gone", "get", "/api/v1/discovery-projects/{dp}", ok={404})], needs=("model",))
+    t = T("AS-90")
+    sc("AS-90", "Enterprise discovery", "a project with missing or wrong data, or by an Architect", "negative",
+       "Enterprise discovery › New project with no name, no target model, a time that is not one; and by an Architect "
+       "(no Discovery Admin role).",
+       [bad("no name", "post", "/api/v1/discovery-projects", {"target_model": m}, "Give the discovery project a name."),
+        bad("no target model", "post", "/api/v1/discovery-projects", {"name": f"{t} never"}, "Choose the target model"),
+        bad("a time that is not one", "post", "/api/v1/discovery-projects",
+            {"name": f"{t} never", "target_model": m, "schedule": "daily", "schedule_time": "25:99"}, "The time is HH:MM"),
+        no("an Architect sets one up", "post", "/api/v1/discovery-projects", AR, {"name": f"{t} never", "target_model": m},
+           also=frozenset()),
+        gone("none was set up", "/api/v1/discovery-projects", f"{t} never")], needs=("model",))
+    t = T("AS-91")
+    setup, clean = own_model(t)
+    sc("AS-91", "Data quality", "add a naming rule, preview it, find it on the quality page, delete it", "positive",
+       "Data quality › Rules, in a model of the scenario's own: a naming rule for applications previewed, kept and read "
+       "back on the model's quality page, then deleted and the page read again.",
+       setup + [
+           st("preview the rule", "post", "/api/v1/models/{own}/quality/rules/preview",
+              body={"code": "SC-91", "name": f"{t} names", "kind": "naming", "entity_type": "ApplicationComponent",
+                    "spec": {"pattern": ".+"}}, ok={200}),
+           st("keep it", "post", "/api/v1/models/{own}/quality/rules",
+              body={"code": "SC-91", "name": f"{t} names", "kind": "naming", "entity_type": "ApplicationComponent",
+                    "spec": {"pattern": ".+"}, "severity": "warning", "enabled": True}, ok={200, 201}),
+           st("the quality page holds it", "get", "/api/v1/models/{own}/quality", shows=f"{t} names"),
+           st("delete it", "post", "/api/v1/models/{own}/quality/rules/SC-91/delete", ok={200}),
+           gone("the quality page no longer holds it", "/api/v1/models/{own}/quality", f"{t} names")],
+       clean)
+    t = T("AS-92")
+    setup, clean = own_model(t)
+    sc("AS-92", "Data quality", "a rule with a wrong code or no name, or by an Architect", "negative",
+       "Data quality › Rules › Add with a code that is not one and with no name; and by an Architect on the run's model.",
+       setup + [
+           bad("a code that is not one", "post", "/api/v1/models/{own}/quality/rules",
+               {"code": "nope", "name": f"{t} never", "kind": "naming", "entity_type": "ApplicationComponent",
+                "spec": {"pattern": ".+"}}, "Give the rule a code like QR-01"),
+           bad("no name", "post", "/api/v1/models/{own}/quality/rules",
+               {"code": "SC-92", "kind": "naming", "entity_type": "ApplicationComponent", "spec": {"pattern": ".+"}},
+               "Give the rule a name"),
+           no("an Architect adds one", "post", f"{M}/quality/rules", AR,
+              {"code": "SC-92", "name": f"{t} never", "kind": "naming", "entity_type": "ApplicationComponent",
+               "spec": {"pattern": ".+"}}),
+           gone("the quality page holds none", "/api/v1/models/{own}/quality", f"{t} never")],
+       clean, needs=("model",))
+    t = T("AS-93")
+    sc("AS-93", "Project › Monte Carlo", "make a study, describe it, delete it", "positive",
+       "Monte Carlo studies in the run's project, as its Architect: a roadmap study made and read back, its question "
+       "changed and read back, then deleted and shown gone.",
+       [st("make a roadmap study", "post", f"{b}/monte-carlo", AR,
+           {"name": f"{t} delivery date", "kind": "roadmap", "question": f"{t} when do we finish?"}, ok={200, 201}, save="study"),
+        st("the studies hold it", "get", f"{b}/monte-carlo", AR, shows=f"{t} delivery date"),
+        st("change its question", "put", f"{b}/monte-carlo/{{study}}", AR, {"question": f"{t} by March?"}, ok={200}),
+        st("it reads back changed", "get", f"{b}/monte-carlo/{{study}}", AR, shows=f"{t} by March?")],
+       [st("delete it", "delete", f"{b}/monte-carlo/{{study}}", SU, ok={200, 204}),
+        st("it is gone", "get", f"{b}/monte-carlo/{{study}}", AR, ok={404}),
+        gone("the studies no longer hold it", f"{b}/monte-carlo", f"{t} delivery date", AR)], needs=("project",))
+    t = T("AS-94")
+    sc("AS-94", "Project › Monte Carlo", "a study with no name, a wrong kind, a clash, no inputs, or by the Stakeholder",
+       "negative",
+       "Monte Carlo › New study with no name and with a kind that is not one; a second with the same name; a run with no "
+       "inputs; and a study made by the project's Stakeholder.",
+       [bad("no name", "post", f"{b}/monte-carlo", {"kind": "roadmap"}, "Give the study a name.", who=AR),
+        bad("a kind that is not one", "post", f"{b}/monte-carlo", {"name": f"{t} never", "kind": "magic"},
+            "A study's kind is one of", who=AR),
+        st("one study", "post", f"{b}/monte-carlo", AR, {"name": f"{t} study", "kind": "risk"}, ok={200, 201}, save="study"),
+        bad("a second with the same name", "post", f"{b}/monte-carlo", {"name": f"{t} study", "kind": "risk"},
+            "already has a study", who=AR, status={409}),
+        bad("run it with no inputs", "post", f"{b}/monte-carlo/{{study}}/run", {}, "has no inputs yet", who=AR),
+        no("the Stakeholder makes one", "post", f"{b}/monte-carlo", RV, {"name": f"{t} never", "kind": "risk"}),
+        gone("none of the refused ones was made", f"{b}/monte-carlo", f"{t} never", AR)],
+       [st("delete the study", "delete", f"{b}/monte-carlo/{{study}}", SU, ok={200, 204})], needs=("project",))
+    sc("AS-95", "Project › Agile", "sprints and a backlog in a project that is not Agile", "negative",
+       "Agile › Backlog and Plan a sprint, in the run's project (made from another template): refused in words, nothing "
+       "added.",
+       [bad("add to the backlog", "post", f"{b}/agile/backlog", {"title": f"{T('AS-95')} never"}, "is not an Agile project",
+            who=AR, status={409}),
+        bad("plan a sprint", "post", f"{b}/agile/sprints", {"goal": f"{T('AS-95')} never"}, "is not an Agile project",
+            who=AR, status={409}),
+        bad("read the board", "get", f"{b}/agile", None, "is not an Agile project", who=AR, status={409})],
+       needs=("project",))
+    t = T("AS-96")
+    code = f"ST-{sid.upper()[:12]}"
+    sc("AS-96", "Viewpoints", "add a viewpoint of your own, change it, delete it", "positive",
+       "The viewpoint catalogue: one of the organisation's own added (a code the run owns), read back with its element "
+       "types, its purpose changed and read back, then deleted and shown gone (404).",
+       [st("the catalogue lists the built-in ones", "get", "/api/v1/viewpoints", shows='"is_builtin": true'),
+        st("add a viewpoint", "post", "/api/v1/viewpoints",
+           body={"code": code, "name": f"{t} claims landscape", "element_types": ["ApplicationComponent"],
+                 "purpose": "an API scenario"}, ok={200, 201}),
+        st("it reads back", "get", f"/api/v1/viewpoints/{code}", has={"name": f"{t} claims landscape"},
+           shows="ApplicationComponent"),
+        st("change its purpose", "put", f"/api/v1/viewpoints/{code}",
+           body={"code": code, "name": f"{t} claims landscape", "element_types": ["ApplicationComponent"],
+                 "purpose": f"{t} for the board"}, ok={200}),
+        st("it reads back changed", "get", f"/api/v1/viewpoints/{code}", has={"purpose": f"{t} for the board"})],
+       [st("delete it", "delete", f"/api/v1/viewpoints/{code}", ok={200, 204}),
+        st("it is gone", "get", f"/api/v1/viewpoints/{code}", ok={404})])
+    t = T("AS-97")
+    code2 = f"ST-{sid.upper()[:10]}-2"
+    sc("AS-97", "Viewpoints", "a viewpoint with a built-in code, no element types, a clash, or by an Architect",
+       "negative",
+       "The viewpoint catalogue › Add with a code of the built-in ones, with no element types, twice with the same code, "
+       "and by an Architect (not a Library Admin).",
+       [bad("a built-in code", "post", "/api/v1/viewpoints", {"code": "VP-99", "name": f"{t} never",
+                                                             "element_types": ["ApplicationComponent"]},
+            "belong to the built-in viewpoints"),
+        bad("no element types", "post", "/api/v1/viewpoints", {"code": code2, "name": f"{t} never"},
+            "Choose at least one element type."),
+        st("one viewpoint", "post", "/api/v1/viewpoints", body={"code": code2, "name": f"{t} one",
+                                                                "element_types": ["ApplicationComponent"]}, ok={200, 201}),
+        bad("the same code again", "post", "/api/v1/viewpoints", {"code": code2, "name": f"{t} two",
+                                                                  "element_types": ["ApplicationComponent"]},
+            "already a viewpoint", status={409}),
+        no("an Architect adds one", "post", "/api/v1/viewpoints", AR,
+           {"code": f"ST-{sid.upper()[:10]}-3", "name": f"{t} never", "element_types": ["ApplicationComponent"]}),
+        gone("none of the refused ones is in the catalogue", "/api/v1/viewpoints", f"{t} never")],
+       [st("delete the one made", "delete", f"/api/v1/viewpoints/{code2}", ok={200, 204})])
+    t = T("AS-98")
+    setup, clean = own_model(t)
+    sc("AS-98", "Archive", "archive a model, find it in the archive, download it, purge it", "positive",
+       "Model Admin › Archive, for a model of the scenario's own: archived in the background, gone from the working models, "
+       "listed in the archive, its backup file downloaded, then purged for good (DELETE typed) and gone from the archive.",
+       setup + [
+           st("what refers to it (nothing)", "get", "/api/v1/models/{own}/archive/references"),
+           st("archive it", "post", "/api/v1/models/{own}/archive", body={"state": "archived", "note": t}, ok={200, 202},
+              save="atask", save_at="task", until={"path": "/api/v1/tasks/{atask}", "status": ["done"], "seconds": 600}),
+           st("it is no longer a working model", "get", "/api/v1/models/{own}", ok={404}),
+           st("the archive lists it", "get", "/api/v1/archive", save="arch", find={"name": f"{t}_model"}),
+           st("download its backup file", "get", "/api/v1/archive/{arch}/download"),
+           st("purge it for good", "post", "/api/v1/archive/{arch}/purge", body={"confirm": "DELETE"}, ok={200}),
+           gone("the archive no longer lists it", "/api/v1/archive?deleted=1", f"{t}_model")],
+       [st("if it was never archived: delete the model", "delete", f"/api/v1/models/{{own}}?confirm={t}_model",
+           ok={200, 204, 404}),
+        st("no working model is left", "get", "/api/v1/models/{own}", ok={404})])
+    t = T("AS-99")
+    setup, clean = own_model(t)
+    sc("AS-99", "Archive", "archive asked wrongly, purge without DELETE, by a role that may not", "negative",
+       "Model Admin › Archive sent with a state that is not one; a purge of an archived model without DELETE typed; and "
+       "the run's model archived by its Report Viewer.",
+       setup + [
+           bad("a state that is not one", "post", "/api/v1/models/{own}/archive", {"state": "hidden"}, "Say what to do",
+               status={422}),
+           no("a Report Viewer archives the run's model", "post", f"{M}/archive", RV, {"state": "archived"}),
+           st("archive it", "post", "/api/v1/models/{own}/archive", body={"state": "archived", "note": t}, ok={200, 202},
+              save="atask", save_at="task", until={"path": "/api/v1/tasks/{atask}", "status": ["done"], "seconds": 600}),
+           st("the archive lists it", "get", "/api/v1/archive", save="arch", find={"name": f"{t}_model"}),
+           bad("purge it without DELETE typed", "post", "/api/v1/archive/{arch}/purge", {"confirm": "yes"},
+               "Type DELETE to confirm"),
+           st("it is still in the archive", "get", "/api/v1/archive", shows=f"{t}_model")],
+       [st("purge it", "post", "/api/v1/archive/{arch}/purge", body={"confirm": "DELETE"}, ok={200}),
+        st("if it was never archived: delete the model", "delete", f"/api/v1/models/{{own}}?confirm={t}_model",
+           ok={200, 204, 404})], needs=("model",))
+    rv_user = f"svc-self-test-{sid}-report-viewer"
+    t = T("AS-100")
+    sc("AS-100", "Requests", "send a request to someone, they comment and close it", "positive",
+       "Requests between two people: the run's Architect sends one to its Report Viewer and reads it in their sent box; "
+       "the receiver finds it, comments, moves it to done with a note; the sender reads it done with the comment. "
+       "Requests are never deleted: done is where they end.",
+       [st("send a request", "post", "/api/v1/requests", AR, {"to": rv_user, "subject": f"{t} review the roadmap",
+                                                              "body": "by Friday please"}, ok={200, 201}, save="req"),
+        st("the sender's box holds it", "get", "/api/v1/requests?box=sent&status=all", AR, shows=f"{t} review the roadmap"),
+        st("the receiver's box holds it", "get", "/api/v1/requests?box=received&status=all", RV,
+           shows=f"{t} review the roadmap"),
+        st("the receiver comments", "post", "/api/v1/requests/{req}/comments", RV, {"body": f"{t} on it"}, ok={200, 201}),
+        st("the receiver closes it, done", "post", "/api/v1/requests/{req}/status", RV,
+           {"status": "done", "note": f"{t} reviewed"}, ok={200}),
+        st("the sender reads it done, with the comment", "get", "/api/v1/requests/{req}", AR,
+           shows=[f"{t} on it", f"{t} reviewed"])],
+       kept="the request, done (requests are never deleted: done is where they end)")
+    t = T("AS-101")
+    sc("AS-101", "Requests", "a request with no subject or to no one known; moved along by the wrong person", "negative",
+       "Requests › Send with no subject and to someone EA Explorer does not know; the sender moving it to done; the "
+       "receiver closing it without a note.",
+       [bad("no subject", "post", "/api/v1/requests", {"to": rv_user, "body": "x"}, "Give the request a subject.", who=AR),
+        bad("to someone not known", "post", "/api/v1/requests", {"to": f"nobody-{sid}", "subject": f"{t} never"},
+            "is not someone EA Explorer knows", who=AR, status={404}),
+        st("send one", "post", "/api/v1/requests", AR, {"to": rv_user, "subject": f"{t} request", "body": "x"},
+           ok={200, 201}, save="req"),
+        bad("the sender marks it done", "post", "/api/v1/requests/{req}/status", {"status": "done", "note": "x"},
+            "Only the person it was sent to", who=AR, status={403}),
+        bad("the receiver closes it with no note", "post", "/api/v1/requests/{req}/status", {"status": "done"},
+            "a note is needed", who=RV),
+        gone("none of the refused ones was sent", "/api/v1/requests?box=sent&status=all", f"{t} never", AR)],
+       [st("the receiver closes it", "post", "/api/v1/requests/{req}/status", RV, {"status": "declined", "note": "a test"},
+           ok={200})])
+    sc("AS-102", "Admin › People", "the people list for an administrator, refused for an Architect", "negative",
+       "Access › People: read by a Super Admin (the run's own accounts are in it), and asked for by an Architect: refused.",
+       [st("a Super Admin reads it", "get", "/api/v1/people", shows=f"svc-self-test-{sid}-architect"),
+        no("an Architect reads it", "get", "/api/v1/people", AR)])
+    # ======================================================= the calendar published to a link (owner, 30 Nov 2026, 17:27:
+    # "Ensure that calendar test actually adds events and then those are published to URL. After that add more and then
+    # it's updated again")
+    t = T("AS-103")
+    cal = f"/api/v1/calendars/{p}"
+    sc("AS-103", "Project › Calendar", "events published to a calendar link, then more added and changed: the link follows",
+       "positive",
+       "The project calendar's Subscribe link, as a calendar application reads it (no sign-in: the link is the key). The "
+       "Architect takes the link; an all-day event is added and the link, read with no sign-in, holds it (its date and "
+       "notes); two more are added (one at a time of day, one repeating weekly) and the link holds all three, the time "
+       "and the repeat rule; one is renamed, one occurrence is left out and one is deleted, and the link follows each "
+       "change; the link is renewed: the old one stops (404), the new one holds the calendar.",
+       [st("take the calendar's link", "post", f"{cal}/feed", AR, {}, ok={200}, save="feed", save_from="path"),
+        st("add an all-day event", "post", cal, AR,
+           {"topic": f"{t} design review", "starts_on": "2026-12-01", "notes": f"{t} bring the gaps"}, ok={200, 201},
+           save="ev1"),
+        st("the link, read with no sign-in, holds it", "get", "{feed}", NOBODY,
+           shows=["BEGIN:VCALENDAR", f"SUMMARY:{t} design review", "DTSTART;VALUE=DATE:20261201",
+                  f"DESCRIPTION:{t} bring the gaps"]),
+        st("add an event at a time of day", "post", cal, AR,
+           {"topic": f"{t} board", "starts_on": "2026-12-02", "at_time": "09:30", "minutes": 45}, ok={200, 201},
+           save="ev2"),
+        st("add a weekly event, Mondays and Wednesdays, four times", "post", cal, AR,
+           {"topic": f"{t} stand-up", "starts_on": "2026-12-07", "repeat": "weekly", "weekdays": [0, 2], "times": 4},
+           ok={200, 201}, save="ev3"),
+        st("the link holds all three, the time and the repeat", "get", "{feed}", NOBODY,
+           shows=[f"SUMMARY:{t} design review", f"SUMMARY:{t} board", "DTSTART:20261202T093000",
+                  "DTEND:20261202T101500", f"SUMMARY:{t} stand-up", "RRULE:FREQ=WEEKLY;BYDAY=MO,WE;COUNT=4"]),
+        st("rename the first", "put", f"{cal}/events/{{ev1}}", AR, {"topic": f"{t} architecture review"}, ok={200}),
+        st("leave one stand-up out", "put", f"{cal}/events/{{ev3}}", AR, {"skip": "2026-12-09"}, ok={200}),
+        st("delete the board", "delete", f"{cal}/events/{{ev2}}", SU, ok={200, 204}),
+        st("the link follows: renamed, one left out, one gone", "get", "{feed}", NOBODY,
+           shows=[f"SUMMARY:{t} architecture review", f"SUMMARY:{t} stand-up", "EXDATE;VALUE=DATE:20261209"],
+           hides=[f"SUMMARY:{t} design review", f"SUMMARY:{t} board"]),
+        st("renew the link", "post", f"{cal}/feed", AR, {"renew": True}, ok={200}, save="feed2", save_from="path"),
+        bad("the old link stops", "get", "{feed}", None, "No such calendar link", who=NOBODY, status={404}),
+        st("the new link holds the calendar", "get", "{feed2}", NOBODY,
+           shows=[f"SUMMARY:{t} architecture review", f"SUMMARY:{t} stand-up"])],
+       [st("delete the first event", "delete", f"{cal}/events/{{ev1}}", SU, ok={200, 204}),
+        st("delete the board, if it is still there", "delete", f"{cal}/events/{{ev2}}", SU, ok={200, 204, 404}),
+        st("delete the stand-up", "delete", f"{cal}/events/{{ev3}}", SU, ok={200, 204}),
+        st("the link holds none of them", "get", "{feed2}", NOBODY, hides=[f"SUMMARY:{t} architecture review",
+                                                                         f"SUMMARY:{t} stand-up"]),
+        gone("the calendar holds none of them", cal, f"{t} stand-up", AR)], needs=("project",))
+    t = T("AS-104")
+    sc("AS-104", "Project › Calendar", "a link that is not one, a link for someone not on the project, wrong event data",
+       "negative",
+       "Subscribe links and events: a link that does not exist read with no sign-in; a link asked for by someone with no "
+       "role in the project; an event with no date, a time that is not one, and one ending before it starts.",
+       [bad("a link that does not exist", "get", f"/api/v1/calendar-feed/self-test-{sid}-nothing.ics", None,
+            "No such calendar link", who=NOBODY, status={404}),
+        no("someone not on the project asks for its link", "post", f"{cal}/feed", NR, {}),
+        bad("an event with no date", "post", cal, {"topic": f"{t} never"}, "Give the event a date.", who=AR),
+        bad("a time that is not one", "post", cal, {"topic": f"{t} never", "starts_on": "2026-12-01", "at_time": "late"},
+            "The time is HH:MM.", who=AR),
+        bad("a repeat that ends before it starts", "post", cal,
+            {"topic": f"{t} never", "starts_on": "2026-12-10", "repeat": "daily", "until_on": "2026-12-01"},
+            "It cannot end before it starts.", who=AR),
+        gone("none of them is in the calendar", cal, f"{t} never", AR)], needs=("project",))
+    # ======================================================= the organisation's calendar (owner, 30 Nov 2026, 17:30:
+    # "Test org wide calendar too"): kept by Super Admins, read by everyone; its events are the run's own (named so),
+    # deleted at the end, and left ones are removed by the purge
+    t = T("AS-105")
+    org = "/api/v1/calendars/org"
+    sc("AS-105", "Organisation calendar", "events published to the organisation's calendar link, then more added and changed",
+       "positive",
+       "The organisation's calendar (Super Admins keep it, everyone reads it): an Architect takes its Subscribe link; a "
+       "Super Admin adds an all-day event and the link, read with no sign-in, holds it; a timed and a monthly event are "
+       "added and the link holds all three; one is renamed and one deleted and the link follows; the calendar, read by "
+       "the Architect, lists them; the clean-up deletes them and the link then holds none.",
+       [st("an Architect takes the organisation calendar's link", "post", f"{org}/feed", AR, {}, ok={200}, save="feed",
+           save_from="path"),
+        st("a Super Admin adds an all-day event", "post", org, SU,
+           {"topic": f"{t} quarterly planning", "starts_on": "2026-12-03", "notes": f"{t} all architects"}, ok={200, 201},
+           save="ev1"),
+        st("the link, read with no sign-in, holds it", "get", "{feed}", NOBODY,
+           shows=["X-WR-CALNAME:Organisation calendar", f"SUMMARY:{t} quarterly planning", "DTSTART;VALUE=DATE:20261203",
+                  f"DESCRIPTION:{t} all architects"]),
+        st("add an event at a time of day", "post", org, SU,
+           {"topic": f"{t} town hall", "starts_on": "2026-12-04", "at_time": "14:00", "minutes": 90}, ok={200, 201},
+           save="ev2"),
+        st("add a monthly event, three times", "post", org, SU,
+           {"topic": f"{t} board", "starts_on": "2026-12-10", "repeat": "monthly", "times": 3}, ok={200, 201}, save="ev3"),
+        st("the link holds all three, the time and the repeat", "get", "{feed}", NOBODY,
+           shows=[f"SUMMARY:{t} quarterly planning", f"SUMMARY:{t} town hall", "DTSTART:20261204T140000",
+                  "DTEND:20261204T153000", f"SUMMARY:{t} board", "RRULE:FREQ=MONTHLY;COUNT=3"]),
+        st("the calendar, read by the Architect, lists them", "get", org, AR,
+           shows=[f"{t} quarterly planning", f"{t} town hall", f"{t} board"]),
+        st("rename the first", "put", f"{org}/events/{{ev1}}", SU, {"topic": f"{t} annual planning"}, ok={200}),
+        st("delete the town hall", "delete", f"{org}/events/{{ev2}}", SU, ok={200, 204}),
+        st("the link follows: renamed, one gone", "get", "{feed}", NOBODY,
+           shows=[f"SUMMARY:{t} annual planning", f"SUMMARY:{t} board"],
+           hides=[f"SUMMARY:{t} quarterly planning", f"SUMMARY:{t} town hall"])],
+       [st("delete the first event", "delete", f"{org}/events/{{ev1}}", SU, ok={200, 204}),
+        st("delete the town hall, if it is still there", "delete", f"{org}/events/{{ev2}}", SU, ok={200, 204, 404}),
+        st("delete the board", "delete", f"{org}/events/{{ev3}}", SU, ok={200, 204}),
+        st("the link holds none of them", "get", "{feed}", NOBODY, hides=[f"SUMMARY:{t} annual planning",
+                                                                        f"SUMMARY:{t} board"]),
+        gone("the organisation calendar holds none of them", org, f"{t} board", AR)])
+    t = T("AS-106")
+    sc("AS-106", "Organisation calendar", "only Super Admins keep the organisation's calendar", "negative",
+       "The organisation's calendar: an Architect adds an event, and changes and deletes a Super Admin's: each refused in "
+       "words, nothing changed; an event with no topic.",
+       [bad("an Architect adds an event", "post", org, {"topic": f"{t} never", "starts_on": "2026-12-03"},
+            "kept by Super Admins", who=AR, status={403}),
+        st("a Super Admin adds one", "post", org, SU, {"topic": f"{t} kept", "starts_on": "2026-12-05"}, ok={200, 201},
+           save="ev"),
+        bad("an Architect renames it", "put", f"{org}/events/{{ev}}", {"topic": f"{t} taken"}, "kept by Super Admins",
+            who=AR, status={403}),
+        bad("an Architect deletes it", "delete", f"{org}/events/{{ev}}", None, "kept by Super Admins", who=AR,
+            status={403}),
+        st("it is unchanged", "get", org, AR, shows=f"{t} kept", hides=f"{t} taken"),
+        bad("an event with no topic", "post", org, {"starts_on": "2026-12-05"}, "Give the event a topic."),
+        gone("none of the refused ones is in the calendar", org, f"{t} never", AR)],
+       [st("delete it", "delete", f"{org}/events/{{ev}}", SU, ok={200, 204})])
+    # ======================================================= Documents' OCR (owner, 30 Nov 2026, 17:42: "Add a test to turn
+    # on OCR check it's working for 2-3 min and then turn it off")
+    t = T("AS-107")
+    ocr = "/api/v1/documents-ocr"
+    sc("AS-107", "Admin › Documents OCR", "turn OCR on, watch it work for two and a half minutes, turn it off", "positive",
+       "System Admin › Settings › Documents: read scanned pages (OCR), touching the whole installation (the self-test runs "
+       "on non-production installations only). OCR is off to start with (when it is already on, the scenario leaves it "
+       "and is skipped). A PDF is uploaded to the run's project so Documents has a document to read; OCR switched on; "
+       "the status (what everyone sees) reads on and working; it is then read every 30 seconds for 150 seconds: each "
+       "read on, running or done, and its last check must move (the minute job is following it); OCR switched off; the "
+       "status reads off with nothing waiting. The clean-up switches it off whatever happened, and deletes the PDF.",
+       [st("OCR's status, as everyone sees it", "get", ocr, skip_if={"on": True},
+           skip_why="OCR was already on: the scenario leaves it as it is"),
+        st("a PDF for Documents to read", "post", f"{b}/other-uploads", AR, ok={200, 201}, data="uploads/document-v2.pdf",
+           save="up", save_from="uploads.0.id"),
+        st("name it", "put", f"{b}/other-uploads/{{up}}", AR, {"title": f"{t} scan"}, ok={200}),
+        st("switch OCR on", "put", "/api/v1/admin/settings", body={"documents_ocr": True}, ok={200},
+           shows="OCR is being switched on", has={"values.documents_ocr": True}),
+        st("the settings hold it on", "get", "/api/v1/admin/settings",
+           finds={"key": "documents_ocr", "value": True}),
+        st("the status reads on and working", "get", ocr, has={"on": True}, one_of={"state": ["running", "done"]},
+           at_least={"documents": 1}, poll={"seconds": 180, "every": 10}),
+        st("it keeps working: read every 30 seconds for 150 seconds", "get", ocr, has={"on": True},
+           one_of={"state": ["running", "done", "parked"]}, watch={"seconds": 150, "every": 30, "advances": "checked_at"}),
+        st("switch OCR off", "put", "/api/v1/admin/settings", body={"documents_ocr": False}, ok={200},
+           shows="OCR is being switched off"),
+        st("the status reads off, nothing waiting", "get", ocr, has={"on": False, "state": "off", "waiting": 0},
+           poll={"seconds": 180, "every": 10})],
+       [st("OCR off, whatever happened", "put", "/api/v1/admin/settings", body={"documents_ocr": False}, ok={200}),
+        st("the settings hold it off", "get", "/api/v1/admin/settings",
+           finds={"key": "documents_ocr", "value": False}),
+        st("delete the PDF", "delete", f"{b}/other-uploads/{{up}}", SU, ok={200, 204}),
+        gone("the project's uploads no longer hold it", f"{b}/other-uploads", f"{t} scan", AR)], needs=("project",))
+    t = T("AS-108")
+    sc("AS-108", "Admin › Documents OCR", "OCR switched by an Architect, or set to a value that is not on or off", "negative",
+       "System Admin › Settings › Documents' OCR: switched on by an Architect, and sent as 'maybe': refused, OCR still "
+       "off (skipped when it is already on).",
+       [st("OCR's status", "get", ocr, skip_if={"on": True}, skip_why="OCR was already on: the scenario leaves it as it is"),
+        no("an Architect switches it on", "put", "/api/v1/admin/settings", AR, {"documents_ocr": True}),
+        bad("a value that is not on or off", "put", "/api/v1/admin/settings", {"documents_ocr": "maybe"}, "on or off"),
+        st("it is still off", "get", ocr, has={"on": False}),
+        st("the settings hold it off", "get", "/api/v1/admin/settings",
+           finds={"key": "documents_ocr", "value": False})])
+    return out
+
+
+# ---------------------------------------------------------------- running them
+def _fill(x, saved: dict[str, str]):
+    if isinstance(x, str):
+        for k, v in saved.items():
+            x = x.replace("{" + k + "}", v)
+        return x
+    if isinstance(x, dict):
+        return {k: _fill(v, saved) for k, v in x.items()}
+    if isinstance(x, (list, tuple)):
+        return [_fill(v, saved) for v in x]
+    return x
+
+
+def _left(x) -> list[str]:
+    """{names} still to fill (not JSON's own braces)."""
+    return re.findall(r"\{([a-z0-9_]+)\}", json.dumps(x))
+
+
+def _get(answer, path: str):
+    cur = answer
+    for part in path.split("."):
+        if isinstance(cur, list) and part.isdigit() and int(part) < len(cur):
+            cur = cur[int(part)]
+        elif isinstance(cur, dict) and part in cur:
+            cur = cur[part]
+        else:
+            return None
+    return cur
+
+
+def _same(got, want) -> bool:
+    if isinstance(want, str) and want.endswith("*") and isinstance(got, str):
+        return got.startswith(want[:-1])
+    if isinstance(want, bool) or isinstance(got, bool):
+        return got is want
+    return got == want or (got is not None and str(got) == str(want))
+
+
+def match(answer, where: dict):
+    """The first item (anywhere in the answer, depth first) whose fields are all as asked ("x*": starts with x)."""
+    if isinstance(answer, dict):
+        if where and all(k in answer and _same(answer[k], v) for k, v in where.items()):
+            return answer
+        items = list(answer.values())
+    elif isinstance(answer, list):
+        items = answer
+    else:
+        return None
+    for x in items:
+        got = match(x, where)
+        if got is not None:
+            return got
+    return None
+
+
+def message(answer) -> str:
+    """What the answer says to a person (message, error, or the first field's error)."""
+    if isinstance(answer, dict):
+        for k in ("message", "error", "detail"):
+            if isinstance(answer.get(k), str) and answer[k].strip():
+                return answer[k]
+        errs = answer.get("errors")
+        if errs:
+            return json.dumps(errs, ensure_ascii=False)
+        return ""
+    return str(answer or "")
+
+
+def check(step: dict, status: int, answer, saved: dict[str, str]) -> tuple[str, str]:
+    """passed, warning or failed for one step's answer: its status, then the data it must (or must not) hold."""
+    outcome, detail = judge(status, step.get("ok", {200}), step.get("refused", False), step.get("refused_also", set()))
+    if outcome != "passed":
+        return outcome, detail
+    text = answer if isinstance(answer, str) else json.dumps(answer, ensure_ascii=False)
+    if step.get("refusal"):
+        said = message(answer)
+        if not said.strip():
+            return "failed", f"{status}, but no message says what is wrong"
+        if re.search(r"Traceback|Internal Server Error|psycopg|sqlalchemy", said):
+            return "failed", f"{status}, but the message is the server's own: {said[:200]}"
+        want = _fill(step.get("says") or "", saved)
+        if want and want.lower() not in said.lower():
+            return "failed", f"{status}, but it said {said[:200]!r}, not {want!r}"
+        detail = f"{status}: {said[:160]}"
+    for want in _as_list(_fill(step.get("shows"), saved)):
+        if want not in text:
+            return "failed", f"{status}, but the answer does not hold {want!r}"
+    for unwanted in _as_list(_fill(step.get("hides"), saved)):
+        if unwanted in text:
+            return "failed", f"{status}, but the answer still holds {unwanted!r}"
+    for path, want in (_fill(step.get("has"), saved) or {}).items():
+        got = _get(answer, path)
+        if got is None and isinstance(answer, dict):         # the screens' answers often wrap the item one level down
+            got = next((_get(v, path) for v in answer.values() if isinstance(v, dict) and _get(v, path) is not None), None)
+        if not _same(got, want):
+            return "failed", f"{status}, but {path} is {got!r}, not {want!r}"
+    for path, least in (step.get("at_least") or {}).items():
+        got = _get(answer, path)
+        if not isinstance(got, (int, float)) or got < least:
+            return "failed", f"{status}, but {path} is {got!r}, not {least} or more"
+    for path, allowed in (step.get("one_of") or {}).items():
+        if _get(answer, path) not in allowed:
+            return "failed", f"{status}, but {path} is {_get(answer, path)!r}, not one of {', '.join(map(str, allowed))}"
+    if step.get("finds") and match(answer, _fill(step["finds"], saved)) is None:
+        return "failed", f"{status}, but no item has {json.dumps(_fill(step['finds'], saved), ensure_ascii=False)}"
+    if step.get("same_as"):                                  # read again: as it was before (nothing changed)
+        before = saved.get(step["same_as"])
+        try:
+            was = json.loads(before) if before is not None else None
+        except ValueError:
+            was = before
+        if was != answer:
+            return "failed", f"{status}, but it is not as it was before: {_diff(was, answer)}"
+    if step.get("nofinds") and match(answer, _fill(step["nofinds"], saved)) is not None:
+        return "failed", f"{status}, but an item still has {json.dumps(_fill(step['nofinds'], saved), ensure_ascii=False)}"
+    return "passed", detail
+
+
+def _diff(was, now) -> str:
+    """The first keys that differ, for the message."""
+    if isinstance(was, dict) and isinstance(now, dict):
+        keys = sorted(k for k in set(was) | set(now) if was.get(k) != now.get(k))
+        return ", ".join(f"{k}: {was.get(k)!r} -> {now.get(k)!r}" for k in keys[:5])[:400] or "the same keys"
+    return f"{str(was)[:150]!r} -> {str(now)[:150]!r}"
+
+
+def _as_list(x) -> list:
+    return [] if x in (None, "") else list(x) if isinstance(x, (list, tuple)) else [x]
+
+
+def _keep(step: dict, answer, saved: dict[str, str]) -> str | None:
+    """The value a step keeps for later steps ({name})."""
+    if step.get("save_whole"):                               # the whole answer, as text (a settings file, settings read)
+        return answer if isinstance(answer, str) else json.dumps(answer, ensure_ascii=False, sort_keys=True)
+    if step.get("find"):
+        got = match(answer, step["find"])
+        v = got.get(step.get("find_key", "id")) if isinstance(got, dict) else None
+        return None if v in (None, "") else str(v)
+    if step.get("save_from"):
+        v = _get(answer, step["save_from"])
+        if isinstance(v, bool):                              # a setting's on or off, sent back as text the API reads
+            return "true" if v else "false"
+        return None if v in (None, "") or isinstance(v, (dict, list)) else str(v)
+    if step.get("save_at") and isinstance(answer, dict):
+        v = answer.get(step["save_at"])
+        if isinstance(v, dict):
+            return ident(v)
+        return None if v in (None, "") else str(v)
+    return ident(answer)
+
+
+def _do(base: str, step: dict, token: str, saved: dict[str, str]) -> tuple[int, object, str]:
+    path, body = _fill(step["path"], saved), _fill(step.get("body"), saved)
+    if step.get("data"):
+        from . import ui_flows
+        try:
+            status, answer = upload(base, path, token, step["data"].rsplit("/", 1)[-1], ui_flows.data_bytes(step["data"]))
+        except (OSError, ValueError) as exc:
+            status, answer = 0, f"no test data file {step['data']}: {exc}"
+        req = f"POST {path} (file {step['data']})"
+    else:
+        status, answer = call(base, step["method"], path, token, body, timeout=step.get("timeout", 60))
+        req = f"{step['method'].upper()} {path}" + (f"  body {json.dumps(body, ensure_ascii=False)}" if body is not None else "")
+    return status, answer, req
+
+
+def run_one(base: str, sc: dict, tokens: dict[str, str], register: Register | None = None,
+            log=lambda _m: None) -> tuple[str, str, str, str]:
+    """One scenario: its steps to the first that fails, then its clean-up (always); (outcome, detail, request, answer)."""
+    saved: dict[str, str] = {}
+    done, outcome, detail, req, ans, warn = 0, "passed", "", "", "", []
+
+    def step_through(steps: list[dict], cleaning: bool) -> tuple[str, str, str, str]:
+        nonlocal done
+        for i, s in enumerate(steps, 1):
+            missing = [k for k in _left([s["path"], s.get("body")]) if k not in saved]
+            if missing:
+                if cleaning:
+                    continue                                  # nothing was made that this would remove
+                return "failed", f"step {i} ({s['what']}): an earlier step did not keep {', '.join(missing)}", "", ""
+            token = tokens.get(s["who"])
+            status, answer, rq = _do(base, s, token, saved)
+            if s.get("skip_if") and isinstance(answer, dict) and all(_same(_get(answer, k), v) for k, v in s["skip_if"].items()):
+                return "skipped", f"step {i} ({s['what']}): {s.get('skip_why') or 'nothing to do here'}", "", ""
+            got, why = check(s, status, answer, saved)
+            if got != "passed" and s.get("poll"):            # read again until it holds what it must, or time is up
+                end = time.time() + s["poll"].get("seconds", 120)
+                while got != "passed" and time.time() < end:
+                    time.sleep(s["poll"].get("every", 5))
+                    status, answer, rq = _do(base, s, token, saved)
+                    got, why = check(s, status, answer, saved)
+                if got != "passed":
+                    why = f"after {s['poll'].get('seconds', 120)} s: {why}"
+            if got == "passed" and s.get("watch"):           # read again and again for a while: each read must hold
+                w, seen = s["watch"], {_get(answer, s["watch"].get("advances", "")) if s["watch"].get("advances") else None}
+                end, reads = time.time() + w.get("seconds", 150), 1
+                while got == "passed" and time.time() < end:
+                    time.sleep(w.get("every", 30))
+                    status, answer, rq = _do(base, s, token, saved)
+                    got, why = check(s, status, answer, saved)
+                    reads += 1
+                    if w.get("advances"):
+                        seen.add(_get(answer, w["advances"]))
+                if got != "passed":
+                    why = f"read {reads} of the watch: {why}"
+                elif w.get("advances") and len(seen) < 2:
+                    got, why = "failed", f"{status}, but {w['advances']} did not move in {w.get('seconds', 150)} s: nothing is working on it"
+                else:
+                    why = f"{status}: held for {w.get('seconds', 150)} s ({reads} reads)" + (
+                        f", {w['advances']} moved {len(seen) - 1} time(s)" if w.get("advances") else "")
+            if got == "passed" and any(k in s for k in ("save", "find")) and not s.get("refused"):
+                v = _keep(s, answer, saved)
+                if v:
+                    saved[s["save"]] = v
+                    if s.get("register") and register:
+                        try:
+                            label = (s.get("body") or {}).get("name") or (s.get("find") or {}).get("name") or v
+                            register(s["register"], v, _fill(str(label), saved))
+                        except Exception as exc:  # noqa: BLE001 - still removed by the scenario itself
+                            log(f"{sc['id']}: not recorded as test data: {exc}")
+                elif s.get("optional"):
+                    return "skipped", f"step {i} ({s['what']}): there is none here", "", ""
+                else:
+                    got, why = "failed", f"{status}, but the answer has nothing to keep as {s['save']}"
+            if got == "passed" and s.get("until"):
+                got, why = wait_for(base, token, s["until"], saved)
+            if got == "warning":
+                warn.append(f"step {i} ({s['what']}): {why}")
+                got = "passed"
+            if got != "passed":
+                return "failed", f"{'clean-up ' if cleaning else ''}step {i} ({s['what']}, as {s['who']}): {why}", rq, \
+                    f"{status}\n{answer if isinstance(answer, str) else json.dumps(answer, ensure_ascii=False)[:1500]}"
+            done += 1
+        return "passed", "", "", ""
+
+    outcome, detail, req, ans = step_through(sc["steps"], False)
+    c_out, c_detail, c_req, c_ans = step_through(sc["cleanup"], True)
+    if c_out != "passed":
+        if outcome == "passed":
+            outcome, req, ans = "failed", c_req, c_ans
+            detail = f"left data behind: {c_detail}"
+        else:
+            detail += f"; and it left data behind: {c_detail}"
+    if outcome == "passed":
+        detail = f"{done} steps, the data checked at each" + (f"; {'; '.join(warn)}" if warn else "")
+        if warn:
+            outcome = "warning"
+    return outcome, detail, req, ans
+
+
+def name_of(sc: dict) -> str:
+    return f"{sc['id']} {sc['screen']}: {sc['title']} ({sc['kind']})"
+
+
+def roles_of(sc: dict) -> set[str]:
+    return {s["who"] for s in sc["steps"] + sc["cleanup"]} - {NOBODY}
+
+
+def run(base: str, tokens: dict[str, str], ids: dict[str, str], record: Record, register: Register | None = None,
+        log=lambda _m: None, only: set[str] | None = None) -> dict[str, int]:
+    """Every scenario (or those named in only, a repeat): each recorded once in the suite api-scenario."""
+    counts = {"scenarios": 0, "passed": 0, "failed": 0, "skipped": 0, "warning": 0, "positive": 0, "negative": 0}
+    for sc in catalogue(ids):
+        name = name_of(sc)
+        if only is not None and name not in only:
+            continue
+        counts["scenarios"] += 1
+        counts[sc["kind"]] += 1
+        t0 = time.time()
+        if sc.get("risky") and not ids.get("risky"):
+            record(name, "skipped", "it touches the installation's own settings: only with the risky suite (--risky, "
+                                    "a laptop or a test installation, D927)", 0)
+            counts["skipped"] += 1
+            continue
+        lacking = [n for n in sc["needs"] if not ids.get(n)]
+        no_token = sorted(r for r in roles_of(sc) if not tokens.get(r))
+        if lacking or no_token:
+            why = (f"the run has no {', '.join(lacking)}" if lacking else f"no {', '.join(no_token)} account in this run (--role)")
+            record(name, "skipped", why, 0)
+            counts["skipped"] += 1
+            continue
+        log(f"API scenario {sc['id']}: {sc['screen']}: {sc['title']}")
+        outcome, detail, req, ans = run_one(base, sc, tokens, register, log)
+        if sc.get("kept"):
+            detail += f"; kept for the run's end: {sc['kept']}"
+        counts[outcome] = counts.get(outcome, 0) + 1
+        record(name, outcome, detail, int((time.time() - t0) * 1000), request=req, response=ans)
+    return counts
+
+
+# ---------------------------------------------------------------- the documentation
+DOC_IDS = {"sid": "<run>", "model": "{model}", "other_model": "{other_model}", "project": "{project}"}
+
+
+def _codes(s: dict) -> str:
+    if s.get("refused"):
+        return "refused (" + ", ".join(map(str, sorted({401, 403} | set(s.get("refused_also") or ())))) + ")"
+    return ", ".join(map(str, sorted(s.get("ok") or {200})))
+
+
+def _checks(s: dict) -> str:
+    bits = []
+    if s.get("says"):
+        bits.append(f"says \"{s['says']}\"")
+    for w in _as_list(s.get("shows")):
+        bits.append(f"holds \"{w}\"")
+    for w in _as_list(s.get("hides")):
+        bits.append(f"does not hold \"{w}\"")
+    for k, v in (s.get("has") or {}).items():
+        bits.append(f"{k} = {json.dumps(v, ensure_ascii=False)}")
+    if s.get("finds"):
+        bits.append("an item with " + ", ".join(f"{k} = {json.dumps(v, ensure_ascii=False)}" for k, v in s["finds"].items()))
+    if s.get("nofinds"):
+        bits.append("no item with " + ", ".join(f"{k} = {json.dumps(v, ensure_ascii=False)}" for k, v in s["nofinds"].items()))
+    if s.get("until"):
+        bits.append("waits for " + " or ".join(s["until"]["status"]))
+    for k, v in (s.get("at_least") or {}).items():
+        bits.append(f"{k} at least {v}")
+    for k, v in (s.get("one_of") or {}).items():
+        bits.append(f"{k} one of {', '.join(map(str, v))}")
+    if s.get("poll"):
+        bits.append(f"read again until it holds (up to {s['poll'].get('seconds', 120)} s)")
+    if s.get("watch"):
+        bits.append(f"read every {s['watch'].get('every', 30)} s for {s['watch'].get('seconds', 150)} s, each holding it"
+                    + (f"; {s['watch']['advances']} must move" if s["watch"].get("advances") else ""))
+    if s.get("skip_if"):
+        bits.append("skipped when " + ", ".join(f"{k} = {json.dumps(v)}" for k, v in s["skip_if"].items()))
+    if s.get("same_as"):
+        bits.append(f"the same as {{{s['same_as']}}}")
+    if s.get("save"):
+        bits.append(f"keeps {{{s['save']}}}" + (" (recorded as the run's test data)" if s.get("register") else ""))
+    return "; ".join(bits).replace("|", "\\|")
+
+
+def doc_markdown() -> str:
+    """docs/api-scenarios.md: every scenario, its steps (method, path, as whom, the body) and what each checks."""
+    cat = catalogue(DOC_IDS)
+    pos = sum(1 for s in cat if s["kind"] == "positive")
+    lines = [
+        "# API scenarios",
+        "",
+        "What each screen or workflow does, as the API calls it makes in order, run by the self-test's api-scenario suite",
+        "without a browser (`eax test api-scenario`, and part of the full test; D1019). Made from",
+        "`services/api/eax/testing/api_scenarios.py` by `python -m eax.testing.api_scenarios`; a test keeps the two in step.",
+        "",
+        f"{len(cat)} scenarios: {pos} positive, {len(cat) - pos} negative. Each makes its own data, named",
+        "`self_test_<run>_<scenario>`, and removes it in its clean-up, which runs even when a step fails. Positive scenarios",
+        "read back what they saved and check it field by field, and after a removal check it is gone. Negative scenarios",
+        "check the status, the words of the message, and that nothing was saved.",
+        "",
+        "Placeholders: `{model}`, `{other_model}` and `{project}` are the run's own test model, second model and project;",
+        "`{name}` is a value an earlier step kept. Roles are the run's test accounts (svc-self-test-<run>-<role>).",
+        "",
+        "| Id | Screen | Scenario | Kind |",
+        "|---|---|---|---|",
+    ]
+    lines += [f"| {s['id']} | {s['screen']} | {s['title']} | {s['kind']} |" for s in cat]
+    for s in cat:
+        lines += ["", f"## {s['id']} {s['screen']}: {s['title']} ({s['kind']})", "", s["about"], ""]
+        if s.get("kept"):
+            lines += [f"Kept for the run's end: {s['kept']}.", ""]
+        if s.get("risky"):
+            lines += ["Only with the risky suite (`--risky`: a laptop or a test installation, D927).", ""]
+        lines += ["| # | Step | Call | As | Passes on | Checks |", "|---|---|---|---|---|---|"]
+        n = 0
+        for part, steps in (("", s["steps"]), ("clean-up: ", s["cleanup"])):
+            for x in steps:
+                n += 1
+                call_ = f"`{x['method'].upper()} {x['path']}`"
+                if x.get("body") is not None:
+                    call_ += f" `{json.dumps(x['body'], ensure_ascii=False)}`"
+                if x.get("data"):
+                    call_ += f" (uploads {x['data']})"
+                cell = call_.replace("|", "\\|")
+                lines.append(f"| {n} | {part}{x['what']} | {cell} | {x['who']} | {_codes(x)} | {_checks(x)} |")
+    return "\n".join(lines) + "\n"
+
+
+def main() -> int:
+    """Writes docs/api-scenarios.md (CRLF, as the repository's Markdown is), from a checkout (services/api)."""
+    here = Path(__file__).resolve().parents
+    if len(here) < 5:
+        print("Run this from a checkout of the repository: cd services/api && python -m eax.testing.api_scenarios")
+        return 2
+    doc = here[4] / "docs" / "api-scenarios.md"
+    doc.write_bytes(doc_markdown().replace("\n", "\r\n").encode("utf-8"))
+    print(f"Wrote {doc}: {len(catalogue(DOC_IDS))} scenarios.")
+    return 0
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())

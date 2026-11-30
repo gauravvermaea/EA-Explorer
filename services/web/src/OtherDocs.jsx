@@ -139,7 +139,7 @@ function UploadDialog({ base, max, onClose, act }) {
   return (
     <Modal title="Upload files" onClose={onClose}
       actions={<><button onClick={onClose}>Cancel</button>
-        <button className="primary" disabled={!files.length || !!problem || busy} onClick={go}>{busy ? "Uploading…" : files.length > 1 ? `Upload ${files.length} files` : "Upload"}</button></>}>
+        <button className="primary" disabled={!files.length || !!problem || busy} title={(!files.length) ? "Choose a file first." : (!!problem) ? "Fix the problem shown above first." : (busy) ? "Wait: it is still working." : ""} onClick={go}>{busy ? "Uploading…" : files.length > 1 ? `Upload ${files.length} files` : "Upload"}</button></>}>
       <div className="drop-zone" onDragOver={(e) => e.preventDefault()}
         onDrop={(e) => { e.preventDefault(); setFiles([...e.dataTransfer.files]); }}>
         <input type="file" multiple onChange={(e) => setFiles([...e.target.files])} />
@@ -168,7 +168,7 @@ function ReplaceDialog({ base, u, max, onClose, act }) {
   return (
     <Modal title={`Replace ${u.title || u.file_name}`} onClose={onClose}
       actions={<><button onClick={onClose}>Cancel</button>
-        <button className="primary" disabled={!file || !!problem || busy} onClick={go}>{busy ? "Uploading…" : "Replace"}</button></>}>
+        <button className="primary" disabled={!file || !!problem || busy} title={(!file) ? "Choose a file first." : (!!problem) ? "Fix the problem shown above first." : (busy) ? "Wait: it is still working." : ""} onClick={go}>{busy ? "Uploading…" : "Replace"}</button></>}>
       <p className="small">The new file becomes version {u.versions + 1}; version {u.versions} stays, downloadable as an earlier version.</p>
       <input type="file" onChange={(e) => setFile(e.target.files[0] || null)} />
       {problem && <p className="status bad">{problem}</p>}

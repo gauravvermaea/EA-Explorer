@@ -45,8 +45,8 @@ def basic_command(folder: Path, windows: bool | None = None) -> list[str]:
     """The basic install of this machine's kind, silent, into the folder (pure)."""
     windows = os.name == "nt" if windows is None else windows
     if windows:
-        return ["cmd.exe", "/c", str(folder / "downloads" / "ea-explorer-basic.cmd"), "/silent", str(folder)]
-    return ["bash", str(folder / "downloads" / "ea-explorer-basic.sh"), "--silent", str(folder)]
+        return ["cmd.exe", "/c", str(folder / "downloads" / "ea-explorer-basic.cmd"), "/silent", str(folder), "/test"]
+    return ["bash", str(folder / "downloads" / "ea-explorer-basic.sh"), "--silent", str(folder), "--test"]   # the smoke test asked for (D1017)
 
 
 def bake_command(names: list[str] = IMAGES) -> list[str]:

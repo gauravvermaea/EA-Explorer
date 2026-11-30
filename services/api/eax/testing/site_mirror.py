@@ -224,6 +224,7 @@ def drop_project(guid: str) -> dict:
 
 
 def model_state(core, guid: str) -> dict:
+    """A model's state on this installation for the site mirror test: whether it is there, its version and its counts."""
     core.execute(text("SELECT set_config('eax.rls_bypass', 'on', true)"))
     r = core.execute(text("""SELECT m.name, m.is_deleted,
                                     (SELECT count(*) FROM core.entities e WHERE e.model_id = m.id AND NOT e.is_deleted) AS entities,
@@ -233,6 +234,7 @@ def model_state(core, guid: str) -> dict:
 
 
 def drop_model(core, guid: str) -> dict:
+    """Removes a model the site mirror test made, with what it had; nothing else is touched."""
     from eax import model_ops
     core.execute(text("SELECT set_config('eax.rls_bypass', 'on', true)"))
     r = core.execute(text("SELECT name, is_deleted FROM core.models WHERE guid = CAST(:g AS uuid)"), {"g": guid}).first()
@@ -243,6 +245,7 @@ def drop_model(core, guid: str) -> dict:
 
 
 def main(argv: list[str]) -> int:
+    """The site mirror test's commands, run in the installation (python -m eax.testing.site_mirror ...); its exit code."""
     from eax import pairing as sp
     from eax.metamodel_edit import EditError
     who = sp.SyncUser(WHO)

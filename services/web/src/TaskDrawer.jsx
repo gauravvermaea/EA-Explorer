@@ -149,7 +149,7 @@ function TaskHistory({ onOpen }) {
       <div className="toolbar">
         <input className="search" placeholder="Filter" value={filter} onChange={(e) => setFilter(e.target.value)} style={{ maxWidth: 160 }} />
         <button disabled={!pick.size} onClick={() => del({ ids: [...pick] })}>Delete {pick.size || ""} ticked</button>
-        {!sure ? <button className="linkish danger-text" disabled={!total} onClick={() => setSure(true)}>Delete all…</button>
+        {!sure ? <button className="linkish danger-text" disabled={!total} title={(!total) ? "There is nothing to do yet." : ""} onClick={() => setSure(true)}>Delete all…</button>
           : <span className="small">Delete all {total}? <button className="danger" onClick={() => del({ all: true })}>Yes, delete</button>{" "}
             <button className="linkish" onClick={() => setSure(false)}>No</button></span>}
       </div>

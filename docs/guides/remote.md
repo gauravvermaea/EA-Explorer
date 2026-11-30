@@ -2,7 +2,7 @@
 
 EA Explorer put on another machine from this one (no cloud-specific code, D746).
 
-On screen: System Admin > Setup > Any server over SSH, where you fill in your values and get every command ready to copy. On the machine: `eax setup remote`. In Jenkins: the `setup` pipeline with `remote`.
+On screen: System Admin > Tools > Setup > Setup guides > Any server over SSH (the deploy page, the same as the deploy repository's: https://gauravvermaea.github.io/EA-Explorer-Deploy/), where you fill in your values and get every command ready to copy. On the machine: `eax setup remote`. In Jenkins: the `setup` pipeline with `remote`.
 
 ## Steps
 

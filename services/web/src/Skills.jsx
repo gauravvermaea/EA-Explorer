@@ -97,7 +97,7 @@ export default function MyProfile() {
         <SkillTags value={skills} onChange={setSkills} suggestions={data?.suggestions || []} />
         {data?.togaf && tg && <TogafSkills togaf={data.togaf} value={tg} onChange={setTg} />}
         <div className="row-gap" style={{ marginTop: 10 }}>
-          <button className="primary" disabled={!changed} onClick={save}>Save my skills</button>
+          <button className="primary" disabled={!changed} title={(!changed) ? "Nothing has changed yet." : ""} onClick={save}>Save my skills</button>
           {changed && <button onClick={() => { setSkills(data.skills); setTg(null); }}>Undo my edits</button>}
           {data?.modified_at && <span className="small quiet">Last saved {fmtDateTime(data.modified_at)}</span>}
         </div>

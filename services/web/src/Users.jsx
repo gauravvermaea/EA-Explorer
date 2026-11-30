@@ -186,11 +186,11 @@ function RoleMapping() {
             placeholder={from === "role" ? "a realm role" : "a group name, e.g. EA Architects"} aria-label={from === "role" ? "Keycloak role" : "Directory group"} />
           <datalist id="kc-roles">{(kcRoles.data || []).map((r) => <option key={r.name} value={r.name}>{r.description}</option>)}</datalist>
           gives
-          <select value={app} onChange={(e) => setApp(e.target.value)}>
+          <select value={app} onChange={(e) => setApp(e.target.value)} aria-label="Global role">
             <option value="">Global role...</option>
             {(roles.data || []).filter((r) => r.scope !== "model").map((r) => <option key={r.code} value={r.code}>{r.name}</option>)}
           </select>
-          <button type="submit" className="primary" disabled={!editable || !kc.trim() || !app}>Add</button>
+          <button type="submit" className="primary" disabled={!editable || !kc.trim() || !app} title={(!editable) ? "This can only be read here." : (!kc.trim()) ? "Fill in the Keycloak name first." : (!app) ? "Choose the global role it gives first." : ""}>Add</button>
         </form>
       )}
       {kcRoles.error && <p className="quiet small">Keycloak roles could not be listed ({kcRoles.error}); you can still type one.</p>}

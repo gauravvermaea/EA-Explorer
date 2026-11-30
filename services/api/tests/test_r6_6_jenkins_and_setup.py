@@ -188,8 +188,11 @@ def test_stop_agent_stops_only_the_agent_that_answers(monkeypatch, tmp_path):
 # ---------------------------------------------------------------- the guides as documents (the owner, 18 Nov 2026, 12:29, D772)
 def test_the_setup_page_documents_and_runs_nothing():
     """"There should be no run it. Just document": the page shows each guide with its commands filled in, to copy."""
-    page = (REPO / "services/web/src/SetupGuides.jsx").read_text()
-    assert "Run it" not in page and "/commands/run" not in page
+    # the Setup tab shows the deploy page since D1028: the guides are drawn there (deploy/repo/index.html)
+    tab = (REPO / "services/web/src/SetupGuides.jsx").read_text()
+    assert "/deploy/index.html" in tab and "<iframe" in tab and "/commands/run" not in tab
+    page = (REPO / "deploy/repo/index.html").read_text()
+    assert "/api/v1" not in page and "/commands/run" not in page            # it writes scripts; it never runs one
     for want in ("Your values", "Copy every command", "Download this guide", "Windows (PowerShell)", "Linux or macOS"):
         assert want in page, want
 

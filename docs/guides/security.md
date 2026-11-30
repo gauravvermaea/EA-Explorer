@@ -2,7 +2,7 @@
 
 A checklist for a security review.
 
-On screen: System Admin > Setup > Security hardening, where you fill in your values and get every command ready to copy. On the machine: `eax setup security` with `--set KEY=VALUE` for each value. In Jenkins: the `setup` pipeline with `security`.
+On screen: System Admin > Tools > Setup > Setup guides > Security hardening (the deploy page, the same as the deploy repository's: https://gauravvermaea.github.io/EA-Explorer-Deploy/), where you fill in your values and get every command ready to copy. On the machine: `eax setup security` with `--set KEY=VALUE` for each value. In Jenkins: the `setup` pipeline with `security`.
 
 ## Your values
 

@@ -791,7 +791,7 @@ export function DrawnViewPage({ model, m, view, full = false }) {
         {placeholders > 0 && <button className="linkish small" onClick={() => post({ eax: "placeholders" })}
           title="Placeholders are on the view only, never in the model, until realised">{placeholders} placeholder{placeholders === 1 ? "" : "s"} not realised</button>}
         <span className="er-spacer" />
-        {!readOnly && <button className="primary" disabled={saving || phase !== "ready"} onClick={() => saveXml(st.current.xml)}>{saving ? "Saving..." : "Save"}</button>}
+        {!readOnly && <button className="primary" disabled={saving || phase !== "ready"} title={(saving) ? "Wait: it is still working." : (phase !== "ready") ? "Wait: it is still working." : ""} onClick={() => saveXml(st.current.xml)}>{saving ? "Saving..." : "Save"}</button>}
         {!readOnly && <button className="drawn-commit" disabled={phase !== "ready"} onClick={() => { void checkPending(); showTab("unc"); }}
           title={pend?.count ? "Your uncommitted changes in this model: edit, discard or commit them" : "Nothing of yours is waiting to be committed in this model"}>
           {uncommittedLabel(pend)}</button>}

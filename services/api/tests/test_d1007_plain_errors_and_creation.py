@@ -208,12 +208,14 @@ def test_the_screens_make_models_every_way():
     js = _journeys()
     for name, option in (("new model from scratch: on the ArchiMate 4 root", "ArchiMate 4"),
                          ("new model from the library: with its content", "{library_name}"),
-                         ("new model derived: a child of the run's model", "{model_name}")):
+                         ("new model derived: a child of the run's model", None)):
         steps = js[name]["steps"]
-        assert {"select": "Start from", "option": option} in steps, name
+        if option:
+            assert {"select": "Start from", "option": option} in steps, name
         assert any(s.get("click") == "Create" for s in steps) and steps[-1]["expect"].startswith("self_test_{sid} ui model"), name
         assert js[name]["refused"]["disabled_or_absent"] == "+ New model"
-    assert {"choose": "Child model"} in js["new model derived: a child of the run's model"]["steps"]
+    # the derived one from the model's own page (run 6, D1015: the New model list leaves the self-test's models out)
+    assert {"click": "Start…", "exact": True, "within": ".wiz-card:has(h4:text-is(\"Copy with the parent-child link\"))"} in js["new model derived: a child of the run's model"]["steps"]   # its card's Start… (D1027)
 
 
 def test_the_screens_make_a_projects_model_every_way():

@@ -1,0 +1,1165 @@
+{
+ "about": "Every pop-up (<Modal>) of the screens, services/web/src, with its title; reach: why the pop-up sweep (ui_popups.py) does not open it itself, \"\" when it does. Kept in step with the code by tests/test_d1010_every_popup.py (D1010).",
+ "popups": [
+  {
+   "file": "Admin.jsx",
+   "title": "",
+   "alts": [],
+   "reach": "its title is set by what opens it (a wizard's or a card's own name): it has its own line in the sweep, not in this count"
+  },
+  {
+   "file": "Admin.jsx",
+   "title": "Restart the system",
+   "alts": [],
+   "reach": ""
+  },
+  {
+   "file": "Archive.jsx",
+   "title": "Move ${m.name} to the archive",
+   "alts": [],
+   "reach": ""
+  },
+  {
+   "file": "Archive.jsx",
+   "title": "Move ${p.name} to the archive",
+   "alts": [],
+   "reach": ""
+  },
+  {
+   "file": "Backups.jsx",
+   "title": "${edit.kind  ? \"Infrastructure\" : \"Application\"} backup schedule",
+   "alts": [],
+   "reach": ""
+  },
+  {
+   "file": "Backups.jsx",
+   "title": "Restore every model of ${r.tag}",
+   "alts": [],
+   "reach": ""
+  },
+  {
+   "file": "Backups.jsx",
+   "title": "Restore ${b.tag || b.name}",
+   "alts": [],
+   "reach": ""
+  },
+  {
+   "file": "Backups.jsx",
+   "title": "Restore ${b.modelName}",
+   "alts": [],
+   "reach": ""
+  },
+  {
+   "file": "Calendar.jsx",
+   "title": "A new event",
+   "alts": [],
+   "reach": ""
+  },
+  {
+   "file": "Calendar.jsx",
+   "title": "Subscribe to this calendar",
+   "alts": [],
+   "reach": ""
+  },
+  {
+   "file": "ChangeLog.jsx",
+   "title": "Delete change log entries",
+   "alts": [],
+   "reach": ""
+  },
+  {
+   "file": "Changes.jsx",
+   "title": "Reject ${partial ?",
+   "alts": [
+    "Send back to ${s.author}"
+   ],
+   "reach": ""
+  },
+  {
+   "file": "Changes.jsx",
+   "title": "${conflicts.length} change${conflicts.length === 1 ? \"\" : \"s\"} clash with content committed since",
+   "alts": [],
+   "reach": "only when a commit clashes with one made since: the merge journey"
+  },
+  {
+   "file": "Changes.jsx",
+   "title": "Changed since this commit",
+   "alts": [],
+   "reach": ""
+  },
+  {
+   "file": "Commons.jsx",
+   "title": "Delete ${a.name}",
+   "alts": [],
+   "reach": ""
+  },
+  {
+   "file": "Commons.jsx",
+   "title": "What counts",
+   "alts": [],
+   "reach": ""
+  },
+  {
+   "file": "Commons.jsx",
+   "title": "Make a model of the common elements",
+   "alts": [],
+   "reach": ""
+  },
+  {
+   "file": "DataEntry.jsx",
+   "title": "Loading...",
+   "alts": [],
+   "reach": ""
+  },
+  {
+   "file": "DataEntry.jsx",
+   "title": "Already in the model",
+   "alts": [],
+   "reach": ""
+  },
+  {
+   "file": "DataEntry.jsx",
+   "title": "Saved ${saved.display_id} ${saved.name}, with warnings",
+   "alts": [],
+   "reach": ""
+  },
+  {
+   "file": "DataEntry.jsx",
+   "title": "Edit ${e.display_id} ${e.name}",
+   "alts": [
+    "New ${form.entity_type.name}"
+   ],
+   "reach": ""
+  },
+  {
+   "file": "DataEntry.jsx",
+   "title": "Delete ${e.display_id} ${e.name}?",
+   "alts": [],
+   "reach": ""
+  },
+  {
+   "file": "DataEntry.jsx",
+   "title": "Loading...",
+   "alts": [],
+   "reach": ""
+  },
+  {
+   "file": "DataEntry.jsx",
+   "title": "Relate ${e.name} to...",
+   "alts": [],
+   "reach": ""
+  },
+  {
+   "file": "DataEntry.jsx",
+   "title": "Relationship attributes",
+   "alts": [],
+   "reach": ""
+  },
+  {
+   "file": "DataEntry.jsx",
+   "title": "Roll ${e.name} back?",
+   "alts": [],
+   "reach": ""
+  },
+  {
+   "file": "DataEntry.jsx",
+   "title": "Loading...",
+   "alts": [],
+   "reach": ""
+  },
+  {
+   "file": "DataEntry.jsx",
+   "title": "Loading...",
+   "alts": [],
+   "reach": ""
+  },
+  {
+   "file": "DataEntry.jsx",
+   "title": "New relationship",
+   "alts": [],
+   "reach": ""
+  },
+  {
+   "file": "Deliveries.jsx",
+   "title": "Add an import source",
+   "alts": [
+    "Change ${source.name}"
+   ],
+   "reach": ""
+  },
+  {
+   "file": "Deliveries.jsx",
+   "title": "Decline this delivery",
+   "alts": [],
+   "reach": ""
+  },
+  {
+   "file": "Discovery.jsx",
+   "title": "Delete this discovery source",
+   "alts": [],
+   "reach": ""
+  },
+  {
+   "file": "DiscoveryProjects.jsx",
+   "title": "Discovery project ${p.name}",
+   "alts": [
+    "Set up a discovery project"
+   ],
+   "reach": ""
+  },
+  {
+   "file": "DiscoveryProjects.jsx",
+   "title": "Source ${s.name}",
+   "alts": [
+    "Add a source"
+   ],
+   "reach": ""
+  },
+  {
+   "file": "DiscoveryProjects.jsx",
+   "title": "${data.project.name}: run ${data.run.number}",
+   "alts": [
+    "Discovery run"
+   ],
+   "reach": ""
+  },
+  {
+   "file": "DrawnView.jsx",
+   "title": "Save as a drawn view",
+   "alts": [
+    "Copy ${copy.name}",
+    "New drawn view"
+   ],
+   "reach": ""
+  },
+  {
+   "file": "DrawnView.jsx",
+   "title": "Rename ${v.name}",
+   "alts": [],
+   "reach": ""
+  },
+  {
+   "file": "DrawnView.jsx",
+   "title": "Delete ${v.name}?",
+   "alts": [],
+   "reach": ""
+  },
+  {
+   "file": "DrawnView.jsx",
+   "title": "Versions of ${v.name}",
+   "alts": [],
+   "reach": ""
+  },
+  {
+   "file": "DrawnView.jsx",
+   "title": "Export the drawn view",
+   "alts": [],
+   "reach": ""
+  },
+  {
+   "file": "DrawnView.jsx",
+   "title": "The stencil",
+   "alts": [],
+   "reach": ""
+  },
+  {
+   "file": "DrawnView.jsx",
+   "title": "What is this ${typeName}?",
+   "alts": [],
+   "reach": "inside draw.io on a drawn view: the drawn-view journey opens it"
+  },
+  {
+   "file": "DrawnView.jsx",
+   "title": "Delete this relationship?",
+   "alts": [],
+   "reach": "inside draw.io on a drawn view: the drawn-view journey opens it"
+  },
+  {
+   "file": "DrawnView.jsx",
+   "title": "A new relationship",
+   "alts": [],
+   "reach": "inside draw.io on a drawn view: the drawn-view journey opens it"
+  },
+  {
+   "file": "DrawnView.jsx",
+   "title": "Add a relationship",
+   "alts": [],
+   "reach": "inside draw.io on a drawn view: the drawn-view journey opens it"
+  },
+  {
+   "file": "DrawnView.jsx",
+   "title": "Nesting needs a relationship",
+   "alts": [],
+   "reach": "inside draw.io on a drawn view: the drawn-view journey opens it"
+  },
+  {
+   "file": "DrawnView.jsx",
+   "title": "Heat map",
+   "alts": [],
+   "reach": ""
+  },
+  {
+   "file": "DrawnView.jsx",
+   "title": "Use as project evidence",
+   "alts": [],
+   "reach": ""
+  },
+  {
+   "file": "EntityMenu.jsx",
+   "title": "Delete this entity?",
+   "alts": [],
+   "reach": ""
+  },
+  {
+   "file": "FileExplorer.jsx",
+   "title": "Properties: ${props.name}",
+   "alts": [],
+   "reach": ""
+  },
+  {
+   "file": "Footprint.jsx",
+   "title": "Delete resource history",
+   "alts": [],
+   "reach": ""
+  },
+  {
+   "file": "GitPlace.jsx",
+   "title": "",
+   "alts": [],
+   "reach": "its title is set by what opens it (a wizard's or a card's own name): it has its own line in the sweep, not in this count"
+  },
+  {
+   "file": "GovernanceRecords.jsx",
+   "title": "Log ${f.kind === ADR ? \"an ADR\" : \"a dispensation\"}",
+   "alts": [],
+   "reach": ""
+  },
+  {
+   "file": "GridPages.jsx",
+   "title": "Save view",
+   "alts": [],
+   "reach": ""
+  },
+  {
+   "file": "GuidedWizards.jsx",
+   "title": "Data quality",
+   "alts": [],
+   "reach": ""
+  },
+  {
+   "file": "GuidedWizards.jsx",
+   "title": "Data quality",
+   "alts": [],
+   "reach": ""
+  },
+  {
+   "file": "GuidedWizards.jsx",
+   "title": "Improve the data quality of ${m.name}",
+   "alts": [],
+   "reach": ""
+  },
+  {
+   "file": "GuidedWizards.jsx",
+   "title": "Architecture compliance review in ${p.name}",
+   "alts": [],
+   "reach": ""
+  },
+  {
+   "file": "GuidedWizards.jsx",
+   "title": "A migration plan in ${m.name}",
+   "alts": [],
+   "reach": ""
+  },
+  {
+   "file": "GuidedWizards.jsx",
+   "title": "Collect data for ${m.name}",
+   "alts": [],
+   "reach": ""
+  },
+  {
+   "file": "GuidedWizards.jsx",
+   "title": "Load data into ${m.name}",
+   "alts": [],
+   "reach": ""
+  },
+  {
+   "file": "ImportWizards.jsx",
+   "title": "Bring data into ${m.name}",
+   "alts": [],
+   "reach": ""
+  },
+  {
+   "file": "ImportWizards.jsx",
+   "title": "Take data out of ${m.name}",
+   "alts": [],
+   "reach": ""
+  },
+  {
+   "file": "IterationControl.jsx",
+   "title": "ADM iteration",
+   "alts": [],
+   "reach": ""
+  },
+  {
+   "file": "Libraries.jsx",
+   "title": "Library settings",
+   "alts": [],
+   "reach": ""
+  },
+  {
+   "file": "Libraries.jsx",
+   "title": "Insert a link",
+   "alts": [],
+   "reach": ""
+  },
+  {
+   "file": "Libraries.jsx",
+   "title": "A new page",
+   "alts": [
+    "Add a link",
+    "Add a file"
+   ],
+   "reach": ""
+  },
+  {
+   "file": "Libraries.jsx",
+   "title": "Rename or move the folder",
+   "alts": [
+    "A new folder"
+   ],
+   "reach": ""
+  },
+  {
+   "file": "Libraries.jsx",
+   "title": "History",
+   "alts": [
+    "Recent changes"
+   ],
+   "reach": ""
+  },
+  {
+   "file": "MachineAccess.jsx",
+   "title": "",
+   "alts": [],
+   "reach": "its title is set by what opens it (a wizard's or a card's own name): it has its own line in the sweep, not in this count"
+  },
+  {
+   "file": "MachineAccess.jsx",
+   "title": "${c.kind_label} made",
+   "alts": [],
+   "reach": ""
+  },
+  {
+   "file": "MachineAccess.jsx",
+   "title": "Change ${c.name}",
+   "alts": [],
+   "reach": ""
+  },
+  {
+   "file": "MachineAccess.jsx",
+   "title": "Revoke ${c.name}?",
+   "alts": [],
+   "reach": ""
+  },
+  {
+   "file": "MachineAccess.jsx",
+   "title": "New service account",
+   "alts": [],
+   "reach": ""
+  },
+  {
+   "file": "MergeBack.jsx",
+   "title": "Send ${m.name} for merge into ${parent?.name || \"its parent\"}",
+   "alts": [],
+   "reach": ""
+  },
+  {
+   "file": "MetamodelWorkbook.jsx",
+   "title": "A model from a metamodel workbook",
+   "alts": [],
+   "reach": ""
+  },
+  {
+   "file": "ModelAdmin.jsx",
+   "title": "",
+   "alts": [],
+   "reach": "its title is set by what opens it (a wizard's or a card's own name): it has its own line in the sweep, not in this count"
+  },
+  {
+   "file": "ModelAdmin.jsx",
+   "title": "Reading the model…",
+   "alts": [],
+   "reach": "shown for a moment while a wizard loads"
+  },
+  {
+   "file": "ModelAdmin.jsx",
+   "title": "Wizard",
+   "alts": [],
+   "reach": ""
+  },
+  {
+   "file": "ModelAdmin.jsx",
+   "title": "Lock or unlock ${m.name}",
+   "alts": [],
+   "reach": ""
+  },
+  {
+   "file": "ModelAdmin.jsx",
+   "title": "",
+   "alts": [],
+   "reach": "its title is set by what opens it (a wizard's or a card's own name): it has its own line in the sweep, not in this count"
+  },
+  {
+   "file": "ModelAdmin.jsx",
+   "title": "Publishing ${m.name}",
+   "alts": [],
+   "reach": ""
+  },
+  {
+   "file": "ModelAdmin.jsx",
+   "title": "Propagate from ${m.name} to a child",
+   "alts": [],
+   "reach": ""
+  },
+  {
+   "file": "ModelAdmin.jsx",
+   "title": "Merge ${source.name} into ${target.name}",
+   "alts": [],
+   "reach": ""
+  },
+  {
+   "file": "ModelAdmin.jsx",
+   "title": "Split part of ${m.name} into a new model",
+   "alts": [],
+   "reach": ""
+  },
+  {
+   "file": "ModelAdmin.jsx",
+   "title": "Extend ${m.name}'s metamodel",
+   "alts": [],
+   "reach": ""
+  },
+  {
+   "file": "ModelAdmin.jsx",
+   "title": "",
+   "alts": [],
+   "reach": "its title is set by what opens it (a wizard's or a card's own name): it has its own line in the sweep, not in this count"
+  },
+  {
+   "file": "ModelAdmin.jsx",
+   "title": "Hand over ${m.name}",
+   "alts": [],
+   "reach": ""
+  },
+  {
+   "file": "ModelAdmin.jsx",
+   "title": "Detach or reparent ${m.name}",
+   "alts": [],
+   "reach": ""
+  },
+  {
+   "file": "ModelOps.jsx",
+   "title": "Create a model from ${from.name}",
+   "alts": [
+    "New model"
+   ],
+   "reach": ""
+  },
+  {
+   "file": "ModelOps.jsx",
+   "title": "Download ${m.name}",
+   "alts": [],
+   "reach": ""
+  },
+  {
+   "file": "ModelOps.jsx",
+   "title": "Upload a model",
+   "alts": [],
+   "reach": ""
+  },
+  {
+   "file": "ModelOps.jsx",
+   "title": "Move ${m.name} to another framework",
+   "alts": [],
+   "reach": ""
+  },
+  {
+   "file": "ModelOps.jsx",
+   "title": "Delete ${m.name}",
+   "alts": [],
+   "reach": ""
+  },
+  {
+   "file": "ModelOps.jsx",
+   "title": "Promote ${m.name} to the library",
+   "alts": [],
+   "reach": ""
+  },
+  {
+   "file": "ModelOps.jsx",
+   "title": "Tag ${m.name}",
+   "alts": [],
+   "reach": ""
+  },
+  {
+   "file": "ModelOps.jsx",
+   "title": "Tag ${m.name}",
+   "alts": [],
+   "reach": ""
+  },
+  {
+   "file": "ModelOps.jsx",
+   "title": "",
+   "alts": [],
+   "reach": "its title is set by what opens it (a wizard's or a card's own name): it has its own line in the sweep, not in this count"
+  },
+  {
+   "file": "ModelOps.jsx",
+   "title": "New metamodel draft",
+   "alts": [],
+   "reach": ""
+  },
+  {
+   "file": "ModelOps.jsx",
+   "title": "",
+   "alts": [],
+   "reach": "its title is set by what opens it (a wizard's or a card's own name): it has its own line in the sweep, not in this count"
+  },
+  {
+   "file": "ModelOps.jsx",
+   "title": "Comment on the draft",
+   "alts": [
+    "Comment on ${sectionName(on.section)} ${on.code}"
+   ],
+   "reach": ""
+  },
+  {
+   "file": "ModelOps.jsx",
+   "title": "Apply ${d.name}",
+   "alts": [],
+   "reach": ""
+  },
+  {
+   "file": "ModelOps.jsx",
+   "title": "Icon of ${m.name}",
+   "alts": [],
+   "reach": ""
+  },
+  {
+   "file": "Notifications.jsx",
+   "title": "Resolve",
+   "alts": [],
+   "reach": ""
+  },
+  {
+   "file": "Notifications.jsx",
+   "title": "",
+   "alts": [],
+   "reach": "its title is set by what opens it (a wizard's or a card's own name): it has its own line in the sweep, not in this count"
+  },
+  {
+   "file": "Notifications.jsx",
+   "title": "Accept the metamodel changes",
+   "alts": [
+    "Reject the metamodel changes"
+   ],
+   "reach": ""
+  },
+  {
+   "file": "Notifications.jsx",
+   "title": "Deliveries: ${log.w.name}",
+   "alts": [],
+   "reach": ""
+  },
+  {
+   "file": "Operations.jsx",
+   "title": "",
+   "alts": [],
+   "reach": "its title is set by what opens it (a wizard's or a card's own name): it has its own line in the sweep, not in this count"
+  },
+  {
+   "file": "Operations.jsx",
+   "title": "",
+   "alts": [],
+   "reach": "its title is set by what opens it (a wizard's or a card's own name): it has its own line in the sweep, not in this count"
+  },
+  {
+   "file": "Operations.jsx",
+   "title": "",
+   "alts": [],
+   "reach": "its title is set by what opens it (a wizard's or a card's own name): it has its own line in the sweep, not in this count"
+  },
+  {
+   "file": "OtherDocs.jsx",
+   "title": "Delete ${dlg.u.title || dlg.u.file_name}?",
+   "alts": [],
+   "reach": ""
+  },
+  {
+   "file": "OtherDocs.jsx",
+   "title": "Upload files",
+   "alts": [],
+   "reach": ""
+  },
+  {
+   "file": "OtherDocs.jsx",
+   "title": "Replace ${u.title || u.file_name}",
+   "alts": [],
+   "reach": ""
+  },
+  {
+   "file": "OtherDocs.jsx",
+   "title": "Edit ${u.file_name}",
+   "alts": [],
+   "reach": ""
+  },
+  {
+   "file": "OtherDocs.jsx",
+   "title": "Versions of ${u.title || u.file_name}",
+   "alts": [],
+   "reach": ""
+  },
+  {
+   "file": "Pairings.jsx",
+   "title": "Pair with a site",
+   "alts": [],
+   "reach": ""
+  },
+  {
+   "file": "Pairings.jsx",
+   "title": "Make a pairing key",
+   "alts": [],
+   "reach": ""
+  },
+  {
+   "file": "Pairings.jsx",
+   "title": "",
+   "alts": [],
+   "reach": "its title is set by what opens it (a wizard's or a card's own name): it has its own line in the sweep, not in this count"
+  },
+  {
+   "file": "Principles.jsx",
+   "title": "Add a principle from the library",
+   "alts": [],
+   "reach": ""
+  },
+  {
+   "file": "ProjectGovernance.jsx",
+   "title": "Change ${s.name}",
+   "alts": [
+    "Add a standard"
+   ],
+   "reach": ""
+  },
+  {
+   "file": "ProjectGovernance.jsx",
+   "title": "A new kind of record",
+   "alts": [],
+   "reach": ""
+  },
+  {
+   "file": "ProjectGovernance.jsx",
+   "title": "Log a ${f.kind.toLowerCase()}",
+   "alts": [],
+   "reach": ""
+  },
+  {
+   "file": "ProjectTabs.jsx",
+   "title": "Put ${p.name} back as it was",
+   "alts": [
+    "Restore as a new project"
+   ],
+   "reach": ""
+  },
+  {
+   "file": "ProjectTabs.jsx",
+   "title": "Restore a project from a backup file",
+   "alts": [],
+   "reach": ""
+  },
+  {
+   "file": "ProjectTasks.jsx",
+   "title": "Task",
+   "alts": [
+    "A new task"
+   ],
+   "reach": ""
+  },
+  {
+   "file": "ProjectTasks.jsx",
+   "title": "Task statuses",
+   "alts": [],
+   "reach": ""
+  },
+  {
+   "file": "Projects.jsx",
+   "title": "",
+   "alts": [],
+   "reach": "its title is set by what opens it (a wizard's or a card's own name): it has its own line in the sweep, not in this count"
+  },
+  {
+   "file": "Projects.jsx",
+   "title": "${p.name}: no longer a library project",
+   "alts": [
+    "Make a project a library project"
+   ],
+   "reach": ""
+  },
+  {
+   "file": "Projects.jsx",
+   "title": "Select existing models",
+   "alts": [],
+   "reach": ""
+  },
+  {
+   "file": "Projects.jsx",
+   "title": "Repository tags",
+   "alts": [],
+   "reach": ""
+  },
+  {
+   "file": "Projects.jsx",
+   "title": "Bring the repository back to ${t.name}",
+   "alts": [],
+   "reach": ""
+  },
+  {
+   "file": "Projects.jsx",
+   "title": "Add a document",
+   "alts": [],
+   "reach": ""
+  },
+  {
+   "file": "Projects.jsx",
+   "title": "Add a document class",
+   "alts": [],
+   "reach": ""
+  },
+  {
+   "file": "Projects.jsx",
+   "title": "Won't need ${i.name}",
+   "alts": [],
+   "reach": ""
+  },
+  {
+   "file": "Projects.jsx",
+   "title": "Accept ${d.title || d.file_name}",
+   "alts": [],
+   "reach": ""
+  },
+  {
+   "file": "Projects.jsx",
+   "title": "Tags and content framework: ${d.title || d.file_name}",
+   "alts": [],
+   "reach": ""
+  },
+  {
+   "file": "Projects.jsx",
+   "title": "Check in ${d.title || d.file_name}",
+   "alts": [],
+   "reach": ""
+  },
+  {
+   "file": "Projects.jsx",
+   "title": "Everything that happened to ${d.title || d.file_name}",
+   "alts": [],
+   "reach": ""
+  },
+  {
+   "file": "Projects.jsx",
+   "title": "Do \"${parent.name}\" again",
+   "alts": [
+    "Add a step"
+   ],
+   "reach": ""
+  },
+  {
+   "file": "Projects.jsx",
+   "title": "Sent for approval",
+   "alts": [
+    "Link to this sign-off"
+   ],
+   "reach": ""
+  },
+  {
+   "file": "Projects.jsx",
+   "title": "",
+   "alts": [],
+   "reach": "its title is set by what opens it (a wizard's or a card's own name): it has its own line in the sweep, not in this count"
+  },
+  {
+   "file": "Quality.jsx",
+   "title": "Merge duplicates: ${group.type}",
+   "alts": [],
+   "reach": ""
+  },
+  {
+   "file": "Quality.jsx",
+   "title": "Rule ${start.code}",
+   "alts": [
+    "New quality rule"
+   ],
+   "reach": ""
+  },
+  {
+   "file": "ReferenceLibrary.jsx",
+   "title": "Your organisation's guides, as a zip",
+   "alts": [],
+   "reach": ""
+  },
+  {
+   "file": "ReferenceLibrary.jsx",
+   "title": "Add a link",
+   "alts": [
+    "Add documents"
+   ],
+   "reach": ""
+  },
+  {
+   "file": "ReferenceLibrary.jsx",
+   "title": "Change ${e.title}",
+   "alts": [],
+   "reach": ""
+  },
+  {
+   "file": "ReferenceLibrary.jsx",
+   "title": "Link from the enterprise reference library",
+   "alts": [],
+   "reach": ""
+  },
+  {
+   "file": "References.jsx",
+   "title": "Change the link ${d.file_name}",
+   "alts": [
+    "Add a link"
+   ],
+   "reach": ""
+  },
+  {
+   "file": "Sheets.jsx",
+   "title": "Correct ${row.sheet}, row ${row.row}",
+   "alts": [],
+   "reach": ""
+  },
+  {
+   "file": "Stakeholders.jsx",
+   "title": "Add a stakeholder",
+   "alts": [],
+   "reach": ""
+  },
+  {
+   "file": "SystemWizards.jsx",
+   "title": "First-run setup",
+   "alts": [],
+   "reach": ""
+  },
+  {
+   "file": "SystemWizards.jsx",
+   "title": "Give a person access",
+   "alts": [],
+   "reach": ""
+  },
+  {
+   "file": "SystemWizards.jsx",
+   "title": "Take a person's access away",
+   "alts": [],
+   "reach": ""
+  },
+  {
+   "file": "SystemWizards.jsx",
+   "title": "Back up now",
+   "alts": [],
+   "reach": ""
+  },
+  {
+   "file": "SystemWizards.jsx",
+   "title": "Restore",
+   "alts": [],
+   "reach": ""
+  },
+  {
+   "file": "TemplateBrowser.jsx",
+   "title": "Look through a template library",
+   "alts": [],
+   "reach": ""
+  },
+  {
+   "file": "TemplateSetup.jsx",
+   "title": "Upload a template into ${lib.name}",
+   "alts": [],
+   "reach": ""
+  },
+  {
+   "file": "TemplateSetup.jsx",
+   "title": "Template ${t.name}",
+   "alts": [],
+   "reach": ""
+  },
+  {
+   "file": "TestRuns.jsx",
+   "title": "Start the ${ask  ? \"smoke test\" : \"full test\"} now?",
+   "alts": [],
+   "reach": ""
+  },
+  {
+   "file": "TestRuns.jsx",
+   "title": "",
+   "alts": [],
+   "reach": "its title is set by what opens it (a wizard's or a card's own name): it has its own line in the sweep, not in this count"
+  },
+  {
+   "file": "TestRuns.jsx",
+   "title": "Stop self-test ${r.id}?",
+   "alts": [],
+   "reach": ""
+  },
+  {
+   "file": "TestRuns.jsx",
+   "title": "Delete the detailed files?",
+   "alts": [
+    "Delete test results for good?"
+   ],
+   "reach": ""
+  },
+  {
+   "file": "TestRuns.jsx",
+   "title": "Self-test ${id}${run ?",
+   "alts": [],
+   "reach": ""
+  },
+  {
+   "file": "TestRuns.jsx",
+   "title": "",
+   "alts": [],
+   "reach": "its title is set by what opens it (a wizard's or a card's own name): it has its own line in the sweep, not in this count"
+  },
+  {
+   "file": "TestRuns.jsx",
+   "title": "Delete ${chosen.length} item(s) of test data for good?",
+   "alts": [],
+   "reach": ""
+  },
+  {
+   "file": "TestWatch.jsx",
+   "title": "Watching self-test ${runId}${r ?",
+   "alts": [],
+   "reach": ""
+  },
+  {
+   "file": "TestWatch.jsx",
+   "title": "Stop self-test ${runId}?",
+   "alts": [],
+   "reach": ""
+  },
+  {
+   "file": "TrackingSheets.jsx",
+   "title": "A sheet from Excel or CSV",
+   "alts": [
+    "A new sheet"
+   ],
+   "reach": ""
+  },
+  {
+   "file": "TrackingSheets.jsx",
+   "title": "",
+   "alts": [],
+   "reach": "its title is set by what opens it (a wizard's or a card's own name): it has its own line in the sweep, not in this count"
+  },
+  {
+   "file": "TrackingSheets.jsx",
+   "title": "Column ${col}",
+   "alts": [],
+   "reach": ""
+  },
+  {
+   "file": "TrackingSheets.jsx",
+   "title": "Upload into the sheet",
+   "alts": [],
+   "reach": ""
+  },
+  {
+   "file": "Updates.jsx",
+   "title": "Roll back",
+   "alts": [],
+   "reach": ""
+  },
+  {
+   "file": "Updates.jsx",
+   "title": "Update ${installed.version} to ${r.version}",
+   "alts": [],
+   "reach": ""
+  },
+  {
+   "file": "Updates.jsx",
+   "title": "",
+   "alts": [],
+   "reach": "its title is set by what opens it (a wizard's or a card's own name): it has its own line in the sweep, not in this count"
+  },
+  {
+   "file": "Updates.jsx",
+   "title": "Repository and channels",
+   "alts": [],
+   "reach": ""
+  },
+  {
+   "file": "Updates.jsx",
+   "title": "What's new in ${w.to_version}",
+   "alts": [],
+   "reach": ""
+  },
+  {
+   "file": "Users.jsx",
+   "title": "Set up the authenticator again",
+   "alts": [],
+   "reach": ""
+  },
+  {
+   "file": "Versions.jsx",
+   "title": "Rename the tag '${t.name}'",
+   "alts": [],
+   "reach": ""
+  },
+  {
+   "file": "Versions.jsx",
+   "title": "Make '${t.name}' the latest version of ${m.name}",
+   "alts": [],
+   "reach": ""
+  },
+  {
+   "file": "Versions.jsx",
+   "title": "",
+   "alts": [],
+   "reach": "its title is set by what opens it (a wizard's or a card's own name): it has its own line in the sweep, not in this count"
+  },
+  {
+   "file": "Versions.jsx",
+   "title": "New gap analysis",
+   "alts": [],
+   "reach": ""
+  },
+  {
+   "file": "Versions.jsx",
+   "title": "Work package for '${wpFor.name}'",
+   "alts": [],
+   "reach": ""
+  },
+  {
+   "file": "Viewpoints.jsx",
+   "title": "Change ${start._code}",
+   "alts": [
+    "New viewpoint"
+   ],
+   "reach": ""
+  },
+  {
+   "file": "Views.jsx",
+   "title": "Change ${start.code}, this model's view",
+   "alts": [
+    "Copy as my model's view",
+    "Change ${start._code}",
+    "New view"
+   ],
+   "reach": ""
+  }
+ ]
+}

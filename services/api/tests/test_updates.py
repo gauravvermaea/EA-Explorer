@@ -409,17 +409,17 @@ def test_the_installation_folder_is_found_from_any_of_the_helpers_mounts():
     spec.loader.exec_module(U)
     f = U.install_folder
     assert f({"Mounts": [{"Destination": "/eax-repo/docker-compose.yml", "Source": "/home/me/eax/docker-compose.yml"}]}) == "/home/me/eax"
-    desk = "/run/desktop/mnt/host/c/Users/gaura/Github/EA-Enterpise"
+    desk = "/run/desktop/mnt/host/c/Users/you/Github/EA-Enterpise"
     assert f({"Mounts": [{"Destination": "/eax-work", "Source": desk + "/work"}]}) == desk
     assert f({"Mounts": [{"Destination": "/eax-repo/services/api/version.toml", "Source": "/srv/eax/services/api/version.toml"}]}) == "/srv/eax"
-    win = "C:/Users/gaura/Github/EA-Enterpise"
-    assert f({"Mounts": [], "Config": {"Labels": {"com.docker.compose.project.working_dir": "C:\\Users\\gaura\\Github\\EA-Enterpise"}}}) == win
+    win = "C:/Users/you/Github/EA-Enterpise"
+    assert f({"Mounts": [], "Config": {"Labels": {"com.docker.compose.project.working_dir": "C:\\Users\\you\\Github\\EA-Enterpise"}}}) == win
     assert f({"Mounts": []}) == ""
     # R2.49 (owner, 12 Nov 2026): on Windows a short-lived container's working directory must be a Linux path ("the
     # working directory 'C:/Users/...' is invalid"), and /run/desktop/mnt/host/c/... mounted an empty folder ("No module
     # named 'eaxcli'"): the Windows path is the mount's source and /eax-install where the container sees it
     assert f({"Mounts": [{"Destination": "/eax-repo/docker-compose.yml",
-                          "Source": "C:\\Users\\gaura\\Github\\EA-Enterpise\\docker-compose.yml"}]}) == win
+                          "Source": "C:\\Users\\you\\Github\\EA-Enterpise\\docker-compose.yml"}]}) == win
     assert U.inside(win) == "/eax-install" and U.is_windows(win) and U.inside("/srv/eax") == "/srv/eax"
     assert U.mount_args({"install": win, "inside": U.inside(win)}) == ["-v", f"{win}:/eax-install", "-w", "/eax-install"]
     src = (REPO / "services" / "ops" / "updates.py").read_text(encoding="utf-8")
@@ -436,7 +436,7 @@ def test_the_command_centre_runs_in_the_installation_folder_on_windows(monkeypat
     cc = importlib.util.module_from_spec(spec)
     spec.loader.exec_module(cc)
     made = []
-    win = "C:/Users/gaura/Github/EA-Enterpise"
+    win = "C:/Users/you/Github/EA-Enterpise"
     cc.hooks.update(docker=lambda *a, **k: made.append(a) or "", me=lambda: {"project": "eaexplorer", "image": "ops:1",
                                                                              "install": win, "inside": "/eax-install", "windows": True})
     monkeypatch.setattr(cc, "_config_values", lambda: {})

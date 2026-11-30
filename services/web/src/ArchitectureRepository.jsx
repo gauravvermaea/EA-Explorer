@@ -364,7 +364,7 @@ function Board() {
       {data.may_change && <div className="row-gap" style={{ marginTop: 8 }}>
         <input value={u} onChange={(e) => setU(e.target.value)} placeholder="User name" aria-label="User name" />
         <input value={role} onChange={(e) => setRole(e.target.value)} placeholder="Role (e.g. Chair)" aria-label="Role" />
-        <button className="primary" disabled={!u.trim()} onClick={() => post({ username: u, role })}>＋ Add to the board</button>
+        <button className="primary" disabled={!u.trim()} title={(!u.trim()) ? "Fill in the text first." : ""} onClick={() => post({ username: u, role })}>＋ Add to the board</button>
         <a className="small" href="#/admin/users">The users →</a></div>}
     </div>
   );

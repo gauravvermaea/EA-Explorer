@@ -8,6 +8,7 @@ here is made from the code repository's release, and the images are published fr
 |---|---|
 | **Run it** (you are here) | {{DEPLOY_REPO}} |
 | **The deploy page**: answer a few questions, get your own script (this repository's website, [index.html](index.html)) | https://gauravvermaea.github.io/EA-Explorer-Deploy/ |
+| **The setup guides**: every job step by step, your values filled into each command (a laptop, a server, backups, restores, DR, upgrades, moving, security, a forgotten password or certificate, your own database, certificates, Jenkins, database checks); on the deploy page's Setup guides tile, in [guides/setup/](guides/setup/), and the same page inside EA Explorer (System admin > Tools > Setup) | https://gauravvermaea.github.io/EA-Explorer-Deploy/ |
 | **The code**: source, issues, contributing, the full documentation | {{CODE_REPO}} |
 | **The website**: how to use it, the books, every guide | https://gauravvermaea.github.io/EA-Explorer/ |
 | **The images** | GitHub's registry: `{{REGISTRY}}<image>:{{VERSION}}` ([which images, and what we changed](guides/images.md)) |

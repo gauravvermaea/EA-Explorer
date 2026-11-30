@@ -2,7 +2,7 @@
 
 The front door's certificate: your organisation's, uploaded.
 
-On screen: System Admin > Setup > Real certificates, where you fill in your values and get every command ready to copy. On the machine: `eax setup certificates` with `--set KEY=VALUE` for each value. In Jenkins: the `setup` pipeline with `certificates`.
+On screen: System Admin > Tools > Setup > Setup guides > Real certificates (the deploy page, the same as the deploy repository's: https://gauravvermaea.github.io/EA-Explorer-Deploy/), where you fill in your values and get every command ready to copy. On the machine: `eax setup certificates` with `--set KEY=VALUE` for each value. In Jenkins: the `setup` pipeline with `certificates`.
 
 ## Your values
 
