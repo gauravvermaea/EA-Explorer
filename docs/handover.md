@@ -169,6 +169,9 @@ The working rules, written once (AGENTS.md has them in full):
 
 ## What was just done
 
+1 Dec 2026, afternoon (D1046): run 9 (failed 6 again): settings read fresh after a save (two API workers),
+the story's failures always recorded in a repeat, part 7 waits for its document, AS-02 and AS-102 corrected.
+
 1 Dec 2026, afternoon (D1045): the summary table has each step's start, end and time, and the run's in the Total row.
 
 1 Dec 2026, afternoon (D1044): eax test ocr, the OCR suite on its own (--restart for the start case); the packs

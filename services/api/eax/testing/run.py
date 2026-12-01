@@ -156,7 +156,10 @@ class Run:
             if getattr(self, "dog", None) is not None:
                 self.dog.touch()                    # a check done is progress, recorded or not (D942)
             self.stop_asked()                       # Stop is seen at the next check, not only at the next log line (D945)
-            if self.only is not None and (suite, repeat.canon(name, self.ids)) not in self.only:
+            # a repeat records only what it repeats, but the story is played again whole, so a part of it failing now is
+            # always recorded (run 9: part 7 failed and the run said only 3 failures, D1046)
+            if self.only is not None and (suite, repeat.canon(name, self.ids)) not in self.only \
+                    and not (outcome == "failed" and suite in WHOLE_AGAIN):
                 self.left_out += 1                # run because a repeated check needs it, not itself repeated
                 return
             with self.engine.begin() as conn:
@@ -1360,6 +1363,7 @@ def _close_access(engine, run_id: int, by: str, repo=None) -> None:
         conn.execute(text("UPDATE tests.test_runs SET browser = jsonb_build_object('done', true) WHERE id = :id"), {"id": run_id})
 
 
+WHOLE_AGAIN = ("story",)          # suites a repeat plays again whole: any failure in them is recorded (D1046)
 SUITE_NAMES = {"smoke": "Smoke", "api": "API", "api-scenario": "API scenarios", "ui": "Pages and journeys", "story": "The story", "db": "Database", "jobs": "Jobs", "mcp": "MCP", "security": "Security", "reports": "Reports",
                "performance": "Performance", "attack": "Attack", "backup": "Backups", "restore": "Restore",
                "risky": "Risky", "replication": "Full site replication"}

@@ -117,6 +117,12 @@ def _doc(file: str, new_class: bool) -> list[dict]:
             {"upload": "input[type=file]", "within": DIALOG, "name": file,
              "text": "Northwind Insurance: the architecture vision for claims modernisation ({sid})."},
             {"click": "Add it", "exact": True, "within": DIALOG, "wait": 3000},
+            # added: the pop-up closes once Documents has the class's folder and the file (run 9: the class's name was
+            # on the page already, in the pop-up's own list, so the step passed while the pop-up still said "Making the
+            # class's folder in Documents", and the sign-off had no document to send; up to 10 minutes while the
+            # project's repository is still being built, D1046)
+            {"expect_not": "Making the class's folder in Documents", "timeout": 600000},
+            {"expect_not": "Your version", "timeout": 600000},
             {"expect": CLASS, "timeout": 120000}]
     return out
 

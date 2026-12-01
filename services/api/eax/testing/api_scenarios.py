@@ -23,6 +23,7 @@ documented in docs/api-scenarios.md, made from this file: python -m eax.testing.
 from __future__ import annotations
 
 import json
+import os
 import re
 import time
 from collections.abc import Callable
@@ -84,6 +85,9 @@ def own_model(t: str, key: str = "own", suffix: str = "model") -> tuple[list[dic
     return setup, cleanup
 
 
+FIRST_ADMIN = (os.environ.get("EAX_FIRST_ADMIN_USER") or "eaadmin").strip().lower()   # a person always in Keycloak (D1046)
+
+
 def catalogue(ids: dict[str, str]) -> list[dict]:
     """Every scenario: id, screen, title, kind (positive or negative), about, needs (the run's fixtures it works in),
     steps and clean-up. Unit tested: unique ids, every placeholder filled by an earlier step, every name the run's own."""
@@ -117,7 +121,8 @@ def catalogue(ids: dict[str, str]) -> list[dict]:
        "The New model dialog sent without a name, with a field it does not take, and by someone who may not make models.",
        [bad("no name", "post", "/api/v1/models", {"kind": "project"}, "Name is needed", status={422}),   # a field the form needs: 422 (D1030)
         bad("a field the form does not take", "post", "/api/v1/models",
-            {"kind": "project", "name": f"{t}_never", "no_such_field": 1}, "not something this form takes"),
+            {"kind": "project", "name": f"{t}_never", "no_such_field": 1}, "not something this form takes",
+            status={422}),                                       # a field it does not take: 422 too (run 9, D1046)
         no("a Report Viewer makes a model", "post", "/api/v1/models", RV,
            {"kind": "project", "name": f"{t}_never", "source": m, "copy": "metamodel", "wait": True}),
         gone("the models list holds none of them", "/api/v1/models", f"{t}_never")])
@@ -1419,9 +1424,10 @@ def catalogue(ids: dict[str, str]) -> list[dict]:
            ok={200})])
     sc("AS-102", "Admin › People", "the people list for an administrator, refused for an Architect", "negative",
        "Access › People: read by a Super Admin (the run's own accounts are in it), and asked for by an Architect: refused.",
-       # the list is Keycloak's first 100 matching: the run's account is searched for, as the screen's box does (D1030)
-       [st("a Super Admin finds the run's Architect", "get", f"/api/v1/people?search=svc-self-test-{sid}-architect",
-           shows=f"svc-self-test-{sid}-architect"),
+       # the list is the people in Keycloak: the run's accounts are service accounts with tokens, not people (run 9,
+       # D1046), so the first administrator (EAX_FIRST_ADMIN_USER, made at the first start) is searched for, as the box does
+       [st("a Super Admin finds the first administrator", "get", f"/api/v1/people?search={FIRST_ADMIN}",
+           finds={"username": FIRST_ADMIN}),
         no("an Architect reads it", "get", "/api/v1/people", AR)])
     # ======================================================= the calendar published to a link (owner, 30 Nov 2026, 17:27:
     # "Ensure that calendar test actually adds events and then those are published to URL. After that add more and then

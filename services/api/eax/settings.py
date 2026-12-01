@@ -196,10 +196,12 @@ def _default_values() -> dict[str, Any]:
     return {k: default_of(k) for k in REGISTRY}
 
 
-def values(conn=None) -> dict[str, Any]:
-    """Every runtime setting (cached for a few seconds); the defaults for any not in the database."""
+def values(conn=None, fresh: bool = False) -> dict[str, Any]:
+    """Every runtime setting (cached for a few seconds); the defaults for any not in the database. fresh: read from the
+    database whatever is cached (D1046: the cache is each API worker's own, so a change saved by one worker was not seen
+    by another for up to CACHE_SECONDS: Settings read back the old value just after a save, run 9's AS-107)."""
     with _lock:
-        if _cache["values"] is not None and time.monotonic() - _cache["at"] < CACHE_SECONDS:
+        if not fresh and _cache["values"] is not None and time.monotonic() - _cache["at"] < CACHE_SECONDS:
             return dict(_cache["values"])
     out = _default_values()
     try:
@@ -251,8 +253,9 @@ def forget() -> None:
 
 
 def describe(conn) -> dict:
-    """The settings with their labels, types, choices and help, grouped (for the console)."""
-    v = values(conn)
+    """The settings with their labels, types, choices and help, grouped (for the console): read fresh, never from another
+    moment's cache (D1046)."""
+    v = values(conn, fresh=True)
     rows = {r["key"]: r for r in conn.execute(text("SELECT key, modified_at, modified_by FROM core.settings")).mappings()}
     out: dict[str, list] = {"application": [], "system": [], "security": [], "documents": []}   # security: System Admin › Security (R5); documents: System Admin › Documents (D903)
     for k, (group, label, typ, _default, choices, help_) in REGISTRY.items():
@@ -352,7 +355,7 @@ def update(conn, user, changes: dict) -> dict:
     if perms.SUPER_ADMIN not in (user.roles or []):
         raise EditError("Only a Super Admin changes settings.", 403)
     clean = {k: check(k, v) for k, v in (changes or {}).items()}
-    after = {**values(conn), **clean}
+    after = {**values(conn, fresh=True), **clean}         # checked against what is saved now (D1046)
     if not after.get("part_projects", True):
         for k in ("part_repository", "part_references"):
             if clean.get(k) is True:
