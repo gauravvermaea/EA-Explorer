@@ -15,6 +15,7 @@ percent done, when it started and when it was last looked at. Everyone signed in
 from __future__ import annotations
 
 import json
+import os
 import re
 from datetime import UTC, datetime, time
 
@@ -117,8 +118,9 @@ def _now() -> datetime:
 
 
 def started(conn, documents: int) -> dict:
-    """Switched on: the documents asked to be read; the count starts again."""
-    state = {"state": "running", "documents": documents, "peak": 0, "waiting": 0, "parked": 0,
+    """Switched on: the documents asked to be read; the count starts again. existing_asked: the documents already there
+    were asked, so a start with OCR still on asks only for what comes after (D1035)."""
+    state = {"state": "running", "documents": documents, "peak": 0, "waiting": 0, "parked": 0, "existing_asked": True,
              "started_at": _now().isoformat(), "checked_at": _now().isoformat()}
     _write(conn, state)
     return state
@@ -129,6 +131,44 @@ def stopped(conn, cleared: int) -> dict:
     state = {"state": "off", "cleared": cleared, "checked_at": _now().isoformat()}
     _write(conn, state)
     return state
+
+
+# ---------------------------------------------------------------- the start value, from the config file (D1035)
+ENV = "EAX_DOCUMENTS_OCR"
+
+
+def env_choice(environ=None) -> bool:
+    """OCR on or off as the config file says (owner, 1 Dec 2026, 07:28 to 07:30: "make ocr setting one of the environment
+    settings ... in laptop keep value to off in env file all other cases keep it on"): EAX_DOCUMENTS_OCR on or off;
+    not given, off on a laptop (EAX_DEPLOYMENT=laptop, the default) and on everywhere else."""
+    env = os.environ if environ is None else environ
+    raw = (env.get(ENV) or "").strip().strip("'\"").lower()
+    if raw in ("on", "true", "yes", "1"):
+        return True
+    if raw in ("off", "false", "no", "0"):
+        return False
+    return (env.get("EAX_DEPLOYMENT") or "laptop").strip().strip("'\"").lower() != "laptop"
+
+
+def apply_at_start(conn, environ=None) -> str:
+    """At every start, before the industry packs go into Documents: the config file's value becomes the setting (the
+    screen may change it until the next start) and is applied to Documents. On: every document type read as it comes in,
+    and the documents already there asked to be read once (owner, 07:28: a start with OCR on read only what came after;
+    "ensure the ocr will index documents before the load"); off: no type read, every OCR job waiting cleared. Returns
+    what was done, in words."""
+    from . import settings as S
+    want = env_choice(environ)
+    S.store(conn, {"documents_ocr": want})
+    types = mayan.set_auto_ocr(want)
+    if not want:
+        n = clear()
+        stopped(conn, n)
+        return f"OCR off ({ENV}): {types} document type(s); {n} OCR job(s) waiting cleared"
+    if _read(conn).get("existing_asked"):
+        return f"OCR on ({ENV}): {types} document type(s); the documents already there were asked before"
+    n = mayan.ocr_existing()
+    started(conn, n)
+    return f"OCR on ({ENV}): {types} document type(s); {n} document(s) already there asked to be read"
 
 
 def tick(conn, values: dict, now_local: time | None = None) -> dict:

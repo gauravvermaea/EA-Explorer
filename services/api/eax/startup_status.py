@@ -156,6 +156,7 @@ def status(conn, fresh: bool = False) -> dict:
             data = dict(_kept["data"])
             data["later"] = _later(conn)
             data["packs"] = _packs(conn)
+            data["ocr"] = _ocr(conn)
             data["version"] = _version(conn, data.get("code_version"))
             return _finish(data)
     with ThreadPoolExecutor(max_workers=len(PARTS) + 1) as pool:
@@ -179,8 +180,28 @@ def status(conn, fresh: bool = False) -> dict:
     data = dict(data)
     data["later"] = _later(conn)
     data["packs"] = _packs(conn)
+    data["ocr"] = _ocr(conn)
     data["version"] = _version(conn, data.get("code_version"))
     return _finish(data)
+
+
+def _ocr(conn) -> dict | None:
+    """Documents' OCR in the start-up list (owner, 1 Dec 2026, 07:31: "add the OCR status how many documents are being
+    processed", D1035): off (grey), working (how far it has got: the documents asked to be read, the pages to go, held for
+    the window) or up (every page read). Working is shown, never counted as starting: OCR can take hours, and EA Explorer
+    is up meanwhile. None when the settings cannot be read."""
+    try:
+        from . import documents_ocr as docr
+        from . import settings as S
+        st = docr.status(conn, S.values(conn))
+    except Exception:  # noqa: BLE001 - before the migration, or the settings table is not there yet
+        return None
+    base = {"key": "ocr", "name": "OCR", "product": "Documents reading scanned pages", "documents": st.get("documents"),
+            "waiting": st["waiting"], "parked": st["parked"], "percent": st["percent"]}
+    if not st["on"]:
+        return {**base, "status": "off", "detail": "off (EAX_DOCUMENTS_OCR in the config file, or Settings > Documents)"}
+    asked = f"; {st['documents']} document(s) asked to be read" if st.get("documents") else ""
+    return {**base, "status": "up" if st["state"] == "done" else "working", "detail": f"{st['words']}{asked}"}
 
 
 def _packs(conn) -> dict | None:
@@ -221,7 +242,8 @@ def _packs(conn) -> dict | None:
 
 
 def _finish(data: dict) -> dict:
-    parts = list(data["parts"]) + ([data["later"]] if data.get("later") else []) + ([data["packs"]] if data.get("packs") else [])
+    parts = list(data["parts"]) + ([data["later"]] if data.get("later") else []) + ([data["packs"]] if data.get("packs") else []) \
+        + ([data["ocr"]] if data.get("ocr") else [])
     parts += [data["version"]] if data.get("version") else []
     states = [p["status"] for p in parts]
     data["overall"] = "down" if "down" in states else "starting" if "starting" in states else "up"

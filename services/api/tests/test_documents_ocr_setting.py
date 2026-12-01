@@ -48,9 +48,8 @@ def test_changing_it_applies_it_in_the_background():
 def test_start_up_applies_it_before_a_single_pack_file_goes_in():
     src = _src(API / "eax" / "industry_packs.py")
     body = src[src.index("def load_shipped_each("):]
-    apply, load = body.index("mayan.apply_ocr(ocr_on)"), body.index("out = load_folder(")
+    apply, load = body.index("docr.apply_at_start(c)"), body.index("out = load_folder(")   # the config file's value (D1035)
     assert apply < load
-    assert 'ocr_on = bool(S.values(c).get("documents_ocr", False))' in body
 
 
 @pytest.fixture

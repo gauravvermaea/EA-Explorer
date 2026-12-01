@@ -128,7 +128,8 @@ REGISTRY: dict[str, tuple] = {
                       "On: Documents reads every page of each document as a picture, so scanned paper and photos of pages "
                       "can be searched; switching it on also reads the documents already there (the industry packs alone "
                       "are thousands of pages: an hour or more on a laptop, in the background). Off: a document's own text "
-                      "is still extracted and searched; OCR jobs waiting are cleared."),
+                      "is still extracted and searched; OCR jobs waiting are cleared. At every start it is set as the "
+                      "config file says (EAX_DOCUMENTS_OCR in work/eaexplorer.env: off on a laptop, on elsewhere, D1035)."),
     # the window OCR may run in (owner, 23 Nov 2026, 22:54: "schedule it so that documents can be indexed at night")
     "documents_ocr_from": ("documents", "OCR runs from (HH:MM)", "text", "", (0, 5),
                            "With the next: Documents reads pages only between these times (local), 22:00 to 06:00 say; "

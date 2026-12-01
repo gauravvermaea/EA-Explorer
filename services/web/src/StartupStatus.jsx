@@ -5,8 +5,9 @@
 import { useEffect, useState } from "react";
 import { apiFetch } from "./auth";
 
-export const TONE = { up: "green", starting: "amber", down: "red", off: "grey", warning: "amber" };
-export const WORD = { up: "up", starting: "starting", down: "down", off: "off", warning: "check" };
+// working: busy in the background (OCR reading pages, D1035), shown with how far it has got, never counted as starting
+export const TONE = { up: "green", starting: "amber", down: "red", off: "grey", warning: "amber", working: "amber" };
+export const WORD = { up: "up", starting: "starting", down: "down", off: "off", warning: "check", working: "working" };
 const CORE = ["db", "setup", "proxy", "web", "keycloak", "api"];
 const ONE_SHOT = ["setup", "reports-init"];
 
@@ -42,7 +43,8 @@ export function useStartup() {
   return data;
 }
 
-const partText = (p) => ((p.key === "later" || p.key === "packs") && p.status === "starting" && p.total ? `loading ${p.done} of ${p.total}` : WORD[p.status] || p.status);
+const partText = (p) => ((p.key === "later" || p.key === "packs") && p.status === "starting" && p.total ? `loading ${p.done} of ${p.total}`
+  : p.key === "ocr" && p.status === "working" ? `${p.percent || 0}% done` : WORD[p.status] || p.status);
 
 export default function StartupStatus() {
   const data = useStartup();

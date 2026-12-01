@@ -554,13 +554,12 @@ def load_shipped_each(actor: str = "system:seed", engine=None) -> dict:
                 _part(engine, "starting", 0, 0, f"waiting for Documents to answer ({why[:300]}); tried again every 10 minutes")
                 return {"message": f"Documents is not up ({why[:300]}); tried again every 10 minutes", "skipped": True}
             _part(engine, "starting", 0, 0, "reading the pack files", start=True)
-            # Documents' OCR as the setting says, before a single file goes in (off unless chosen, D903): otherwise every
-            # page of the packs is queued to be read as a picture, an hour or more on a laptop
+            # Documents' OCR as the config file says (EAX_DOCUMENTS_OCR, D1035), before a single file goes in: off, the
+            # packs' pages are not queued (an hour or more on a laptop); on, the documents already there are asked first
             try:
-                from . import settings as S
-                with engine.connect() as c:
-                    ocr_on = bool(S.values(c).get("documents_ocr", False))
-                log.info("industry packs: %s", mayan.apply_ocr(ocr_on))
+                from . import documents_ocr as docr
+                with engine.begin() as c:
+                    log.info("industry packs: %s", docr.apply_at_start(c))
             except Exception as exc:  # noqa: BLE001 - the packs load either way
                 log.warning("industry packs: Documents' OCR setting not applied (%s)", exc)
 
