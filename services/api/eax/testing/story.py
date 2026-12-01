@@ -84,6 +84,14 @@ def _app(name: str, msg: str) -> list[dict]:
             {"click": "Save", "exact": True, "optional_alt": "Save and commit", "wait": 1500}]
 
 
+def _commit_all(msg: str) -> list[dict]:
+    """The model's Changes tab: every pending change of the person committed (D1030: a restore puts back the committed
+    model; a change saved but not committed stays the person's own and is still shown after it)."""
+    return [look("#/metamodel/{m}/changes"),
+            {"fill": "Commit message (optional)", "value": msg, "optional": True},
+            {"click": "Commit all", "optional": True, "wait": 3000}]
+
+
 def _entry() -> list[dict]:
     return [look("#/metamodel/{m}/entry", "Entity type"), {"select": "Entity type", "option": "Application Component"}]
 
@@ -252,7 +260,8 @@ PARTS: list[dict] = [
           look("#/model-admin/wizards"), {"click": "Start…"}, {"press": "Escape", "wait": 600},
           look("#/model-admin/{m}/tags"), look("#/model-admin/{m}/metamodel"),
           look("#/model-admin/{m}/merge-requests")),
-        S(MODEL_ADMIN, "Before a clean-up, the model admin backs the model up",
+        S(MODEL_ADMIN, "Before a clean-up, the model admin commits what is pending and backs the model up",
+          *_commit_all("Northwind {sid}: the applications so far"),
           look("#/metamodel/{m}/backups", "Back up now"),
           {"fill": "Why, e.g. before reorganising capabilities", "value": "Northwind {sid} before the clean-up"},
           {"click": "Back up now"},
@@ -261,7 +270,8 @@ PARTS: list[dict] = [
         S(MODEL_ADMIN, "A mistake: an application added by accident",
           *_entry(), *_app("Northwind {sid} mistake", "a mistake"),
           {"fill": "Filter", "value": "Northwind {sid} mistake", "wait": 800},
-          {"expect": "Northwind {sid} mistake"}),
+          {"expect": "Northwind {sid} mistake"},
+          *_commit_all("Northwind {sid}: a mistake")),     # committed, so the backup put back takes it away (D1030)
         S(MODEL_ADMIN, "The backup is put back over the model",
           look("#/metamodel/{m}/backups", "Northwind {sid} before the clean-up"),
           {"click": "Restore...", "row": "Northwind {sid} before the clean-up", "opens": DIALOG},

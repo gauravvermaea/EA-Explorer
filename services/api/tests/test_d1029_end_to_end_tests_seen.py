@@ -4,7 +4,6 @@ with or without a run (the story's plan, every scenario "not run"); both run in 
 docs/end-to-end-tests.md describes both for everyone signed in, reached from the Documentation menus."""
 import os
 import re
-import sys
 import types
 from pathlib import Path
 
@@ -29,8 +28,7 @@ def test_both_are_suites_of_every_full_test():
 
 
 def test_a_full_run_asks_for_no_suites_so_it_gets_both():
-    from eax.testing import store
-    from eax.testing import FULL_SUITES
+    from eax.testing import FULL_SUITES, store
     line = store.command_line({"level": "detailed", "suites": list(FULL_SUITES)})
     assert "--suite" not in line                       # the full test: every full suite, the story and the scenarios too
 

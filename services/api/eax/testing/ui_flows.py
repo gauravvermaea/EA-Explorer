@@ -918,7 +918,9 @@ AREA_JOURNEYS: list[dict] = [
          *_look("#/admin/branding", {"download": "Download CSS"}),
          *_look("#/admin/settings-transfer", {"choose": "System settings"}),
          # Setup shows the deploy page in a frame (D1028): its own tests are services/web/tests/deploy_page.test.mjs
-         *_look("#/admin/setup", {"expect_sel": "iframe.setup-deploy-frame"}),
+         # (opened, then the page itself opened in a tab of its own: something done there, as every screen here, D1030)
+         {"open": "#/admin/setup"}, {"click": "in a tab of its own", "wait": 800},
+         {"expect_sel": "iframe.setup-deploy-frame"},
          *_look("#/admin/sql", {"fill": "SQL", "value": "SELECT 1"}),
          {"open": "#/documentation/readme", "expect": "Print or save as PDF"}, {"download": "⬇ Download"},
          {"open": "#/documentation/capabilities", "expect": "Print or save as PDF"}, {"download": "⬇ Download"},

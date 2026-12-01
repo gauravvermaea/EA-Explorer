@@ -69,9 +69,9 @@ def _whole(name: str) -> int | None:
     try:
         n = int(raw)
     except ValueError:
-        abort(422, message=f"{name} is a whole number, not \"{raw[:40]}\".")
+        abort(422, message=f"Check the address: {name} (in the address) is a whole number, not \"{raw[:40]}\".")
     if n < 0:
-        abort(422, message=f"{name} is 0 or more.")
+        abort(422, message=f"Check the address: {name} (in the address) is 0 or more.")
     return n
 
 

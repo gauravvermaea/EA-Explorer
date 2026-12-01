@@ -169,6 +169,11 @@ The working rules, written once (AGENTS.md has them in full):
 
 ## What was just done
 
+1 Dec 2026, morning (D1030): run 6's 24 failures and the dev check's six put right (scenarios on paths the API
+does not have, answers expected wrongly, four product bugs: a relationship read before its commit, a nameless common
+analysis, OCR and the sign-in check never queued, Setup asking GitHub). A unit test now checks every scenario's path
+against the API's routes. To run only those again: eax test failed 6.
+
 30 Nov 2026, night (D1029): the end-to-end tests described for everyone (docs/end-to-end-tests.md, in both
 Documentation menus) and each with its own Self-test tab: Story shows the plan with no run, and the new API scenarios
 tab lists every scenario with how it went in a run. Both were already in every full test; a test now holds them there.

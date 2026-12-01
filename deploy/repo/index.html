@@ -95,6 +95,9 @@ const SETUP_GUIDES = /*{{SETUP_GUIDES}}*/[];
 // inside EA Explorer (System admin > Tools > Setup shows this same page, D1028) a link to another site opens in a new tab:
 // GitHub and the website refuse to be shown inside another page
 const EMBEDDED = (() => { try { return window.self !== window.top; } catch (e) { return true; } })();
+// EA Explorer's own copy (services/web/public/deploy/, D1028): its pages may reach only EA Explorer (connect-src 'self'),
+// so it never asks GitHub; it offers the release it came with and its own basic install (D1030)
+const IN_APP = false; /*IN_APP*/
 if (EMBEDDED) {
   document.addEventListener("click", (e) => {
     const a = e.target && e.target.closest ? e.target.closest("a[href^='http']") : null;
@@ -118,9 +121,11 @@ function showLatest() {
   const el = document.getElementById("latest");
   if (el) el.innerHTML = `The newest release: <b>${esc(latest())}</b>` + (RELEASES_FROM === "github"
     ? ` (${RELEASES.length} release${RELEASES.length === 1 ? "" : "s"} from ${FLOOR} on can be installed; <a href="${CODE_REPO}/releases">release notes</a>)`
+    : RELEASES_FROM === "in-app" ? ` (inside EA Explorer only this one is offered; <a href="${DEPLOY_REPO}">the deploy repository's page</a> lists every release)`
     : ` (the releases on GitHub could not be read just now: only this one is offered)`);
 }
 async function loadReleases() {
+  if (IN_APP) { RELEASES_FROM = "in-app"; showLatest(); render(); return; }
   try {
     const m = /github\.com\/([^/]+)\/([^/#?]+)/.exec(CODE_REPO);
     const res = await fetch(`https://api.github.com/repos/${m[1]}/${m[2].replace(/\.git$/, "")}/releases?per_page=100`);
@@ -613,7 +618,7 @@ const basicUrl = (v, kind) => `${RAW}/v${v}/downloads/ea-explorer-basic.${kind}`
 async function basicDownload(kind) {
   const v = pickedVersion(), name = `ea-explorer-basic.${kind}`, said = $("#dl_said");
   let text = "";
-  try { const res = await fetch(basicUrl(v, kind)); if (res.ok) text = await res.text(); } catch (e) { text = ""; }
+  if (!IN_APP) { try { const res = await fetch(basicUrl(v, kind)); if (res.ok) text = await res.text(); } catch (e) { text = ""; } }
   if (!text && v === VERSION) { try { const res = await fetch(`downloads/${name}`); if (res.ok) text = await res.text(); } catch (e) { text = ""; } }
   if (!text) { if (said) said.textContent = `The ${v} basic install could not be fetched from the deploy repository just now: try again, or pick ${VERSION}.`; return; }
   // a release's script takes that release's files (older scripts took the newest)

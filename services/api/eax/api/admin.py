@@ -626,9 +626,11 @@ class SignInCheck(MethodView):
         background and, when containers, services, backups, the certificate, versions or default passwords need
         attention, makes one notification for this admin listing them (and tells the webhooks when the list changed)"""
         from ..jobs import admin_sign_in_check
+        from ..jobs import app as jobs_app
         try:
-            admin_sign_in_check.configure(queueing_lock=f"sign_in_check:{g.user.username.lower()}").defer(
-                username=g.user.username)
+            with jobs_app.open():          # the job runner's connection, opened for the call (D1030)
+                admin_sign_in_check.configure(queueing_lock=f"sign_in_check:{g.user.username.lower()}").defer(
+                    username=g.user.username)
         except Exception as exc:  # noqa: BLE001 - one already waiting for this admin: that one will do
             return {"queued": False, "message": f"A check is already waiting ({exc.__class__.__name__})."}
         return {"queued": True, "message": "Checking in the background: a notification follows if anything needs attention."}

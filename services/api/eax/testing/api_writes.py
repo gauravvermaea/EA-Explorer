@@ -236,6 +236,7 @@ UPDATE_CHECKED = {"project tasks", "project stakeholders", "project standards", 
 
 
 def list_paths(ids: dict[str, str]) -> dict[str, str]:
+    """Each area's list as its screen reads it, to check a write against: what was made, changed or removed (D1019)."""
     m, p = ids.get("model") or "", ids.get("project") or ""
     b, M = f"/api/v1/projects/{p}", f"/api/v1/models/{m}"
     out = {"surveys": "/api/v1/surveys", "webhooks": "/api/v1/admin/webhooks", "sites": "/api/v1/sites",
@@ -282,7 +283,9 @@ def with_checks(w: list[dict], ids: dict[str, str]) -> list[dict]:
         named = _named(x.get("body"))
         quoted = named and (named[0], json.dumps(named[1], ensure_ascii=False))   # exact: "a tag" is not "a tag bg"
         keys = re.findall(r"\{([a-z0-9_]+)\}", x.get("path", ""))
-        check = dict(area=area, method="get", path=path, who="super-admin", ok={200})
+        # each person's own list (/me/...: saved views) is read as that person; a Super Admin sees only their own (D1030)
+        check = dict(area=area, method="get", path=path, who=x.get("who", "super-admin") if path.startswith("/api/v1/me/")
+                     else "super-admin", ok={200})
         if x.get("refused"):
             if quoted and x.get("method") == "post":
                 out.append({**check, "what": f"{x['what']}: nothing saved (checked)", "hides": quoted[1]})
@@ -293,7 +296,8 @@ def with_checks(w: list[dict], ids: dict[str, str]) -> list[dict]:
         elif x.get("method") in ("put", "patch") and keys and keys[-1] in names and area in UPDATE_CHECKED:
             k, v = names[keys[-1]]
             new = _named(x.get("body"))
-            changed = {c: val for c, val in _plain_values(x.get("body")).items() if c != k}
+            # a field the list shows in its stored form (a level "High" kept as "H") says so in "listed" (D1030)
+            changed = x.get("listed") or {c: val for c, val in _plain_values(x.get("body")).items() if c != k}
             if new and new[1] != v:                           # renamed: the list holds the new name
                 names[keys[-1]] = new
                 out.append({**check, "what": f"{x['what']}: the list holds the new name (checked)",
@@ -338,7 +342,8 @@ def project_workspace(p: str, tag: str) -> list[dict]:
         # the stakeholder matrix (D294) and its discussion notes
         wr("project stakeholders", "add a stakeholder", "post", f"{b}/stakeholders",
            body={"name": f"{tag} stakeholder", "power": "High", "interest": "Low", "concerns": "made by the self-test"}, save="pstake"),
-        wr("project stakeholders", "change it", "put", f"{b}/stakeholders/{{pstake}}", body={"interest": "High"}, ok={200}),
+        wr("project stakeholders", "change it", "put", f"{b}/stakeholders/{{pstake}}", body={"interest": "High"}, ok={200},
+           listed={"interest": "H"}),       # a level is listed as its letter; the screen shows the word (D1030)
         wr("project stakeholders", "put them in order", "post", f"{b}/stakeholders/order", body={"order": ["{pstake}"]}, ok={200}),
         wr("project stakeholders", "note a discussion", "post", f"{b}/stakeholders/{{pstake}}/notes",
            body={"title": f"{tag} discussion", "html": "<p>what was discussed</p>"}, save="pnote"),

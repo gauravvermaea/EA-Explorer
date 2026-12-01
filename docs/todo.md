@@ -5,6 +5,8 @@ Tick an item (`[x]`) when it is done; remove it at the next tidy-up.
 
 ## Tonight, after the work of 30 Nov 2026 (D1018 to D1022)
 
+- [ ] D1030: after a clean rebuild, eax test failed 6: the 24 checks of run 6 again (the story, the API scenarios, Setup, OCR).
+- [ ] D1030: gitleaks flags services/api/migrations/released.json (sha256 file hashes): accept with the owner's words, or not.
 - [ ] D1029: after the rebuild of api and web, Documentation › End-to-end tests opens for any signed-in person; System admin › Self-test › Story shows The plan, and the API scenarios tab shows the latest full run's outcome for each scenario.
 
 - [ ] D1028: after the rebuild of web, System admin > Tools > Setup shows the deploy page; try a Setup guide (values fill the commands) and a tile's Guides links. At the next release, `python tools/deploy_repo.py --to ..\EA-Explorer-Deploy` brings the same page and guides/setup/ to the deploy repository.

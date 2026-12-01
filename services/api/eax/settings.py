@@ -382,8 +382,10 @@ def update(conn, user, changes: dict) -> dict:
             note += f" Multi-factor sign-in is saved but Keycloak did not take it yet ({exc}); it is applied within the hour."
     if "documents_ocr" in clean:          # applied in the background: reading every page can take an hour (D903)
         try:
+            from .jobs import app as jobs_app
             from .jobs import documents_ocr
-            documents_ocr.defer(on=bool(clean["documents_ocr"]))
+            with jobs_app.open():          # the job runner's connection, opened for the call (D1030: "App was not open")
+                documents_ocr.defer(on=bool(clean["documents_ocr"]))
             applied.append("Documents' OCR")
             note += (" OCR is being switched on: Documents reads every document's pages in the background."
                      if clean["documents_ocr"] else " OCR is being switched off; the OCR jobs waiting are cleared.")

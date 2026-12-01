@@ -184,18 +184,18 @@ def _client(monkeypatch):
 
 def test_tasks_refuse_a_yes_or_no_that_is_neither(monkeypatch):
     r = _client(monkeypatch).get("/api/v1/tasks?active=not-yes-or-no")
-    assert r.status_code == 422 and 'active is true or false, not "not-yes-or-no"' in r.get_json()["message"]
+    assert r.status_code == 422 and 'active (in the address) is true or false, not "not-yes-or-no"' in r.get_json()["message"]
 
 
 def test_tasks_refuse_a_limit_that_is_not_a_number(monkeypatch):
     r = _client(monkeypatch).get("/api/v1/tasks?history=true&limit=abc")
-    assert r.status_code == 422 and "limit is a whole number" in r.get_json()["message"]
+    assert r.status_code == 422 and "limit (in the address) is a whole number" in r.get_json()["message"]
 
 
 def test_the_change_log_refuses_a_limit_that_is_not_a_number(monkeypatch):
     c = _client(monkeypatch)
     r = c.get("/api/v1/change-log?limit=not-a-number")
-    assert r.status_code == 422 and 'limit is a whole number, not "not-a-number"' in r.get_json()["message"]
+    assert r.status_code == 422 and 'limit (in the address) is a whole number, not "not-a-number"' in r.get_json()["message"]
     assert c.get("/api/v1/change-log?offset=-1").status_code == 422
 
 
@@ -229,4 +229,4 @@ def test_good_values_pass_and_bad_ones_are_refused_with_their_name(monkeypatch):
     assert change_log._whole("offset") == 5
     with pytest.raises(_Refused) as e:
         change_log._whole("limit")
-    assert e.value.args == (422, 'limit is a whole number, not "not-a-number".')
+    assert e.value.args == (422, 'Check the address: limit (in the address) is a whole number, not "not-a-number".')

@@ -36,8 +36,8 @@ The people are the run's own test accounts: the admin (`super-admin`), the model
 14. **The model admin**: The model admin accepts the merge request: the fraud checker joins the current state (`#/merge-requests/{id}`)
 15. **The admin**: The draft is brought up to date with the model (`#/merge-requests/{id}`)
 16. **The model admin**: Model admin: the models, their hierarchy, the drafts and the wizards (`#/model-admin`, `#/model-admin/list`, `#/model-admin/hierarchy`, `#/model-admin/drafts`, `#/model-admin/wizards`, `#/model-admin/{id}/tags`, `#/model-admin/{id}/metamodel`, `#/model-admin/{id}/merge-requests`)
-17. **The model admin**: Before a clean-up, the model admin backs the model up (`#/metamodel/{id}/backups`)
-18. **The model admin**: A mistake: an application added by accident (`#/metamodel/{id}/entry`)
+17. **The model admin**: Before a clean-up, the model admin commits what is pending and backs the model up (`#/metamodel/{id}/changes`, `#/metamodel/{id}/backups`)
+18. **The model admin**: A mistake: an application added by accident (`#/metamodel/{id}/entry`, `#/metamodel/{id}/changes`)
 19. **The model admin**: The backup is put back over the model (`#/metamodel/{id}/backups`)
 20. **The model admin**: The mistake is gone and Northwind's applications are still there (`#/metamodel/{id}/entry`)
 

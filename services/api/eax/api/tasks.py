@@ -32,7 +32,7 @@ def _yes_no(name: str) -> bool:
         return False
     if raw in ("true", "1", "yes"):
         return True
-    abort(422, message=f"{name} is true or false, not \"{raw[:40]}\".")
+    abort(422, message=f"Check the address: {name} (in the address) is true or false, not \"{raw[:40]}\".")
     return False
 
 
@@ -45,9 +45,9 @@ def _whole(name: str) -> int | None:
     try:
         n = int(raw)
     except ValueError:
-        abort(422, message=f"{name} is a whole number, not \"{raw[:40]}\".")
+        abort(422, message=f"Check the address: {name} (in the address) is a whole number, not \"{raw[:40]}\".")
     if n < 0:
-        abort(422, message=f"{name} is 0 or more.")
+        abort(422, message=f"Check the address: {name} (in the address) is 0 or more.")
     return n
 
 

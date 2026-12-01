@@ -20,7 +20,7 @@ _spec = importlib.util.spec_from_file_location("deploy_repo", REPO / "tools" / "
 D = importlib.util.module_from_spec(_spec)
 _spec.loader.exec_module(D)
 TEMPLATES = REPO / "deploy" / "repo"
-PLACEHOLDERS = {"{{VERSION}}", "{{CODE_REPO}}", "{{DEPLOY_REPO}}", "{{REGISTRY}}"}
+PLACEHOLDERS = {"{{VERSION}}", "{{CODE_REPO}}", "{{DEPLOY_REPO}}", "{{REGISTRY}}", "{{SETUP_GUIDES}}"}   # the guides: D1028
 
 
 class _Tags(yaml.SafeLoader):
@@ -148,7 +148,7 @@ def test_every_placeholder_in_the_templates_is_one_the_tool_fills():
 
 def test_the_deploy_page_has_its_tiles_and_each_opens_a_wizard_there_is():
     page = (TEMPLATES / "index.html").read_text(encoding="utf-8")
-    tiles = re.findall(r'\{ id: "(\w+)", title: "([^"]+)"[^\n]*tabs: \[([^\]]*)\]', page)
+    tiles = re.findall(r'\{ id: "(\w+)",(?: guides: \[[^\]]*\],)? title: "([^"]+)"[^\n]*tabs: \[([^\]]*)\]', page)   # D1028
     titles = [t for _i, t, _tabs in tiles]
     for want in ("Basic install", "Advanced install", "Backup and restore", "Disaster recovery", "Commands", "Jenkins",
                  "Docker console", "Books and guides", "Test an installation", "Upgrade"):

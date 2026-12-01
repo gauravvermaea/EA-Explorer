@@ -266,11 +266,8 @@ class Relationship(MethodView):
     @require_auth("model.read")
     def get(self, model_id, relationship_id):
         """A relationship's name, type, ends, attribute values, the attributes it may carry and what is wrong (D563)"""
-        with get_engine().connect() as conn:
-            try:
-                return ct.relationship_detail(conn, model_id, relationship_id)
-            except EditError as exc:
-                abort(exc.status, message=str(exc))
+        # as the person sees it: with their own uncommitted changes, so a relationship just made is found (D1030)
+        return _overlay(model_id, lambda c: ct.relationship_detail(c, model_id, relationship_id))
 
     @blp.doc(security=SECURITY)
     @blp.arguments(RelationshipChangeIn)

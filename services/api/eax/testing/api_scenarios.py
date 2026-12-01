@@ -115,7 +115,7 @@ def catalogue(ids: dict[str, str]) -> list[dict]:
     t = T("AS-02")
     sc("AS-02", "Models", "a new model with missing or wrong data is refused, nothing made", "negative",
        "The New model dialog sent without a name, with a field it does not take, and by someone who may not make models.",
-       [bad("no name", "post", "/api/v1/models", {"kind": "project"}, "Name is needed"),
+       [bad("no name", "post", "/api/v1/models", {"kind": "project"}, "Name is needed", status={422}),   # a field the form needs: 422 (D1030)
         bad("a field the form does not take", "post", "/api/v1/models",
             {"kind": "project", "name": f"{t}_never", "no_such_field": 1}, "not something this form takes"),
         no("a Report Viewer makes a model", "post", "/api/v1/models", RV,
@@ -153,9 +153,13 @@ def catalogue(ids: dict[str, str]) -> list[dict]:
               body={"description": "changed words"}, ok={200}),
            st("open it again: the new description", "get", "/api/v1/models/{own}/entities/{ent}",
               has={"description": "changed words"}),
+           # the type's list is the committed model: commit first, as the person does from the changes bar (D1030)
+           st("commit it", "post", "/api/v1/models/{own}/changes/commit", body={"message": f"{t} saved"}, ok={200, 201}),
            st("the applications list holds it", "get", "/api/v1/models/{own}/entities?type=ApplicationComponent&limit=500",
               shows=f"{t} claims portal"),
            st("delete it", "delete", "/api/v1/models/{own}/content/entities/{ent}", ok={200, 204}),
+           st("commit the delete", "post", "/api/v1/models/{own}/changes/commit", body={"message": f"{t} removed"},
+              ok={200, 201}),
            gone("the applications list no longer holds it", "/api/v1/models/{own}/entities?type=ApplicationComponent&limit=500",
                 f"{t} claims portal")],
        clean)
@@ -390,10 +394,10 @@ def catalogue(ids: dict[str, str]) -> list[dict]:
         st("add a stakeholder", "post", f"{b}/stakeholders", AR,
            {"name": f"{t} claims office", "power": "High", "interest": "Low", "concerns": "turnaround"}, save="sh"),
         st("the matrix holds it, High power, Low interest", "get", f"{b}/stakeholders", AR,
-           finds={"name": f"{t} claims office", "power": "High", "interest": "Low"}),
+           finds={"name": f"{t} claims office", "power": "H", "interest": "L"}),   # levels listed as letters (D1030)
         st("raise its interest", "put", f"{b}/stakeholders/{{sh}}", AR, {"interest": "High"}, ok={200}),
         st("the matrix holds it, High interest", "get", f"{b}/stakeholders", AR,
-           finds={"name": f"{t} claims office", "interest": "High"}),
+           finds={"name": f"{t} claims office", "interest": "H"}),
         st("note a discussion", "post", f"{b}/stakeholders/{{sh}}/notes", AR, {"title": f"{t} kick-off", "html": "<p>agreed</p>"},
            save="note"),
         st("rename the note", "put", f"{b}/stakeholder-notes/{{note}}", AR, {"title": f"{t} kick-off, held"}, ok={200}),
@@ -880,7 +884,7 @@ def catalogue(ids: dict[str, str]) -> list[dict]:
            ok={200, 201, 202}, save="ptask", save_at="task", timeout=600,
            until={"path": "/api/v1/tasks/{ptask}", "status": ["done"], "seconds": 600}),
         st("the projects list holds it", "get", "/api/v1/projects?test_data=1", save="proj", find={"name": pname},
-           find_key="guid", register="project"),
+           register="project"),                           # the list gives a project's guid as its id (D1030)
         st("open it: its name and its own model", "get", "/api/v1/projects/{proj}", shows=[pname, f"{t} project model"],
            save="pmodel", find={"name": f"{t} project model"}, register="model"),
         st("its model opens", "get", "/api/v1/models/{pmodel}", shows=f"{t} project model")],
@@ -993,7 +997,7 @@ def catalogue(ids: dict[str, str]) -> list[dict]:
     sc("AS-75", "Gap analysis", "a gap analysis with no name, or by someone with no role", "negative",
        "Analyses › New gap analysis with no name; and by someone with no role on the models.",
        [bad("no name", "post", "/api/v1/gaps", {"store_in": m, "baseline": {"kind": "model", "id": other},
-                                                 "target": {"kind": "model", "id": m}}, "Give the gap analysis a name"),
+                                                 "target": {"kind": "model", "id": m}}, "Name is needed", status={422}),
         no("someone with no role makes one", "post", "/api/v1/gaps", NR,
            {"store_in": m, "name": f"{t} never", "baseline": {"kind": "model", "id": other},
             "target": {"kind": "model", "id": m}}),
@@ -1004,6 +1008,11 @@ def catalogue(ids: dict[str, str]) -> list[dict]:
        "Analyses › Common analysis: the run's second model and a model of the scenario's own, kept in the scenario's "
        "model, made in the background; found, compared again, downloaded as Word, deleted.",
        setup + [
+           # an application on both sides: only a type two sides have is compared by default (D1030)
+           st("an application in the scenario's model", "post", "/api/v1/models/{own}/content/entities",
+              body={"entity_type": "ApplicationComponent", "name": f"{t} shared app"}, save="capp"),
+           st("commit it", "post", "/api/v1/models/{own}/changes/commit", body={"message": f"{t} for the common analysis"},
+              ok={200, 201}),
            st("make the common analysis", "post", "/api/v1/commons",
               body={"store_in": "{own}", "name": f"{t} common", "sides": [{"kind": "model", "id": other},
                                                                           {"kind": "model", "id": "{own}"}]},
@@ -1190,14 +1199,16 @@ def catalogue(ids: dict[str, str]) -> list[dict]:
     t = T("AS-88")
     sc("AS-88", "Governance Log", "a dispensation ending soon is listed", "positive",
        "Governance Log › Dispensation: logged with its fields and an end date ten days away, accepted, then listed as "
-       "ending soon.",
+       "ending soon; the organisation's report, which leaves test data out, does not show it.",
        [st("log a dispensation", "post", "/api/v1/governance",
            body={"kind": disp, "title": f"{t} ledger waiver", "owner": f"{t} owner", "sponsor": f"{t} sponsor",
                  "fields": disp_fields, "expires_on": soon}, ok={201}, save="rec"),
         st("accept it", "post", "/api/v1/governance/{rec}/decision", body={"action": "accept", "comment": f"{t} ok"},
            ok={200}),
         st("it is listed as ending soon", "get", "/api/v1/governance/ending-soon", finds={"id": "{rec}"}),
-        st("the report holds it", "get", "/api/v1/governance/report", shows=f"{t} ledger waiver")],
+        # the organisation's report leaves the self-test's records out, by design (decisions.report_rows; D1030)
+        st("the organisation's report leaves the test's record out", "get", "/api/v1/governance/report",
+           hides=f"{t} ledger waiver")],
        kept="the dispensation (the log has no delete; removed with the run's test data)")
     t = T("AS-89")
     sc("AS-89", "Enterprise discovery", "set up a discovery project, add sources, change it, remove both", "positive",
@@ -1301,43 +1312,43 @@ def catalogue(ids: dict[str, str]) -> list[dict]:
             who=AR, status={409}),
         bad("read the board", "get", f"{b}/agile", None, "is not an Agile project", who=AR, status={409})],
        needs=("project",))
-    t = T("AS-96")
+    t = T("AS-96")                                       # the catalogue is /views (D1030: was written as /viewpoints)
     code = f"ST-{sid.upper()[:12]}"
     sc("AS-96", "Viewpoints", "add a viewpoint of your own, change it, delete it", "positive",
        "The viewpoint catalogue: one of the organisation's own added (a code the run owns), read back with its element "
        "types, its purpose changed and read back, then deleted and shown gone (404).",
-       [st("the catalogue lists the built-in ones", "get", "/api/v1/viewpoints", shows='"is_builtin": true'),
-        st("add a viewpoint", "post", "/api/v1/viewpoints",
+       [st("the catalogue lists the built-in ones", "get", "/api/v1/views", shows='"is_builtin": true'),
+        st("add a viewpoint", "post", "/api/v1/views",
            body={"code": code, "name": f"{t} claims landscape", "element_types": ["ApplicationComponent"],
                  "purpose": "an API scenario"}, ok={200, 201}),
-        st("it reads back", "get", f"/api/v1/viewpoints/{code}", has={"name": f"{t} claims landscape"},
+        st("it reads back", "get", f"/api/v1/views/{code}", has={"name": f"{t} claims landscape"},
            shows="ApplicationComponent"),
-        st("change its purpose", "put", f"/api/v1/viewpoints/{code}",
+        st("change its purpose", "put", f"/api/v1/views/{code}",
            body={"code": code, "name": f"{t} claims landscape", "element_types": ["ApplicationComponent"],
                  "purpose": f"{t} for the board"}, ok={200}),
-        st("it reads back changed", "get", f"/api/v1/viewpoints/{code}", has={"purpose": f"{t} for the board"})],
-       [st("delete it", "delete", f"/api/v1/viewpoints/{code}", ok={200, 204}),
-        st("it is gone", "get", f"/api/v1/viewpoints/{code}", ok={404})])
+        st("it reads back changed", "get", f"/api/v1/views/{code}", has={"purpose": f"{t} for the board"})],
+       [st("delete it", "delete", f"/api/v1/views/{code}", ok={200, 204}),
+        st("it is gone", "get", f"/api/v1/views/{code}", ok={404})])
     t = T("AS-97")
     code2 = f"ST-{sid.upper()[:10]}-2"
     sc("AS-97", "Viewpoints", "a viewpoint with a built-in code, no element types, a clash, or by an Architect",
        "negative",
        "The viewpoint catalogue › Add with a code of the built-in ones, with no element types, twice with the same code, "
        "and by an Architect (not a Library Admin).",
-       [bad("a built-in code", "post", "/api/v1/viewpoints", {"code": "VP-99", "name": f"{t} never",
+       [bad("a built-in code", "post", "/api/v1/views", {"code": "VP-99", "name": f"{t} never",
                                                              "element_types": ["ApplicationComponent"]},
-            "belong to the built-in viewpoints"),
-        bad("no element types", "post", "/api/v1/viewpoints", {"code": code2, "name": f"{t} never"},
+            "belong to the built-in views"),
+        bad("no element types", "post", "/api/v1/views", {"code": code2, "name": f"{t} never", "element_types": []},
             "Choose at least one element type."),
-        st("one viewpoint", "post", "/api/v1/viewpoints", body={"code": code2, "name": f"{t} one",
+        st("one viewpoint", "post", "/api/v1/views", body={"code": code2, "name": f"{t} one",
                                                                 "element_types": ["ApplicationComponent"]}, ok={200, 201}),
-        bad("the same code again", "post", "/api/v1/viewpoints", {"code": code2, "name": f"{t} two",
+        bad("the same code again", "post", "/api/v1/views", {"code": code2, "name": f"{t} two",
                                                                   "element_types": ["ApplicationComponent"]},
-            "already a viewpoint", status={409}),
-        no("an Architect adds one", "post", "/api/v1/viewpoints", AR,
+            "There is already a view", status={409}),
+        no("an Architect adds one", "post", "/api/v1/views", AR,
            {"code": f"ST-{sid.upper()[:10]}-3", "name": f"{t} never", "element_types": ["ApplicationComponent"]}),
-        gone("none of the refused ones is in the catalogue", "/api/v1/viewpoints", f"{t} never")],
-       [st("delete the one made", "delete", f"/api/v1/viewpoints/{code2}", ok={200, 204})])
+        gone("none of the refused ones is in the catalogue", "/api/v1/views", f"{t} never")],
+       [st("delete the one made", "delete", f"/api/v1/views/{code2}", ok={200, 204})])
     t = T("AS-98")
     setup, clean = own_model(t)
     sc("AS-98", "Archive", "archive a model, find it in the archive, download it, purge it", "positive",
@@ -1374,41 +1385,43 @@ def catalogue(ids: dict[str, str]) -> list[dict]:
         st("if it was never archived: delete the model", "delete", f"/api/v1/models/{{own}}?confirm={t}_model",
            ok={200, 204, 404})], needs=("model",))
     rv_user = f"svc-self-test-{sid}-report-viewer"
-    t = T("AS-100")
+    t = T("AS-100")                                      # requests are each person's own: /me/requests (D1030)
     sc("AS-100", "Requests", "send a request to someone, they comment and close it", "positive",
        "Requests between two people: the run's Architect sends one to its Report Viewer and reads it in their sent box; "
        "the receiver finds it, comments, moves it to done with a note; the sender reads it done with the comment. "
        "Requests are never deleted: done is where they end.",
-       [st("send a request", "post", "/api/v1/requests", AR, {"to": rv_user, "subject": f"{t} review the roadmap",
+       [st("send a request", "post", "/api/v1/me/requests", AR, {"to": rv_user, "subject": f"{t} review the roadmap",
                                                               "body": "by Friday please"}, ok={200, 201}, save="req"),
-        st("the sender's box holds it", "get", "/api/v1/requests?box=sent&status=all", AR, shows=f"{t} review the roadmap"),
-        st("the receiver's box holds it", "get", "/api/v1/requests?box=received&status=all", RV,
+        st("the sender's box holds it", "get", "/api/v1/me/requests?box=sent&status=all", AR, shows=f"{t} review the roadmap"),
+        st("the receiver's box holds it", "get", "/api/v1/me/requests?box=received&status=all", RV,
            shows=f"{t} review the roadmap"),
-        st("the receiver comments", "post", "/api/v1/requests/{req}/comments", RV, {"body": f"{t} on it"}, ok={200, 201}),
-        st("the receiver closes it, done", "post", "/api/v1/requests/{req}/status", RV,
+        st("the receiver comments", "post", "/api/v1/me/requests/{req}/comments", RV, {"body": f"{t} on it"}, ok={200, 201}),
+        st("the receiver closes it, done", "post", "/api/v1/me/requests/{req}/status", RV,
            {"status": "done", "note": f"{t} reviewed"}, ok={200}),
-        st("the sender reads it done, with the comment", "get", "/api/v1/requests/{req}", AR,
+        st("the sender reads it done, with the comment", "get", "/api/v1/me/requests/{req}", AR,
            shows=[f"{t} on it", f"{t} reviewed"])],
        kept="the request, done (requests are never deleted: done is where they end)")
     t = T("AS-101")
     sc("AS-101", "Requests", "a request with no subject or to no one known; moved along by the wrong person", "negative",
        "Requests › Send with no subject and to someone EA Explorer does not know; the sender moving it to done; the "
        "receiver closing it without a note.",
-       [bad("no subject", "post", "/api/v1/requests", {"to": rv_user, "body": "x"}, "Give the request a subject.", who=AR),
-        bad("to someone not known", "post", "/api/v1/requests", {"to": f"nobody-{sid}", "subject": f"{t} never"},
+       [bad("no subject", "post", "/api/v1/me/requests", {"to": rv_user, "body": "x"}, "Give the request a subject.", who=AR),
+        bad("to someone not known", "post", "/api/v1/me/requests", {"to": f"nobody-{sid}", "subject": f"{t} never"},
             "is not someone EA Explorer knows", who=AR, status={404}),
-        st("send one", "post", "/api/v1/requests", AR, {"to": rv_user, "subject": f"{t} request", "body": "x"},
+        st("send one", "post", "/api/v1/me/requests", AR, {"to": rv_user, "subject": f"{t} request", "body": "x"},
            ok={200, 201}, save="req"),
-        bad("the sender marks it done", "post", "/api/v1/requests/{req}/status", {"status": "done", "note": "x"},
+        bad("the sender marks it done", "post", "/api/v1/me/requests/{req}/status", {"status": "done", "note": "x"},
             "Only the person it was sent to", who=AR, status={403}),
-        bad("the receiver closes it with no note", "post", "/api/v1/requests/{req}/status", {"status": "done"},
+        bad("the receiver closes it with no note", "post", "/api/v1/me/requests/{req}/status", {"status": "done"},
             "a note is needed", who=RV),
-        gone("none of the refused ones was sent", "/api/v1/requests?box=sent&status=all", f"{t} never", AR)],
-       [st("the receiver closes it", "post", "/api/v1/requests/{req}/status", RV, {"status": "declined", "note": "a test"},
+        gone("none of the refused ones was sent", "/api/v1/me/requests?box=sent&status=all", f"{t} never", AR)],
+       [st("the receiver closes it", "post", "/api/v1/me/requests/{req}/status", RV, {"status": "declined", "note": "a test"},
            ok={200})])
     sc("AS-102", "Admin › People", "the people list for an administrator, refused for an Architect", "negative",
        "Access › People: read by a Super Admin (the run's own accounts are in it), and asked for by an Architect: refused.",
-       [st("a Super Admin reads it", "get", "/api/v1/people", shows=f"svc-self-test-{sid}-architect"),
+       # the list is Keycloak's first 100 matching: the run's account is searched for, as the screen's box does (D1030)
+       [st("a Super Admin finds the run's Architect", "get", f"/api/v1/people?search=svc-self-test-{sid}-architect",
+           shows=f"svc-self-test-{sid}-architect"),
         no("an Architect reads it", "get", "/api/v1/people", AR)])
     # ======================================================= the calendar published to a link (owner, 30 Nov 2026, 17:27:
     # "Ensure that calendar test actually adds events and then those are published to URL. After that add more and then
@@ -1716,6 +1729,8 @@ def _keep(step: dict, answer, saved: dict[str, str]) -> str | None:
         return None if v in (None, "") or isinstance(v, (dict, list)) else str(v)
     if step.get("save_at") and isinstance(answer, dict):
         v = answer.get(step["save_at"])
+        if v is None and step["save_at"] == "task" and {"id", "kind", "status"} <= set(answer):
+            return ident(answer)                             # the task itself (202, a model's backup), not {task: ...} (D1030)
         if isinstance(v, dict):
             return ident(v)
         return None if v in (None, "") else str(v)
@@ -1822,10 +1837,12 @@ def run_one(base: str, sc: dict, tokens: dict[str, str], register: Register | No
 
 
 def name_of(sc: dict) -> str:
+    """The name a scenario's result is recorded under: its id, screen, title and kind ("AS-01 Models: ... (positive)")."""
     return f"{sc['id']} {sc['screen']}: {sc['title']} ({sc['kind']})"
 
 
 def roles_of(sc: dict) -> set[str]:
+    """The test roles a scenario signs in as, in its steps and its clean-up (no one signed in left out)."""
     return {s["who"] for s in sc["steps"] + sc["cleanup"]} - {NOBODY}
 
 

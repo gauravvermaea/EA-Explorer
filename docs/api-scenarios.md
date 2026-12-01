@@ -145,7 +145,7 @@ The New model dialog sent without a name, with a field it does not take, and by 
 
 | # | Step | Call | As | Passes on | Checks |
 |---|---|---|---|---|---|
-| 1 | no name | `POST /api/v1/models` `{"kind": "project"}` | super-admin | 400 | says "Name is needed" |
+| 1 | no name | `POST /api/v1/models` `{"kind": "project"}` | super-admin | 422 | says "Name is needed" |
 | 2 | a field the form does not take | `POST /api/v1/models` `{"kind": "project", "name": "self_test_<run>_as02_never", "no_such_field": 1}` | super-admin | 400 | says "not something this form takes" |
 | 3 | a Report Viewer makes a model | `POST /api/v1/models` `{"kind": "project", "name": "self_test_<run>_as02_never", "source": "{model}", "copy": "metamodel", "wait": true}` | report-viewer | refused (401, 403, 404) |  |
 | 4 | the models list holds none of them | `GET /api/v1/models` | super-admin | 200 | does not hold "self_test_<run>_as02_never" |
@@ -190,12 +190,14 @@ The entity form: the form for the type read, an application saved, read back, it
 | 6 | open it: the name and description saved | `GET /api/v1/models/{own}/entities/{ent}` | super-admin | 200 | name = "self_test_<run>_as05 claims portal"; description = "first words" |
 | 7 | change its description | `PATCH /api/v1/models/{own}/content/entities/{ent}` `{"description": "changed words"}` | super-admin | 200 |  |
 | 8 | open it again: the new description | `GET /api/v1/models/{own}/entities/{ent}` | super-admin | 200 | description = "changed words" |
-| 9 | the applications list holds it | `GET /api/v1/models/{own}/entities?type=ApplicationComponent&limit=500` | super-admin | 200 | holds "self_test_<run>_as05 claims portal" |
-| 10 | delete it | `DELETE /api/v1/models/{own}/content/entities/{ent}` | super-admin | 200, 204 |  |
-| 11 | the applications list no longer holds it | `GET /api/v1/models/{own}/entities?type=ApplicationComponent&limit=500` | super-admin | 200 | does not hold "self_test_<run>_as05 claims portal" |
-| 12 | clean-up: commit what is pending (none may be left before a delete) | `POST /api/v1/models/{own}/changes/commit` `{"message": "self_test_<run>_as05 done"}` | super-admin | 200, 201, 409 |  |
-| 13 | clean-up: delete the model, its name typed to confirm | `DELETE /api/v1/models/{own}?confirm=self_test_<run>_as05_model` | super-admin | 200, 204 |  |
-| 14 | clean-up: the model is gone | `GET /api/v1/models/{own}` | super-admin | 404 |  |
+| 9 | commit it | `POST /api/v1/models/{own}/changes/commit` `{"message": "self_test_<run>_as05 saved"}` | super-admin | 200, 201 |  |
+| 10 | the applications list holds it | `GET /api/v1/models/{own}/entities?type=ApplicationComponent&limit=500` | super-admin | 200 | holds "self_test_<run>_as05 claims portal" |
+| 11 | delete it | `DELETE /api/v1/models/{own}/content/entities/{ent}` | super-admin | 200, 204 |  |
+| 12 | commit the delete | `POST /api/v1/models/{own}/changes/commit` `{"message": "self_test_<run>_as05 removed"}` | super-admin | 200, 201 |  |
+| 13 | the applications list no longer holds it | `GET /api/v1/models/{own}/entities?type=ApplicationComponent&limit=500` | super-admin | 200 | does not hold "self_test_<run>_as05 claims portal" |
+| 14 | clean-up: commit what is pending (none may be left before a delete) | `POST /api/v1/models/{own}/changes/commit` `{"message": "self_test_<run>_as05 done"}` | super-admin | 200, 201, 409 |  |
+| 15 | clean-up: delete the model, its name typed to confirm | `DELETE /api/v1/models/{own}?confirm=self_test_<run>_as05_model` | super-admin | 200, 204 |  |
+| 16 | clean-up: the model is gone | `GET /api/v1/models/{own}` | super-admin | 404 |  |
 
 ## AS-06 Model content: relate two applications, read the relationship, remove both (positive)
 
@@ -456,9 +458,9 @@ The stakeholder matrix: a stakeholder added and read back with its power and int
 |---|---|---|---|---|---|
 | 1 | the matrix lists the stakeholders | `GET /api/v1/projects/{project}/stakeholders` | architect | 200 |  |
 | 2 | add a stakeholder | `POST /api/v1/projects/{project}/stakeholders` `{"name": "self_test_<run>_as23 claims office", "power": "High", "interest": "Low", "concerns": "turnaround"}` | architect | 200, 201 | keeps {sh} |
-| 3 | the matrix holds it, High power, Low interest | `GET /api/v1/projects/{project}/stakeholders` | architect | 200 | an item with name = "self_test_<run>_as23 claims office", power = "High", interest = "Low" |
+| 3 | the matrix holds it, High power, Low interest | `GET /api/v1/projects/{project}/stakeholders` | architect | 200 | an item with name = "self_test_<run>_as23 claims office", power = "H", interest = "L" |
 | 4 | raise its interest | `PUT /api/v1/projects/{project}/stakeholders/{sh}` `{"interest": "High"}` | architect | 200 |  |
-| 5 | the matrix holds it, High interest | `GET /api/v1/projects/{project}/stakeholders` | architect | 200 | an item with name = "self_test_<run>_as23 claims office", interest = "High" |
+| 5 | the matrix holds it, High interest | `GET /api/v1/projects/{project}/stakeholders` | architect | 200 | an item with name = "self_test_<run>_as23 claims office", interest = "H" |
 | 6 | note a discussion | `POST /api/v1/projects/{project}/stakeholders/{sh}/notes` `{"title": "self_test_<run>_as23 kick-off", "html": "<p>agreed</p>"}` | architect | 200, 201 | keeps {note} |
 | 7 | rename the note | `PUT /api/v1/projects/{project}/stakeholder-notes/{note}` `{"title": "self_test_<run>_as23 kick-off, held"}` | architect | 200 |  |
 | 8 | the stakeholder's notes hold the new title | `GET /api/v1/projects/{project}/stakeholders/{sh}/notes` | architect | 200 | holds "self_test_<run>_as23 kick-off, held" |
@@ -1144,7 +1146,7 @@ Analyses › New gap analysis with no name; and by someone with no role on the m
 
 | # | Step | Call | As | Passes on | Checks |
 |---|---|---|---|---|---|
-| 1 | no name | `POST /api/v1/gaps` `{"store_in": "{model}", "baseline": {"kind": "model", "id": "{other_model}"}, "target": {"kind": "model", "id": "{model}"}}` | super-admin | 400 | says "Give the gap analysis a name" |
+| 1 | no name | `POST /api/v1/gaps` `{"store_in": "{model}", "baseline": {"kind": "model", "id": "{other_model}"}, "target": {"kind": "model", "id": "{model}"}}` | super-admin | 422 | says "Name is needed" |
 | 2 | someone with no role makes one | `POST /api/v1/gaps` `{"store_in": "{model}", "name": "self_test_<run>_as75 never", "baseline": {"kind": "model", "id": "{other_model}"}, "target": {"kind": "model", "id": "{model}"}}` | no-role | refused (401, 403, 404) |  |
 | 3 | the gap analyses list none | `GET /api/v1/gaps?model={model}` | super-admin | 200 | does not hold "self_test_<run>_as75 never" |
 
@@ -1157,15 +1159,17 @@ Analyses › Common analysis: the run's second model and a model of the scenario
 | 1 | the New model dialog lists the root metamodels: the ArchiMate 4 one | `GET /api/v1/models` | super-admin | 200 | keeps {root} |
 | 2 | make a model from it, its metamodel only | `POST /api/v1/models` `{"kind": "project", "name": "self_test_<run>_as76_model", "source": "{root}", "copy": "metamodel", "icon": "building", "wait": true, "description": "made by an API scenario"}` | super-admin | 200, 201 | keeps {own} (recorded as the run's test data) |
 | 3 | open it: the model page reads it | `GET /api/v1/models/{own}` | super-admin | 200 | holds "self_test_<run>_as76_model" |
-| 4 | make the common analysis | `POST /api/v1/commons` `{"store_in": "{own}", "name": "self_test_<run>_as76 common", "sides": [{"kind": "model", "id": "{other_model}"}, {"kind": "model", "id": "{own}"}]}` | super-admin | 200, 201, 202 | waits for done; keeps {ctask} |
-| 5 | the common analyses list it | `GET /api/v1/commons?model={own}` | super-admin | 200 | keeps {com} |
-| 6 | compare it again, in the background | `POST /api/v1/commons/{com}/refresh` `{}` | super-admin | 200, 202 | waits for done; keeps {rtask} |
-| 7 | download it as Word, in the background | `GET /api/v1/commons/{com}/download?background=true&format=docx` | super-admin | 200, 202 | waits for done; keeps {dtask} |
-| 8 | clean-up: delete it | `DELETE /api/v1/commons/{com}` | super-admin | 200, 204 |  |
-| 9 | clean-up: the common analyses no longer list it | `GET /api/v1/commons?model={own}` | super-admin | 200 | does not hold "self_test_<run>_as76 common" |
-| 10 | clean-up: commit what is pending (none may be left before a delete) | `POST /api/v1/models/{own}/changes/commit` `{"message": "self_test_<run>_as76 done"}` | super-admin | 200, 201, 409 |  |
-| 11 | clean-up: delete the model, its name typed to confirm | `DELETE /api/v1/models/{own}?confirm=self_test_<run>_as76_model` | super-admin | 200, 204 |  |
-| 12 | clean-up: the model is gone | `GET /api/v1/models/{own}` | super-admin | 404 |  |
+| 4 | an application in the scenario's model | `POST /api/v1/models/{own}/content/entities` `{"entity_type": "ApplicationComponent", "name": "self_test_<run>_as76 shared app"}` | super-admin | 200, 201 | keeps {capp} |
+| 5 | commit it | `POST /api/v1/models/{own}/changes/commit` `{"message": "self_test_<run>_as76 for the common analysis"}` | super-admin | 200, 201 |  |
+| 6 | make the common analysis | `POST /api/v1/commons` `{"store_in": "{own}", "name": "self_test_<run>_as76 common", "sides": [{"kind": "model", "id": "{other_model}"}, {"kind": "model", "id": "{own}"}]}` | super-admin | 200, 201, 202 | waits for done; keeps {ctask} |
+| 7 | the common analyses list it | `GET /api/v1/commons?model={own}` | super-admin | 200 | keeps {com} |
+| 8 | compare it again, in the background | `POST /api/v1/commons/{com}/refresh` `{}` | super-admin | 200, 202 | waits for done; keeps {rtask} |
+| 9 | download it as Word, in the background | `GET /api/v1/commons/{com}/download?background=true&format=docx` | super-admin | 200, 202 | waits for done; keeps {dtask} |
+| 10 | clean-up: delete it | `DELETE /api/v1/commons/{com}` | super-admin | 200, 204 |  |
+| 11 | clean-up: the common analyses no longer list it | `GET /api/v1/commons?model={own}` | super-admin | 200 | does not hold "self_test_<run>_as76 common" |
+| 12 | clean-up: commit what is pending (none may be left before a delete) | `POST /api/v1/models/{own}/changes/commit` `{"message": "self_test_<run>_as76 done"}` | super-admin | 200, 201, 409 |  |
+| 13 | clean-up: delete the model, its name typed to confirm | `DELETE /api/v1/models/{own}?confirm=self_test_<run>_as76_model` | super-admin | 200, 204 |  |
+| 14 | clean-up: the model is gone | `GET /api/v1/models/{own}` | super-admin | 404 |  |
 
 ## AS-77 Common analysis: a common analysis with no name, or by someone with no role (negative)
 
@@ -1355,16 +1359,16 @@ Kept for the run's end: the decision record (the log has no delete; removed with
 
 ## AS-88 Governance Log: a dispensation ending soon is listed (positive)
 
-Governance Log › Dispensation: logged with its fields and an end date ten days away, accepted, then listed as ending soon.
+Governance Log › Dispensation: logged with its fields and an end date ten days away, accepted, then listed as ending soon; the organisation's report, which leaves test data out, does not show it.
 
 Kept for the run's end: the dispensation (the log has no delete; removed with the run's test data).
 
 | # | Step | Call | As | Passes on | Checks |
 |---|---|---|---|---|---|
-| 1 | log a dispensation | `POST /api/v1/governance` `{"kind": "Dispensation", "title": "self_test_<run>_as88 ledger waiver", "owner": "self_test_<run>_as88 owner", "sponsor": "self_test_<run>_as88 sponsor", "fields": {"waived": "TLS 1.3 everywhere", "systems": "the legacy ledger", "justification": "vendor end of life", "risks": "older ciphers", "remediation": "replace the ledger"}, "expires_on": "2026-12-10"}` | super-admin | 201 | keeps {rec} |
+| 1 | log a dispensation | `POST /api/v1/governance` `{"kind": "Dispensation", "title": "self_test_<run>_as88 ledger waiver", "owner": "self_test_<run>_as88 owner", "sponsor": "self_test_<run>_as88 sponsor", "fields": {"waived": "TLS 1.3 everywhere", "systems": "the legacy ledger", "justification": "vendor end of life", "risks": "older ciphers", "remediation": "replace the ledger"}, "expires_on": "2026-12-11"}` | super-admin | 201 | keeps {rec} |
 | 2 | accept it | `POST /api/v1/governance/{rec}/decision` `{"action": "accept", "comment": "self_test_<run>_as88 ok"}` | super-admin | 200 |  |
 | 3 | it is listed as ending soon | `GET /api/v1/governance/ending-soon` | super-admin | 200 | an item with id = "{rec}" |
-| 4 | the report holds it | `GET /api/v1/governance/report` | super-admin | 200 | holds "self_test_<run>_as88 ledger waiver" |
+| 4 | the organisation's report leaves the test's record out | `GET /api/v1/governance/report` | super-admin | 200 | does not hold "self_test_<run>_as88 ledger waiver" |
 
 ## AS-89 Enterprise discovery: set up a discovery project, add sources, change it, remove both (positive)
 
@@ -1476,13 +1480,13 @@ The viewpoint catalogue: one of the organisation's own added (a code the run own
 
 | # | Step | Call | As | Passes on | Checks |
 |---|---|---|---|---|---|
-| 1 | the catalogue lists the built-in ones | `GET /api/v1/viewpoints` | super-admin | 200 | holds ""is_builtin": true" |
-| 2 | add a viewpoint | `POST /api/v1/viewpoints` `{"code": "ST-<RUN>", "name": "self_test_<run>_as96 claims landscape", "element_types": ["ApplicationComponent"], "purpose": "an API scenario"}` | super-admin | 200, 201 |  |
-| 3 | it reads back | `GET /api/v1/viewpoints/ST-<RUN>` | super-admin | 200 | holds "ApplicationComponent"; name = "self_test_<run>_as96 claims landscape" |
-| 4 | change its purpose | `PUT /api/v1/viewpoints/ST-<RUN>` `{"code": "ST-<RUN>", "name": "self_test_<run>_as96 claims landscape", "element_types": ["ApplicationComponent"], "purpose": "self_test_<run>_as96 for the board"}` | super-admin | 200 |  |
-| 5 | it reads back changed | `GET /api/v1/viewpoints/ST-<RUN>` | super-admin | 200 | purpose = "self_test_<run>_as96 for the board" |
-| 6 | clean-up: delete it | `DELETE /api/v1/viewpoints/ST-<RUN>` | super-admin | 200, 204 |  |
-| 7 | clean-up: it is gone | `GET /api/v1/viewpoints/ST-<RUN>` | super-admin | 404 |  |
+| 1 | the catalogue lists the built-in ones | `GET /api/v1/views` | super-admin | 200 | holds ""is_builtin": true" |
+| 2 | add a viewpoint | `POST /api/v1/views` `{"code": "ST-<RUN>", "name": "self_test_<run>_as96 claims landscape", "element_types": ["ApplicationComponent"], "purpose": "an API scenario"}` | super-admin | 200, 201 |  |
+| 3 | it reads back | `GET /api/v1/views/ST-<RUN>` | super-admin | 200 | holds "ApplicationComponent"; name = "self_test_<run>_as96 claims landscape" |
+| 4 | change its purpose | `PUT /api/v1/views/ST-<RUN>` `{"code": "ST-<RUN>", "name": "self_test_<run>_as96 claims landscape", "element_types": ["ApplicationComponent"], "purpose": "self_test_<run>_as96 for the board"}` | super-admin | 200 |  |
+| 5 | it reads back changed | `GET /api/v1/views/ST-<RUN>` | super-admin | 200 | purpose = "self_test_<run>_as96 for the board" |
+| 6 | clean-up: delete it | `DELETE /api/v1/views/ST-<RUN>` | super-admin | 200, 204 |  |
+| 7 | clean-up: it is gone | `GET /api/v1/views/ST-<RUN>` | super-admin | 404 |  |
 
 ## AS-97 Viewpoints: a viewpoint with a built-in code, no element types, a clash, or by an Architect (negative)
 
@@ -1490,13 +1494,13 @@ The viewpoint catalogue › Add with a code of the built-in ones, with no elemen
 
 | # | Step | Call | As | Passes on | Checks |
 |---|---|---|---|---|---|
-| 1 | a built-in code | `POST /api/v1/viewpoints` `{"code": "VP-99", "name": "self_test_<run>_as97 never", "element_types": ["ApplicationComponent"]}` | super-admin | 400 | says "belong to the built-in viewpoints" |
-| 2 | no element types | `POST /api/v1/viewpoints` `{"code": "ST-<RUN>-2", "name": "self_test_<run>_as97 never"}` | super-admin | 400 | says "Choose at least one element type." |
-| 3 | one viewpoint | `POST /api/v1/viewpoints` `{"code": "ST-<RUN>-2", "name": "self_test_<run>_as97 one", "element_types": ["ApplicationComponent"]}` | super-admin | 200, 201 |  |
-| 4 | the same code again | `POST /api/v1/viewpoints` `{"code": "ST-<RUN>-2", "name": "self_test_<run>_as97 two", "element_types": ["ApplicationComponent"]}` | super-admin | 409 | says "already a viewpoint" |
-| 5 | an Architect adds one | `POST /api/v1/viewpoints` `{"code": "ST-<RUN>-3", "name": "self_test_<run>_as97 never", "element_types": ["ApplicationComponent"]}` | architect | refused (401, 403, 404) |  |
-| 6 | none of the refused ones is in the catalogue | `GET /api/v1/viewpoints` | super-admin | 200 | does not hold "self_test_<run>_as97 never" |
-| 7 | clean-up: delete the one made | `DELETE /api/v1/viewpoints/ST-<RUN>-2` | super-admin | 200, 204 |  |
+| 1 | a built-in code | `POST /api/v1/views` `{"code": "VP-99", "name": "self_test_<run>_as97 never", "element_types": ["ApplicationComponent"]}` | super-admin | 400 | says "belong to the built-in views" |
+| 2 | no element types | `POST /api/v1/views` `{"code": "ST-<RUN>-2", "name": "self_test_<run>_as97 never", "element_types": []}` | super-admin | 400 | says "Choose at least one element type." |
+| 3 | one viewpoint | `POST /api/v1/views` `{"code": "ST-<RUN>-2", "name": "self_test_<run>_as97 one", "element_types": ["ApplicationComponent"]}` | super-admin | 200, 201 |  |
+| 4 | the same code again | `POST /api/v1/views` `{"code": "ST-<RUN>-2", "name": "self_test_<run>_as97 two", "element_types": ["ApplicationComponent"]}` | super-admin | 409 | says "There is already a view" |
+| 5 | an Architect adds one | `POST /api/v1/views` `{"code": "ST-<RUN>-3", "name": "self_test_<run>_as97 never", "element_types": ["ApplicationComponent"]}` | architect | refused (401, 403, 404) |  |
+| 6 | none of the refused ones is in the catalogue | `GET /api/v1/views` | super-admin | 200 | does not hold "self_test_<run>_as97 never" |
+| 7 | clean-up: delete the one made | `DELETE /api/v1/views/ST-<RUN>-2` | super-admin | 200, 204 |  |
 
 ## AS-98 Archive: archive a model, find it in the archive, download it, purge it (positive)
 
@@ -1543,12 +1547,12 @@ Kept for the run's end: the request, done (requests are never deleted: done is w
 
 | # | Step | Call | As | Passes on | Checks |
 |---|---|---|---|---|---|
-| 1 | send a request | `POST /api/v1/requests` `{"to": "svc-self-test-<run>-report-viewer", "subject": "self_test_<run>_as100 review the roadmap", "body": "by Friday please"}` | architect | 200, 201 | keeps {req} |
-| 2 | the sender's box holds it | `GET /api/v1/requests?box=sent&status=all` | architect | 200 | holds "self_test_<run>_as100 review the roadmap" |
-| 3 | the receiver's box holds it | `GET /api/v1/requests?box=received&status=all` | report-viewer | 200 | holds "self_test_<run>_as100 review the roadmap" |
-| 4 | the receiver comments | `POST /api/v1/requests/{req}/comments` `{"body": "self_test_<run>_as100 on it"}` | report-viewer | 200, 201 |  |
-| 5 | the receiver closes it, done | `POST /api/v1/requests/{req}/status` `{"status": "done", "note": "self_test_<run>_as100 reviewed"}` | report-viewer | 200 |  |
-| 6 | the sender reads it done, with the comment | `GET /api/v1/requests/{req}` | architect | 200 | holds "self_test_<run>_as100 on it"; holds "self_test_<run>_as100 reviewed" |
+| 1 | send a request | `POST /api/v1/me/requests` `{"to": "svc-self-test-<run>-report-viewer", "subject": "self_test_<run>_as100 review the roadmap", "body": "by Friday please"}` | architect | 200, 201 | keeps {req} |
+| 2 | the sender's box holds it | `GET /api/v1/me/requests?box=sent&status=all` | architect | 200 | holds "self_test_<run>_as100 review the roadmap" |
+| 3 | the receiver's box holds it | `GET /api/v1/me/requests?box=received&status=all` | report-viewer | 200 | holds "self_test_<run>_as100 review the roadmap" |
+| 4 | the receiver comments | `POST /api/v1/me/requests/{req}/comments` `{"body": "self_test_<run>_as100 on it"}` | report-viewer | 200, 201 |  |
+| 5 | the receiver closes it, done | `POST /api/v1/me/requests/{req}/status` `{"status": "done", "note": "self_test_<run>_as100 reviewed"}` | report-viewer | 200 |  |
+| 6 | the sender reads it done, with the comment | `GET /api/v1/me/requests/{req}` | architect | 200 | holds "self_test_<run>_as100 on it"; holds "self_test_<run>_as100 reviewed" |
 
 ## AS-101 Requests: a request with no subject or to no one known; moved along by the wrong person (negative)
 
@@ -1556,13 +1560,13 @@ Requests › Send with no subject and to someone EA Explorer does not know; the 
 
 | # | Step | Call | As | Passes on | Checks |
 |---|---|---|---|---|---|
-| 1 | no subject | `POST /api/v1/requests` `{"to": "svc-self-test-<run>-report-viewer", "body": "x"}` | architect | 400 | says "Give the request a subject." |
-| 2 | to someone not known | `POST /api/v1/requests` `{"to": "nobody-<run>", "subject": "self_test_<run>_as101 never"}` | architect | 404 | says "is not someone EA Explorer knows" |
-| 3 | send one | `POST /api/v1/requests` `{"to": "svc-self-test-<run>-report-viewer", "subject": "self_test_<run>_as101 request", "body": "x"}` | architect | 200, 201 | keeps {req} |
-| 4 | the sender marks it done | `POST /api/v1/requests/{req}/status` `{"status": "done", "note": "x"}` | architect | 403 | says "Only the person it was sent to" |
-| 5 | the receiver closes it with no note | `POST /api/v1/requests/{req}/status` `{"status": "done"}` | report-viewer | 400 | says "a note is needed" |
-| 6 | none of the refused ones was sent | `GET /api/v1/requests?box=sent&status=all` | architect | 200 | does not hold "self_test_<run>_as101 never" |
-| 7 | clean-up: the receiver closes it | `POST /api/v1/requests/{req}/status` `{"status": "declined", "note": "a test"}` | report-viewer | 200 |  |
+| 1 | no subject | `POST /api/v1/me/requests` `{"to": "svc-self-test-<run>-report-viewer", "body": "x"}` | architect | 400 | says "Give the request a subject." |
+| 2 | to someone not known | `POST /api/v1/me/requests` `{"to": "nobody-<run>", "subject": "self_test_<run>_as101 never"}` | architect | 404 | says "is not someone EA Explorer knows" |
+| 3 | send one | `POST /api/v1/me/requests` `{"to": "svc-self-test-<run>-report-viewer", "subject": "self_test_<run>_as101 request", "body": "x"}` | architect | 200, 201 | keeps {req} |
+| 4 | the sender marks it done | `POST /api/v1/me/requests/{req}/status` `{"status": "done", "note": "x"}` | architect | 403 | says "Only the person it was sent to" |
+| 5 | the receiver closes it with no note | `POST /api/v1/me/requests/{req}/status` `{"status": "done"}` | report-viewer | 400 | says "a note is needed" |
+| 6 | none of the refused ones was sent | `GET /api/v1/me/requests?box=sent&status=all` | architect | 200 | does not hold "self_test_<run>_as101 never" |
+| 7 | clean-up: the receiver closes it | `POST /api/v1/me/requests/{req}/status` `{"status": "declined", "note": "a test"}` | report-viewer | 200 |  |
 
 ## AS-102 Admin › People: the people list for an administrator, refused for an Architect (negative)
 
@@ -1570,7 +1574,7 @@ Access › People: read by a Super Admin (the run's own accounts are in it), and
 
 | # | Step | Call | As | Passes on | Checks |
 |---|---|---|---|---|---|
-| 1 | a Super Admin reads it | `GET /api/v1/people` | super-admin | 200 | holds "svc-self-test-<run>-architect" |
+| 1 | a Super Admin finds the run's Architect | `GET /api/v1/people?search=svc-self-test-<run>-architect` | super-admin | 200 | holds "svc-self-test-<run>-architect" |
 | 2 | an Architect reads it | `GET /api/v1/people` | architect | refused (401, 403, 404) |  |
 
 ## AS-103 Project › Calendar: events published to a calendar link, then more added and changed: the link follows (positive)

@@ -17,7 +17,7 @@ from __future__ import annotations
 
 from flask import g, request
 from flask.views import MethodView
-from flask_smorest import Blueprint
+from flask_smorest import Blueprint, abort
 
 from .. import commons as co
 from ..auth import require_auth
@@ -65,6 +65,8 @@ class Commons(MethodView):
     def post(self, data):
         """A new common analysis, stored in the model given (store_in). In the background (D273)"""
         d = data or {}
+        if not (d.get("name") or "").strip():    # refused at once, not as a task that fails later (D1030)
+            abort(400, message="Give the common analysis a name, for example Claims across the three business units.")
         if not waiting():
             return start("common.create", d.get("store_in"), f"Make the common analysis '{d.get('name')}'", d, "#/compare/common")
         return _write(lambda c: co.create(c, d.get("store_in"), g.user, d.get("name") or "", d.get("sides") or [], d.get("settings"),

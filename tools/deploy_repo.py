@@ -159,6 +159,9 @@ def setup_guide_files() -> dict[str, bytes]:
     return {f"guides/setup/{p.name}": p.read_bytes() for p in sorted((ROOT / "docs/guides").glob("*.md"))}
 
 
+IN_APP_OFF, IN_APP_ON = "const IN_APP = false; /*IN_APP*/", "const IN_APP = true; /*IN_APP*/"
+
+
 def web_copy(v: str | None = None, guides_json: str | None = None) -> dict[str, bytes]:
     """EA Explorer's own copy of the deploy page (services/web/public/deploy/): the same page with its script in deploy.js,
     and the basic install's files it falls back to when GitHub cannot be reached (from inside EA Explorer it never can:
@@ -170,7 +173,10 @@ def web_copy(v: str | None = None, guides_json: str | None = None) -> dict[str, 
     if not m:
         raise ValueError("deploy/repo/index.html has no <script> block to put in deploy.js")
     html = page[:m.start()] + '<script src="deploy.js"></script>' + page[m.end():]
-    out = {f"{WEB_DEPLOY}/index.html": html.encode("utf-8"), f"{WEB_DEPLOY}/deploy.js": (m.group(1) + "\n").encode("utf-8")}
+    script = m.group(1).replace(IN_APP_OFF, IN_APP_ON)        # never asks GitHub from inside EA Explorer (D1030)
+    if IN_APP_ON not in script:
+        raise ValueError("deploy/repo/index.html has no IN_APP line to switch on for EA Explorer's copy")
+    out = {f"{WEB_DEPLOY}/index.html": html.encode("utf-8"), f"{WEB_DEPLOY}/deploy.js": (script + "\n").encode("utf-8")}
     for p in sorted((ROOT / "deploy/repo/downloads").glob("*")):
         text = fill_page(p.read_text(encoding="utf-8"), v)
         if p.suffix == ".cmd":
