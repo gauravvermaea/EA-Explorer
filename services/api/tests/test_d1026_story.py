@@ -87,22 +87,34 @@ def test_the_connected_story_what_one_makes_another_finds():
 
 
 def test_the_model_is_backed_up_then_restored_and_the_mistake_is_gone():
-    caps = [sc["caption"] for sc in story.PARTS[1]["scenes"]]
-    b = caps.index("Before a clean-up, the model admin commits what is pending and backs the model up")
+    caps = [sc["caption"] for sc in story.PARTS[-1]["scenes"]]   # at the end of the work (D1031)
+    b = caps.index("After the work, the model admin commits what is pending and backs the model up")
     m = caps.index("A mistake: an application added by accident")
     r = caps.index("The backup is put back over the model")
     g = caps.index("The mistake is gone and Northwind's applications are still there")
     assert b < m < r < g
-    back = story.PARTS[1]["scenes"][r]["steps"]
+    assert g == len(caps) - 1                                      # the very last scene of the story
+    back = story.PARTS[-1]["scenes"][r]["steps"]
     assert {"open": "#/metamodel/{m}/backups", "expect_sel": "tr:has-text(\"over the model\") .status.ok", "reload": True,
             "timeout": 300000} in back                           # opened again until the restore says ok
-    gone = story.PARTS[1]["scenes"][g]["steps"]
+    gone = story.PARTS[-1]["scenes"][g]["steps"]
     assert {"expect_not": "Northwind {sid} mistake", "timeout": 3000} in gone
     # the mistake is committed before the backup is put back (a change saved but not committed is the person's own and
     # stays shown after a restore: run 6, D1030); so is everything before the backup
     for scene in (b, m):
-        steps = story.PARTS[1]["scenes"][scene]["steps"]
+        steps = story.PARTS[-1]["scenes"][scene]["steps"]
         assert {"open": "#/metamodel/{m}/changes"} in steps and {"click": "Commit all", "optional": True, "wait": 3000} in steps
+
+
+def test_no_backup_or_restore_before_the_work_is_done():
+    """The backup, the mistake and the restore come last (owner, 1 Dec 2026, 06:43, D1031): no earlier part backs the
+    model up or puts a backup back, and the last part ends with them."""
+    for part in story.PARTS[:-1]:
+        for sc in part["scenes"]:
+            for st in sc["steps"]:
+                assert st.get("click") not in ("Back up now", "Restore...", "Restore"), (part["title"], sc["caption"])
+    last = [st.get("click") for sc in story.PARTS[-1]["scenes"][-4:] for st in sc["steps"]]
+    assert "Back up now" in last and "Restore..." in last
 
 
 def test_no_environment_change_on_an_admin_screen():
@@ -280,13 +292,13 @@ def test_the_whole_story_passes_part_by_part(fake_browser, monkeypatch, tmp_path
 
 def test_a_failed_part_stops_the_story_and_the_rest_are_skipped(fake_browser, monkeypatch, tmp_path):
     def step(page, s, open_route, state=None):
-        return "no button or link \"Back up now\"" if s.get("click") == "Back up now" else ""
+        return "no button or link \"Settings, weights and rules\"" if s.get("click") == "Settings, weights and rules" else ""
     monkeypatch.setattr(ui_flows, "step", step)
     got, rec = _record()
     counts = story.run(IDS, "ticket", tmp_path, rec, log=lambda _m: None)
     parts = [g for g in got if g[0].startswith("story: part")]
     assert [g[1] for g in parts] == ["passed", "failed"] + ["skipped"] * (len(story.PARTS) - 2)
-    assert "Before a clean-up, the model admin commits what is pending and backs the model up" in parts[1][2] and "Back up now" in parts[1][2]
+    assert "Quality: the scores" in parts[1][2] and "Settings, weights and rules" in parts[1][2]
     assert parts[1][3]["screenshot"] == b"JPEG"
     assert all(g[2] == "the story stopped at part 2" for g in parts[2:])
     assert counts == {"parts": len(story.PARTS), "passed": 1, "failed": 1, "skipped": len(story.PARTS) - 2,

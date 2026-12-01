@@ -213,13 +213,13 @@ def test_a_persons_own_list_is_read_as_that_person():
 
 # ---------------------------------------------------------------- the story
 def test_the_mistake_is_committed_so_the_restore_takes_it_away():
-    scenes = story.PARTS[1]["scenes"]
+    scenes = story.PARTS[-1]["scenes"]
     caps = [s["caption"] for s in scenes]
-    for cap in ("Before a clean-up, the model admin commits what is pending and backs the model up",
+    for cap in ("After the work, the model admin commits what is pending and backs the model up",
                 "A mistake: an application added by accident"):
         steps = scenes[caps.index(cap)]["steps"]
         assert {"click": "Commit all", "optional": True, "wait": 3000} in steps, cap
-    before = scenes[caps.index("Before a clean-up, the model admin commits what is pending and backs the model up")]["steps"]
+    before = scenes[caps.index("After the work, the model admin commits what is pending and backs the model up")]["steps"]
     assert before.index({"open": "#/metamodel/{m}/changes"}) < next(i for i, s in enumerate(before) if s.get("click") == "Back up now")
 
 

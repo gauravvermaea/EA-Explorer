@@ -169,6 +169,12 @@ The working rules, written once (AGENTS.md has them in full):
 
 ## What was just done
 
+1 Dec 2026, morning (D1032): a change to an entity added but not committed yet is no longer a commit clash (the backup
+cases' C0 in the full test).
+
+1 Dec 2026, morning (D1031): the story's backup and restore moved to the very end of the work (the last four scenes of
+part 8).
+
 1 Dec 2026, morning (D1030): run 6's 24 failures and the dev check's six put right (scenarios on paths the API
 does not have, answers expected wrongly, four product bugs: a relationship read before its commit, a nameless common
 analysis, OCR and the sign-in check never queued, Setup asking GitHub). A unit test now checks every scenario's path

@@ -31,8 +31,8 @@ pictures are the material for a video of the whole app.
 8 parts, 97 scenes:
 
 1. The admin sets up the team (11 scenes): the people and their roles; each person signs in; the architect records their TOGAF skills.
-2. The model admin builds the current state (20 scenes): applications entered and loaded from Excel, the grid, graph and
-   draw.io, a draft merged back, and a mistake put right from a backup.
+2. The model admin builds the current state (16 scenes): applications entered and loaded from Excel, the grid, graph and
+   draw.io, and a draft merged back.
 3. The project lead starts the transformation project (13 scenes): a full TOGAF cycle, the team, the plan, a task, the
    board's meeting, and a survey the architect answers.
 4. The architect explores (14 scenes): search, the libraries, the enterprise repository, gaps between the current state
@@ -43,8 +43,9 @@ pictures are the material for a video of the whole app.
    a decision in the governance log.
 7. Documents, ADM phases and sign-off (13 scenes): the architecture vision rejected, sent again with the costs and
    approved; phase A and the project marked complete; a question to the service desk.
-8. Wrap-up (7 scenes): the stakeholder reads the project and downloads its report; the documentation searched,
-   including this page.
+8. Wrap-up (11 scenes): the stakeholder reads the project and downloads its report; the documentation searched,
+   including this page; then, with all the work done, the model admin commits it and backs the model up, adds a
+   mistake, puts the backup back, and the mistake is gone while Northwind's applications stay.
 
 Rules the story keeps:
 

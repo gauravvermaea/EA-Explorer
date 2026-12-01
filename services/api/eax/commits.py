@@ -813,6 +813,21 @@ def reject(conn, model: Any, user, set_id: Any, change_ids: list | None = None, 
 
 
 # ---------------------------------------------------------------- conflicts and commit
+def _made_pending(conn, m: dict, ch: dict) -> bool:
+    """Whether the entity a change is about is itself still to be made by a pending entity.create of the model (added and
+    then changed before the commit, as the backup cases' MCP calls do): then nothing was deleted, it is made first."""
+    if ch.get("target_kind") != "entity" or not ch.get("target"):
+        return False
+    made: set[str] = set()
+    for x in _rows(conn, """SELECT target, args FROM core.pending_changes WHERE model_id = :m AND status = 'pending'
+                             AND op = 'entity.create' AND id < :me""", m=m["_id"], me=ch.get("id") or 2 ** 62):
+        made.add(str(_s(x["target"])).lower())
+        name = ((_json(x["args"]) or {}).get("data") or {}).get("name")
+        if name:
+            made.add(str(name).strip().lower())             # an MCP change names the entity rather than its guid
+    return str(_s(ch["target"])).strip().lower() in made
+
+
 def _conflict(conn, m: dict, ch: dict, resolution: Any) -> dict | None:
     """What clashes between a change and the content committed since it was made; None when nothing does
     (or the resolution settles it)."""
@@ -837,6 +852,8 @@ def _conflict(conn, m: dict, ch: dict, resolution: Any) -> dict | None:
     if op.endswith(".create"):
         return None
     cur = _snap(conn, m, kind, target)
+    if cur is None and _made_pending(conn, m, ch):
+        return None       # made by a change not committed yet (in this commit): nothing committed to clash with (D1032)
     if cur is None or cur["deleted"]:
         if op in ("entity.delete", "relationship.delete"):
             return None   # already gone: nothing to do
