@@ -1211,7 +1211,7 @@ on "cd $PACK/dr && bash ./eax-dr.sh --pack .. --install $FOLDER"`;
 }
 
 render();
-loadReleases();
+void loadReleases();   // it catches its own errors: this page's own list of releases then (D1039)
 </script>
 </body>
 </html>

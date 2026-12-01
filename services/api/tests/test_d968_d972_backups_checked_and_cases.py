@@ -346,7 +346,7 @@ def test_the_fingerprints_compare_without_ids():
 def test_backup_cases_run_in_the_full_test_after_backup_restore():
     main = (REPO / "eaxcli" / "main.py").read_text(encoding="utf-8")
     i, j = main.index('full_step("backup and restore test"'), main.index('full_step("backup and restore cases"')
-    assert i < j < main.index('full_step("SonarQube scan"')
+    assert main.index('full_step("SonarQube scan"') < i < j < main.index('full_step("DR drill"')   # D1041
     assert 'rest[:1] == ["backup-cases"]' in main
 
 

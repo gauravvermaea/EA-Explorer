@@ -570,6 +570,78 @@
       "file": "services/api/eax/view_picture.py",
       "reason": "Pillow 13 (requirements.txt pins >=13) has load_default(size=) since 10.1; the scanner's copy of Pillow is older.",
       "by": "owner, 24 Nov 2026, 06:43: \"Fix the 30, accept others in writing\" (D907)"
+    },
+    {
+      "rule": "python:S5332",
+      "file": "deploy/repo/cloud/eax_cloud.py",
+      "reason": "Plain http on purpose: The containers' addresses inside the cloud's private network: the cloud's load balancer holds the certificate and takes https at the front.",
+      "by": "owner, 1 Dec 2026, 11:12: \"Ignore the http findings\" (D1039)"
+    },
+    {
+      "rule": "python:S5332",
+      "file": "tools/cloud_spec.py",
+      "reason": "Plain http on purpose: The front door's upstreams inside the cloud's private network (nginx to each container), as in compose.",
+      "by": "owner, 1 Dec 2026, 11:12: \"Ignore the http findings\" (D1039)"
+    },
+    {
+      "rule": "python:S5332",
+      "file": "eaxcli/remote_test.py",
+      "reason": "Plain http on purpose: eax test --url checks that plain http is sent on to https: it must ask over http.",
+      "by": "owner, 1 Dec 2026, 11:12: \"Ignore the http findings\" (D1039)"
+    },
+    {
+      "rule": "python:S5332",
+      "file": "eaxcli/sync_sim.py",
+      "reason": "Plain http on purpose: A test that an http:// pairing address is refused.",
+      "by": "owner, 1 Dec 2026, 11:12: \"Ignore the http findings\" (D1039)"
+    },
+    {
+      "rule": "python:S5332",
+      "file": "services/api/eax/testing/replication.py",
+      "reason": "Plain http on purpose: A test that an http:// pairing address is refused.",
+      "by": "owner, 1 Dec 2026, 11:12: \"Ignore the http findings\" (D1039)"
+    },
+    {
+      "rule": "terraform:S6258",
+      "file": "deploy/repo/cloud/terraform/*",
+      "reason": "Cloud hardening left as it is: AWS load balancer access logs.",
+      "by": "owner, 1 Dec 2026, 11:12: \"Ignore Harding of terraform\" (D1039)"
+    },
+    {
+      "rule": "terraform:S6383",
+      "file": "deploy/repo/cloud/terraform/*",
+      "reason": "Cloud hardening left as it is: Key Vault role-based access (access policies are used).",
+      "by": "owner, 1 Dec 2026, 11:12: \"Ignore Harding of terraform\" (D1039)"
+    },
+    {
+      "rule": "terraform:S8847",
+      "file": "deploy/repo/cloud/terraform/*",
+      "reason": "Cloud hardening left as it is: Key Vault purge protection (off, so eax-cloud teardown and a redeploy under the same name work).",
+      "by": "owner, 1 Dec 2026, 11:12: \"Ignore Harding of terraform\" (D1039)"
+    },
+    {
+      "rule": "terraform:S6378",
+      "file": "deploy/repo/cloud/terraform/*",
+      "reason": "Cloud hardening left as it is: managed identities on the resources without one.",
+      "by": "owner, 1 Dec 2026, 11:12: \"Ignore Harding of terraform\" (D1039)"
+    },
+    {
+      "rule": "terraform:S6382",
+      "file": "deploy/repo/cloud/terraform/*",
+      "reason": "Cloud hardening left as it is: client certificates on the app (people sign in through Keycloak).",
+      "by": "owner, 1 Dec 2026, 11:12: \"Ignore Harding of terraform\" (D1039)"
+    },
+    {
+      "rule": "python:S5527",
+      "file": "eaxcli/remote_test.py",
+      "reason": "eax test --url --insecure turns certificate checks off only when typed, for a laptop's own certificate; without it every check is on.",
+      "by": "owner, 1 Dec 2026, 14:05: chose \"Ignore them\" for the 2 findings in eax test --url --insecure (D1039)"
+    },
+    {
+      "rule": "python:S4830",
+      "file": "eaxcli/remote_test.py",
+      "reason": "eax test --url --insecure turns certificate checks off only when typed, for a laptop's own certificate; without it every check is on.",
+      "by": "owner, 1 Dec 2026, 14:05: chose \"Ignore them\" for the 2 findings in eax test --url --insecure (D1039)"
     }
   ]
 }

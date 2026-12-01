@@ -170,7 +170,7 @@ def write_report(t: Test, frm: str, to: str, skipped: str) -> bool:
           (f"SKIPPED: {skipped}." if skipped else
            f"{'PASSED' if passed else 'FAILED'} in {rep['minutes']} minutes: {frm} -> {to} and back, in {t.folder}."), "",
           "| Step | Result | Detail |", "|---|---|---|"]
-    md += [f"| {r['name']} | {'pass' if r['ok'] else 'skip' if r['ok'] is None else 'FAIL'} | "
+    md += [f"| {r['name']} | {'pass' if r['ok'] is True else 'warn' if r['ok'] == 'warn' else 'skip' if r['ok'] is None else 'FAIL'} | "
            f"{str(r['detail']).replace('|', '/')[:300]} |" for r in t.results]
     md += ["", "## The commands run", "", "| What | Exit | Seconds |", "|---|---|---|"]
     md += [f"| {c['what']} | {c['exit']} | {c['seconds']} |" for c in t.commands]

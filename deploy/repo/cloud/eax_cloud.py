@@ -37,7 +37,7 @@ import subprocess
 import sys
 import time
 import urllib.request
-from datetime import datetime
+from datetime import datetime, timezone
 from pathlib import Path
 
 HERE = Path(__file__).resolve().parent
@@ -674,7 +674,7 @@ def cmd_upgrade(cloud: str, a, w: Path) -> int:
         say(f"The DR check: a {a.dr_test} test before anything changes ...")
         if cmd_test(cloud, argparse.Namespace(level=a.dr_test, url_only=False), w) != 0:
             raise SystemExit("The installation fails its test before the upgrade: nothing was changed.")
-    before_time = datetime.utcnow().strftime("%Y-%m-%dT%H:%M:%SZ")   # Azure restores the database to a time
+    before_time = datetime.now(timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ")   # Azure restores the database to a time
     snap = snapshot(cloud, out, f"{chosen['name']}-before-{target.replace('.', '-')}", log)
     say(f"The database's snapshot before the upgrade: {snap}")
     before = chosen["version"]
@@ -748,18 +748,29 @@ def cmd_secret(cloud: str, a, w: Path) -> int:
     name = a.name.upper()
     own = name in chosen.get("set_secrets", [])
     if a.action == "show":
-        if cloud == "aws":
-            sid = out["own_secret_name"] if own else out["secret_arn"]
-            raw = subprocess.run([tool("aws"), "secretsmanager", "get-secret-value", "--region", out["region"],
-                                  "--secret-id", sid, "--query", "SecretString", "--output", "text"],
-                                 capture_output=True, text=True, check=True).stdout
-            value = json.loads(raw).get(name, "")
-        else:
-            value = subprocess.run([tool("az"), "keyvault", "secret", "show", "--vault-name", out["key_vault"], "-n",
-                                    name.replace("_", "-"), "--query", "value", "-o", "tsv"],
-                                   capture_output=True, text=True, check=True).stdout.strip()
-        print(f"{name}: {value}")
-        return 0
+        _secret_show(cloud, out, name, own)
+    else:
+        _secret_set(cloud, out, name, chosen, w)
+    return 0
+
+
+def _secret_show(cloud: str, out: dict, name: str, own: bool) -> None:
+    """eax-cloud secret show: on the screen only (D1039: one return in cmd_secret, Sonar python:S3516)."""
+    if cloud == "aws":
+        sid = out["own_secret_name"] if own else out["secret_arn"]
+        raw = subprocess.run([tool("aws"), "secretsmanager", "get-secret-value", "--region", out["region"],
+                              "--secret-id", sid, "--query", "SecretString", "--output", "text"],
+                             capture_output=True, text=True, check=True).stdout
+        value = json.loads(raw).get(name, "")
+    else:
+        value = subprocess.run([tool("az"), "keyvault", "secret", "show", "--vault-name", out["key_vault"], "-n",
+                                name.replace("_", "-"), "--query", "value", "-o", "tsv"],
+                               capture_output=True, text=True, check=True).stdout.strip()
+    print(f"{name}: {value}")
+
+
+def _secret_set(cloud: str, out: dict, name: str, chosen: dict, w: Path) -> None:
+    """eax-cloud secret set: typed, not shown, kept in the cloud's secret store, never in a file or a log."""
     import getpass
     value = getpass.getpass(f"{name} (typed, not shown): ")
     if cloud == "aws":
@@ -782,7 +793,6 @@ def cmd_secret(cloud: str, a, w: Path) -> int:
     chosen["set_secrets"] = sorted(set(chosen.get("set_secrets", [])) | {name})
     save(w, chosen)
     say(f"{name} is kept in the secret store. The containers read it when they next start: ./eax-cloud deploy --cloud {cloud}")
-    return 0
 
 
 def cmd_logs(cloud: str, a, w: Path) -> int:

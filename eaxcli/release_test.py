@@ -36,6 +36,25 @@ MARK = ".eax-release-test"                          # the folder is ours: emptie
 IMAGES = ["api", "web", "backup", "library", "views", "ops", "drawio", "superset", "jenkins", "testrunner", "eax"]
 
 
+def _own_group() -> dict:
+    """Popen's options that start the command as the head of a group of its own, so kill_tree reaches its children."""
+    if os.name == "nt":
+        return {"creationflags": subprocess.CREATE_NEW_PROCESS_GROUP}
+    return {"start_new_session": True}
+
+
+def kill_tree(pid: int) -> None:
+    """The process and everything it started stopped (taskkill /T on Windows, the process group elsewhere)."""
+    if os.name == "nt":
+        subprocess.run(["taskkill", "/PID", str(pid), "/T", "/F"], capture_output=True, check=False)
+        return
+    import signal
+    try:
+        os.killpg(os.getpgid(pid), signal.SIGKILL)
+    except (ProcessLookupError, PermissionError):
+        pass
+
+
 def release_folder(root: Path = ROOT) -> Path:
     """Beside this installation, never inside it (the deploy tool refuses a folder inside the code)."""
     return root.parent / f"{root.name}-release-test"
@@ -69,34 +88,65 @@ class Test:
         self.results: list[dict] = []
         self.commands: list[dict] = []
         self.started = clock()
+        self.timed_out = False                         # the last command ran out of its time (D1040)
 
     @staticmethod
     def _run(cmd: list[str], cwd: Path, env: dict | None, seconds: int) -> tuple[int, str]:
+        """The command, its exit code and output. At the time limit it is stopped with everything it started (D1039: the
+        full test of 1 Dec 2026 waited on the basic install's docker compose, which cmd.exe had started: killing cmd.exe
+        alone left its children holding the output, so the wait never ended)."""
         try:
-            p = subprocess.run(cmd, cwd=cwd, env=env, capture_output=True, text=True, encoding="utf-8",
-                               errors="replace", stdin=subprocess.DEVNULL, timeout=seconds, check=False)
-            return p.returncode, (p.stdout or "") + (p.stderr or "")
-        except subprocess.TimeoutExpired:
-            return -1, f"it did not end within {seconds // 60} minutes"
+            p = subprocess.Popen(cmd, cwd=cwd, env=env, stdout=subprocess.PIPE, stderr=subprocess.STDOUT,
+                                 stdin=subprocess.DEVNULL, text=True, encoding="utf-8", errors="replace", **_own_group())
         except FileNotFoundError as exc:
             return -2, f"{cmd[0]} is not here: {exc}"
+        try:
+            out, _ = p.communicate(timeout=seconds)
+            return p.returncode, out or ""
+        except subprocess.TimeoutExpired:
+            kill_tree(p.pid)
+            try:
+                out, _ = p.communicate(timeout=60)
+            except subprocess.TimeoutExpired:      # something it started still holds the output: give up on it
+                out = ""
+                if p.stdout:
+                    p.stdout.close()
+            return -1, (out or "") + f"\nit did not end within {seconds // 60} minutes: it and everything it started were stopped"
 
     def sh(self, what: str, cmd: list[str], cwd: Path = ROOT, env: dict | None = None, seconds: int = 3600) -> tuple[int, str]:
         """One command, its exit code and output; kept for the report (its last lines only)."""
         say(f"  $ {' '.join(cmd)}", "cyan")
         t0 = self.clock()
         code, out = self.run_(cmd, cwd, env, seconds)
+        self.timed_out = code == -1
         self.commands.append({"what": what, "command": " ".join(cmd), "exit": code, "seconds": round(self.clock() - t0, 1),
                               "tail": "\n".join(out.strip().splitlines()[-12:])})
         return code, out
 
-    def rec(self, name: str, ok: bool | None, detail: str = "") -> bool:
-        """A result: said, and kept for the report (ok None: skipped)."""
+    def rec(self, name: str, ok: bool | None | str, detail: str = "") -> bool:
+        """A result: said, and kept for the report (ok None: skipped; "warn": a warning). A step that failed because its
+        command ran out of time is a warning, not a failure (owner, 1 Dec 2026, 13:01: "time related failures should be
+        warnings", D1040). True only for a pass: a step after a warning that needs this one does not run."""
+        if ok is False and self.timed_out:
+            ok, detail = WARN, f"{detail} (ran out of time: a warning, not a failure)".strip()
+        self.timed_out = False
         self.results.append({"name": name, "ok": ok, "detail": str(detail)[:1200]})
-        mark = "ok  " if ok else "skip" if ok is None else "FAIL"
-        say(f"  {mark} {name}{': ' + str(detail)[:240] if detail and not ok else ''}",
-            "green" if ok else "yellow" if ok is None else "red")
-        return bool(ok)
+        say(f"  {mark(ok)} {name}{': ' + str(detail)[:240] if detail and ok is not True else ''}",
+            "green" if ok is True else "yellow" if ok in (None, WARN) else "red")
+        return ok is True
+
+
+WARN = "warn"                                       # a result that is a warning, not a failure (D1040)
+
+
+def mark(ok) -> str:
+    """The word for a result on screen and in a report: ok, skip, warn or FAIL (pure)."""
+    return "ok  " if ok is True else "warn" if ok == WARN else "skip" if ok is None else "FAIL"
+
+
+def word(ok) -> str:
+    """The word for a result in a report's table: pass, warn, skip or FAIL (pure)."""
+    return "pass" if ok is True else "warn" if ok == WARN else "skip" if ok is None else "FAIL"
 
 
 def _last(out: str) -> str:
@@ -144,9 +194,12 @@ def run(t: Test, ver: str) -> None:
         # 4. the basic install, silent
         env = {**os.environ, "EAX_NONINTERACTIVE": "1", "EAX_NO_BROWSER": "1", "COMPOSE_PROJECT_NAME": PROJECT}
         cmd = basic_command(f)
-        code, out = t.sh("the basic install", cmd, cwd=f, env=env, seconds=2 * 3600)
-        t.rec(f"4 the basic install ({Path(cmd[2] if cmd[0] == 'cmd.exe' else cmd[1]).name}, silent): installed, started, "
-              "the smoke test passed", code == 0 and "READY: the smoke test passed" in out, _last(out))
+        code, out = t.sh("the basic install", cmd, cwd=f, env=env, seconds=90 * 60)   # well under an hour as a rule (D1039)
+        installed = t.rec(f"4 the basic install ({Path(cmd[2] if cmd[0] == 'cmd.exe' else cmd[1]).name}, silent): installed, "
+                          "started, the smoke test passed", code == 0 and "READY: the smoke test passed" in out, _last(out))
+        if not installed:
+            t.rec("4 eax logins --admins there names the admin accounts", None, "not run: the basic install did not finish")
+            return
         there = ["cmd.exe", "/c", str(f / "eax.cmd")] if os.name == "nt" else ["bash", str(f / "eax.sh")]
         code, out = t.sh("the admin accounts", [*there, "logins", "--admins"], cwd=f, env=env, seconds=300)
         named = all(w in out for w in ("Keycloak", "Break-glass"))
@@ -166,15 +219,16 @@ def report(t: Test) -> dict:
     """report.json and report.md; the summary returned."""
     t.dir.mkdir(parents=True, exist_ok=True)
     failed = [r for r in t.results if r["ok"] is False]
-    rep = {"passed": not failed and any(r["ok"] for r in t.results), "minutes": round((t.clock() - t.started) / 60, 1),
+    warned = [r for r in t.results if r["ok"] == WARN]
+    rep = {"passed": not failed and any(r["ok"] is True for r in t.results), "warnings": len(warned),
+           "minutes": round((t.clock() - t.started) / 60, 1),
            "published": t.published, "folder": str(t.folder), "results": t.results, "commands": t.commands}
     (t.dir / "report.json").write_text(json.dumps(rep, indent=1), encoding="utf-8")
     md = ["# eax test release", "",
-          f"{'PASSED' if rep['passed'] else 'FAILED'} in {rep['minutes']} minutes "
+          f"{'PASSED' if rep['passed'] else 'FAILED'}{f' with {len(warned)} warning(s)' if warned else ''} in {rep['minutes']} minutes "
           f"({'the published images' if t.published else 'the release images built here'}; the installation in {t.folder}).", "",
           "| Step | Result | Detail |", "|---|---|---|"]
-    md += [f"| {r['name']} | {'pass' if r['ok'] else 'skip' if r['ok'] is None else 'FAIL'} | {str(r['detail']).replace('|', '/')[:300]} |"
-           for r in t.results]
+    md += [f"| {r['name']} | {word(r['ok'])} | {str(r['detail']).replace('|', '/')[:300]} |" for r in t.results]
     md += ["", "## The commands run", "", "| What | Exit | Seconds |", "|---|---|---|"]
     md += [f"| {c['what']} | {c['exit']} | {c['seconds']} |" for c in t.commands]
     (t.dir / "report.md").write_text("\n".join(md) + "\n", encoding="utf-8")

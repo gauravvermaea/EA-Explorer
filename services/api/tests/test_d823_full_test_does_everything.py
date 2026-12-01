@@ -33,7 +33,7 @@ def test_the_order_and_the_options():
     src = (REPO / "eaxcli/main.py").read_text(encoding="utf-8")
     body = src.split('last = "full" in rest and "--ci" not in rest', 1)[1].split("elif command ==", 1)[0]
     order = [body.index(w) for w in ('full_step("dev check"', 'stack.interactive([*ops, "test"]',
-                                     'full_step("backup and restore test"', 'full_step("SonarQube scan"', "full_summary(steps, began)")]
+                                     'full_step("SonarQube scan"', 'full_step("backup and restore test"', "full_summary(steps, began)")]
     assert order == sorted(order)
     assert 'if last and "--no-dev-check" not in rest:' in body and "if not no_sonar and not part:" in body
     passed_on = body.split("rest = [a for a in rest if a not in (", 1)[1].split("]", 1)[0]
@@ -41,11 +41,12 @@ def test_the_order_and_the_options():
         assert f'"{flag}"' in passed_on, f"{flag} would be passed to the helper"     # never passed to the self-test
 
 
-def test_the_full_test_ends_with_every_safe_command_and_never_runs_jenkins():
-    """Owner, 29 Nov 2026, 08:22: "can test full do dev check and commands?"; "no jenkins in full test" (D992)."""
+def test_the_full_test_runs_every_safe_command_and_never_runs_jenkins():
+    """Owner, 29 Nov 2026, 08:22: "can test full do dev check and commands?"; "no jenkins in full test" (D992). Since
+    D1041 the commands run with the site's own tests, before the backups."""
     src = (REPO / "eaxcli/main.py").read_text(encoding="utf-8")
     body = src.split('last = "full" in rest and "--ci" not in rest', 1)[1].split("elif command ==", 1)[0]
-    assert body.index('full_step("upgrade test"') < body.index('full_step("every safe eax command"') < body.index("full_summary(steps, began)")
+    assert body.index('full_step("every safe eax command"') < body.index('full_step("backup and restore test"') < body.index("full_summary(steps, began)")
     assert "if not no_commands and not part:" in body
     assert "jenkins" not in body.lower(), "Jenkins is not part of the full test"
 

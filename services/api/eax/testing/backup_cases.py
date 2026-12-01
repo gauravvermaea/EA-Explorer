@@ -272,12 +272,21 @@ def project_fingerprint(pc, guid: str, files: bool = True) -> dict:
             "files": "unavailable" if note else digest(file_rows), "file_count": len(file_rows), "note": note}
 
 
-def compare_projects(before: dict, after: dict, whole: bool = False, files: bool = True) -> list[str]:
-    """What differs between two project fingerprints, in words (empty: the same) (pure)."""
+# a project's documents are not compared (owner, 1 Dec 2026, 07:44: "In the backup and restore ignore documents ...
+# documents can always be loaded later", D1037): a project's repository is built in Documents in the background, so a
+# project and its copy hold different numbers of documents until both are built (run of 1 Dec 2026: 28 and 175)
+IGNORED = ("documents",)
+
+
+def compare_projects(before: dict, after: dict, whole: bool = False, files: bool = False) -> list[str]:
+    """What differs between two project fingerprints, in words (empty: the same) (pure). Its documents are left out
+    (IGNORED) and their files compared only when asked (files=True)."""
     if after.get("missing"):
         return ["the project is missing"]
     out = []
     for p, b in before["core"].items():
+        if p in IGNORED:
+            continue
         if after["core"].get(p) != b:
             cb, ca = before["counts"].get(p), after["counts"].get(p)
             out.append(f"{p}: {cb} before, {ca} after" if cb != ca else f"{p}: the same count ({ca}), different content")
@@ -290,23 +299,6 @@ def compare_projects(before: dict, after: dict, whole: bool = False, files: bool
     if files and "unavailable" not in (before.get("files"), after.get("files")) and before.get("files") != after.get("files"):
         out.append(f"the document files differ ({before.get('file_count')} before, {after.get('file_count')} after)")
     return out
-
-
-def wait_built(project: str, seconds: int = 1200, every: float = 10.0, sleep=time.sleep) -> tuple[str, int]:
-    """Waits until a project's repository is built (repo_state ready: every template copied into its document classes);
-    (its state, the seconds waited). Run of 1 Dec 2026: the project's fingerprint was taken while its repository was
-    still being built (28 documents), and the project restored from its backup was built to the end (175), so C8 saw a
-    difference that was only time (D1034)."""
-    from .. import projects as pj
-    waited, st = 0, ""
-    while True:
-        with pj.connections() as pc:
-            row = pc.execute(text("SELECT repo_state FROM proj.projects WHERE guid = CAST(:g AS uuid)"), {"g": project}).first()
-        st = row[0] if row else ""
-        if st in ("ready", "") or waited >= seconds:
-            return st, waited
-        sleep(every)
-        waited += int(every)
 
 
 def fingerprint(state: dict) -> dict:
@@ -327,7 +319,7 @@ def fingerprint(state: dict) -> dict:
 def compare(state: dict) -> dict:
     """{kind: model|project, before, after, keys|whole}: the differences (for the host, which has no database)."""
     if state.get("kind") == "project":
-        return {"differences": compare_projects(state["before"], state["after"], bool(state.get("whole")), state.get("files", True))}
+        return {"differences": compare_projects(state["before"], state["after"], bool(state.get("whole")), bool(state.get("files")))}
     parts = METAMODEL if state.get("only") == "metamodel" else METAMODEL + CONTENT
     return {"differences": compare_models(state["before"], state["after"], bool(state.get("keys")), parts)}
 
@@ -403,10 +395,6 @@ def start(state: dict) -> dict:
             doc = (d or {}).get("id") if isinstance(d, dict) else None
             if _ok(made, "a document with its file", s in (200, 201) and bool(doc), _why(d)):
                 extra.update(document=str(doc), document_sha=hashlib.sha256(content).hexdigest())
-    if proj:                                        # every document of the project made before its fingerprint (D1034)
-        state_now, waited = wait_built(proj)
-        _ok(made, "the project's repository built (its documents all made)", state_now == "ready",
-            f"still {state_now or 'unknown'} after {waited} s")
     saved = _keep_for_the_test()
     return {"run_id": run_id, "sid": sid, "token": tokens["super-admin"], "ids": {**ids, **extra}, "made": made,
             "calls": a.calls, "schedules_saved": saved}

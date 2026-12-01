@@ -180,7 +180,7 @@ def test_a_command_passes_on_its_exit_code_and_words():
     assert CT.check(["status"], ["ea explorer"], 0, "EA Explorer 8.0.0, build x", False) == ("passed", "")
     assert CT.check(["status"], ["ea explorer"], 0, "nothing", False)[0] == "failed"
     assert CT.check(["status"], [], 2, "ERROR: no\nreally", False) == ("failed", "it ended with 2: ERROR: no really")
-    assert CT.check(["diag"], [], 0, "", True) == ("failed", "it did not end in time")
+    assert CT.check(["diag"], [], 0, "", True) == ("warning", "it did not end in time")   # a warning (D1040)
 
 
 def test_the_commands_run_through_this_machines_launcher(monkeypatch, tmp_path):

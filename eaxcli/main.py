@@ -691,8 +691,9 @@ def dispatch(command: str, rest: list[str], wait_all: bool) -> None:
             # the full test from the command line does everything but the benchmark (owner, 21 Nov 2026, 13:06: "can dev
             # check be part pf full test along with sonar this way one full test will do everything excpt performance
             # ttest. Its ok if we can only do this from command line"; D823): the dev check first (its unit tests'
-            # coverage joins the run's own, D807), the self-test with the attack test, the backup and restore test,
-            # SonarQube; --no-dev-check and --no-sonar leave one out; then the DR drill (R9.10), --no-dr leaves it out
+            # coverage joins the run's own, D807), the self-test with the attack test, SonarQube, the site mirror, every
+            # safe eax command; then the backup and restore test and cases, the DR drill (R9.10), the release and upgrade
+            # tests (D1041); --no-dev-check, --no-sonar, --no-mirror, --no-commands, --no-dr, --no-release, --no-upgrade
             steps: list[tuple[str, bool, str]] = []
             began = time.time()                       # each step's files made since then go on the summary page (D825)
             if last:                                  # SonarQube left behind by a run cut off before: removed (D1011)
@@ -735,14 +736,23 @@ def dispatch(command: str, rest: list[str], wait_all: bool) -> None:
                 failed = exc
             if last:
                 steps.append(("self-test", failed is None, str(failed or "")))
+                # first what tests the site as it runs, then what stops, copies or installs it (owner, 1 Dec 2026, 13:31:
+                # "the tests on the site are done first including mirroring and stuff and we do the backup restore,
+                # deployment new site etc later", D1041)
+                if not no_sonar and not part:
+                    from . import sonar as sonar_
+                    steps.append(full_step("SonarQube scan", lambda: sonar_.main([])))
+                if not no_mirror and not part:    # the site pairing both ways against the simulator, nothing committed
+                    from . import sync_sim
+                    steps.append(full_step("site mirror test", lambda: sync_sim.main(["site-mirror"])))
+                if not no_commands and not part:  # every safe eax command run for real (R9.14; owner, 29 Nov 2026, D992)
+                    from . import command_tests
+                    steps.append(full_step("every safe eax command", lambda: command_tests.run([])))
                 if not part:
                     steps.append(full_step("backup and restore test", lambda: backup_restore.main([])))
                     # then every model, project and scheduled backup case (D971)
                     from . import backup_cases
                     steps.append(full_step("backup and restore cases", lambda: backup_cases.main([])))
-                if not no_sonar and not part:
-                    from . import sonar as sonar_
-                    steps.append(full_step("SonarQube scan", lambda: sonar_.main([])))
                 if not no_dr and not part:
                     steps.append(full_step("DR drill", dr_drill))
                 if not no_release and not part:   # the release images and the basic install, as people get them (D980)
@@ -751,12 +761,6 @@ def dispatch(command: str, rest: list[str], wait_all: bool) -> None:
                 if not no_upgrade and not part:   # the release before upgraded to this candidate and back (R22.12, D982)
                     from . import upgrade_test
                     steps.append(full_step("upgrade test", lambda: upgrade_test.main([])))
-                if not no_mirror and not part:    # the site pairing both ways against the simulator, nothing committed
-                    from . import sync_sim
-                    steps.append(full_step("site mirror test", lambda: sync_sim.main(["site-mirror"])))
-                if not no_commands and not part:  # every safe eax command run for real (R9.14; owner, 29 Nov 2026, D992)
-                    from . import command_tests
-                    steps.append(full_step("every safe eax command", lambda: command_tests.run([])))
                 _sonar.after_tests()               # SonarQube stops once the tests are done (D1011)
                 stack.mark_full_test(False)
                 return full_summary(steps, began)

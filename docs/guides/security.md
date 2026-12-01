@@ -8,7 +8,7 @@ On screen: System Admin > Tools > Setup > Setup guides > Security hardening (the
 
 | Value | What it is | For example |
 |---|---|---|
-| `<ADDRESS>` | An address or range to let in | `10.20.0.0/16` |
+| `<ADDRESS>` | An address or range to let in | `192.0.2.0/24` |
 
 ## Steps
 

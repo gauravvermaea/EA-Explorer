@@ -54,6 +54,51 @@ const State = ({ ok }) => (ok == null ? <span className="pill none">not run</spa
 const Rows = ({ rows }) => (
   <table className="small"><tbody>{rows.map(([k, v]) => <tr key={k}><th>{k}</th><td>{v ?? "-"}</td></tr>)}</tbody></table>);
 
+// the steps as a table with a total and the share passed (owner, 14:11, D1043), as eaxcli/fullreport.step_rows: a row within
+// another step (the self-test's story and API scenarios) is shown but not added to the total again
+const pct = (f, t) => (t ? `${(((t - f) * 100) / t).toFixed(1)}%` : "-");
+const n = (v) => Number(v).toLocaleString("en");
+// a summary kept before D1043 has no failed_of: worked out here from what it kept (the self-test's counts, the backup test,
+// SonarQube, the DR drill, the dev check's own checks), and the story and API scenarios rows added from its suites
+function withCounts(s) {
+  const steps = (s.steps || []).map((x) => ({ ...x }));
+  if (steps.some((x) => x.failed_of !== undefined)) return steps;
+  const sum = (c, ks) => ks.reduce((a, k) => a + (Number(c[k]) || 0), 0);
+  for (const x of steps) {
+    if (x.kind === "selftest" && s.selftest?.tally) x.failed_of = [Number(s.selftest.tally.failed) || 0, sum(s.selftest.tally, ["passed", "failed", "warning"])];
+    else if (x.kind === "backup" && s.backup) x.failed_of = [s.backup.failed, s.backup.checks];
+    else if (x.kind === "sonar" && s.sonar?.issues != null) x.failed_of = [Number(s.sonar.to_fix) || 0, Number(s.sonar.issues) + (Number(s.sonar.hotspots) || 0)];
+    else if (x.kind === "dr" && s.dr?.steps?.length) x.failed_of = [s.dr.steps.filter((d) => d.state === "FAILED").length, s.dr.steps.length];
+    else if (x.kind === "dev" && s.dev?.steps?.length) x.failed_of = [s.dev.steps.filter((d) => !d.passed).length, s.dev.steps.length];
+    else if (x.kind === "containers") x.failed_of = [x.passed ? 0 : 1, 1];
+  }
+  const at = steps.findIndex((x) => x.kind === "selftest"), suites = s.selftest?.by_suite || {};
+  if (at >= 0) {
+    const add = [["story", "story (the end-to-end story)"], ["api-scenario", "API scenarios (end to end)"]]
+      .filter(([k]) => suites[k]).map(([k, title]) => ({ title, kind: k, within: "self-test", passed: !suites[k].failed,
+        failed_of: [Number(suites[k].failed) || 0, sum(suites[k], ["passed", "failed", "warning"])] }));
+    steps.splice(at + 1, 0, ...add);
+  }
+  return steps;
+}
+export function stepRows(steps) {
+  let f = 0, t = 0;
+  const rows = steps.map((x) => {
+    if (x.skipped) return [x.title, "skipped", "", ""];
+    if (!x.failed_of) return [x.title, x.passed ? "passed" : "failed", "", ""];
+    const [a, b] = x.failed_of;
+    if (!x.within) { f += a; t += b; }
+    return [x.within ? `${x.title} (within the ${x.within})` : x.title, n(a), n(b), pct(a, b)];
+  });
+  return { rows, total: ["Total", n(f), n(t), pct(f, t)] };
+}
+export function StepTable({ s }) {
+  const { rows, total } = stepRows(withCounts(s));
+  return (<table className="small full-steps"><thead><tr><th>Step</th><th>Failed</th><th>Total</th><th>% passed</th></tr></thead>
+    <tbody>{rows.map((r) => <tr key={r[0]}>{r.map((c, i) => <td key={i}>{c}</td>)}</tr>)}
+      <tr>{total.map((c, i) => <td key={i}><b>{c}</b></td>)}</tr></tbody></table>);
+}
+
 export function Cards({ s, onOpen }) {
   const steps = Object.fromEntries((s.steps || []).map((x) => [x.kind, x]));
   const run = s.selftest || {}, cov = run.coverage || {}, sec = run.security, att = run.attack;
@@ -131,6 +176,17 @@ export function Cards({ s, onOpen }) {
           {s.sonar ? <Rows rows={[["to fix", s.sonar.to_fix], ["issues", s.sonar.issues], ["security hotspots", s.sonar.hotspots],
             ["accepted in writing", s.sonar.accepted], ...Object.entries(s.sonar.by_severity || {}).map(([k, v]) => [`severity ${k.toLowerCase()}`, v])]} />
             : <p className="small">{steps.sonar.why}</p>}</section>)}
+      {/* the later parts, a card each (D1042): backup cases, site mirror, commands, release, upgrade */}
+      {(s.more || []).map((m) => {
+        const c = m.counts || {}, ok = steps[m.kind] ? steps[m.kind].passed : m.passed;
+        return (<section key={m.kind} className="full-card"><h3>{m.title} {m.skipped ? <span className="quiet small">skipped</span>
+          : <State ok={ok} />}{!m.skipped && ok && c.warning > 0 ? <span className="small"> with {c.warning} warning(s)</span> : null}</h3>
+          {m.skipped ? <p className="small">{m.skipped}</p>
+            : <p><b>{c.passed || 0}</b> passed · <b>{c.failed || 0}</b> failed · {c.warning || 0} warnings · {c.skipped || 0} skipped</p>}
+          {(m.failures || []).length > 0 && <><h4>Failed</h4><ul className="small">{m.failures.map((f) => <li key={f}>{f}</li>)}</ul></>}
+          {(m.warnings || []).length > 0 && <><h4>Warnings</h4><ul className="small">{m.warnings.map((f) => <li key={f}>{f}</li>)}</ul></>}
+          <p className="quiet small"><code>work/tests/{m.folder}/report.md</code></p></section>);
+      })}
       {steps.containers && (
         <section className="full-card"><h3>Test containers <State ok={steps.containers.passed} /></h3>
           <p className="small">{steps.containers.passed ? "None left running: every scanner, k6 and the test runner removed when done."
@@ -214,7 +270,7 @@ export default function FullSummary({ onOpen }) {
         <p className="quiet small">Version {one.version || "?"} · began {fmtDateTime(one.started_at)} · ended {fmtDateTime(one.finished_at)}
           {one.started_by ? ` · by ${one.started_by}` : ""} · <code>work/tests/{one.folder}/index.html</code>
           {one.files_deleted_at ? ` · detailed files deleted ${fmtDateTime(one.files_deleted_at)} by ${one.files_deleted_by}` : ""}</p>
-        <ol className="small">{(s.steps || []).map((x) => <li key={x.title}>{x.passed ? "ok" : <b>FAILED</b>} {x.title}{x.why ? `: ${x.why}` : ""}</li>)}</ol>
+        <StepTable s={s} />
         <Cards s={s} onOpen={onOpen} />
       </>}
     </div>

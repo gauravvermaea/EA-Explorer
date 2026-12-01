@@ -143,7 +143,7 @@ PARAMS: dict[str, tuple[str, str]] = {
     "BACKUP": ("A backup's name, or latest", "latest"),
     "PACK": ("The folder for the DR pack", "D:/dr-packs"),
     "INSTALL": ("The folder EA Explorer is put in on the new machine", "C:/EA-Explorer"),
-    "ADDRESS": ("An address or range to let in", "10.20.0.0/16"),
+    "ADDRESS": ("An address or range to let in", "192.0.2.0/24"),   # a documentation range (RFC 5737), never a real network (D1039)
     "USER": ("The administrator's user name", "eaadmin"),
     "DB_HOST": ("Your database server's name", "db.example.org"),
     "DB_PORT": ("Its port", "5432"),

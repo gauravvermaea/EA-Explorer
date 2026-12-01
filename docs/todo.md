@@ -29,7 +29,7 @@ Release 22 accepted as 14.9.0 (D989), the first published release since 14.5.0 (
 
 - [ ] `python tools/build_website.py` (the website's 14.9.0 copy, with the deploy page on its home and install pages, D987).
 - [ ] `.\eax clean-restart --wait-all` (14.6's breaking change: a laptop only).
-- [ ] `.\eax test full`: the dev check, the self-test with the attack test, backup and restore, the backup cases, SonarQube, the DR drill, the release test, the upgrade test (skipped for now: no published release from 14.8.0 before 14.9.0, it says why), then every safe eax command (D992).
+- [ ] `.\eax test full`: the dev check, the self-test with the attack test, SonarQube, the site mirror, every safe eax command; then the backup and restore test, the backup cases, the DR drill, the release test and the upgrade test (D1041).
 - [ ] Only if Jenkins is wanted: `.\eax jenkins up`, then `.\eax test jenkins` (never part of the full test, D992).
 - [ ] The new commands' refusals, by hand: `.\eax upgrade --from 14.5.0` (refused: the installation reports 14.9.0), `.\eax upgrade --from 14.9.0` (nothing newer published), `.\eax update` (offers only the next release, none yet), `python tools/release.py next 14.8.0` (14.9.0), `python tools/release.py check v14.9.0` (consistent).
 - [ ] The DR check by hand once: `.\dr\eax-drill.ps1 -Install <folder> -Dr <new folder> -Temp <folder> -SmokeAfter -Strict -ThenBack` (a failed smoke test now fails the drill).

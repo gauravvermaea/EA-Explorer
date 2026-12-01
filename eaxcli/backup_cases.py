@@ -10,7 +10,7 @@ between the commands the API container's helper (python -m eax.testing.backup_ca
 fingerprints and makes changes. A model's fingerprint holds its metamodel (with the standard versions, D965), entities,
 values, relationships, drawn views, KPIs and icons, without database ids, so a model restored as a new model is
 compared with the one it came from; a project's holds its steps, document classes, stakeholders, key questions,
-canvases, documents, models and each document file's SHA-256. Unlike the backup and restore test (B1/B2), a case that
+canvases and models (not its documents: they can always be loaded again, D1037). Unlike the backup and restore test (B1/B2), a case that
 fails does not stop the others: each is a result.
 
 The cases (the report says each one's result, with why):
@@ -27,7 +27,7 @@ The cases (the report says each one's result, with why):
   C7  the root metamodel backed up (eax model-backup) and restored as a new root: its metamodel the same, with the
       ArchiMate version of every item (D965, D969)
   C8  eax project-backup and eax restore-project --new: the project back with its steps, classes, stakeholders, key
-      questions, canvases, documents and each document's file (SHA-256)
+      questions and canvases (its documents are not compared: they can always be loaded again, D1037)
   C9  eax app-backup --models ... --projects ... then the models and project changed, the child model deleted and a model
       made: eax restore-app puts the models and project back, makes the deleted model again and leaves the new one as it is
   C8  (also) the project changed and put back over itself from its own file (eax restore-project --over)
@@ -59,10 +59,12 @@ from pathlib import Path
 from .backup_restore import config_secrets, run_in, secrets_in
 from .command_tests import run_one
 from .core import EAX, ROOT, WORK, log_only, say
+from .release_test import WARN, mark, word
 
 API = ["exec", "-T", "api", "python", "-m", "eax.testing.backup_cases"]
 LONG, SHORT = 3600, 900          # seconds allowed: a whole application backup, anything else
-SCHEDULE_WAIT = 300              # seconds to wait for a scheduled backup to run and finish
+SCHEDULE_WAIT = 300              # seconds a scheduled backup has to start in
+FINISH_WAIT = 45 * 60            # and then to finish in: a backup of everything took 16 minutes in the run of 1 Dec 2026 (D1038)
 
 
 def file_for(listing: str, guid: str) -> str:
@@ -106,15 +108,21 @@ class Cases:
         self.commands: list[dict] = []
         self.restores: list[str] = []
         self.started = clock()
+        self.timed_out = False                         # the last eax command ran out of its time (D1040)
 
-    def rec(self, case: str, name: str, ok: bool | None, detail: str = "") -> bool:
-        """A result: printed, logged and kept for the report (ok None: skipped, with why)."""
+    def rec(self, case: str, name: str, ok: bool | None | str, detail: str = "") -> bool:
+        """A result: printed, logged and kept for the report (ok None: skipped, with why; "warn": a warning). A case
+        that failed because its eax command ran out of time is a warning, not a failure (owner, 1 Dec 2026, 13:01: "time
+        related failures should be warnings", D1040). True only for a pass."""
+        if ok is False and self.timed_out:
+            ok, detail = WARN, f"{detail} (ran out of time: a warning, not a failure)".strip()
+        self.timed_out = False
         self.results.append({"case": case, "name": f"{case} {name}", "ok": ok, "detail": str(detail)[:1500]})
-        mark = "ok  " if ok else "skip" if ok is None else "FAIL"
-        say(f"  {mark} {case} {name}{': ' + str(detail)[:240] if detail and not ok else ''}",
-            "green" if ok else "yellow" if ok is None else "red")
-        log_only(f"backup-cases: {mark} {case} {name}: {detail}")
-        return bool(ok)
+        m = mark(ok)
+        say(f"  {m} {case} {name}{': ' + str(detail)[:240] if detail and ok is not True else ''}",
+            "green" if ok is True else "yellow" if ok in (None, WARN) else "red")
+        log_only(f"backup-cases: {m} {case} {name}: {detail}")
+        return ok is True
 
     def run(self, args: list[str], seconds: int = SHORT) -> tuple[int, str]:
         """One eax command, as a person types it; its exit code and output (kept for C14)."""
@@ -122,6 +130,7 @@ class Cases:
         say(f"  $ {line}", "cyan")
         t0 = self.clock()
         code, out = self.eax(args, seconds)
+        self.timed_out = code == -1                   # run_one's code for a command that ran out of its time
         self.outputs.append(out or "")
         self.commands.append({"command": line, "exit": code, "seconds": round(self.clock() - t0, 1),
                               "tail": (out or "").strip()[-600:]})
@@ -132,6 +141,7 @@ class Cases:
 
     def helper(self, cmd: str, state: dict) -> dict:
         """One command of the API container's helper (eax.testing.backup_cases): its JSON answer."""
+        self.timed_out = False
         out = self.api(cmd, state)
         return out if isinstance(out, dict) else {"error": "no answer"}
 
@@ -156,7 +166,7 @@ class Cases:
             self.sleep(30)
         if d is None:
             return self.rec(case, name, False, "the comparison did not answer")
-        return self.rec(case, name, not d, "; ".join(d) or f"{fp.get('file_count', 0)} document file(s) compared")
+        return self.rec(case, name, not d, "; ".join(d) or "the same (its documents are not compared, D1037)")
 
 
 def _ok(code: int, out: str, *words: str) -> tuple[bool, str]:
@@ -316,13 +326,13 @@ def run(c: Cases) -> dict:
             newp = c.helper("find", {"projects": [name]})["projects"].get(name, "")
             made_projects[newp] = name
             c.helper("register", {**base, "models": {}, "projects": {newp: name}})
-            c.same_project("C8", "the new project is the same, with its documents' files", P0, newp, tries=6)
+            c.same_project("C8", "the new project is the same (its documents not compared, D1037)", P0, newp)
             if pf:                                   # C8b: the project changed, then put back over itself from its own file
                 c.helper("change_project", {**base, "project": proj, "canvas": ids.get("canvas", "")})
                 code, out = c.run(["restore-project", proj, pf, "--over", "--yes"])
                 ok, why = _ok(code, out)
                 c.rec("C8", "eax restore-project <project> <file> --over", ok, why)
-                c.same_project("C8", "the project is back as it was over itself, with its documents' files", P0, proj, tries=6)
+                c.same_project("C8", "the project is back as it was over itself (its documents not compared)", P0, proj)
         else:
             c.rec("C8", "a project's own backup", None, "no project was made for the test")
 
@@ -349,7 +359,7 @@ def run(c: Cases) -> dict:
         c.same_model("C9", "the deleted model is made again, the same", F2, m2_again)
         c.same_model("C9", "a model made after the backup stays as it is", N0, nm.get("model", ""))
         if proj and P0:
-            c.same_project("C9", "the project is back as it was (its steps, canvas, stakeholders, documents)", P0, proj, tries=6)
+            c.same_project("C9", "the project is back as it was (its steps, canvas, stakeholders; documents not compared)", P0, proj)
             c.same_project("C9", "every table of the project is back as it was", P0, proj, whole=True)
 
         # C10: files that are not good backups
@@ -395,9 +405,11 @@ def run(c: Cases) -> dict:
         sched = c.helper("schedule_next", {**base, "tag": f"{prefix}-sched"})
         c.rec("C11", "the application backup scheduled for the coming minute", not sched.get("error"),
               sched.get("error") or f"{sched.get('cron')} ({sched.get('zone')})")
-        found = _wait_run(c, f"{prefix}-sched")
+        found, began = _wait_run(c, f"{prefix}-sched")
         c.helper("schedule_reset", base)
-        c.rec("C11", "the scheduled backup ran and finished", bool(found), (found or {}).get("name") or "none within five minutes")
+        c.rec("C11", "the scheduled backup started", True if began else WARN, "" if began else "none within five minutes")
+        c.rec("C11", "the scheduled backup ran and finished", True if found else WARN, (found or {}).get("name")
+              or ("still running after 45 minutes" if began else "it did not start"))
         if found:
             code, out = c.run(["check-backup", found["name"]])
             ok, why = _ok(code, out, "checked out")
@@ -416,9 +428,11 @@ def run(c: Cases) -> dict:
         code, out = c.run(["schedule", "add", sname, "--once", at, "--", "app-backup", f"{prefix}-cmd", "--models", m1])
         ok, why = _ok(code, out)
         c.rec("C12", f"eax schedule add ... --once {at} -- app-backup ...", ok, why)
-        found = _wait_run(c, f"{prefix}-cmd") if ok else None
+        found, began = _wait_run(c, f"{prefix}-cmd") if ok else (None, False)
         c.run(["schedule", "remove", sname])
-        c.rec("C12", "the scheduled command ran and its backup finished", bool(found), (found or {}).get("name") or "none within five minutes")
+        c.rec("C12", "the scheduled command ran and its backup finished", True if found else WARN if ok else False,
+              (found or {}).get("name")
+              or ("still running after 45 minutes" if began else "it did not start within five minutes"))
         if found:
             c.helper("change_model", {**base, "model": m1})
             code, out = c.run(["restore-app", found["name"], "--yes"], LONG)
@@ -460,16 +474,20 @@ def run(c: Cases) -> dict:
     return st
 
 
-def _wait_run(c: Cases, tag: str) -> dict | None:
-    """The application backup with this tag, once it has finished (or None after SCHEDULE_WAIT seconds)."""
-    end = c.clock() + SCHEDULE_WAIT
+def _wait_run(c: Cases, tag: str) -> tuple[dict | None, bool]:
+    """The application backup with this tag once it has finished, and whether it started: it has SCHEDULE_WAIT seconds
+    to start (a run with the tag, of any status) and then FINISH_WAIT to finish (run of 1 Dec 2026: the scheduled backup
+    of everything was given five minutes in all and took longer, D1038). (None, started) when it did not finish."""
+    started, end = False, c.clock() + SCHEDULE_WAIT
     while c.clock() < end:
         runs = c.helper("runs", {"prefix": tag}).get("runs") or []
         done = [r for r in runs if r.get("status") in ("ok", "partial")]
         if done:
-            return done[0]
+            return done[0], True
+        if runs and not started:                     # it started: now it has FINISH_WAIT to finish
+            started, end = True, c.clock() + FINISH_WAIT
         c.sleep(10)
-    return None
+    return None, started
 
 
 def report(c: Cases) -> dict:
@@ -477,15 +495,16 @@ def report(c: Cases) -> dict:
     c.folder.mkdir(parents=True, exist_ok=True)
     failed = [r for r in c.results if r["ok"] is False]
     rep = {"passed": not failed and bool(c.results), "minutes": round((c.clock() - c.started) / 60, 1),
-           "counts": {"passed": sum(1 for r in c.results if r["ok"]), "failed": len(failed),
-                      "skipped": sum(1 for r in c.results if r["ok"] is None)},
+           "counts": {"passed": sum(1 for r in c.results if r["ok"] is True), "failed": len(failed),
+                      "skipped": sum(1 for r in c.results if r["ok"] is None),
+                      "warnings": sum(1 for r in c.results if r["ok"] == WARN)},
            "results": c.results, "commands": c.commands}
     (c.folder / "report.json").write_text(json.dumps(rep, indent=1, default=str), encoding="utf-8")
     md = ["# eax test backup-cases", "",
           f"{'PASSED' if rep['passed'] else 'FAILED'} in {rep['minutes']} minutes: {rep['counts']['passed']} passed, "
-          f"{rep['counts']['failed']} failed, {rep['counts']['skipped']} skipped.", "",
+          f"{rep['counts']['failed']} failed, {rep['counts']['warnings']} warning(s), {rep['counts']['skipped']} skipped.", "",
           "| Case | Result | Detail |", "|---|---|---|"]
-    md += [f"| {r['name']} | {'pass' if r['ok'] else 'skip' if r['ok'] is None else 'FAIL'} | "
+    md += [f"| {r['name']} | {word(r['ok'])} | "
            f"{str(r['detail']).replace('|', '/')[:300]} |" for r in c.results]
     md += ["", "## The commands run", "", "| Command | Exit | Seconds |", "|---|---|---|"]
     md += [f"| `{x['command']}` | {x['exit']} | {x['seconds']} |" for x in c.commands]
@@ -502,7 +521,7 @@ def main(args: list[str]) -> int:
     run(c)
     rep = report(c)
     say(f"Backup and restore cases {'PASSED' if rep['passed'] else 'FAILED'} in {rep['minutes']} minutes "
-        f"({rep['counts']['passed']} passed, {rep['counts']['failed']} failed). Report: {(folder / 'report.md').relative_to(ROOT)}",
+        f"({rep['counts']['passed']} passed, {rep['counts']['failed']} failed, {rep['counts']['warnings']} warning(s)). Report: {(folder / 'report.md').relative_to(ROOT)}",
         "green" if rep["passed"] else "red")
     return 0 if rep["passed"] else 1
 

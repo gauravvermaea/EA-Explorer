@@ -124,9 +124,10 @@ def launcher() -> list[str]:
 
 
 def check(argv: list[str], words: list[str], code: int, output: str, timed_out: bool) -> tuple[str, str]:
-    """(passed or failed, why) for one run (pure)."""
+    """(passed, failed or warning, why) for one run (pure). Running out of time is a warning, not a failure (owner,
+    1 Dec 2026, 13:01: "time related failures should be warnings", D1040)."""
     if timed_out:
-        return "failed", "it did not end in time"
+        return "warning", "it did not end in time"
     if code != 0:
         last = " ".join(output.strip().splitlines()[-2:])[-300:]
         return "failed", f"it ended with {code}: {last}"
@@ -177,10 +178,11 @@ def report(rows: list[dict], folder: Path) -> int:
     """report.json and report.md (the commands run, then the ones not run and why), the failures on screen; 1 when any
     failed."""
     folder.mkdir(parents=True, exist_ok=True)
-    count = {k: sum(1 for r in rows if r["outcome"] == k) for k in ("passed", "failed", "skipped")}
+    count = {k: sum(1 for r in rows if r["outcome"] == k) for k in ("passed", "failed", "warning", "skipped")}
     (folder / "report.json").write_text(json.dumps({"counts": count, "commands": rows,
                                                     "not_run": NOT_RUN}, indent=1), encoding="utf-8")
-    md = ["# eax test commands", "", f"Passed {count['passed']}, failed {count['failed']}, skipped {count['skipped']} "
+    md = ["# eax test commands", "", f"Passed {count['passed']}, failed {count['failed']}, warnings {count['warning']}, "
+          f"skipped {count['skipped']} "
           f"of {len(rows)} commands, each run for real on this installation.", "",
           "| Command | Outcome | Seconds | Why |", "|---|---|---|---|"]
     md += [f"| `{r['command']}` | {r['outcome']} | {r['seconds']} | {r['why']} |" for r in rows]
@@ -190,7 +192,9 @@ def report(rows: list[dict], folder: Path) -> int:
     for r in rows:
         if r["outcome"] == "failed":
             say(f"  FAILED  {r['command']}: {r['why']}", "red")
-    say(f"eax commands: {count['passed']} passed, {count['failed']} failed, {count['skipped']} skipped "
+        elif r["outcome"] == "warning":
+            say(f"  warning {r['command']}: {r['why']}", "yellow")
+    say(f"eax commands: {count['passed']} passed, {count['failed']} failed, {count['warning']} warning(s), {count['skipped']} skipped "
         f"(the report: {folder / 'report.md'})", "green" if not count["failed"] else "red")
     if not rows:
         raise Failure("No command matched --only.")

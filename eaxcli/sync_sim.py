@@ -30,8 +30,8 @@ without a second one:
         over). So content sync and DR sync are each tested both ways. Everything it makes is deleted at its end.
         Keeping pairing keys needs EAX_REMOTE_SECRET_KEY: when the config file has none, one is made (never shown)
         and the api made again.
-        Its report: work/tests/site-mirror-<time>/report.md. Runs in eax test full after the upgrade test (--no-mirror
-        leaves it out).
+        Its report: work/tests/site-mirror-<time>/report.md. Runs in eax test full after SonarQube, before the backups
+        (D1041; --no-mirror leaves it out).
 
 The installation's own side runs in its api container (python -m eax.testing.site_mirror): the certificate the
 simulator uses, the address the containers reach this computer at, and the pairings it makes and removes.

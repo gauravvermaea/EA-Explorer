@@ -135,26 +135,27 @@ class Upgrade:
         return ok
 
     def decide(self, frm: str, what: str) -> int:
-        """After the upgrade or its check failed (D982): ask, roll back or leave; never by itself."""
+        """After the upgrade or its check failed (D982): ask, roll back or leave; never by itself. Always 1 (the upgrade
+        failed), returned once (D1039, Sonar python:S3516)."""
         say(f"\n{what} failed.", "red")
         if self.unattended:
             say(f"Nobody to ask, so it is left as it is. To go back to {frm}: eax rollback (the backup taken before the "
                 "update and the version before). To try the update again: eax update --retry.", "yellow")
             self.steps.append(("decision", "left", "no one to ask: left as it is", 0))
-            return 1
+        elif self._choose(frm) == "LEAVE":
+            say("Left as it is. Later: eax rollback to go back, eax update --retry to try the update again.", "yellow")
+            self.steps.append(("decision", "left", "the person chose to leave it", 0))
+        elif self.step(f"roll back to {frm}", ["rollback", "--yes"]):
+            say(f"Rolled back to {frm}.", "yellow")
+        return 1
+
+    def _choose(self, frm: str) -> str:
+        """ROLLBACK or LEAVE, asked until one is typed."""
         while True:
             a = self.ask(f"Roll back to {frm} (the backup taken before the update; work since then is lost), or leave it "
                          "as it is to look at? Type ROLLBACK or LEAVE: ").upper()
             if a in ("ROLLBACK", "LEAVE"):
-                break
-        if a == "LEAVE":
-            say("Left as it is. Later: eax rollback to go back, eax update --retry to try the update again.", "yellow")
-            self.steps.append(("decision", "left", "the person chose to leave it", 0))
-            return 1
-        ok = self.step(f"roll back to {frm}", ["rollback", "--yes"])
-        if ok:
-            say(f"Rolled back to {frm}.", "yellow")
-        return 1
+                return a
 
     def go(self) -> int:
         """The whole upgrade: checks, DR check, upgrade, final check."""

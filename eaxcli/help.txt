@@ -523,8 +523,10 @@ and IT Admins.
           database checks, security, then
           every page and every journey in a headless browser, the job queue, the reports, the backup checks, the attack
           test below where it may run (a laptop, or EAX_ATTACK_ALLOWED=yes; --no-attack or --ci leaves it out, an hour
-          or two more), the backup and restore test below (it asks nothing; --ci leaves it out), and last the SonarQube
-          scan (eax test sonar; --no-sonar leaves it out), then the DR drill (R9.10; --no-dr leaves it out): dr/eax-drill
+          or two more), then the SonarQube scan (eax test sonar; --no-sonar leaves it out), the site mirror and every
+          safe eax command (below). Then what stops, copies or installs the site (D1041): the backup and restore test
+          below (it asks nothing; --ci leaves it out), the backup cases, the DR drill (R9.10; --no-dr leaves it out), the
+          release and upgrade tests (below). The DR drill: dr/eax-drill
           on this installation into the folders beside it (<folder>-drill-dr and <folder>-drill-temp), the smoke test
           on the DR copy, then the DR copy stopped and kept and this installation started again and signed in to.
           Each step runs whatever the one before found; a list of every
@@ -612,8 +614,9 @@ and IT Admins.
           rollback and checked again, then everything removed and this installation started again. Skipped (not
           failed) until a candidate is published, saying what to publish. Runs in eax test full after the release test;
           --no-upgrade leaves it out. About one to two hours. The report: work/tests/upgrade-test-<time>/report.md.
-          After it, eax test full runs every safe eax command (eax test commands, below); --no-commands leaves it
-          out. Jenkins is not part of the full test: eax jenkins up, then eax test jenkins, on their own.
+          The last step of eax test full; every safe eax command (eax test commands, below; --no-commands leaves it
+          out) runs earlier, before the backups (D1041). Jenkins is not part of the full test: eax jenkins up, then
+          eax test jenkins, on their own.
   smoke|full --url URL  an installation checked from this computer over its address (Release 14.10, D995):
           the certificate, the API, the screens, the sign-in (--realm, default eaexplorer), the library and the views;
           full adds http sent to https, the security headers, draw.io, Reports (reports.<host>), Documents
@@ -642,7 +645,7 @@ and IT Admins.
           test person: nobody else changed), then taken over. Each part runs on its own; everything it makes is
           deleted at its end. With no EAX_REMOTE_SECRET_KEY in the config file (pairings keep their keys with it) it
           makes one, never shown, and makes the api again. The containers reach the simulator through this computer
-          on --port. In eax test full after the upgrade test; --no-mirror leaves it out. The report:
+          on --port. In eax test full after SonarQube, before the backups (D1041); --no-mirror leaves it out. The report:
           work/tests/site-mirror-<time>/report.md.
   backup-restore  the backup and restore test, on this installation (R5.6-B1; restore is the same): one command
           after another from eax itself, each waited for (no test container, no job queue). A backup B1; a test

@@ -169,6 +169,27 @@ The working rules, written once (AGENTS.md has them in full):
 
 ## What was just done
 
+1 Dec 2026, afternoon (D1043): the summary starts with one line a step, N failed of M (the story and API scenarios
+too).
+
+1 Dec 2026, afternoon (D1042): the full test's summary has a card each for the backup cases, site mirror, commands,
+release and upgrade tests.
+
+1 Dec 2026, afternoon (D1041): the full test runs the site's own tests first (dev check, self-test, SonarQube, site
+mirror, commands), then backup and restore, the cases, the DR drill, the release and upgrade tests.
+
+1 Dec 2026, afternoon (D1040): a step of the release, upgrade, backup-cases or commands test that runs out of time
+is a warning, not a failure.
+
+1 Dec 2026, late morning (D1039): the full test's remaining findings. The release test stops a hung command with
+everything it started; six SonarQube findings fixed in code; the http and terraform ones accepted in the owner's
+words (20); the 2 in eax test --url --insecure accepted too. The backup-case failures were all fixed before; the DR drill passed.
+
+1 Dec 2026, morning (D1038): the backup cases give a scheduled backup five minutes to start and 45 to finish.
+
+1 Dec 2026, morning (D1037): the backup cases compare projects without their documents (they can be loaded again); the
+wait of D1034 taken out.
+
 1 Dec 2026, morning (D1036): only the newest story's pictures and video are kept; the older runs' are removed when a
 story ends.
 
