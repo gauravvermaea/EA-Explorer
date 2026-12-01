@@ -3015,6 +3015,8 @@ label.check.inline { display: inline-flex; margin-right: 8px; }
 .full-card { border: 1px solid var(--line, #d0d7de); border-radius: 10px; padding: 12px 14px; background: var(--panel, #fff); }
 .full-wide { margin-top: 14px; overflow-x: auto; }
 .full-where { margin: 8px 0 4px; padding: 8px 12px; border-left: 4px solid var(--accent, #2563eb); background: var(--panel, #fff); }
+/* the full test's steps: failed, total and % passed, with the total (D1043) */
+.full-steps { width: auto; margin: 6px 0 10px; } .full-steps td, .full-steps th { padding: 3px 12px; border-bottom: 1px solid var(--border, #d0d7de); } .full-steps td:nth-child(n+2), .full-steps th:nth-child(n+2) { text-align: right; }
 .full-wide td { vertical-align: top; }
 .full-card h3 { font-size: 16px; margin: 0 0 8px; } .full-card h4 { font-size: 13px; margin: 8px 0 4px; color: var(--quiet); }
 .full-card th { text-align: left; font-weight: 500; color: var(--quiet); padding: 2px 8px 2px 0; vertical-align: top; }

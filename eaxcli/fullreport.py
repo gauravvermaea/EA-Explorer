@@ -13,6 +13,8 @@ summary; System admin > Self-test > Summary). One card a step:
   backup and restore every check passed or not (backup-restore-<time>/report.json)
   SonarQube          to fix, issues, security hotspots, accepted in writing (sonar-<time>/summary.json)
   DR drill           each step, the recovery time and the warnings (drill-<time>/report.md; R9.10)
+  backup cases, the site mirror, every safe eax command, the release and the upgrade tests (D1042): each one's
+                     passed, failed, warnings and skipped, the failures and warnings by name, a link to its report
 
 Each card links to its detailed report; once those files are deleted (eax test prune) the card's figures stay. The
 page needs nothing from outside (no script, no font, no picture). Standard library only."""
@@ -31,6 +33,14 @@ RUN_FOLDER = re.compile(r"^\d{8}T\d{6}Z$")
 KINDS = {"dev check": "dev", "self-test": "selftest", "backup and restore test": "backup", "SonarQube scan": "sonar",
          "DR drill": "dr", "no test container left running": "containers"}
 DRILL_STATES = ("ok", "warn", "FAILED")
+# the parts with a card of the same kind (owner, 1 Dec 2026, 14:05: yes to a card each, D1042): kind, the step's title in
+# the full test, its folder under work/tests, the card's title
+MORE = (("cases", "backup and restore cases", "backup-cases-", "Backup and restore cases"),
+        ("mirror", "site mirror test", "site-mirror-", "Site mirror"),
+        ("commands", "every safe eax command", "commands-", "Every safe eax command"),
+        ("release", "release test", "release-", "Release test"),
+        ("upgrade", "upgrade test", "upgrade-test-", "Upgrade test"))
+KINDS.update({title: kind for kind, title, _p, _c in MORE})
 
 
 def drill_row(line: str) -> tuple[str, str, int] | None:
@@ -67,6 +77,78 @@ def _json(path: Path) -> dict | None:
     return got if isinstance(got, dict) else None
 
 
+def part_summary(folder: Path, kind: str, title: str) -> dict:
+    """One of the later parts' figures from its own report (pure but for reading it): report.json's results (ok True,
+    False, "warn" or None) or commands (an outcome each), else report.md's table (the site mirror: pass or FAIL)."""
+    r = _json(folder / "report.json") or {}
+    rows: list[tuple[str, str]] = []                    # (passed|failed|warning|skipped, name)
+    word = {True: "passed", False: "failed", "warn": "warning", None: "skipped"}
+    for x in r.get("results") or []:
+        if isinstance(x, dict):
+            rows.append((word.get(x.get("ok"), "failed"), str(x.get("name") or "")))
+    for x in r.get("commands") or []:
+        if isinstance(x, dict) and x.get("outcome"):
+            rows.append((str(x["outcome"]), f"{x.get('command', '')}: {x.get('why', '')}".rstrip(": ")))
+    if not rows:
+        try:
+            md = (folder / "report.md").read_text(encoding="utf-8").splitlines()
+        except OSError:
+            md = []
+        for ln in md:
+            cells = [c.strip() for c in ln.strip().strip("|").split("|")]
+            if len(cells) >= 2 and cells[0] in ("pass", "ok", "FAIL", "warn", "skip"):
+                rows.append(({"pass": "passed", "ok": "passed", "FAIL": "failed", "warn": "warning"}.get(cells[0], "skipped"), cells[1]))
+    counts = {k: sum(1 for o, _n in rows if o == k) for k in ("passed", "failed", "warning", "skipped")}
+    passed = r.get("passed") if isinstance(r.get("passed"), bool) else (counts["failed"] == 0 and bool(rows))
+    return {"kind": kind, "title": title, "folder": folder.name, "passed": passed, "counts": counts,
+            "skipped": str(r.get("skipped") or ""),
+            "failures": [n[:200] for o, n in rows if o == "failed"][:10],
+            "warnings": [n[:200] for o, n in rows if o == "warning"][:10]}
+
+
+def unit_counts(log: Path) -> tuple[int, int] | None:
+    """The unit tests' failed and passed from the dev check's log (pytest's last line: "6 failed, 4175 passed ..")."""
+    try:
+        text = log.read_text(encoding="utf-8", errors="replace")
+    except OSError:
+        return None
+    m = None
+    for m in re.finditer(r"^=+ (.*?) in [\d.]+s", text, re.M):
+        pass
+    if not m:
+        return None
+    got = {w: int(n) for n, w in re.findall(r"(\d+) (failed|passed|error|errors)\b", m.group(1))}
+    return got.get("failed", 0) + got.get("error", 0) + got.get("errors", 0), got.get("passed", 0)
+
+
+def failed_of(s: dict, kind: str, step: dict) -> tuple[int, int] | None:
+    """A step's failed and total, for the one line a step at the top (owner, 1 Dec 2026, 14:09: "one line for how many
+    tests failed in each Step ... just step name and number failed out of total, dont tell warnings", D1043): a warning
+    counts in the total, never as failed; None when the step left no figures."""
+    if kind == "dev" and s.get("dev"):
+        u = s["dev"].get("unit")                          # the unit tests one by one when the log says how many
+        subs = [x for x in s["dev"].get("steps") or [] if not (u and x.get("title") == "tests")]
+        f, t = sum(1 for x in subs if not x.get("passed")), len(subs)
+        return (f + u[0], t + u[0] + u[1]) if u else ((f, t) if t else None)
+    if kind == "selftest" and s.get("selftest", {}).get("tally"):
+        t = s["selftest"]["tally"]
+        return int(t.get("failed") or 0), sum(int(t.get(k) or 0) for k in ("passed", "failed", "warning"))
+    if kind == "backup" and s.get("backup"):
+        return s["backup"]["failed"], s["backup"]["checks"]
+    if kind == "sonar" and s.get("sonar") and s["sonar"].get("issues") is not None:
+        return int(s["sonar"].get("to_fix") or 0), int(s["sonar"]["issues"]) + int(s["sonar"].get("hotspots") or 0)
+    if kind == "dr" and s.get("dr", {}).get("steps"):
+        st = s["dr"]["steps"]
+        return sum(1 for x in st if x.get("state") == "FAILED"), len(st)
+    if kind == "containers":
+        return (0 if step.get("passed") else 1), 1
+    m = next((x for x in s.get("more") or [] if x.get("kind") == kind), None)
+    if m and not m.get("skipped"):
+        c = m.get("counts") or {}
+        return c.get("failed", 0), c.get("passed", 0) + c.get("failed", 0) + c.get("warning", 0)
+    return None
+
+
 def _newest(tests: Path, match, since: float) -> Path | None:
     """The newest folder or file under work/tests that match() takes, made or changed since the full test began."""
     found = []
@@ -94,7 +176,7 @@ def gather(tests: Path, since: float, steps: list[tuple[str, bool, str]], *, ver
     if dev:
         d = _json(dev) or {}
         out["dev"] = {"file": d.get("log") or dev.name, "passed": bool(d.get("passed")), "coverage": d.get("coverage"),
-                      "steps": d.get("steps") or []}
+                      "steps": d.get("steps") or [], "unit": unit_counts(tests / (d.get("log") or ""))}
         out["details"] += [dev.name] + ([d["log"]] if d.get("log") else [])
     run = _newest(tests, lambda p: p.is_dir() and RUN_FOLDER.match(p.name), since)
     if run:
@@ -131,6 +213,30 @@ def gather(tests: Path, since: float, steps: list[tuple[str, bool, str]], *, ver
     if dr:
         out["dr"] = {"folder": dr.name, **drill_report(dr / "report.md")}
         out["details"].append(dr.name)
+    out["more"] = []
+    for kind, title, prefix, card in MORE:
+        f = _newest(tests, lambda p, x=prefix: p.is_dir() and p.name.startswith(x), since)
+        if f:
+            out["more"].append(part_summary(f, kind, card))
+            out["details"].append(f.name)
+    # the self-test's end-to-end suites on lines of their own, after it (owner, 14:10: "It doesnt show story test site
+    # mirroring please add those too"): the story and the API scenarios, from its suites' counts
+    suites = (out.get("selftest") or {}).get("by_suite") or {}
+    at = next((i for i, x in enumerate(out["steps"]) if x.get("kind") == "selftest"), None)
+    if at is not None:
+        for key, title in (("story", "story (the end-to-end story)"), ("api-scenario", "API scenarios (end to end)")):
+            c = suites.get(key)
+            if isinstance(c, dict):
+                at += 1
+                out["steps"].insert(at, {"title": title, "passed": not c.get("failed"), "why": "", "kind": key, "within": "self-test",
+                                         "failed_of": [int(c.get("failed") or 0), sum(int(c.get(k) or 0) for k in ("passed", "failed", "warning"))]})
+    for x in out["steps"]:                              # the one line a step: failed of the total (D1043)
+        if x.get("kind") in ("story", "api-scenario"):
+            x["skipped"] = ""
+            continue
+        fo = failed_of(out, x.get("kind") or "", x)
+        x["failed_of"] = list(fo) if fo else None
+        x["skipped"] = next((m["skipped"] for m in out["more"] if m.get("kind") == x.get("kind") and m.get("skipped")), "")
     return out
 
 
@@ -417,6 +523,13 @@ def cards(s: dict) -> list[str]:
                  + f'<p>{_link(f"../{dr["folder"]}/report.md", "The whole report")}</p>')
                 if dr else f"<p>{html.escape((dst or {}).get('why') or '')}</p>")
         out.append(f'<section class="card"><h2>DR drill {_state((dst or dr or {}).get("passed"))}</h2>{body}</section>')
+    shown = {m.get("kind") for m in s.get("more") or []}
+    for kind, _title, _p, card in MORE:                   # a step that wrote nothing still shows why
+        if kind in steps and kind not in shown:
+            out.append(f'<section class="card"><h2>{html.escape(card)} {_state(steps[kind].get("passed"))}</h2>'
+                       f'<p>{html.escape(steps[kind].get("why") or "")}</p></section>')
+    for m in s.get("more") or []:
+        out.append(more_card(m, steps.get(m.get("kind"))))
     ct = steps.get("containers")
     if ct:
         out.append(f'<section class="card"><h2>Test containers {_state(ct.get("passed"))}</h2><p>'
@@ -425,26 +538,78 @@ def cards(s: dict) -> list[str]:
     return out
 
 
+def more_card(m: dict, step: dict | None) -> str:
+    """A card for one of the later parts: its counts, its failures and warnings by name, a link to its report."""
+    c = m.get("counts") or {}
+    ok = (step or {}).get("passed", m.get("passed"))
+    state = (_state(ok) if not (ok and c.get("warning")) else '<span class="pill warn">passed, with warnings</span>')
+    if m.get("skipped"):
+        state = '<span class="pill none">skipped</span>'
+    lists = "".join(f"<h3>{h}</h3><ul>" + "".join(f"<li>{html.escape(x)}</li>" for x in xs) + "</ul>"
+                    for h, xs in (("Failed", m.get("failures") or []), ("Warnings", m.get("warnings") or [])) if xs)
+    body = (f"<p>{html.escape(m['skipped'])}</p>" if m.get("skipped") else
+            f'<p class="big">{c.get("passed", 0)} passed · {c.get("failed", 0)} failed · {c.get("warning", 0)} warnings'
+            f' · {c.get("skipped", 0)} skipped</p>')
+    return (f'<section class="card"><h2>{html.escape(str(m.get("title")))} {state}</h2>{body}{lists}'
+            f'<p>{_link(f"../{m.get("folder")}/report.md", "The whole report")}</p></section>')
+
+
 CSS = """body{font-family:system-ui,Segoe UI,Arial,sans-serif;margin:24px;color:#1f2328;background:#f6f8fa}
 h1{margin:0 0 4px}.quiet{color:#57606a;font-size:13px}.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(320px,1fr));gap:16px;margin-top:16px}
 .card{background:#fff;border:1px solid #d0d7de;border-radius:10px;padding:14px 16px}.card h2{font-size:17px;margin:0 0 10px}
 .card h3{font-size:13px;margin:10px 0 4px;color:#57606a}table{border-collapse:collapse;width:100%;font-size:13px}
 th{text-align:left;font-weight:500;color:#57606a;padding:3px 8px 3px 0;vertical-align:top}td{padding:3px 0}
 .pill{font-size:12px;border-radius:10px;padding:2px 8px;margin-left:6px;vertical-align:middle;color:#fff}
-.good{background:#1a7f37}.bad{background:#c62828}.none{background:#8a8f98}.big{font-size:16px;font-weight:600}
-.ring{text-align:center}ol{margin:6px 0 0 18px;padding:0;font-size:14px}.wide{grid-column:1/-1}.pair{display:flex;justify-content:center;gap:32px;margin:4px 0 8px}.where{margin:8px 0;padding:8px 12px;border-left:4px solid #2563eb;background:#fff}"""
+.good{background:#1a7f37}.bad{background:#c62828}.warn{background:#b7791f}.none{background:#8a8f98}.big{font-size:16px;font-weight:600}
+.ring{text-align:center}ol{margin:6px 0 0 18px;padding:0;font-size:14px}table.steps{width:auto;font-size:14px;margin:6px 0;background:#fff}table.steps td,table.steps th{padding:3px 12px;border-bottom:1px solid #d0d7de}table.steps td:nth-child(n+2){text-align:right}.wide{grid-column:1/-1}.pair{display:flex;justify-content:center;gap:32px;margin:4px 0 8px}.where{margin:8px 0;padding:8px 12px;border-left:4px solid #2563eb;background:#fff}"""
+
+
+def pct(failed: int, total: int) -> str:
+    """The share passed, one decimal: "99.4%" (pure); "-" with nothing counted."""
+    return f"{(total - failed) * 100 / total:.1f}%" if total else "-"
+
+
+def step_rows(steps: list[dict]) -> tuple[list[list[str]], list[str]]:
+    """The table of steps (owner, 14:11: "in a table ... have a total ... tell % passed", D1043): a row a step (step,
+    failed, total, % passed) and the total row; a row within another step (the self-test's story and API scenarios) is
+    shown but not added again to the total."""
+    rows, f_all, t_all = [], 0, 0
+    for x in steps:
+        fo = x.get("failed_of")
+        if x.get("skipped"):
+            rows.append([str(x.get("title")), "skipped", "", ""])
+        elif fo:
+            rows.append([str(x.get("title")) + (f" (within the {x['within']})" if x.get("within") else ""),
+                         f"{fo[0]:,}", f"{fo[1]:,}", pct(fo[0], fo[1])])
+            if not x.get("within"):
+                f_all, t_all = f_all + fo[0], t_all + fo[1]
+        else:
+            rows.append([str(x.get("title")), "passed" if x.get("passed") else "failed", "", ""])
+    return rows, ["Total", f"{f_all:,}", f"{t_all:,}", pct(f_all, t_all)]
+
+
+def step_line(x: dict) -> str:
+    """A step's one line: "6 failed of 4187", "skipped", or passed or failed when it left no figures (D1043)."""
+    if x.get("skipped"):
+        return "skipped"
+    fo = x.get("failed_of")
+    if fo:
+        return f"{fo[0]:,} failed of {fo[1]:,}"
+    return "passed" if x.get("passed") else "failed"
 
 
 def page(s: dict) -> str:
     """The whole page."""
-    steps = "".join(f"<li>{'ok' if x.get('passed') else '<b>FAILED</b>'} {html.escape(str(x.get('title')))}"
-                    + (f": {html.escape(str(x['why']))}" if x.get("why") else "") + "</li>" for x in s.get("steps") or [])
+    rows, total = step_rows(s.get("steps") or [])
+    steps = ("<tr><th>Step</th><th>Failed</th><th>Total</th><th>% passed</th></tr>"
+             + "".join("<tr>" + "".join(f"<td>{html.escape(c)}</td>" for c in r) + "</tr>" for r in rows)
+             + "<tr class=\"total\">" + "".join(f"<td><b>{html.escape(c)}</b></td>" for c in total) + "</tr>")
     return (f'<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><title>Full test {html.escape(s["finished_at"])}</title>'
             f'<meta name="viewport" content="width=device-width, initial-scale=1"><style>{CSS}</style></head><body>'
             f'<h1>EA Explorer full test {_state(s.get("passed"))}</h1>'
             f'<p class="quiet">Version {html.escape(s.get("version") or "?")} · began {html.escape(s.get("started_at") or "")} · '
             f'ended {html.escape(s.get("finished_at") or "")}' + (f' · by {html.escape(s["by"])}' if s.get("by") else "")
-            + '</p><ol>' + steps + '</ol>' + where_it_stands(s) + '<div class="grid">' + "".join(cards(s))
+            + '</p><table class="steps">' + steps + '</table>' + where_it_stands(s) + '<div class="grid">' + "".join(cards(s))
             + gaps_card(s.get("gaps")) + '</div>'
             '<p class="quiet">The figures on this page stay when the detailed files are deleted (eax test prune, or System '
             'admin &gt; Self-test &gt; History); its links then no longer open.</p></body></html>')
