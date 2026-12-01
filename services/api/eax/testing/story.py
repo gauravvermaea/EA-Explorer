@@ -763,6 +763,23 @@ def plan() -> dict:
                         "left_out": [{"screen": k, "why": v} for k, v in LEFT_OUT.items()]}}
 
 
+def prune(folder: Path) -> list[str]:
+    """Only the newest story's pictures and video are kept (owner, 1 Dec 2026, 07:39: "Play the story should only keep last
+    story video and screens", D1036): the story folder of every other run beside this one removed, and in this one only
+    story.webm of the videos (a tab the story opened records one of its own). Returns the runs whose story went."""
+    import shutil
+    gone = []
+    for other in sorted(folder.parent.iterdir()) if folder.parent.is_dir() else []:
+        if other.is_symlink() or other.resolve() == folder.resolve() or not (other / FOLDER).is_dir():
+            continue                                     # this run, also through a link to it, is kept
+        shutil.rmtree(other / FOLDER, ignore_errors=True)
+        gone.append(other.name)
+    for v in (folder / FOLDER).glob("*.webm") if (folder / FOLDER).is_dir() else []:
+        if v.name != "story.webm":
+            v.unlink(missing_ok=True)
+    return gone
+
+
 def save(folder: Path, data: dict) -> None:
     """story.json in the run's folder, written after each scene so the Story tab can follow a run as it goes."""
     (folder / FOLDER).mkdir(parents=True, exist_ok=True)
@@ -943,6 +960,9 @@ def run(ids: dict[str, str], ticket: str, folder: Path, record: Callable[..., No
     try:
         save(folder, data)
         (out / "captions.txt").write_text(captions(data), encoding="utf-8")
+        gone = prune(folder)                             # only this, the newest story, is kept (D1036)
+        if gone:
+            log(f"story: the older stories' pictures and video removed ({len(gone)} run(s))")
     except OSError:
         pass
     left = data["screens"]["not_reached"]

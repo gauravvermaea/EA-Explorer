@@ -51,7 +51,8 @@ function Player({ runId, scenes, onClose }) {
 }
 
 export default function StoryTab({ runs }) {
-  const withStory = (runs || []).filter(hasStory);
+  // only the newest story is kept, its pictures and video (D1036): the older runs' are removed when a story ends
+  const withStory = (runs || []).filter(hasStory).slice(0, 1);
   const [runId, setRunId] = useState(null);
   const [data, setData] = useState(null);
   const [err, setErr] = useState("");
@@ -71,7 +72,8 @@ export default function StoryTab({ runs }) {
     <div className="story-tab">
       <p className="quiet small">One connected story through the screens: the people take turns in one browser, each scene's picture is kept,
         and a part that fails stops the story (the parts after it show as skipped). Admin screens are only looked at. The captions and
-        pictures, and the whole story as one video, are the material for a video of the whole app.</p>
+        pictures, and the whole story as one video, are the material for a video of the whole app. Only the newest
+        story is kept: when a story ends, the older runs' pictures and video are removed.</p>
       <div className="row-gap filters">
         <label>Run <select value={id} onChange={(e) => setRunId(Number(e.target.value))}>
           {withStory.map((r) => <option key={r.id} value={r.id}>{`${r.id} · ${fmtDateTime(r.finished_at || r.started_at)} · ${r.state}`}</option>)}

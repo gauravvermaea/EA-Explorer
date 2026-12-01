@@ -169,6 +169,9 @@ The working rules, written once (AGENTS.md has them in full):
 
 ## What was just done
 
+1 Dec 2026, morning (D1036): only the newest story's pictures and video are kept; the older runs' are removed when a
+story ends.
+
 1 Dec 2026, morning (D1035): OCR is EAX_DOCUMENTS_OCR in the config file (off on a laptop, on elsewhere), applied at
 every start before the packs load (the documents already there asked to be read once), and the header's start-up list
 shows OCR with its percent and the documents and pages.

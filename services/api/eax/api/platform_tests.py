@@ -834,7 +834,8 @@ class TestStory(MethodView):
             folder = conn.execute(text("SELECT folder FROM tests.test_runs WHERE id = :id"), {"id": run_id}).scalar()
         raw = _run_file(folder, f"{story.FOLDER}/{story.FILE}") if folder else None
         if not raw:
-            abort(404, message=f"Run {run_id} has no story: the story runs in the full test (or eax test story).")
+            abort(404, message=f"Run {run_id} has no story kept: only the newest story's pictures and video are kept (D1036); "
+                               "the story runs in the full test (or eax test story).")
         try:
             data = json.loads(raw)
         except ValueError:
