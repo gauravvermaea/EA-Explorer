@@ -169,6 +169,12 @@ The working rules, written once (AGENTS.md has them in full):
 
 ## What was just done
 
+1 Dec 2026, morning (D1034): the backup cases wait for their project's repository to be built before fingerprinting it
+(C8 compared a half-built project with a fully built restore).
+
+1 Dec 2026, morning (D1033): an application backup goes on after one model's, project's or the organisation part's
+database error (each in a savepoint); the backup cases' C1, C2 and C6 failed from it.
+
 1 Dec 2026, morning (D1032): a change to an entity added but not committed yet is no longer a commit clash (the backup
 cases' C0 in the full test).
 

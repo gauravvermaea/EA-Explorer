@@ -22,6 +22,7 @@ job runner. How many are kept is set on Administration > Backups (D222); pinned 
 
 from __future__ import annotations
 
+import contextlib
 import io
 import json
 import os
@@ -256,7 +257,8 @@ def application_backup(conn, user, tag: str, models: list[str] | None = None, ke
                         "the partial backup was deleted.", {"name": name, "stopped": True, "models": ok})
             file = f"{_slug(r['name'], 40) or 'model'}-{str(r['guid'])[:8]}{SUFFIX}"
             try:
-                data, info = model_file(conn, str(r["guid"]), user.username, f"application backup {tag}")
+                with conn.begin_nested():                  # a database error in one model leaves the others' transaction
+                    data, info = model_file(conn, str(r["guid"]), user.username, f"application backup {tag}")   # usable (D1033)
                 (folder / file).write_bytes(data)
                 checked = written_ok(folder / file)        # read back and checked (D968)
                 manifest["models"].append({"id": str(r["guid"]), "name": r["name"], "kind": r["kind_code"], "file": file,
@@ -273,7 +275,8 @@ def application_backup(conn, user, tag: str, models: list[str] | None = None, ke
             _write_json(folder.parent / "manifest.json", manifest)
             _backup_projects(conn, user, folder.parent, manifest, tag, only={str(x).lower() for x in projects})
     finally:
-        _bypass(conn, False)
+        with contextlib.suppress(Exception):   # an ended transaction ends the bypass with it; the real error is raised
+            _bypass(conn, False)
     p_ok = len([p for p in manifest["projects"] if p["status"] == "ok"])
     p_failed = len(manifest["projects"]) - p_ok
     docs = sum(p.get("documents", 0) for p in manifest["projects"])
@@ -314,7 +317,8 @@ def _backup_projects(conn, user, run_dir: Path, manifest: dict, tag: str, only: 
                 continue
             file = f"{_slug(p['name'], 40) or 'project'}-{str(p['guid'])[:8]}{pb.SUFFIX}"
             try:
-                data, info = pb.project_file(conn, pc, user, p, f"application backup {tag}", with_models=False)
+                with _savepoints(conn, pc):                # one project's database error does not end the others (D1033)
+                    data, info = pb.project_file(conn, pc, user, p, f"application backup {tag}", with_models=False)
                 (out / file).write_bytes(data)
                 checked = written_ok(out / file)           # read back and checked (D968)
                 manifest["projects"].append({"id": str(p["guid"]), "name": p["name"], "file": file, "status": "ok",
@@ -328,12 +332,26 @@ def _backup_projects(conn, user, run_dir: Path, manifest: dict, tag: str, only: 
 ORG_FILE = "organisation.eaxorg.zip"
 
 
+@contextlib.contextmanager
+def _savepoints(conn, pc):
+    """A savepoint on the repository's connection and, when the projects have their own database, on theirs: a database
+    error inside rolls back to it and the backup goes on with the next project (run of 1 Dec 2026: one error left the
+    transaction ended, so every later step and the backup itself failed, D1033)."""
+    with conn.begin_nested():
+        if pc is conn:
+            yield
+        else:
+            with pc.begin_nested():
+                yield
+
+
 def _backup_organisation(conn, run_dir: Path, manifest: dict) -> None:
     """The organisation part (D410): what belongs to no model or project (org_backup)."""
     from . import org_backup as ob
     from .background import _projects_beside
     try:
-        with _projects_beside(conn) as pc, zipfile.ZipFile(run_dir / ORG_FILE, "w", zipfile.ZIP_DEFLATED) as z:
+        with _projects_beside(conn) as pc, zipfile.ZipFile(run_dir / ORG_FILE, "w", zipfile.ZIP_DEFLATED) as z, \
+                _savepoints(conn, pc):
             info = ob.write(z, conn, pc)
         manifest["organisation"] = {"file": ORG_FILE, "status": "ok", **info}
     except Exception as exc:  # noqa: BLE001 - the models and projects are kept; the organisation part is said missing

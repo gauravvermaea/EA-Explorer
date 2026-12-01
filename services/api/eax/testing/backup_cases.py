@@ -292,6 +292,23 @@ def compare_projects(before: dict, after: dict, whole: bool = False, files: bool
     return out
 
 
+def wait_built(project: str, seconds: int = 1200, every: float = 10.0, sleep=time.sleep) -> tuple[str, int]:
+    """Waits until a project's repository is built (repo_state ready: every template copied into its document classes);
+    (its state, the seconds waited). Run of 1 Dec 2026: the project's fingerprint was taken while its repository was
+    still being built (28 documents), and the project restored from its backup was built to the end (175), so C8 saw a
+    difference that was only time (D1034)."""
+    from .. import projects as pj
+    waited, st = 0, ""
+    while True:
+        with pj.connections() as pc:
+            row = pc.execute(text("SELECT repo_state FROM proj.projects WHERE guid = CAST(:g AS uuid)"), {"g": project}).first()
+        st = row[0] if row else ""
+        if st in ("ready", "") or waited >= seconds:
+            return st, waited
+        sleep(every)
+        waited += int(every)
+
+
 def fingerprint(state: dict) -> dict:
     """{models: [guid], projects: [guid]} -> their fingerprints."""
     from .. import projects as pj
@@ -386,6 +403,10 @@ def start(state: dict) -> dict:
             doc = (d or {}).get("id") if isinstance(d, dict) else None
             if _ok(made, "a document with its file", s in (200, 201) and bool(doc), _why(d)):
                 extra.update(document=str(doc), document_sha=hashlib.sha256(content).hexdigest())
+    if proj:                                        # every document of the project made before its fingerprint (D1034)
+        state_now, waited = wait_built(proj)
+        _ok(made, "the project's repository built (its documents all made)", state_now == "ready",
+            f"still {state_now or 'unknown'} after {waited} s")
     saved = _keep_for_the_test()
     return {"run_id": run_id, "sid": sid, "token": tokens["super-admin"], "ids": {**ids, **extra}, "made": made,
             "calls": a.calls, "schedules_saved": saved}
