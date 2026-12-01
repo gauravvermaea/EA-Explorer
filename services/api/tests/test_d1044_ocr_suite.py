@@ -12,10 +12,11 @@ import pytest
 REPO = Path(__file__).resolve().parents[3]
 sys.path.insert(0, str(REPO))
 
+from eaxcli import ocr_test as T  # noqa: E402
+
 from eax import documents_ocr as docr  # noqa: E402
 from eax import mayan  # noqa: E402
 from eax import settings as S  # noqa: E402
-from eaxcli import ocr_test as T  # noqa: E402
 
 
 # ---------------------------------------------------------------- applied once a start

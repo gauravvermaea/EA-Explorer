@@ -10,7 +10,6 @@ from __future__ import annotations
 import ast
 import json
 import re
-import subprocess
 import sys
 import time
 from pathlib import Path
@@ -49,8 +48,9 @@ def test_at_the_time_limit_it_and_what_it_started_are_stopped(tmp_path):
     if sys.platform != "win32" and mark.exists():          # the child is gone too
         pid = int(mark.read_text())
         time.sleep(0.5)
-        gone = subprocess.run(["ps", "-p", str(pid), "-o", "stat="], capture_output=True, text=True).stdout.strip()
-        assert gone in ("", "Z"), f"the child {pid} is still running ({gone})"
+        stat = Path(f"/proc/{pid}/stat")                    # no ps in the test runner (dev check, 1 Dec 2026)
+        state = stat.read_text().rsplit(")", 1)[1].split()[0] if stat.exists() else ""
+        assert state in ("", "Z", "X"), f"the child {pid} is still running ({state})"
 
 
 def test_the_basic_install_has_a_time_limit_under_two_hours():

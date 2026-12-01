@@ -55,11 +55,13 @@ class Ocr:
         return ok is True
 
     def helper(self, cmd: str, state: dict | None = None) -> dict:
+        """One command of the helper in the api container (eax.testing.ocr_check): its JSON answer."""
         out = self.api(cmd, state or {})
         return out if isinstance(out, dict) else {"error": "no answer"}
 
 
 def _on(x) -> str:
+    """on or off, in words."""
     return "on" if x else "off"
 
 
@@ -98,7 +100,7 @@ def run(o: Ocr, restart: bool = False) -> None:
         o.rec("O3", "the documents already there were asked to be read at the start", bool(p.get("existing_asked"))
               and p.get("state") in ("running", "done", "parked"),
               f"{p.get('documents')} document(s) asked at {p.get('started_at')}; now {p.get('state')}, {q.get('waiting', 0)} "
-              f"page(s) waiting, {q.get('parked', 0)} held; the packs: {(s.get('packs') or {}).get('state')}")
+              f"page(s) waiting, {q.get('parked', 0)} held; the packs: {(s.get('packs') or {}).get('status')}")
     else:
         o.rec("O3", "OCR off: no OCR job waits", not q.get("waiting") and not q.get("parked"),
               f"{q.get('waiting', 0)} waiting, {q.get('parked', 0)} held")

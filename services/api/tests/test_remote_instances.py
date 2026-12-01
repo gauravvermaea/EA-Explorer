@@ -30,9 +30,12 @@ def test_the_mode_is_a_configuration_option(monkeypatch):
 
 
 def test_a_kept_key_is_encrypted(monkeypatch):
+    from eax import config
     from eax import remote_instances as ri
     from eax.metamodel_edit import EditError
     monkeypatch.setenv("EAX_REMOTE_SECRET_KEY", "")
+    # no key as a Docker secret either (the site mirror test makes one for the test runner too: dev check, 1 Dec 2026)
+    monkeypatch.setattr(config, "secret", lambda name: "")
     with pytest.raises(EditError):
         ri.encrypt("x")
     monkeypatch.setenv("EAX_REMOTE_SECRET_KEY", "a-long-enough-secret")

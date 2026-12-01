@@ -24,8 +24,6 @@ import uuid
 from datetime import UTC, datetime
 from pathlib import Path
 
-from sqlalchemy import text
-
 PAGE = Path(__file__).with_name("ocr_page.png")
 WORDS = ("QUOKKA", "7319")                 # on ocr_page.png
 PROBE = "ocr_eax_selftest_probe"           # a queue no worker reads: Documents' workers read the queue named ocr only
@@ -51,13 +49,12 @@ def _types() -> list[dict]:
 
 
 def _packs(conn) -> dict:
-    from .. import databases
+    """The industry packs' line of the start-up list (its state and how far): only said with O3, never waited for."""
+    from .. import startup_status as ss
     try:
-        r = databases.on("operations", conn).execute(text(
-            "SELECT state, done, total, detail, updated_at FROM operations.startup_parts WHERE part = 'packs'")).mappings().first()
+        return ss._packs(conn) or {}
     except Exception:  # noqa: BLE001 - before the migration
-        r = None
-    return {k: (str(v) if k == "updated_at" else v) for k, v in dict(r).items()} if r else {}
+        return {}
 
 
 def start(state: dict) -> dict:
