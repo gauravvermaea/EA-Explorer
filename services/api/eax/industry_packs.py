@@ -538,6 +538,13 @@ def load_shipped_each(actor: str = "system:seed", engine=None) -> dict:
     engine = engine or get_engine()
     if not PACKS_DIR.is_dir():
         return {"message": f"no folder {PACKS_DIR}; nothing to load", "skipped": True}
+    if actor == "system:seed":                         # a start: OCR's config value applied once, by the first load (D1044)
+        try:
+            from . import documents_ocr as docr
+            with engine.begin() as c:
+                docr.start_pending(c)
+        except Exception as exc:  # noqa: BLE001 - the packs load either way
+            log.warning("industry packs: OCR's start not marked (%s)", exc)
     # R5.38: the lock's connection is in autocommit, so it sits "idle", never "idle in transaction" for the whole load
     # (the start-up load has no 8-minute budget and ran for about an hour on 15 Nov 2026): database maintenance ends
     # sessions idle in a transaction longer than its setting (30 minutes by default), and it ended this one, so the

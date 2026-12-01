@@ -597,6 +597,13 @@ and IT Admins.
           project; it does not touch others'
           (about 20 to 40 minutes). Runs in eax test full after backup-restore. The report:
           work/tests/backup-cases-<time>/report.md. The command line only.
+  ocr     the OCR suite (D1044), on its own, never in eax test full; it asks nothing and switches nothing: the config
+          file's EAX_DOCUMENTS_OCR is the setting after the start, every document type in Documents reads scanned pages
+          as it says, on: the documents already there asked at the start (off: nothing waits), the start-up list's OCR
+          line, a later packs run leaves a change made on the screen alone, the OCR window parks and puts back the
+          queue (a probe of its own), a scanned page of its own read (up to 15 minutes; longer is a warning). --restart
+          restarts EA Explorer first (eax restart --wait-all), the case of OCR on, eax down then up. The report:
+          work/tests/ocr-<time>/report.md. The command line only.
   release  the release as other people get it, tested the way the DR drill tests a recovery (D980): the release
           images built here as GitHub Actions builds them (deploy/release/docker-bake.hcl, this machine's processor),
           the deploy repository made in a folder beside this one (<folder>-release-test, a Docker project of its own),

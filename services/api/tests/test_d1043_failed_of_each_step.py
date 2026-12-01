@@ -79,7 +79,7 @@ def test_the_page_has_the_steps_as_a_table_with_a_total_and_the_share_passed(tmp
     s, _by_ = _by(tmp_path)
     page = F.page(s)
     head = page.split('<table class="steps">', 1)[1].split("</table>", 1)[0]
-    assert "<th>Step</th><th>Failed</th><th>Total</th><th>% passed</th>" in head
+    assert "<th>Step</th><th>Failed</th><th>Total</th><th>% passed</th><th>Start</th><th>End</th><th>Time</th>" in head
     assert "<td>dev check</td><td>7</td><td>4,184</td><td>99.8%</td>" in head
     assert "<td>self-test</td><td>24</td><td>4,233</td><td>99.4%</td>" in head
     assert "<td>story (the end-to-end story) (within the self-test)</td><td>1</td><td>2</td><td>50.0%</td>" in head
@@ -92,7 +92,7 @@ def test_the_total_adds_each_step_once(tmp_path):
     rows, total = F.step_rows(s["steps"])
     # dev 7/4184, self-test 24/4233 (its story and scenarios not again), backup 0/2, cases 1/3, sonar 28/201,
     # DR 0/2, containers 0/1; release passed with no figures, upgrade skipped
-    assert total == ["Total", "60", "8,626", "99.3%"]
+    assert total[:4] == ["Total", "60", "8,626", "99.3%"]
     assert F.pct(0, 0) == "-" and F.pct(1, 4) == "75.0%"
 
 

@@ -112,12 +112,10 @@ def unit_counts(log: Path) -> tuple[int, int] | None:
         text = log.read_text(encoding="utf-8", errors="replace")
     except OSError:
         return None
-    m = None
-    for m in re.finditer(r"^=+ (.*?) in [\d.]+s", text, re.M):
-        pass
-    if not m:
+    found = re.findall(r"^=+ (.*?) in [\d.]+s", text, re.M)     # the last such line is pytest's summary
+    if not found:
         return None
-    got = {w: int(n) for n, w in re.findall(r"(\d+) (failed|passed|error|errors)\b", m.group(1))}
+    got = {w: int(n) for n, w in re.findall(r"(\d+) (failed|passed|error|errors)\b", found[-1])}
     return got.get("failed", 0) + got.get("error", 0) + got.get("errors", 0), got.get("passed", 0)
 
 
@@ -162,13 +160,14 @@ def _newest(tests: Path, match, since: float) -> Path | None:
 
 
 def gather(tests: Path, since: float, steps: list[tuple[str, bool, str]], *, version: str = "", by: str = "",
-           now: float | None = None) -> dict:
+           now: float | None = None, times: dict | None = None) -> dict:
     """The full test's summary from each step's own files (pure but for reading them)."""
     now = now or time.time()
     since = since - 60                                  # a folder named a moment before the clock was read
     out: dict = {"folder": "full-" + time.strftime("%Y%m%dT%H%M%SZ", time.gmtime(now)), "version": version, "by": by,
                  "started_at": time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime(since + 60)),
                  "finished_at": time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime(now)),
+                 "began_local": _clock(since + 60), "ended_local": _clock(now), "minutes": round((now - since - 60) / 60, 1),
                  "passed": all(p for _t, p, _w in steps),
                  "steps": [{"title": t, "passed": p, "why": w, "kind": KINDS.get(t, "")} for t, p, w in steps],
                  "details": []}
@@ -214,7 +213,7 @@ def gather(tests: Path, since: float, steps: list[tuple[str, bool, str]], *, ver
         out["dr"] = {"folder": dr.name, **drill_report(dr / "report.md")}
         out["details"].append(dr.name)
     out["more"] = []
-    for kind, title, prefix, card in MORE:
+    for kind, _title, prefix, card in MORE:
         f = _newest(tests, lambda p, x=prefix: p.is_dir() and p.name.startswith(x), since)
         if f:
             out["more"].append(part_summary(f, kind, card))
@@ -230,6 +229,10 @@ def gather(tests: Path, since: float, steps: list[tuple[str, bool, str]], *, ver
                 at += 1
                 out["steps"].insert(at, {"title": title, "passed": not c.get("failed"), "why": "", "kind": key, "within": "self-test",
                                          "failed_of": [int(c.get("failed") or 0), sum(int(c.get(k) or 0) for k in ("passed", "failed", "warning"))]})
+    for x in out["steps"]:                              # each step's start, end and minutes (D1045)
+        t = (times or {}).get(x.get("title"))
+        if t:
+            x["start"], x["end"], x["minutes"] = _clock(t[0]), _clock(t[1]), round((t[1] - t[0]) / 60, 1)
     for x in out["steps"]:                              # the one line a step: failed of the total (D1043)
         if x.get("kind") in ("story", "api-scenario"):
             x["skipped"] = ""
@@ -564,28 +567,43 @@ th{text-align:left;font-weight:500;color:#57606a;padding:3px 8px 3px 0;vertical-
 .ring{text-align:center}ol{margin:6px 0 0 18px;padding:0;font-size:14px}table.steps{width:auto;font-size:14px;margin:6px 0;background:#fff}table.steps td,table.steps th{padding:3px 12px;border-bottom:1px solid #d0d7de}table.steps td:nth-child(n+2){text-align:right}.wide{grid-column:1/-1}.pair{display:flex;justify-content:center;gap:32px;margin:4px 0 8px}.where{margin:8px 0;padding:8px 12px;border-left:4px solid #2563eb;background:#fff}"""
 
 
+def _clock(t: float) -> str:
+    """A moment on this computer's clock, as the table shows it: "30 Nov 23:32"."""
+    return time.strftime("%d %b %H:%M", time.localtime(t))
+
+
+def took(minutes) -> str:
+    """Minutes in words for the table: "46 min", "3 h 42 min", "-" when not known (pure)."""
+    if minutes is None:
+        return "-"
+    m = int(round(float(minutes)))
+    return f"{m // 60} h {m % 60} min" if m >= 60 else f"{m} min"
+
+
 def pct(failed: int, total: int) -> str:
     """The share passed, one decimal: "99.4%" (pure); "-" with nothing counted."""
     return f"{(total - failed) * 100 / total:.1f}%" if total else "-"
 
 
-def step_rows(steps: list[dict]) -> tuple[list[list[str]], list[str]]:
-    """The table of steps (owner, 14:11: "in a table ... have a total ... tell % passed", D1043): a row a step (step,
-    failed, total, % passed) and the total row; a row within another step (the self-test's story and API scenarios) is
+def step_rows(steps: list[dict], began: str = "", ended: str = "", minutes=None) -> tuple[list[list[str]], list[str]]:
+    """The table of steps (owner, 14:11: "in a table ... have a total ... tell % passed", D1043; 14:28: "put time start
+    time, end time and total time", D1045): a row a step (step, failed, total, % passed, start, end, time) and the total
+    row (the whole run's start, end and time); a row within another step (the self-test's story and API scenarios) is
     shown but not added again to the total."""
     rows, f_all, t_all = [], 0, 0
     for x in steps:
         fo = x.get("failed_of")
+        when = [x.get("start") or "", x.get("end") or "", took(x.get("minutes")) if x.get("minutes") is not None else ""]
         if x.get("skipped"):
-            rows.append([str(x.get("title")), "skipped", "", ""])
+            rows.append([str(x.get("title")), "skipped", "", "", *when])
         elif fo:
             rows.append([str(x.get("title")) + (f" (within the {x['within']})" if x.get("within") else ""),
-                         f"{fo[0]:,}", f"{fo[1]:,}", pct(fo[0], fo[1])])
+                         f"{fo[0]:,}", f"{fo[1]:,}", pct(fo[0], fo[1]), *when])
             if not x.get("within"):
                 f_all, t_all = f_all + fo[0], t_all + fo[1]
         else:
-            rows.append([str(x.get("title")), "passed" if x.get("passed") else "failed", "", ""])
-    return rows, ["Total", f"{f_all:,}", f"{t_all:,}", pct(f_all, t_all)]
+            rows.append([str(x.get("title")), "passed" if x.get("passed") else "failed", "", "", *when])
+    return rows, ["Total", f"{f_all:,}", f"{t_all:,}", pct(f_all, t_all), began, ended, took(minutes)]
 
 
 def step_line(x: dict) -> str:
@@ -600,8 +618,8 @@ def step_line(x: dict) -> str:
 
 def page(s: dict) -> str:
     """The whole page."""
-    rows, total = step_rows(s.get("steps") or [])
-    steps = ("<tr><th>Step</th><th>Failed</th><th>Total</th><th>% passed</th></tr>"
+    rows, total = step_rows(s.get("steps") or [], s.get("began_local") or "", s.get("ended_local") or "", s.get("minutes"))
+    steps = ("<tr><th>Step</th><th>Failed</th><th>Total</th><th>% passed</th><th>Start</th><th>End</th><th>Time</th></tr>"
              + "".join("<tr>" + "".join(f"<td>{html.escape(c)}</td>" for c in r) + "</tr>" for r in rows)
              + "<tr class=\"total\">" + "".join(f"<td><b>{html.escape(c)}</b></td>" for c in total) + "</tr>")
     return (f'<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><title>Full test {html.escape(s["finished_at"])}</title>'

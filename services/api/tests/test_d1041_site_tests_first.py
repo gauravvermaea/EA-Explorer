@@ -21,7 +21,7 @@ def _body() -> str:
 def test_the_site_is_tested_before_anything_stops_copies_or_installs_it():
     body = _body()
     at = [body.index(w) for w in ORDER]
-    assert at == sorted(at), [w for w, _ in sorted(zip(ORDER, at), key=lambda x: x[1])]
+    assert at == sorted(at), [w for w, _ in sorted(zip(ORDER, at, strict=True), key=lambda x: x[1])]
 
 
 def test_each_step_is_there_once_with_its_option():

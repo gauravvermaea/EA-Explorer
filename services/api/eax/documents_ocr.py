@@ -150,13 +150,22 @@ def env_choice(environ=None) -> bool:
     return (env.get("EAX_DEPLOYMENT") or "laptop").strip().strip("'\"").lower() != "laptop"
 
 
+def start_pending(conn) -> None:
+    """A start began: the config file's value is to be applied once, by the first packs load that reaches Documents
+    (D1044: the packs job runs every 10 minutes until every pack is in, and applied it each time, so a change made on the
+    screen went back within 10 minutes)."""
+    _write(conn, {**_read(conn), "apply_pending": True})
+
+
 def apply_at_start(conn, environ=None) -> str:
-    """At every start, before the industry packs go into Documents: the config file's value becomes the setting (the
+    """Once a start, before the industry packs go into Documents: the config file's value becomes the setting (the
     screen may change it until the next start) and is applied to Documents. On: every document type read as it comes in,
     and the documents already there asked to be read once (owner, 07:28: a start with OCR on read only what came after;
-    "ensure the ocr will index documents before the load"); off: no type read, every OCR job waiting cleared. Returns
-    what was done, in words."""
+    "ensure the ocr will index documents before the load"); off: no type read, every OCR job waiting cleared. A later run
+    of the packs job in the same start does nothing (start_pending, D1044). Returns what was done, in words."""
     from . import settings as S
+    if not _read(conn).get("apply_pending"):
+        return f"OCR: {ENV} already applied at this start (the screen may change it until the next start)"
     want = env_choice(environ)
     S.store(conn, {"documents_ocr": want})
     types = mayan.set_auto_ocr(want)
@@ -165,6 +174,7 @@ def apply_at_start(conn, environ=None) -> str:
         stopped(conn, n)
         return f"OCR off ({ENV}): {types} document type(s); {n} OCR job(s) waiting cleared"
     if _read(conn).get("existing_asked"):
+        _write(conn, {**_read(conn), "apply_pending": False})
         return f"OCR on ({ENV}): {types} document type(s); the documents already there were asked before"
     n = mayan.ocr_existing()
     started(conn, n)

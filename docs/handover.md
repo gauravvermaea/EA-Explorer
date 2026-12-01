@@ -169,6 +169,11 @@ The working rules, written once (AGENTS.md has them in full):
 
 ## What was just done
 
+1 Dec 2026, afternoon (D1045): the summary table has each step's start, end and time, and the run's in the Total row.
+
+1 Dec 2026, afternoon (D1044): eax test ocr, the OCR suite on its own (--restart for the start case); the packs
+job no longer puts the config file's OCR value back every 10 minutes.
+
 1 Dec 2026, afternoon (D1043): the summary starts with one line a step, N failed of M (the story and API scenarios
 too).
 

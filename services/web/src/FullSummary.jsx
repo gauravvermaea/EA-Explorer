@@ -81,20 +81,27 @@ function withCounts(s) {
   }
   return steps;
 }
-export function stepRows(steps) {
+// minutes in words: "46 min", "3 h 42 min" (as eaxcli/fullreport.took); each step's start, end and time (D1045)
+export const took = (m) => (m == null ? "-" : (() => { const v = Math.round(Number(m)); return v >= 60 ? `${Math.floor(v / 60)} h ${v % 60} min` : `${v} min`; })());
+export function stepRows(steps, s = {}) {
   let f = 0, t = 0;
   const rows = steps.map((x) => {
-    if (x.skipped) return [x.title, "skipped", "", ""];
-    if (!x.failed_of) return [x.title, x.passed ? "passed" : "failed", "", ""];
+    const when = [x.start || "", x.end || "", x.minutes != null ? took(x.minutes) : ""];
+    if (x.skipped) return [x.title, "skipped", "", "", ...when];
+    if (!x.failed_of) return [x.title, x.passed ? "passed" : "failed", "", "", ...when];
     const [a, b] = x.failed_of;
     if (!x.within) { f += a; t += b; }
-    return [x.within ? `${x.title} (within the ${x.within})` : x.title, n(a), n(b), pct(a, b)];
+    return [x.within ? `${x.title} (within the ${x.within})` : x.title, n(a), n(b), pct(a, b), ...when];
   });
-  return { rows, total: ["Total", n(f), n(t), pct(f, t)] };
+  // a summary kept before D1045 has the run's start and end in UTC only: shown on this browser's clock
+  const at = (iso) => (iso ? new Date(iso).toLocaleString("en-GB", { day: "2-digit", month: "short", hour: "2-digit", minute: "2-digit" }) : "");
+  const mins = s.minutes ?? (s.started_at && s.finished_at ? (Date.parse(s.finished_at) - Date.parse(s.started_at)) / 60000 : null);
+  return { rows, total: ["Total", n(f), n(t), pct(f, t), s.began_local || at(s.started_at), s.ended_local || at(s.finished_at), took(mins)] };
 }
 export function StepTable({ s }) {
-  const { rows, total } = stepRows(withCounts(s));
-  return (<table className="small full-steps"><thead><tr><th>Step</th><th>Failed</th><th>Total</th><th>% passed</th></tr></thead>
+  const { rows, total } = stepRows(withCounts(s), s);
+  return (<table className="small full-steps"><thead><tr><th>Step</th><th>Failed</th><th>Total</th><th>% passed</th>
+    <th>Start</th><th>End</th><th>Time</th></tr></thead>
     <tbody>{rows.map((r) => <tr key={r[0]}>{r.map((c, i) => <td key={i}>{c}</td>)}</tr>)}
       <tr>{total.map((c, i) => <td key={i}><b>{c}</b></td>)}</tr></tbody></table>);
 }

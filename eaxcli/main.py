@@ -146,15 +146,22 @@ def narrowed(rest: list[str]) -> bool:
     return bool(suites - {"all"}) or any(a.split("=", 1)[0] in NARROW for a in rest)
 
 
+STEP_TIMES: dict[str, tuple[float, float]] = {}   # each step's start and end (owner, 1 Dec 2026, 14:28, D1045)
+
+
 def full_step(title: str, run) -> tuple[str, bool, str]:
-    """One step of the full test: (title, passed, why not); a step that breaks never stops the next one."""
+    """One step of the full test: (title, passed, why not); a step that breaks never stops the next one. Its start and
+    end are kept in STEP_TIMES for the summary."""
     say(f"\n=== the full test: {title}")
+    t0 = time.time()
     try:
         code = run()
     except Failure as exc:
         return title, False, str(exc)
     except Exception as exc:  # noqa: BLE001 - said, and the next step runs
         return title, False, f"{type(exc).__name__}: {exc}"
+    finally:
+        STEP_TIMES[title] = (t0, time.time())
     return title, code in (0, None), "" if code in (0, None) else f"ended with {code}"
 
 
@@ -192,7 +199,7 @@ def full_summary(steps: list[tuple[str, bool, str]], began: float | None = None,
         try:
             from . import fullreport
             who = os.environ.get("USERNAME") or os.environ.get("USER") or ""
-            summary = fullreport.gather(WORK / "tests", began, steps, version=version(), by=who)
+            summary = fullreport.gather(WORK / "tests", began, steps, version=version(), by=who, times=STEP_TIMES)
             folder = fullreport.write(WORK / "tests", summary)
             say(f"The summary page: {folder / 'index.html'} (System admin > Self-test > Summary)")
             (keep or (lambda f: stack.interactive(["api", "python", "-m", "eax.testing.cli", "full-save"], [f])))(folder.name)
@@ -671,6 +678,9 @@ def dispatch(command: str, rest: list[str], wait_all: bool) -> None:
     elif command == "test" and rest[:1] == ["release"]:   # the release as people get it, like the DR drill (D980)
         from . import release_test
         return release_test.main(rest[1:])
+    elif command == "test" and rest[:1] == ["ocr"]:   # the OCR suite, on its own, never in the full test (D1044)
+        from . import ocr_test
+        return ocr_test.main(rest[1:])
     elif command == "test" and rest[:1] == ["backup-cases"]:   # the backup and restore use cases from the command line (D971)
         from . import backup_cases
         return backup_cases.main(rest[1:])
@@ -730,10 +740,12 @@ def dispatch(command: str, rest: list[str], wait_all: bool) -> None:
                 stack.compose(["--profile", "test", "build", "testrunner"])
             stack.backup_helpers()
             failed = None
+            t_self = time.time()
             try:
                 stack.interactive([*ops, "test"], [*rest, "--version", version()])
             except Failure as exc:
                 failed = exc
+            STEP_TIMES["self-test"] = (t_self, time.time())
             if last:
                 steps.append(("self-test", failed is None, str(failed or "")))
                 # first what tests the site as it runs, then what stops, copies or installs it (owner, 1 Dec 2026, 13:31:

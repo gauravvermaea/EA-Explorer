@@ -51,22 +51,28 @@ def start(monkeypatch):
 
 
 def test_on_asks_the_documents_already_there_once(start):
+    docr.start_pending(None)                                  # a start (D1044)
     said = docr.apply_at_start(None, {"EAX_DOCUMENTS_OCR": "on"})
     assert start["stored"] == [{"documents_ocr": True}] and start["types"] == [True] and start["asked"] == 1
     assert "120 document(s) already there asked to be read" in said and start["state"]["existing_asked"] is True
+    docr.start_pending(None)                                  # a start (D1044)
     said = docr.apply_at_start(None, {"EAX_DOCUMENTS_OCR": "on"})       # the next start: not asked again
     assert start["asked"] == 1 and "asked before" in said
 
 
 def test_off_clears_the_waiting_jobs_and_a_later_on_asks_again(start):
+    docr.start_pending(None)                                  # a start (D1044)
     docr.apply_at_start(None, {"EAX_DOCUMENTS_OCR": "on"})
+    docr.start_pending(None)                                  # a start (D1044)
     said = docr.apply_at_start(None, {"EAX_DOCUMENTS_OCR": "off"})
     assert start["types"][-1] is False and "7 OCR job(s) waiting cleared" in said and start["state"]["state"] == "off"
+    docr.start_pending(None)                                  # a start (D1044)
     docr.apply_at_start(None, {"EAX_DOCUMENTS_OCR": "on"})
     assert start["asked"] == 2                                              # switched on again: everything read again
 
 
 def test_a_laptop_without_the_setting_is_off(start):
+    docr.start_pending(None)                                  # a start (D1044)
     said = docr.apply_at_start(None, {"EAX_DEPLOYMENT": "laptop"})
     assert start["stored"] == [{"documents_ocr": False}] and start["asked"] == 0 and "OCR off" in said
 
