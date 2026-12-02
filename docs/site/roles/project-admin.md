@@ -56,3 +56,5 @@ You run the ADM. Each project you set up is one or more passes through its phase
 
 - The tasks below, one page each.
 - What the people on your projects can do: [What EA Explorer has for users](user.md).
+- The printed *Project types guide* (guide 27): which kind of project to start, and why.
+- *The Architect's Bible, Part 1: In a project* (guide 30).

@@ -37,6 +37,17 @@ Every problem has an error code (`EAX-AREA-NNN`): on Health, on Alerts, in error
 - **A service keeps restarting**: System Admin › Running › Containers, the service, its log.
 - **Everything is down**: on the machine, `eax status`, then `eax restart`.
 
+## Check it worked
+
+The dot in the top bar is green; Health shows every part up; Alerts has no open alert that is not
+acknowledged.
+
+## An example
+
+On Monday the dot is amber. Health shows Reports amber with an error code; the code's page says the
+reporting service is slow after an update and to restart its container. Containers › reports › Restart; two minutes
+later Health is green, and the alert raised on Saturday closes by itself.
+
 ## Each task, one page
 
 1. [See the health of every part](../how-do-i/see-the-health-of-every-part.md)

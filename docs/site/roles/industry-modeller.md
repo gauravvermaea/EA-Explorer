@@ -55,3 +55,4 @@ You work on the Enterprise Continuum: turning what an industry shares into reusa
 
 - The tasks below, one page each.
 - The ArchiMate and TOGAF standards themselves: [Further reading](../further-reading.md).
+- *The Architect's Bible, Part 3: The library, reference models and your AI* (guide 32).

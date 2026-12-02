@@ -22,6 +22,20 @@ relies on, so that work is found, reused and trusted instead of redone. EA Explo
 | Architecture Capability | The practice itself: skills, maturity, organisation, the board |
 | Architecture Requirements | The requirements every project raises and must meet |
 
+## An example
+
+A Lead Architect starting a cloud migration at Protea Insurance opens **Repository** before doing anything
+else. In the Architecture Landscape she finds the segment model for claims and its transition models from last year's
+work; in the Reference Library, the insurance reference model and the TOGAF guides the organisation follows; in the
+Standards Information Base, the approved cloud platforms; in the Governance Log, a dispensation for the claims
+database that ends next quarter. Ten minutes in the repository saves her a week of asking around, and her project
+starts from what the organisation already decided.
+
+## Mistakes to avoid
+
+- **Keeping the real record somewhere else.** A repository that holds only half the decisions is trusted for none of them.
+- **Filing at the end.** File documents and records in the phase they belong to as they are made.
+
 ## Read next
 
 - [[models]]

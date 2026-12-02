@@ -26,6 +26,16 @@ security and triggers apply the same rules, so every route (screens, API, MCP, S
 Tests pass; `docs/decisions.md`, the capabilities and phase notes current; the help (`help.txt`, the help catalogue)
 and this website's pages updated; the release notes say what changed; no file over 50 MB.
 
+## If something goes wrong
+
+- **A test fails elsewhere**: something depended on the old behaviour; read the test before changing it.
+
+## A worked example
+
+Adding a *Retired on* date to tags: a decision number in `docs/decisions.md`; a migration adding the column;
+the write in the tags module; the field in the blueprint's schema; the field on the Tags screen and its help in the
+catalogue; the MCP tool's argument; tests that a date before the tag's own is refused; the release notes.
+
 ## Read next
 
 - [[database-changes-and-versions]]

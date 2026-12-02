@@ -27,6 +27,18 @@ From the machine, `eax import` lists and works with deliveries waiting in the im
 - One file per source per run; send the full set the source is the authority for.
 - Problem rows do not stop the rest; they can be corrected on screen ([[correct-a-row-that-failed-to-load]]).
 
+## If something goes wrong
+
+- **A half-written file was read**: write under a temporary name and rename when complete.
+- **The file is ignored**: it is not in a published format, or not in the source's folder; the source's log says which.
+
+## A worked example
+
+The HR system at Fynbos Mutual exports organisation units and roles each Friday as an Excel file in the
+published format. Its integration job writes `hr-units.tmp`, renames it to `hr-units.xlsx` when complete, and EA
+Explorer picks it up. On Monday a Committer opens the delivery: two units renamed, one new, one no longer delivered
+(a team disbanded). She accepts the changes and retires the disbanded unit herself.
+
 ## Read next
 
 - [[push-sources]]

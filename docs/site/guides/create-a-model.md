@@ -31,6 +31,17 @@ A model's life has stages: started, worked on, copied or split, handed over, loc
 
 The model is listed on Model Admin › Models and in Model hierarchy, under its parent if it has one.
 
+## If something goes wrong
+
+- **The wrong metamodel was chosen**: a new model is quicker than changing it; delete the empty one.
+- **A separate copy was made where a child was wanted**: it cannot be linked afterwards; make a child and move the work.
+
+## An example
+
+The claims team at Protea Insurance needs a place to work on next year's target without touching the live
+model. A Model Admin uses **Copy with the parent-child link** on Protea Insurance and names it *Protea Claims 2027
+target*. The team gets Architect on its People tab. When the target is agreed, it is sent for merge into the parent.
+
 ## Each task, one page
 
 1. [Make a blank model](../how-do-i/make-a-blank-model.md)

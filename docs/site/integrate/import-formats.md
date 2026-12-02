@@ -43,6 +43,18 @@ relationships.csv,relationships,,
 The model's **Import and export**, choose the types, tick **Empty template** ([[download-an-empty-template]]). Or from
 code: `POST /api/v1/models/<model>/sheets` with `{"types": [...], "format": "xlsx" or "zip", "blank": true}`.
 
+## If something goes wrong
+
+- **A column is ignored**: row 2 holds the field code EA Explorer reads; do not change it.
+- **Dates rejected**: write them as `YYYY-MM-DD`.
+- **A relationship refused**: the metamodel does not allow it between those types; the problem row says so.
+
+## A worked example
+
+A team wants to load 50 business capabilities with their parent and owner. The architect downloads the
+empty template for Capability, fills `name`, `parent` (by name) and `owner` from row 3, and uploads it. The preview
+shows 50 new rows and one problem: a parent spelled differently. She corrects it on screen and loads.
+
 ## Read next
 
 - [[deliveries]]

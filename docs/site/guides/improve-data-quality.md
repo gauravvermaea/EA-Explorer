@@ -29,6 +29,17 @@ Quality is not a one-off clean-up but a habit: rules catch problems as they are 
 
 The score rises as changes are committed. The KPIs tab keeps the score month by month.
 
+## If something goes wrong
+
+- **The score does not move**: the changes are not committed yet; the Changes tab lists them.
+- **A rule blocks a commit**: it is an error rule; fix the value, or ask the Model Admin to make it a warning while the backlog is cleared.
+
+## An example
+
+Fynbos Mutual's score is 61: owners missing on 40% of applications. The Model Admin runs **Improve data
+quality** with two application owners for an hour, filling owners or marking some not applicable, then commits. The
+score is 74 the same day; a week later, with duplicates merged, 78.
+
 ## Each task, one page
 
 1. [See a model's quality score](../how-do-i/see-a-models-quality-score.md)

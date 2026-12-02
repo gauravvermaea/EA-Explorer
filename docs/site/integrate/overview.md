@@ -47,6 +47,18 @@ lets you use the tools you already have: a Python script, your integration platf
 - **Every caller signs in** with its own identity and only the rights it needs: see [[authentication-for-integrations]].
 - **Secrets never sit in the database**: a source's sign-in is the name of a setting (`EAX_SOURCE_...`).
 
+## If something goes wrong
+
+- **The same thing arrives from two sources**: decide which source is the authority for each type and attribute.
+- **Deliveries pile up unreviewed**: name who accepts each source's deliveries, and how often.
+
+## A worked example
+
+A typical first year at Protea Insurance: the application list from the service management tool by OData
+source, nightly; servers from the configuration database by a Python push, nightly; teams from HR by a delivery
+folder, weekly; costs from finance by a CSV, monthly. Out: Power BI reads the models' OData feeds, and a webhook posts
+accepted deliveries to a channel. The architects stop retyping and spend the time on the target.
+
 ## Read next
 
 - [[build-a-connector]]

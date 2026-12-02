@@ -32,6 +32,19 @@ To take a whole set of types from another model: Model Admin › Wizards, **Exte
 
 The Metamodel tab shows the new version; data entry and the import sheets offer the new types and attributes.
 
+## If something goes wrong
+
+- **The draft is rejected**: read the reviewers' comments on it, change it and send it again.
+- **Existing content no longer fits** a stricter rule: the Failing checks tab lists it; fix it or relax the rule.
+- **A child did not get the change**: push it down from the parent; each child accepts it.
+
+## An example
+
+Protea Insurance needs to record which applications hold personal information. The Model Admin adds a
+yes-or-no attribute *Personal Information* to Application Component in a metamodel draft; the data protection officer
+comments, the draft is approved and published as a new version, and pushed down to the claims child model. The grid
+now has the column, and a quality rule asks for it to be filled.
+
 ## Each task, one page
 
 1. [Start a metamodel draft](../how-do-i/start-a-metamodel-draft.md)

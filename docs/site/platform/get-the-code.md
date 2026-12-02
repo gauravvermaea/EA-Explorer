@@ -32,6 +32,18 @@ The code is on GitHub (the link is at the foot of every page of this site). Clon
 3. `docs/handover.md`: where the work stands.
 4. `docs/decisions.md`: every decision, numbered, with its reasons.
 
+## If something goes wrong
+
+- **The clone is slow**: the repository holds pictures and guides; a shallow clone (`--depth 1`) is enough to read the code.
+
+## A worked example
+
+```
+git clone https://github.com/<owner>/EA-Enterpise.git
+cd EA-Enterpise
+```
+Then read `AGENTS.md` and `docs/handover.md` before running anything.
+
 ## Read next
 
 - [[run-it-on-your-machine]]

@@ -29,6 +29,22 @@ up to eight times over about two hours, and every delivery is logged.
 System Admins add the address, the categories and the shared secret on **System Admin › System settings › Webhooks**.
 See [[receive-webhooks]].
 
+## If something goes wrong
+
+- **Deliveries retried**: the receiver answered an error or took too long; answer 2xx at once.
+- **Signature never matches**: the body was changed (parsed and re-serialised) before checking; check the raw bytes.
+
+## A worked example
+
+```python
+import hmac, hashlib
+def is_genuine(body: bytes, signature: str, secret: str) -> bool:
+    expected = "sha256=" + hmac.new(secret.encode(), body, hashlib.sha256).hexdigest()
+    return hmac.compare_digest(expected, signature)
+```
+The receiver checks `X-EAX-Signature` with this before reading the body, answers 2xx at once, and does its work
+afterwards.
+
 ## Read next
 
 - [[overview]]

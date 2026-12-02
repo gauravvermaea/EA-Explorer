@@ -21,6 +21,19 @@ helper. Everything is open source and runs on your own servers or laptop. See [[
 
 Anything that puts the maintenance page up warns first and waits for you to accept.
 
+## An example
+
+On a Monday morning an IT Admin at Protea Insurance opens **System admin › Health**: everything is green
+except Reports, amber with an error code. The code's page says the reporting service is slow after the weekend's
+updates; restarting its container fixes it. Under **Alerts** a disk warning from Saturday has been acknowledged by a
+colleague. The weekly backup shows its restore check passed. Fifteen minutes, and the week starts on a healthy
+installation.
+
+## Mistakes to avoid
+
+- **Ignoring amber.** Amber is the warning before red; read its code.
+- **Updating without a backup.** Updates take one first; do not turn that off.
+
 ## Read next
 
 - [[backups-and-recovery]]

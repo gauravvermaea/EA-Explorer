@@ -9,7 +9,7 @@ roles: system-admin
 
 Every password and key in EA Explorer is a file, listed by name and age. Rotating them limits the damage of any leak. See [[running-the-installation]].
 
-Security in EA Explorer is a set of layers: who can reach it, how they prove who they are, what their roles allow, and secrets no one can read. Each layer is set on the screens, and nothing here ever shows a secret's value.
+A password or key that never changes is only as safe as everyone who ever saw it. Rotating them on a schedule, and at once when someone leaves or a key may have leaked, closes doors you cannot see. The screens rotate each one without ever showing its value.
 
 **In TOGAF terms:** Outside the method: this protects the repository and who reaches it. See [[ea-explorer-and-togaf]].
 
@@ -35,6 +35,12 @@ The age of each rotated one starts again; sign in and open Reports and Documents
 
 - On Windows, rotation that remakes services runs from PowerShell on the machine (`eax secrets rotate --all --restart`).
 - `eax restart` takes down a maintenance page left behind and starts everything again.
+
+## An example
+
+The security team asks for every database password to be changed after a contractor leaves. An IT Admin opens
+**Secrets**, reads the yellow box (the mail server's password must be changed on the mail server first), then uses
+**Rotate now** for each database login; each service restarts in seconds. The audit trail records each rotation.
 
 ## Each task, one page
 

@@ -19,6 +19,18 @@ have, which tells you how to engage each ([[map-stakeholders]]). Each **key ques
 that answer it; when answered, it goes back to that stakeholder to accept ([[answer-a-key-question]],
 [[accept-an-answer]]). A question with no view, or a stakeholder with no question, is a sign something is missing.
 
+## An example
+
+At Fynbos Mutual the head of broker relations asks, in her words, "Will brokers lose business?" The architect
+records it as her concern, then as a key question: *what will brokers still do after the change?* The key question
+points to the *Acquire customer* value stream view, which shows the stages brokers keep. When the vision is presented,
+her question is answered on one slide, from the model, and she signs off.
+
+## Mistakes to avoid
+
+- **Labelling concerns in the architect's words.** Keep the stakeholder's own words.
+- **Key questions with no view.** Each needs a view that answers it, or it is a gap.
+
 ## Read next
 
 - [[answer-key-questions]]

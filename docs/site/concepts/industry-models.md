@@ -23,6 +23,19 @@ models appear in the model library and, with their files, as industry packs ([[u
 Copy it to start your own ([[copy-a-model-from-the-library]]), or make a child of it so later improvements to the
 reference can flow to you ([[make-a-child-model]]).
 
+## An example
+
+A new EA team at a mid-sized insurer starts from the insurance reference model rather than a blank model.
+They make a child of it, so later improvements to the reference can reach them, and spend their first fortnight
+removing what does not apply and renaming what they call differently. Their capability map has 120 capabilities on
+day fifteen instead of day ninety, and when they compare themselves with the reference, the capabilities they lack
+are visible at once. The industry pack's book and workbook train the two new architects in the same weeks.
+
+## Mistakes to avoid
+
+- **Changing the reference itself.** Make a child or a copy; the reference stays the shared yardstick.
+- **Keeping everything.** Remove what does not apply; a capability nobody owns is noise.
+
 ## Read next
 
 - [[metamodels]]

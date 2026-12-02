@@ -46,6 +46,14 @@ them off. The models hold the content (baseline and target), the project holds t
 stakeholders, key questions, decisions), and sign-off records who agreed what and when. See [[projects-and-deliverables]]
 and [[governance-and-sign-off]].
 
+## An example
+
+The Fynbos Mutual digital transformation runs every phase. Preliminary confirms the principles and the board;
+A agrees the vision and the Statement of Architecture Work; B maps journeys, value streams and capabilities; C and D
+change the applications, data and technology in the target model; E groups the gaps into work packages; F orders them
+into two yearly transitions; G reviews the vendor's design; H merges each transition as it goes live. Phases B, C and
+D were done together, twice, because the decisions in each changed the others; the ADM expects that.
+
 ## Read next
 
 - [[kinds-of-projects]]

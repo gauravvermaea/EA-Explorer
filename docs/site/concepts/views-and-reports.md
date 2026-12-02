@@ -25,6 +25,19 @@ as the model and never contradict each other.
 For an executive, the dashboards and KPIs give the state of the estate at a glance, and a project's report gives
 where each deliverable stands.
 
+## An example
+
+The chief financial officer at Protea Insurance wants to know where IT money goes. The architect opens the
+*Cost by capability* report rather than drawing a diagram: it adds up the annual cost of the applications that serve
+each capability. Claims costs three times what its importance suggests. She colours the capability map as a heat map
+by cost for the board pack. Both are generated from the model, so when next month's costs load, they are already
+up to date.
+
+## Mistakes to avoid
+
+- **Drawing what a standard view generates.** Drawn views go stale; standard views do not.
+- **One view for every audience.** Each view answers one question for one audience.
+
 ## Read next
 
 - [[stakeholders-and-key-questions]]

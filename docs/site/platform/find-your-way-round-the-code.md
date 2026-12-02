@@ -33,6 +33,16 @@ F1 help for every page, tab, pop-up and button; one `styles.css`.
 `main.py` dispatches every `eax` command; `help.txt` is the one source of the help (eax.ps1, eax.sh and eaxpy print
 it). New commands go in all three launchers' lists.
 
+## If something goes wrong
+
+- **You cannot find where something is done**: search the help catalogue for the screen's words, then the code for its API path.
+
+## A worked example
+
+To find how the **Tags** tab works: the hash route `#/metamodel/<model>/tags` leads to the screen in
+`services/web/src`; its calls go to `/api/v1/models/<model>/tags`; the blueprint in `eax/api/` calls the function
+that writes the tag; the MCP tool for tagging wraps the same function. One path, from screen to database.
+
 ## Read next
 
 - [[make-a-change]]

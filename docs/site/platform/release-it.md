@@ -21,6 +21,16 @@ once an admin turns it on. Installations move forward one release at a time, tak
 
 The repository's `docs/release-process.md` has the full commands.
 
+## If something goes wrong
+
+- **Installations do not see the release**: it is a tag without a published GitHub Release, or still a draft.
+
+## A worked example
+
+For 15.0.0: `version.toml` set to 15.0.0, migration 0133 recording it, `releases/15.0.0.md` written; the
+database scripts frozen with `python tools\release.py freeze 15.0.0`; the website and guides built; tagged `v15.0.0`
+and published; then the images published and the deploy repository regenerated.
+
 ## Read next
 
 - [[update-to-a-new-release]]

@@ -30,6 +30,22 @@ on your machine.
 On a laptop the installation has a test account for each role and the demo estate, so you can try any screen as any
 role. See [[follow-a-setup-guide]] for the same steps with your own values.
 
+## If something goes wrong
+
+- **A container keeps restarting**: `.\eax status`, then `.\eax logs <service>`.
+- **Not enough memory**: `.\eax estimate` says what the size needs; close other programs or give Docker more.
+
+## A worked example
+
+On a new Windows laptop with Docker Desktop:
+```
+.\eax init laptop
+.\eax up --wait-all
+.\eax url
+```
+The last command prints the address and the test accounts; sign in as the demo Super Admin and open the Protea
+Insurance demo estate.
+
 ## Read next
 
 - [[debug-it]]

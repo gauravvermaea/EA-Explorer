@@ -24,6 +24,21 @@ The architecture is most useful where decisions are made, which is often outside
    way for single sign-on users).
 4. Choose the entity types (tables) and load.
 
+## Check it worked
+
+The tables load in Power BI or Excel; refresh after a commit and the new content appears.
+
+## If something goes wrong
+
+- **Sign-in is refused**: use your user name and password, or a personal token as the password.
+- **A table is missing**: you see only the types you may read; ask the Model Admin for the Report Viewer role.
+
+## An example
+
+A finance analyst at Protea Insurance wants application costs beside her budgets. She copies the model's
+OData address from **Reports › OData**, opens Excel, **Data › Get Data › OData feed**, signs in, and loads the
+Application Component table. Each month she presses Refresh.
+
 ## Each task, one page
 
 1. [Read a model in Excel](../how-do-i/read-a-model-in-excel.md)

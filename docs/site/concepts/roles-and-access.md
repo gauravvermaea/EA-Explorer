@@ -22,6 +22,19 @@ let each owner decide who joins their work, without asking a System Admin each t
 not shown, so screens stay simple. Machines get **service accounts** with tokens scoped to what they need
 ([[make-a-service-account]]).
 
+## An example
+
+Thandi is an architect. In Keycloak she has the global role User. On the Protea Insurance model she is an
+Architect, so she can change content; her changes wait for a Committer. On the claims project she is Lead Architect,
+so she runs its phases and sends deliverables for sign-off. On the Fynbos Mutual model she is a Report Viewer and can
+only read. The same person has the access each piece of work needs, and nothing more; when she moves teams, her
+roles on those models and projects are taken away and her account stays.
+
+## Mistakes to avoid
+
+- **Making everyone a Super Admin** to save time; it removes every safeguard.
+- **Giving roles to people one by one** when directory groups can be mapped once.
+
 ## Read next
 
 - [[add-a-person-and-give-roles]]

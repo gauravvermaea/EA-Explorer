@@ -9,7 +9,7 @@ roles: model-admin, user
 
 Tags and comparison are how architecture shows change: baseline against target, before against after. See [[versions-tags-and-merging]].
 
-Nothing in EA Explorer is lost: every change is kept, moments can be named, and work can happen in copies that merge back after review. This is what lets many people change one model without fear.
+A tag names a moment so you can come back to it: before a load, at a sign-off, at the end of a year. Comparing two tags, or a tag with now, answers what changed in between, which is the question every review, audit and steering committee asks.
 
 **In TOGAF terms:** Phase H and the Architecture Repository: change to the baseline is controlled, recorded and reversible. See [[ea-explorer-and-togaf]].
 
@@ -26,6 +26,20 @@ Nothing in EA Explorer is lost: every change is kept, moments can be named, and 
 3. **Gap analysis**: the same menu, **Gap analysis**, between a baseline and a target, with resolutions and work
    packages.
 4. **Go back**: the model's Tags tab, **Restore a tag** makes it the latest again.
+
+## Check it worked
+
+The tag is listed on the Tags tab; Compare between it and now shows only what changed since.
+
+## If something goes wrong
+
+- **The comparison is huge**: compare by type, or between two closer tags.
+- **A tag was made at the wrong moment**: make another; tags cost nothing.
+
+## An example
+
+Before loading the 2027 costs, the Model Admin tags Protea Insurance *Before 2027 costs*. A month later finance
+asks what changed: Compare between the tag and now lists the 212 cost values changed, by application.
 
 ## Each task, one page
 

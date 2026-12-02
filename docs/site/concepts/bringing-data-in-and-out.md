@@ -28,6 +28,19 @@ Committer accepts or declines. That review is what keeps automated data from qui
 Excel and CSV files, a whole-model package, OData for Power BI and Excel, the REST API and webhooks
 ([[take-data-out-with-the-guide]], [[receive-webhooks]]).
 
+## An example
+
+Protea Insurance keeps its application list in a service management tool. Instead of retyping it, a Model
+Admin sets up an OData source that reads the tool's application set each night. The first run's delivery shows 140
+applications, 7 of them new; she accepts it. From then on each morning's delivery holds only what changed, and the
+reports in Power BI read the model through its own OData feed. The application list is now kept in one place, and
+the architecture is always as current as the tool it comes from.
+
+## Mistakes to avoid
+
+- **Accepting deliveries without reading the preview.** The preview is the safeguard; read the changed and problem rows.
+- **Typing what a system knows.** If a system owns the fact, bring it in from there.
+
 ## Read next
 
 - [[data-quality]]

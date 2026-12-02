@@ -29,6 +29,22 @@ Security in EA Explorer is a set of layers: who can reach it, how they prove who
 5. **Sign-in itself is down**: the break-glass page (`/#/break-glass`) signs in with the break-glass password, kept
    offline by the Super Admins.
 
+## Check it worked
+
+The administrator signs in, sets a new password (or a new authenticator), and `eax access admins` shows them
+enabled.
+
+## If something goes wrong
+
+- **`eax` cannot reach sign-in**: sign-in itself is down; use break-glass and check Health.
+- **The break-glass password is lost too**: it is kept offline by the Super Admins; `eax access` on the machine still works.
+
+## An example
+
+The only Super Admin at a small installation is locked out after a holiday. On the server, IT runs
+`eax access unlock admin`, then `eax access reset-password admin`; the temporary password is shown once on the screen.
+The admin signs in, is asked for a new password, and is back in within five minutes.
+
 ## Each task, one page
 
 1. [List the administrators](../how-do-i/list-the-administrators.md)

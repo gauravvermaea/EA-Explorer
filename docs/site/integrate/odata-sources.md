@@ -31,6 +31,18 @@ Addresses on the installation's own network, the machine itself, or a private or
 unless IT lists the host in `EAX_DISCOVERY_ALLOWED_HOSTS` (comma-separated). A configuration database inside your
 network is read once it is listed. This stops a source being used to reach things it should not.
 
+## If something goes wrong
+
+- **Refused: the address is on a private network**: IT must list the host in `EAX_DISCOVERY_ALLOWED_HOSTS`.
+- **401 from the source**: the setting's value is wrong or expired; IT changes it in the config file.
+
+## A worked example
+
+Protea Insurance's service management tool publishes an OData feed at an address inside the network. IT adds
+its host to `EAX_DISCOVERY_ALLOWED_HOSTS` and its token as `EAX_SOURCE_SERVICEDESK=Bearer ...` in the config file. The
+Model Admin adds an OData source with the feed's address and the setting's name *SERVICEDESK*, presses **Look**,
+maps *Applications* to Application Component and *Owner* to the owner attribute, saves, and sets it to run daily.
+
 ## Read next
 
 - [[odata-feeds]]

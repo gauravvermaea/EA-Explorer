@@ -32,6 +32,18 @@ Content work is the everyday heart of architecture: recording what exists and wh
 - **A clash**: someone committed a change to the same thing after you started. For each clash choose yours or theirs.
 - **Undo a commit**: the model's History, the commit, **Roll back** (a new commit that puts things back).
 
+## Check it worked
+
+The Changes tab no longer lists your changes; History shows your commit with its message; other people see
+the new content in views and reports.
+
+## An example
+
+An architect records that Protea Insurance's new *Claims Portal* replaces the old *Claims Web*. In the grid
+she adds the Claims Portal, relates it to the processes Claims Web served, and sets Claims Web's lifecycle to
+*retiring*. The Application Cooperation view shows both, her changes marked. She commits with the message *Claims
+Portal replaces Claims Web (ADR-2026-021)*; the team's Committer reviews and accepts it.
+
 ## Each task, one page
 
 1. [Add an entity](../how-do-i/add-an-entity.md)

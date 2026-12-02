@@ -41,6 +41,20 @@ shown as "no longer delivered" for a person to decide, never deleted.
 | Finance | cost attributes on applications | CSV of name and cost |
 | Cloud accounts | Node, Technology Service | Push from a script using the cloud's own CLI |
 
+## If something goes wrong
+
+- **Problem rows every night**: a value does not fit the metamodel (a pick list value, a date format); fix the mapping.
+- **Everything shows as new**: the names changed at the source; confirm the near-name matches once.
+- **Nothing arrives**: check the job ran, then the source's log on the model's Discovery tab.
+
+## A worked example
+
+The configuration database at Protea Insurance is the authority for servers. The connector is a 40-line
+Python script: it reads the database's server view, writes one row per server with `name`, `operating_system`,
+`lifecycle_status` and a `hosts` relationship to the application by name, and pushes them to the model's push source
+with the service account's key at 02:00 each night. The first run's delivery has 310 servers; the next night's, 4
+changes. A webhook posts to the infrastructure channel when the delivery is accepted.
+
 ## Read next
 
 - [[push-sources]]

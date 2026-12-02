@@ -43,3 +43,17 @@ You do not need to know the standard to use EA Explorer; the [[enterprise-archit
 Some parts of EA Explorer are about running the tool rather than the method: sign-in and roles, backups and recovery,
 secrets, updates, integration and AI. Their pages say so; they serve the practice by keeping the repository safe,
 current and connected. See [[running-the-installation]].
+
+## An example
+
+A new architect who knows the TOGAF Standard asks where to record the Statement of Architecture Work. The map
+says Phase A lives in the project's charter, scope, stakeholders and key questions; the project's **Phases** tab shows
+Phase A's steps and the document template for the Statement of Architecture Work in the Phase A folder. She writes it
+there, links the stakeholder map, and sends it for sign-off on the **Sign-off** tab. The place in the standard told
+her the place in the tool.
+
+## Read next
+
+- [[the-adm]]
+- [[architecture-repository]]
+- [[kinds-of-projects]]

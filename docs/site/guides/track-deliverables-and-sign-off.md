@@ -9,7 +9,7 @@ roles: project-admin, user
 
 Deliverables are what a project leaves behind; sign-off is the proof they were agreed. See [[projects-and-deliverables]] and [[governance-and-sign-off]].
 
-A project carries one pass of the ADM from vision to sign-off. Each task here is one of the steps along that route, and the project keeps them together so the whole story can be read later.
+A deliverable is only agreed when the right people have said so, and only useful later if their approval can be found. The project keeps each approval with who gave it, when and on what evidence, so the record outlives everyone's memory of the meeting.
 
 **In TOGAF terms:** The ADM itself: the phases, steps, deliverables and sign-offs of an architecture project. See [[ea-explorer-and-togaf]].
 
@@ -25,6 +25,21 @@ A project carries one pass of the ADM from vision to sign-off. Each task here is
 3. The **Sign-off** tab lists what is waiting: the sign-off people approve, reject or record a decision with evidence,
    with a quorum where one is set.
 4. Decisions and dispensations go in the governance log.
+
+## Check it worked
+
+The deliverable shows as approved with who signed and when; the project report lists it.
+
+## If something goes wrong
+
+- **Quorum not reached**: chase the missing sign-off people from the Sign-off tab, or send a sign-off link.
+- **Rejected**: the reason is kept; change the deliverable and send it again.
+
+## An example
+
+Fynbos Mutual's Statement of Architecture Work is sent for sign-off to the chief executive and the head of
+architecture, quorum two. One signs on screen; the other, travelling, signs through a sign-off link. The deliverable
+shows approved with both names and dates, and Phase A's step is ticked.
 
 ## Each task, one page
 

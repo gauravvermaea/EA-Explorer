@@ -27,6 +27,22 @@ Nothing in EA Explorer is lost: every change is kept, moments can be named, and 
    downloaded in Word.
 4. Then the child is frozen, or refreshed from the parent to carry on.
 
+## Check it worked
+
+The parent's History shows the merge commit; the merge request shows as merged with its report; the child is
+frozen or refreshed.
+
+## If something goes wrong
+
+- **Conflicts**: both models changed the same thing; choose which value wins for each.
+- **A change was rejected by mistake**: the request keeps it; the child can send it again in a new request.
+
+## An example
+
+The *Protea Claims 2027 target* child is sent for merge with the note *the target agreed by the board*. On the
+parent, the Model Admin reviews 46 changes: accepts 45, rejects one (a test application left in by mistake) with the
+reason, and merges. The parent is now the new baseline; the child is frozen as the record.
+
 ## Each task, one page
 
 1. [Send a child model for merge](../how-do-i/send-a-child-for-merge.md)

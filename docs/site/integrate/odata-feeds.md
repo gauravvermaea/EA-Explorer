@@ -28,6 +28,19 @@ HTTP Basic with your user name and password, or your user name and a personal to
 single sign-on users). A service account's API key works for unattended refreshes. What you may read is what your
 roles allow: the feed shows only models and rows you could see on the screens.
 
+## If something goes wrong
+
+- **401**: wrong user name or token; single sign-on users need a personal token, not their password.
+- **A table is empty**: your roles do not let you read that model's rows.
+
+## A worked example
+
+```
+curl -u analyst:$TOKEN "https://ea.example.com/api/v1/odata/models/<model>/ApplicationComponent?\$top=2"
+```
+answers a page of JSON with two applications and an `@odata.nextLink` to the next page. In Excel the same address goes
+into **Data › Get Data › OData feed**, with the user name and the personal token as the password.
+
 ## Read next
 
 - [[build-reports-on-odata]]

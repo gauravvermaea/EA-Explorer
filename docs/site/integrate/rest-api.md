@@ -29,6 +29,23 @@ Every call is described at `https://<your EA Explorer address>/api/docs` (OpenAP
 A Keycloak access token, a personal token or a service account's API key, as `Authorization: Bearer ...`; or a client
 certificate on port 9443. See [[authentication-for-integrations]].
 
+## If something goes wrong
+
+- **401**: no token, or an expired one.
+- **403**: signed in, but your roles do not allow it.
+- **409**: a clash with a change committed since; read again and retry.
+- **A long call answers a job id**: follow it under `/api/v1/jobs`.
+
+## A worked example
+
+List the models you can read, then one model's application components:
+```
+curl -H "Authorization: Bearer $TOKEN" https://ea.example.com/api/v1/models
+curl -H "Authorization: Bearer $TOKEN" "https://ea.example.com/api/v1/models/<model>/entities?type=ApplicationComponent"
+```
+Each answer is JSON; a list is paged. The How do I page *Call the REST API* has the same in Python, with paging and
+errors.
+
 ## Read next
 
 - [[call-the-rest-api]]

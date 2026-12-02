@@ -26,6 +26,21 @@ Reference models only help if they are sound and kept up to date, so the library
 
 To take it out later: **Withdraw from the library** (and restore it).
 
+## Check it worked
+
+The model is in the library, marked published, and others can copy it or make a child of it.
+
+## If something goes wrong
+
+- **Publishing is refused**: read the Library Admin's reason on the request; change the model and ask again.
+- **People need an older version**: they keep theirs; a withdrawn model leaves copies made from it unchanged.
+
+## An example
+
+The insurance practice at a consultancy has built an insurance capability model it uses with every client. Its
+Model Admin promotes it to the library and asks for it to be published; the Library Admin checks the metamodel, the
+descriptions and that nothing client-specific remains, and approves it. New engagements now start from it.
+
 ## Each task, one page
 
 1. [Promote a model to the library](../how-do-i/promote-a-model-to-the-library.md)

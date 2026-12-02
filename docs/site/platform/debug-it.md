@@ -31,6 +31,17 @@ Most faults show themselves in one of a few places. Looking in the same order ea
 4. The API's log at that time, by request id.
 5. Fix, then add a test that fails without the fix ([[test-it]]).
 
+## A worked example
+
+A tester reports that saving a principle fails. The developer reproduces it at 10:42, opens the browser's
+network tab: the save answered 500 with a request id. `.\eax logs api` around 10:42, searched by that id, shows a
+missing value check. The fix is two lines; the test that saves a principle without a rationale now passes.
+
+## If something goes wrong
+
+- **No request id in the log**: the call never reached the API; look at the proxy and the browser's network tab.
+- **It only fails on one machine**: compare `.\eax status` and the config file with a machine where it works.
+
 ## Read next
 
 - [[test-it]]

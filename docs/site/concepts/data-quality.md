@@ -28,6 +28,19 @@ blocks a commit, a warning does not ([[add-a-quality-rule]], [[see-failing-check
 is missing one entity at a time ([[run-the-data-quality-wizard]]), **duplicates** are found and merged
 ([[find-and-merge-duplicates]]), and System Admins see every model's score side by side ([[see-quality-across-models]]).
 
+## An example
+
+The Fynbos Mutual model shows a quality score of 61. Opening the tile shows why: 40% of applications have no
+owner, 12 capabilities are orphans, and the duplicates check finds *Claims Hub* and *Claims-Hub*. The Model Admin adds
+a rule that an application must have an owner (a warning at first, so no one is blocked), runs the data quality
+wizard with the application owners for an hour, and merges the duplicates. A week later the score is 78, and the cost
+by capability report, which had shown half the cost as unassigned, now adds up.
+
+## Mistakes to avoid
+
+- **Rules as errors on day one.** Start as warnings, fix the backlog, then make them errors.
+- **Cleaning once a year.** Quality decays weekly; look weekly.
+
 ## Read next
 
 - [[improve-data-quality]]

@@ -39,6 +39,23 @@ DataFrame), `requirements.txt`, a `README.md` with the command for this source, 
 relationship column the metamodel allows. The script has no checks on purpose: it shows the call for you to build on.
 See [[push-data-with-python]].
 
+## If something goes wrong
+
+- **401 or 403**: the key is wrong, or its account may not load into the model.
+- **A set is not mapped**: map it on the source's panel first.
+- **Relationships not made**: send the related sets in the same call.
+
+## A worked example
+
+```python
+import requests
+url = "https://ea.example.com/api/v1/import-sources/<source>/push"
+body = {"applications": [{"name": "Claims portal", "lifecycle_status": "Live"}]}
+r = requests.post(url, json=body, headers={"Authorization": f"Bearer {API_KEY}"}, timeout=60)
+print(r.status_code, r.json())
+```
+A 2xx answer means the records were taken and a delivery made; it waits for review on the model's Deliveries.
+
 ## Read next
 
 - [[build-a-connector]]

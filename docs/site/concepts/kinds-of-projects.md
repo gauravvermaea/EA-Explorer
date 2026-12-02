@@ -31,15 +31,28 @@ the template is a good start, not a cage. See [[start-a-project-from-a-template]
 | Architecture assessment or health check | Judge existing models for quality, principles and risk; change nothing |
 | Solution architecture for one initiative | The architecture of one solution inside the enterprise picture, merged back after go-live |
 | Due diligence, merger or acquisition | Two current states, their overlaps, and a combined target |
+| Agile architecture in sprints | Architecture just enough and just in time: a backlog, sprints with their phases and deliverables, accepted or returned |
+| Digital transformation | Change from the customer and the business model inwards: journeys, value streams, capabilities, platforms and a roadmap |
+| Establish or evolve the EA capability | Set up or improve the architecture practice itself: principles, governance, the repository, roles and maturity |
+| Risk and security architecture | Know what is at risk and how it is protected, phase by phase, with the residual risk signed off |
+| Data architecture and governance | Organise who owns which data, what it means, how good it is and where it flows |
 
 ## Choosing
 
 Start from the question the sponsor needs answered. If nothing changes, it is documentation or an assessment. If one
 future is already chosen, it is a transformation, migration or solution architecture. If the future is still open, it
-is scenario planning. If an outside rule drives it, it is a compliance change. When in doubt, a blank project and the
+is scenario planning. If an outside rule drives it, it is a compliance change. Risk, data and the architecture practice itself each have a kind of their own, as do work done in sprints and change that starts from the customer. When in doubt, a blank project and the
 [[the-adm|ADM]] phases you need are always possible ([[start-a-blank-project]]).
+
+## An example
+
+Protea Insurance's board asks whether to build or buy a new policy platform. Nothing is chosen yet, so the
+architect starts a **Scenario planning** project: the current model and two scenarios, *build* and *buy*, compared and
+scored. When the board chooses *buy*, a **Transformation** project carries the chosen scenario forward as its target,
+with the scenario study kept as the reason for the choice.
 
 ## Read next
 
 - [[projects-and-deliverables]]
 - [[the-adm]]
+- The printed *Project types guide* (guide 27): every kind in a chapter of its own.

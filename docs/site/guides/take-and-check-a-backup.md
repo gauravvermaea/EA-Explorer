@@ -38,6 +38,11 @@ The backup is listed, newest first, and its log ends without errors. `eax backup
   minutes, then goes ahead and says what was still busy. System Admin › Running › Jobs shows what is running.
 - **Keep a copy off this machine**: a DR pack (`eax dr-pack <folder>`) holds everything needed to rebuild elsewhere.
 
+## An example
+
+Before a release update, the IT Admin presses **Back up now**, pins the backup so it is never removed, and
+waits for its restore check to pass. The update goes ahead knowing there is a tested way back.
+
 ## Each task, one page
 
 1. [Take a backup now](../how-do-i/back-up-now.md)

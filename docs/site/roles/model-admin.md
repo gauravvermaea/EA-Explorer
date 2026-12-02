@@ -60,3 +60,5 @@ You look after the Architecture Landscape in the Architecture Repository: the mo
 
 - The tasks below, one page each.
 - Building metamodels for a whole industry: [What EA Explorer has for industry model makers](industry-modeller.md).
+- *The Architect's Bible, Part 2: In a model* (guide 31).
+- *Discovery with your AI* (guide 29): keeping a model up to date from what the organisation already has.

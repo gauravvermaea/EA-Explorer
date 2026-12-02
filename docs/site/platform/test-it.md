@@ -25,6 +25,15 @@ coming back.
 Every fix comes with a test that fails without the fix and passes with it. Write the test first, watch it fail, then
 fix.
 
+## If something goes wrong
+
+- **A test fails only on the server**: it depends on the database; add a database check or a self-test journey.
+
+## A worked example
+
+A bug: a tag name with a slash breaks Compare. The developer writes a test that tags a model *2027/Q1*
+and compares it; it fails. The fix escapes the name; the test passes; `.\eax dev check --quick` is green.
+
 ## Read next
 
 - [[make-a-change]]

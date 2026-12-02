@@ -22,6 +22,20 @@ rather than letting them happen quietly. It protects the people making hard call
 
 For an executive, this is where approvals arrive and where the reasons behind a recommendation can be read.
 
+## An example
+
+At Fynbos Mutual the architecture board decides that brokers and customers will share one digital sales
+platform. The architect logs it as a decision record with the two options considered and why one was chosen; the
+board accepts it and it is numbered ADR-2026-014. When the vendor's design misses an authentication standard, a
+dispensation is logged for six months with an owner. On its end date the owner and the board are told; the vendor
+has fixed it, and the dispensation is closed. Anyone asking later why the platform is shared, or why the standard was
+waived, finds the answer and who decided it.
+
+## Mistakes to avoid
+
+- **Recording decisions afterwards.** A record written months later is a story, not a record.
+- **Dispensations without an end.** Every exception needs an end date and an owner.
+
 ## Read next
 
 - [[track-deliverables-and-sign-off]]

@@ -20,6 +20,17 @@ cleanly on top of every earlier one, keep the data, and be recorded, or an upgra
   `core.schema_versions`; the API warns when the two differ.
 - A new migration usually needs `.\eax clean-run` on your machine to start from scratch, or `.\eax up` to upgrade.
 
+## If something goes wrong
+
+- **The chain is broken**: two migrations name the same parent; renumber yours after the latest.
+- **An upgrade fails on old data**: the migration assumed clean data; handle the old values in it.
+
+## A worked example
+
+A feature needs a new column on a table. The developer adds the next numbered Alembic migration, which adds
+the column with a default so existing rows keep working, and a test that the chain still runs from the first
+migration. On a laptop `.\eax up` applies it; an installation one release behind applies it during its update.
+
 ## Read next
 
 - [[release-it]]

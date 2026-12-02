@@ -24,6 +24,23 @@ A project carries one pass of the ADM from vision to sign-off. Each task here is
 3. Link the views that answer it, write the answer, and mark it answered.
 4. The stakeholder accepts the answer (it reaches them as a task).
 
+## Check it worked
+
+The Key questions tab shows each question with its views and answer, marked answered, and the stakeholder's
+acceptance; the project report lists them.
+
+## If something goes wrong
+
+- **No view answers a question**: make one (a standard view, or a drawn view) or record the gap as a requirement.
+- **The stakeholder does not accept the answer**: their reason arrives with the task; change the answer or the view.
+
+## An example
+
+At Fynbos Mutual the chief digital officer asks: *which capabilities must improve, and by how much?* The
+architect adds the key question with her as the person asking, links the capability map coloured as a heat map by
+the gap between current and target maturity, and writes the answer: three capabilities, *Digital sales*, *Automated
+underwriting* and *Customer self-service*, each two levels short. The officer accepts it from her task list.
+
 ## Each task, one page
 
 1. [Add a stakeholder](../how-do-i/add-a-stakeholder.md)

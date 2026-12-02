@@ -38,6 +38,14 @@ projects with their deliverables and sign-offs, the principles and standards, an
 open source and you run it yourself, so the picture of your organisation stays with you. Your own AI assistant can
 read and work on it too: see [[ai-in-ea-explorer]].
 
+## An example
+
+Protea Insurance's board asks what it would take to retire its ageing policy administration system. Without
+an architecture, the answer takes a month of interviews. With one, an architect opens the system's page: the
+capabilities it supports, the processes and people that use it, the data it holds and where else that data lives, the
+servers it runs on, the contract that ends next year. The impact view shows what else would break. The first honest
+answer is ready the same afternoon, and the project that follows starts from it.
+
 ## Read next
 
 - [[the-adm]]

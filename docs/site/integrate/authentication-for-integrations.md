@@ -25,6 +25,20 @@ Tokens can be limited to API areas (read or read-write), to some models or proje
 ([[get-a-token-or-api-key]]). The secret is shown once; keep it in your platform's secret store, never in code.
 Revoke it at once if it may have leaked ([[revoke-a-token]]).
 
+## If something goes wrong
+
+- **401**: the key is wrong, expired or revoked; make a new one.
+- **403**: the account signed in but lacks the role or area; give it the role on that model, or widen the key's areas.
+- **A key may have leaked**: revoke it at once; nothing else is affected.
+
+## A worked example
+
+Protea Insurance's nightly Power BI refresh broke when the analyst who set it up left. The fix: a Super Admin
+makes a service account *powerbi-refresh* (**System admin › Machine access**), gives it **Report Viewer** on the
+models the reports read, and creates an API key limited to the OData area, read only, with a one-year expiry. The key
+is shown once and goes into Power BI's credential store. The refresh no longer depends on a person, and the audit
+trail shows every read as *powerbi-refresh*.
+
 ## Read next
 
 - [[roles-and-access]]

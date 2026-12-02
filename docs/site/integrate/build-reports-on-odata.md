@@ -26,6 +26,19 @@ a portfolio view in your data warehouse.
 - Projects from the governance feed: decisions waiting, dispensations expiring.
 - KPIs over time, from the KPI history.
 
+## If something goes wrong
+
+- **Totals double count**: an application serving two capabilities is counted in both; decide whether to split its cost.
+- **The refresh fails**: the key expired or lost its role; see [[authentication-for-integrations]].
+
+## A worked example
+
+The board wants application cost by capability in its Power BI pack. The analyst loads Application Component,
+Capability and the relationships table from the model's feed, joins applications to capabilities through the serving
+relationships, sums *Annual Cost* per capability, and colours a matrix by the capability's importance. The refresh
+runs nightly with a service account's key. When the architects commit new costs, the pack shows them the next
+morning.
+
 ## Read next
 
 - [[views-and-reports]]

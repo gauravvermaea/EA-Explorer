@@ -26,6 +26,19 @@ parent's admins review each change, accept or reject it, and merge it as one com
 Meanwhile the child can take the parent's newer changes ([[take-changes-from-the-parent]]). This is how a project
 builds its target beside the live baseline without disturbing it.
 
+## An example
+
+Before loading a year's cost figures into Protea Insurance, the Model Admin tags the model *Before 2027
+costs*. The load is committed. A month later the finance team asks what changed in cost by capability since the
+load: the comparison of the tag with now answers it in a minute. Meanwhile the claims team works in a child model and
+sends it for merge; the parent's owners review each change, accept most, reject one with a reason, and merge the rest
+as one commit.
+
+## Mistakes to avoid
+
+- **Big changes without a tag first.** A tag costs nothing and makes every change reversible.
+- **Merging without reading each change.** The review is the point of the merge.
+
 ## Read next
 
 - [[models]]

@@ -30,6 +30,16 @@ the installer. (If you connect other systems to EA Explorer, see [[overview|inte
 - Plain British English in everything people read; no other EA platform or vendor named; no copyrighted text.
 - Done means tests, documents, help, the help catalogue and the release notes, all current.
 
+## If something goes wrong
+
+- **Lost in the size of it**: follow the route above in order; each page is short.
+
+## A worked example
+
+A first afternoon: clone the code, read `AGENTS.md`, run it on your machine, open a screen with the help
+open, find that screen's code, change one label, run `.\eax dev check --quick`, and see the label change after
+`.\eax up`.
+
 ## Read next
 
 - [[get-the-code]]

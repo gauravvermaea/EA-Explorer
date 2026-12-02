@@ -30,6 +30,19 @@ A project is started from a template or blank, run phase by phase, and **finishe
 off: then nothing more changes and it becomes part of the record. Projects can be backed up and restored, derived from
 one another, and made into templates or library projects others start from.
 
+## An example
+
+The Protea build or buy sample project shows the parts working together. Its charter asks one question
+(build or buy the policy platform); its stakeholders' concerns became key questions; two scenario models compare the
+options; an assessment (SCN-001) scores them and recommends buying; a governance decision waits for the board; the
+deliverables in the Phase E folder are sent for sign-off. Open its **Home** tab to see where it stands, and its
+**Project report** to read it as the sponsor will.
+
+## Mistakes to avoid
+
+- **Starting without a question.** A project that cannot say what decision it supports drifts.
+- **Deliverables that describe instead of link.** Use views as evidence, so the deliverable stays true.
+
 ## Read next
 
 - [[kinds-of-projects]]

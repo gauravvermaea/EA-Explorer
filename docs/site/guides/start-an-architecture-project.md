@@ -9,7 +9,7 @@ roles: project-admin
 
 A good start saves a lot later: the right template, the right base models, the right people, the right ADM cycle. See [[kinds-of-projects]] and [[the-adm]].
 
-A project carries one pass of the ADM from vision to sign-off. Each task here is one of the steps along that route, and the project keeps them together so the whole story can be read later.
+Starting is where most projects go wrong: a question nobody agreed, a sponsor nobody named, a scope that grows unnoticed. The wizard makes each of those a step you cannot skip, so the project begins with its reason written down.
 
 **In TOGAF terms:** The ADM itself: the phases, steps, deliverables and sign-offs of an architecture project. See [[ea-explorer-and-togaf]].
 
@@ -30,6 +30,18 @@ A project carries one pass of the ADM from vision to sign-off. Each task here is
 ## Check it worked
 
 The project opens on its ADM wheel; Architecture Work › My projects lists it for everyone on it.
+
+## If something goes wrong
+
+- **The wrong template**: change the phases, models and views on the project, or start again; nothing is lost but setup.
+- **No one can see the project**: give people roles on its People tab.
+
+## An example
+
+The Fynbos Mutual digital transformation starts from the **Digital transformation** template: the current
+model is the existing group model, the target a child of it, the Digital Business Reference Model a reference. The
+wizard asks for the sponsor (the chief executive), the scope and the people; the project opens with its phases,
+stakeholders and repository folders ready.
 
 ## Each task, one page
 

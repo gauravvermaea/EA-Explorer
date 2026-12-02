@@ -9,7 +9,7 @@ roles: system-admin
 
 A disaster recovery site is kept up to date from the main one and can take over if the main site is lost. See [[backups-and-recovery]].
 
-Recovery is planned before it is needed: what to protect, how often, how to check it, and how far back each kind of restore reaches. EA Explorer takes a backup of now before any restore, so a restore can itself be undone.
+Backups protect against losing data; a DR site protects against losing the machine, the room or the data centre. A second site kept up to date can take over in minutes instead of the hours a rebuild from backups takes.
 
 **In TOGAF terms:** Outside the method: this protects the Architecture Repository itself, the record every ADM phase relies on. See [[ea-explorer-and-togaf]].
 
@@ -32,6 +32,13 @@ Both sites show the pairing as paired; the batches list what was sent and commit
 ## If the primary is lost
 
 On the DR site: the DR pairing, **Stop and take over**. Then point the name people open at the DR site.
+
+## An example
+
+Protea Insurance pairs its production installation with a second site in another data centre for DR. The
+receiving site makes a pairing key; the sending site pairs with it; full replication keeps the DR site read only and
+up to date. In the annual drill IT stops the pairing, takes over on the DR site, checks a model and a project, and
+switches back.
 
 ## Each task, one page
 

@@ -59,3 +59,5 @@ You do the content work of the ADM: describing the baseline and target in phases
 
 - The tasks below, one page each.
 - On any screen, press **F1** for help with what is in front of you.
+- The printed *Architect's Bible* (guides 30 to 33): the work in a project, in a model, with the library and your AI, and three worked examples, with every screen.
+- *Scenario planning and Monte Carlo with your AI* (guide 28) and *Discovery with your AI* (guide 29).

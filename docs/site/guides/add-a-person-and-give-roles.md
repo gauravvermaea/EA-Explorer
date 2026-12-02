@@ -42,6 +42,15 @@ in and see what their roles allow.
 - **A directory group should give a role**: map it once instead of giving the role to each person (see the related
   page).
 
+## An example
+
+A new architect, Sipho, joins the Protea Insurance claims team. The User Admin adds him in Keycloak with the
+global role *user*. The claims model's Model Admin gives him **Architect** on the Protea Insurance model, and the
+claims project's Project Admin gives him **Architect** on the project. He signs in, changes his temporary password,
+and sees the claims project on his Work page and the model in the Model box; his changes wait for the team's
+Committer. When his team uses a directory group for claims architects, the next joiner gets the same roles by being
+added to the group.
+
 ## Each task, one page
 
 1. [Add a person in Keycloak](../how-do-i/add-a-person-in-keycloak.md)

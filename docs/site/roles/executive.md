@@ -51,3 +51,4 @@ of those approvers: what you approve, reject or comment is kept with the work.
 
 - [[kinds-of-projects]]
 - [[see-what-waits-for-your-approval]]
+- *Scenario planning and Monte Carlo with your AI* (guide 28): how options are compared across futures, and how confident a date or a business case is.

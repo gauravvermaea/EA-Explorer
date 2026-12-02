@@ -34,6 +34,20 @@ curl -H "Authorization: Bearer <token>" -F file=@cmdb.zip https://<your EA Explo
    - **An upload** on the Deliveries tab.
 4. It waits for review: a Committer accepts or declines it.
 
+## Check it worked
+
+The delivery shows as accepted, and its load is listed under Loads; the new content is in the model.
+
+## If something goes wrong
+
+- **Problem rows**: the preview lists them with the reason; fix the file and send it again, or accept without them.
+- **The wrong file was accepted**: undo the load.
+
+## An example
+
+Protea Insurance's service management tool drops an export of the application list in the delivery folder each
+night. Each morning a Committer opens the delivery: 3 changed, 1 new, no problems; she accepts it in a minute.
+
 ## Each task, one page
 
 1. [Download an empty template](../how-do-i/download-an-empty-template.md)

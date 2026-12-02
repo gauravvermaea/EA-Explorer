@@ -9,7 +9,7 @@ roles: system-admin
 
 Setting up a test, training or DR site to match production is quicker and safer by exporting and importing settings than by hand.
 
-The installation is built to look after itself as far as it can, and to ask before anything risky. These tasks are the decisions it leaves to you: what to run, when, and how far to trust a change.
+Settings tuned on a test installation should reach production exactly, not retyped from notes. Exporting them to a file, and importing with every difference shown before anything changes, moves them safely and leaves a safety copy behind.
 
 **In TOGAF terms:** Outside the method: this keeps the tool that holds the Architecture Repository running. See [[ea-explorer-and-togaf]].
 
@@ -37,6 +37,12 @@ The page says how many were taken. The safety copy is listed below.
 
 - **Undo** on the safety copy puts the settings back as they were.
 - Passwords, keys, certificates, people and content never travel in the file.
+
+## An example
+
+A test installation's alerts and branding have been tuned over a month. The Super Admin exports *Alerts* and
+*Branding* to a file, imports it on production, reads each difference shown beside the value already there, ticks what
+to take, and takes it; a safety copy of production's settings is kept first.
 
 ## Each task, one page
 

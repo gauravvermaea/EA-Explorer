@@ -9,7 +9,7 @@ roles: system-admin, model-admin, project-admin
 
 Restores range from one entity to the whole installation. Choosing the smallest scope that fixes the problem keeps everything else as it is. See [[backups-and-recovery]].
 
-Recovery is planned before it is needed: what to protect, how often, how to check it, and how far back each kind of restore reaches. EA Explorer takes a backup of now before any restore, so a restore can itself be undone.
+A restore is the moment the backups prove their worth. Choose the smallest restore that fixes the problem (one model, one project, or everything), because the smaller it is, the less else it touches; and a backup of now is taken first, so the restore itself can be undone.
 
 **In TOGAF terms:** Outside the method: this protects the Architecture Repository itself, the record every ADM phase relies on. See [[ea-explorer-and-togaf]].
 
@@ -39,6 +39,12 @@ check runs by itself (System Admin › Running › Database maintenance).
 
 - Read the restore's log on the Restores page; it says which step stopped and why.
 - `eax status` on the machine shows every container; `eax restart` brings them up again.
+
+## An example
+
+A Model Admin deletes the wrong model. IT restores just that model from last night's application backup,
+under its own name: the rest of the installation is untouched, and the model's people find it as it was last night.
+The day's work since the backup is redone from the change log.
 
 ## Each task, one page
 

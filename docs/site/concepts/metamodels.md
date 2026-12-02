@@ -41,6 +41,19 @@ A change to a metamodel changes what everyone may record, so it is reviewed: it 
 ([[start-a-metamodel-draft]]), is reviewed and accepted ([[review-a-metamodel-draft]]), and becomes a new version of
 the metamodel with its note. Any two versions can be compared. See [[change-a-metamodel]].
 
+## An example
+
+Protea Insurance wants to record which applications hold personal information. The metamodel has no such
+attribute, so a Model Admin starts a metamodel draft: a *Personal Information* yes-or-no attribute on Application
+Component and Data Object. The draft is reviewed by the data protection officer and published. Every application now
+offers the field, a quality rule asks that it be filled, and a report lists those that say yes. Because the change
+went through a draft, the children of the model receive it to accept, and nobody's reports broke.
+
+## Mistakes to avoid
+
+- **Misusing a type** because the right one is missing: raise a draft instead.
+- **Attributes nobody fills.** Fewer attributes, always filled, beat many left empty.
+
 ## Read next
 
 - [[models]]

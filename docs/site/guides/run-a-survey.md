@@ -26,6 +26,22 @@ Some of the most useful architecture knowledge is in people's heads. Surveys and
 4. **EA capability maturity**: assessments on nine architecture elements and six levels, scored per element and
    overall, with targets and gaps, and a trend over assessments.
 
+## Check it worked
+
+The survey's results show the answers by question; Download gives them in Excel.
+
+## If something goes wrong
+
+- **People have not answered**: send a reminder from the survey; it reaches their task list again.
+- **A question was unclear**: close the survey, copy it, fix the question and send the copy.
+
+## An example
+
+For Fynbos Mutual's capability assessment the architect starts from the ready-made **business capability
+assessment** for 40 capabilities, sends it to the five business unit heads with a two-week deadline, reminds two of
+them after a week, and reads the results: maturity today and needed per capability. The gaps go onto the capability
+map as a heat map.
+
 ## Each task, one page
 
 1. [Design a survey](../how-do-i/design-a-survey.md)

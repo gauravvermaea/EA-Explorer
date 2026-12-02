@@ -24,6 +24,18 @@ can do** lists every tool by area. Every call is recorded in the AI activity. Se
 - New tools are added in the code beside their REST call (`eax/mcp_server.py`), with a tile on What it can do and a
   How do I page; a test fails if a tool area has none. See [[make-a-change]].
 
+## If something goes wrong
+
+- **A tool is refused**: the account lacks the role, or the token is read only for a changing tool.
+- **A change tool answers with a preview**: that is by design; call it again with the confirm token to do it.
+
+## A worked example
+
+An organisation's agent platform runs a weekly agent that reports applications nearing end of support. It
+signs in to EA Explorer's MCP server as a service account with Report Viewer on the models it reads, calls the read
+tools to list technology with its end-of-support dates and the applications that depend on it, and posts a summary to
+the architects' channel. It has no change rights, so it cannot alter a model even if asked to.
+
 ## Read next
 
 - [[discover-the-enterprise-with-ai]]

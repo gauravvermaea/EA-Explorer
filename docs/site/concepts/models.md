@@ -36,6 +36,19 @@ today and the target). The level decides where the model appears in the [[archit
 Every model has at least one **Model Admin**, who decides who may do what on it, keeps its metamodel and quality, and
 runs its wizards. See [[roles-and-access]].
 
+## An example
+
+Fynbos Mutual keeps a group model, **Fynbos Mutual**, made from the insurance reference model, and two children,
+**Fynbos Life** and **Fynbos Commercial**, one per line of business. Each line's architects work in their own child;
+what is common (the group's capabilities, shared platforms) is changed once in the parent and taken by both children.
+When the digital transformation project needs a target, it is made as a child of the group model, so when the target
+is reached it merges back and becomes the new baseline.
+
+## Mistakes to avoid
+
+- **A separate copy when a child was meant.** A copy can never merge back.
+- **One huge model for everything.** Split by scope or level so each has a clear owner.
+
 ## Read next
 
 - [[create-a-model]]
