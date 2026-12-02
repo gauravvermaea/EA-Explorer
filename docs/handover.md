@@ -169,6 +169,9 @@ The working rules, written once (AGENTS.md has them in full):
 
 ## What was just done
 
+2 Dec 2026, 12:11 (D1062): the rest of Release 22 is no release of its own; its upgrade stories are done in every release
+that builds new features. Next is Release 15.
+
 1 Dec 2026, evening (D1052): the story's wait for its repository no longer trips the stall watch.
 
 1 Dec 2026, evening (D1050): the plan's statuses tidied: R14 and Release 22's open stories, In progress and Next.
@@ -290,10 +293,10 @@ code is as it was: the only repo change is `videos/` in .gitignore.
 
 ## Next
 
-In order (D983, D989, D1005, D1006): the rest of Release 22, upgrades (R22.2 to R22.4, R22.6 to R22.9, R22.11,
-R22.13 to R22.17; its exit rule R22.10); Release 15, pictures first, then the documents, the four books, the printed
+In order (D1005, D1006, D1062): Release 15, pictures first, then the documents, the four books, the printed
 guides and the website on GitHub Pages (Release 16 merged into it); R24, the final publish to both repositories;
-Release 20, the videos, last: development closes after R20.9.
+Release 20, the videos, last: development closes after R20.9. The rest of Release 22 (R22.2 to R22.4, R22.6 to R22.9,
+R22.11, R22.13 to R22.17) is no release of its own (D1062): done in every release that builds new features.
 
 ## Open questions
 

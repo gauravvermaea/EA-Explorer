@@ -11,7 +11,8 @@ Tick an item (`[x]`) when it is done; remove it at the next tidy-up.
 ## The story's narrated video (D1059, D1060)
 
 - [ ] Delete services/api/tests/test_d1060_story_film.py: the tests of the --film option, taken out (D1060).
-- [ ] `.\videos\eax-videos\film-story.ps1` (25 to 45 minutes), then `.\videos\make-story.ps1`: the video is videos\out\story.mp4.
+- [x] `.\videos\eax-videos\film-story.ps1`, then `.\videos\make-story.ps1`: made videos\out\story.mp4 (2 Dec 2026).
+- [ ] The made video is not good enough to publish (owner, 2 Dec 2026, 12:12). Next: made by hand, or from a script the owner writes (the words and what is shown).
 
 ## Tonight, after the work of 30 Nov 2026 (D1018 to D1022)
 
@@ -74,7 +75,7 @@ Accepted 29 Nov 2026, 10:14. Nothing has run in a cloud account yet: the owner t
 - [ ] **R24: the final publish** to both repositories, EA-Enterpise and EA-Explorer-Deploy.
 - [ ] **Release 20: the videos**, ending with R20.9: the videos linked back to the website, and the website published again; then development work closes.
 - The security extras carried from Release 6 (the config file encrypted, certificates for the remaining internal links, ACME) are dropped.
-- Still to place: the rest of Release 22 (R22.2 to R22.4, R22.6 to R22.9, R22.11, R22.13 to R22.17).
+- The rest of Release 22 (R22.2 to R22.4, R22.6 to R22.9, R22.11, R22.13 to R22.17) is no release of its own (owner, 2 Dec 2026, 12:11; D1062): done in every release that builds new features, as part of that release.
 
 ## After the current work: marketing, making EA Explorer known (owner, 29 Nov 2026, 08:24: "after all the current work is done, we need to start focusing on marketing and making this visible. We have a good product but I have no idea how to make people aware of this")
 
