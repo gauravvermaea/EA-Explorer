@@ -169,6 +169,10 @@ The working rules, written once (AGENTS.md has them in full):
 
 ## What was just done
 
+2 Dec 2026, 13:10: the dev check's three failures put right: two older tests still expected what D1046 and D1048 changed
+(AS-102 searches for the first administrator; each deliverable now waits for "Repository: ready", green too), and
+docs/api-scenarios.md made again from the code.
+
 2 Dec 2026, 12:30: Release 15 started. R16.1 built, not yet rebuilt or run (D1063): eax site shots waits for the samples
 or takes none, never keeps a page still loading, ends with taken, skipped and failed. Added R15.2 to R15.4 (D1065): How do
 I pages in detail with developer cases, every report saying how to read it, documentation better everywhere. PDFs pushed one

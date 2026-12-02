@@ -149,8 +149,12 @@ def test_views_and_requests_are_called_where_they_are():
 
 
 def test_the_people_list_is_searched_for_the_runs_account():
+    """Run 6 (D1030): the list is searched, not read whole. Run 9 (D1046): the people list is Keycloak's people, and the
+    run's accounts are service accounts, not people, so it searches for the first administrator, who is always there."""
     first = _scenario("AS-102")["steps"][0]
-    assert first["path"].startswith("/api/v1/people?search=svc-self-test-") and first["shows"] in first["path"]
+    assert first["path"] == f"/api/v1/people?search={api_scenarios.FIRST_ADMIN}"
+    assert first["finds"] == {"username": api_scenarios.FIRST_ADMIN}
+    assert "svc-self-test-" not in first["path"]
 
 
 def test_the_job_runner_is_opened_before_a_job_is_queued():

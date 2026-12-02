@@ -541,4 +541,7 @@ def test_a_reloaded_open_waits_for_a_css_too():
 def test_sign_off_states_are_read_from_the_requests_own_row():
     assert story._state("a.txt", "red") == 'tr:has(b:text-is("a.txt")) .rag.red'
     text = json.dumps(story.PARTS)
-    assert text.count(".rag.green") == 2 and text.count(".rag.red") == 1
+    # the project's "Repository: ready" before each deliverable (D1048, D1052) is green too, and no sign-off state
+    repo = json.dumps(story.REPO_READY)[1:-1]
+    assert text.count(repo) >= 1
+    assert text.count(".rag.green") - text.count(repo) == 2 and text.count(".rag.red") == 1

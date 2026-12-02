@@ -146,7 +146,7 @@ The New model dialog sent without a name, with a field it does not take, and by 
 | # | Step | Call | As | Passes on | Checks |
 |---|---|---|---|---|---|
 | 1 | no name | `POST /api/v1/models` `{"kind": "project"}` | super-admin | 422 | says "Name is needed" |
-| 2 | a field the form does not take | `POST /api/v1/models` `{"kind": "project", "name": "self_test_<run>_as02_never", "no_such_field": 1}` | super-admin | 400 | says "not something this form takes" |
+| 2 | a field the form does not take | `POST /api/v1/models` `{"kind": "project", "name": "self_test_<run>_as02_never", "no_such_field": 1}` | super-admin | 422 | says "not something this form takes" |
 | 3 | a Report Viewer makes a model | `POST /api/v1/models` `{"kind": "project", "name": "self_test_<run>_as02_never", "source": "{model}", "copy": "metamodel", "wait": true}` | report-viewer | refused (401, 403, 404) |  |
 | 4 | the models list holds none of them | `GET /api/v1/models` | super-admin | 200 | does not hold "self_test_<run>_as02_never" |
 
@@ -1365,7 +1365,7 @@ Kept for the run's end: the dispensation (the log has no delete; removed with th
 
 | # | Step | Call | As | Passes on | Checks |
 |---|---|---|---|---|---|
-| 1 | log a dispensation | `POST /api/v1/governance` `{"kind": "Dispensation", "title": "self_test_<run>_as88 ledger waiver", "owner": "self_test_<run>_as88 owner", "sponsor": "self_test_<run>_as88 sponsor", "fields": {"waived": "TLS 1.3 everywhere", "systems": "the legacy ledger", "justification": "vendor end of life", "risks": "older ciphers", "remediation": "replace the ledger"}, "expires_on": "2026-12-11"}` | super-admin | 201 | keeps {rec} |
+| 1 | log a dispensation | `POST /api/v1/governance` `{"kind": "Dispensation", "title": "self_test_<run>_as88 ledger waiver", "owner": "self_test_<run>_as88 owner", "sponsor": "self_test_<run>_as88 sponsor", "fields": {"waived": "TLS 1.3 everywhere", "systems": "the legacy ledger", "justification": "vendor end of life", "risks": "older ciphers", "remediation": "replace the ledger"}, "expires_on": "2026-12-12"}` | super-admin | 201 | keeps {rec} |
 | 2 | accept it | `POST /api/v1/governance/{rec}/decision` `{"action": "accept", "comment": "self_test_<run>_as88 ok"}` | super-admin | 200 |  |
 | 3 | it is listed as ending soon | `GET /api/v1/governance/ending-soon` | super-admin | 200 | an item with id = "{rec}" |
 | 4 | the organisation's report leaves the test's record out | `GET /api/v1/governance/report` | super-admin | 200 | does not hold "self_test_<run>_as88 ledger waiver" |
@@ -1574,7 +1574,7 @@ Access › People: read by a Super Admin (the run's own accounts are in it), and
 
 | # | Step | Call | As | Passes on | Checks |
 |---|---|---|---|---|---|
-| 1 | a Super Admin finds the run's Architect | `GET /api/v1/people?search=svc-self-test-<run>-architect` | super-admin | 200 | holds "svc-self-test-<run>-architect" |
+| 1 | a Super Admin finds the first administrator | `GET /api/v1/people?search=eaadmin` | super-admin | 200 | an item with username = "eaadmin" |
 | 2 | an Architect reads it | `GET /api/v1/people` | architect | refused (401, 403, 404) |  |
 
 ## AS-103 Project › Calendar: events published to a calendar link, then more added and changed: the link follows (positive)
