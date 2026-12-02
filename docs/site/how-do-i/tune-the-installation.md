@@ -23,3 +23,10 @@ The installation is built to look after itself as far as it can, and to ask befo
 1. Open **System Admin › Running › Optimisation**.
 2. Read each suggestion and why.
 3. Apply the ones you agree with.
+
+## On this screen
+
+**System admin**: Running the installation: settings, users, health, containers, backups, restores, quality, machine access and operations. Choose a tab; most need the Super Admin or IT Admin role. Changes to settings are kept with who made them and when. Anything that restarts or restores asks you to confirm first.
+
+- **Optimisation** (a tab): The optimisation report: what EA Explorer suggests changing to run lighter, each with its evidence, what it saves, its risk and how to undo it. Measured on the 1st of every month and on Measure now. Read the suggestions by area: server, unused models and projects, disk, history, database. Apply one for a whole model or project; a model history suggestion asks its Model Admin to condense or remove. Download the report as Excel; on the command line: eax optimise.
+

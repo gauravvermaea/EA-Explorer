@@ -21,3 +21,12 @@ Content work is the everyday heart of architecture: recording what exists and wh
 1. Open the model's **Grid** and click a column's header.
 2. Rename, hide, filter or sort it.
 3. Your columns are kept for you.
+
+## On this screen
+
+**Models**: Every model you can see, and each model's page with its content, views, quality, reports and metamodel. Pick a model from the list or the Model box in the top bar. On a model, the tabs are grouped (Content, Views, Quality, Reports, Metamodel, Manage); ▦ beside your name changes how tabs are shown. Right-click an entity row for Open, Edit, History, Add to a view and more.
+
+- **Grid** (a tab): Entities of a type in a spreadsheet-like table. Click a cell to edit; Ctrl+C / Ctrl+V; filter columns; changes are your uncommitted changes.
+
+**For example:** Fill the Owner column for every application.
+

@@ -23,3 +23,11 @@ A project carries one pass of the ADM from vision to sign-off. Each task here is
 1. Open **Project Admin › Wizards › Blank project**.
 2. Fill in **Basics**, then each step you need.
 3. **Review**; finish.
+
+## On this screen
+
+**Projects**: Architecture projects: each runs one ADM cycle or a piece of architecture work with its models, people, deliverables and sign-off. Open a project; its tabs are grouped as Overview, Plan, Business, Architecture, Governance and Documents. + New project starts the guided wizard.
+
+- **Wizards** (a tab): Guided jobs: each explains what it does and asks before changing anything. Pick a wizard card; follow its steps.
+- **Review** (a field): When the record is to be reviewed.
+

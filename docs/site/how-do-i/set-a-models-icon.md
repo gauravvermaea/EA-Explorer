@@ -22,3 +22,8 @@ A model's life has stages: started, worked on, copied or split, handed over, loc
 
 1. Open the model and its properties.
 2. Choose the icon; **Save**.
+
+## On this screen
+
+**Models**: Every model you can see, and each model's page with its content, views, quality, reports and metamodel. Pick a model from the list or the Model box in the top bar. On a model, the tabs are grouped (Content, Views, Quality, Reports, Metamodel, Manage); ▦ beside your name changes how tabs are shown. Right-click an entity row for Open, Edit, History, Add to a view and more.
+

@@ -23,3 +23,10 @@ The installation is built to look after itself as far as it can, and to ask befo
 1. Open **System Admin › System settings**.
 2. Find the service; switch it.
 3. Some need a restart: you are asked first.
+
+## On this screen
+
+**System admin**: Running the installation: settings, users, health, containers, backups, restores, quality, machine access and operations. Choose a tab; most need the Super Admin or IT Admin role. Changes to settings are kept with who made them and when. Anything that restarts or restores asks you to confirm first.
+
+- **System settings** (a tab): Installation settings for IT and Super Admins: services, servers, mail-free notifications, security. Change and Save; switching a service on or off starts or stops it.
+

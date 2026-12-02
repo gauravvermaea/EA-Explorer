@@ -21,3 +21,10 @@ A project carries one pass of the ADM from vision to sign-off. Each task here is
 1. Open the deliverable's sign-off.
 2. **Link to this sign-off**: copy it.
 3. Send it; they open it after signing in.
+
+## On this screen
+
+**Projects**: Architecture projects: each runs one ADM cycle or a piece of architecture work with its models, people, deliverables and sign-off. Open a project; its tabs are grouped as Overview, Plan, Business, Architecture, Governance and Documents. + New project starts the guided wizard.
+
+- **Link to this sign-off** (a pop-up): A link to this sign-off to send to someone. Copy link; they open it after signing in.
+

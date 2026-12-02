@@ -20,3 +20,10 @@ The installation is built to look after itself as far as it can, and to ask befo
 
 1. Open **System Admin › Settings › Licences**.
 2. Read each part and its licence.
+
+## On this screen
+
+**System admin**: Running the installation: settings, users, health, containers, backups, restores, quality, machine access and operations. Choose a tab; most need the Super Admin or IT Admin role. Changes to settings are kept with who made them and when. Anything that restarts or restores asks you to confirm first.
+
+- **Licences** (a tab): The open-source products EA Explorer runs and their licences. Read only.
+

@@ -21,3 +21,8 @@ Nothing in EA Explorer is lost: every change is kept, moments can be named, and 
 1. Open **Architecture Work › Change log**.
 2. Filter by model, person or date.
 3. Open an entry for before and after.
+
+## On this screen
+
+**Change log**: Every change made in EA Explorer: who, when, what, before and after. Filter by model, person, kind of change or words; open an entry to see its details. Super Admins can delete old entries (kept per the retention rules).
+

@@ -20,3 +20,8 @@ A project carries one pass of the ADM from vision to sign-off. Each task here is
 
 1. Open **Architecture Work › My projects** (or Enterprise Repository › Project portfolio).
 2. Switch between tiles and the list; filter by state.
+
+## On this screen
+
+**Architecture work**: Your projects and the models you work in, with what needs you. Open a project or model; pinned ones stay at the top.
+

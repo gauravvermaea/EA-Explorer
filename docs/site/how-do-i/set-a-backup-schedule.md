@@ -23,3 +23,12 @@ Recovery is planned before it is needed: what to protect, how often, how to chec
 1. Open **System Admin › Backups**.
 2. Open a kind's schedule: set the time and how many to keep.
 3. **Save**. Pinned backups are never removed.
+
+## On this screen
+
+**System admin**: Running the installation: settings, users, health, containers, backups, restores, quality, machine access and operations. Choose a tab; most need the Super Admin or IT Admin role. Changes to settings are kept with who made them and when. Anything that restarts or restores asks you to confirm first.
+
+- **Backups** (a tab): Backups: infrastructure (every database and file) and application (every model as a file). Back up now, see the schedule, download or restore a backup; pinned backups are never removed.
+
+**For example:** Back up now before an upgrade.
+

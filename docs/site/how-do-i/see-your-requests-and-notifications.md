@@ -21,3 +21,12 @@ EA Explorer covers a lot of ground. A few habits (search, help on every screen, 
 1. Open **Home › Notifications**.
 2. Open **Requests to me** for what needs you.
 3. Mark them done as you go.
+
+## On this screen
+
+**Notifications**: Messages for you: things to do (approve, review, answer) and things you may want to know. Open one to act on it; done items move to the finished list. Requests to me and Requests I sent show the asks between people.
+
+- **Home** (a tab): The project at a glance: phase, progress, what needs you and recent activity. Follow the links to the work waiting.
+- **Notifications** (a tab): Your notifications. Open one to act on it.
+- **Requests to me** (a tab): Requests others sent you. Open one to answer it.
+

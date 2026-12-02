@@ -23,3 +23,11 @@ EA Explorer covers a lot of ground. A few habits (search, help on every screen, 
 1. Open **Home › Service desk › To work on**.
 2. Open a request; take it.
 3. Answer it; close it when done.
+
+## On this screen
+
+**Service desk**: Ask for things (a model, a copy, access, a project, a new person, anything else) and follow your requests. Every request goes to the Super Admins, who pass it to the right person. Ask for something: choose a group (Models, Projects, Access or Something else), then what you need, then fill in its details: it becomes REQ-<number>. Not in the list? Choose "Something not listed here" in a group, or "Something else". My requests: what you asked for, with comments both ways. To work on: Super Admins see what nobody has yet and assign it to a person; everyone else sees what is assigned to them, does it and marks it done, or hands it back.
+
+- **Home** (a tab): The project at a glance: phase, progress, what needs you and recent activity. Follow the links to the work waiting.
+- **To work on** (a tab): Requests your teams do or approve, open first; overdue ones marked. Take a request, do it (Do it opens the wizard with its details), then mark it done.
+

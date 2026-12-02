@@ -21,3 +21,8 @@ A project carries one pass of the ADM from vision to sign-off. Each task here is
 1. Open **Enterprise Repository › Performance measurement**.
 2. Add a measure and its target.
 3. Record values as they come.
+
+## On this screen
+
+**Architecture repository**: The organisation's architecture repository: architecture capability, landscape, standards, reference library and governance in one place. Pick an area card; each lists what the repository holds there and where it lives in EA Explorer.
+

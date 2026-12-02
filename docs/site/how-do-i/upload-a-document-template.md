@@ -23,3 +23,8 @@ A project carries one pass of the ADM from vision to sign-off. Each task here is
 1. Open **Project Admin › Project content template library**.
 2. **Upload a template**: choose the file.
 3. Give it its deliverable; projects can add it.
+
+## On this screen
+
+**Project admin**: Setting up and changing projects: templates, libraries and project settings. Pick a project to change it, or a template to change how new projects start.
+

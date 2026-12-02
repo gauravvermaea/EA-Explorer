@@ -23,3 +23,13 @@ The installation is built to look after itself as far as it can, and to ask befo
 1. Open **System Admin › Running › Alerts** and the check.
 2. **Silence** it until a time.
 3. It starts alerting again by itself.
+
+## On this screen
+
+**System admin**: Running the installation: settings, users, health, containers, backups, restores, quality, machine access and operations. Choose a tab; most need the Super Admin or IT Admin role. Changes to settings are kept with who made them and when. Anything that restarts or restores asks you to confirm first.
+
+- **Alerts** (a tab): Nagios-like checks every minute: each service, the disks, memory, the certificate, the database, the web log errors, the self-test, database maintenance, and checks of your own. A state counts once it holds for two checks; an alert goes to the IT Admins and Super Admins, the webhooks and by email. Acknowledge an alert to stop it repeating; silence a check, or plan a downtime for all of them. Change a check's warning and critical levels (Super Admin). Each open alert shows its error code (EAX-AREA-NNN) and what to do; the alert's notification and email name the code too.
+- **Silence** (a button): Send nothing about this check for a time.
+
+**For example:** Plan a downtime of 60 minutes before moving the server.
+

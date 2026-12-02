@@ -22,3 +22,12 @@ The installation is built to look after itself as far as it can, and to ask befo
 
 1. Open **System Admin › Running › Estate**.
 2. Read the picture; click a part for its details.
+
+## On this screen
+
+**System admin**: Running the installation: settings, users, health, containers, backups, restores, quality, machine access and operations. Choose a tab; most need the Super Admin or IT Admin role. Changes to settings are kept with who made them and when. Anything that restarts or restores asks you to confirm first.
+
+- **Estate** (a tab): Diagrams of EA Explorer itself: the logical one (its components and who calls whom) and the physical one of this installation as it runs. Logical and Physical switch between them; Download draw.io or SVG keeps a copy. The same from docker-compose.yml is in the documentation: estate.md.
+
+**For example:** Physical: the proxy publishing 443, the API on the frontend and backend networks, the database's volume.
+

@@ -3,8 +3,7 @@ title: Set up a delivery source
 summary: Another system sends its data to a model as deliveries, each previewed and accepted by a Committer.
 group: Bringing data in
 roles: model-admin, developer
-screen: #/metamodel/{m}/import/deliveries
-do: open "+ Add a source"
+screen: #/metamodel/{m}/import
 ---
 
 ## Why do this
@@ -29,6 +28,14 @@ Every route in ends the same way: what arrives is shown as new, changed, kept an
    page).
 4. Each delivery is previewed (new, changed, kept, unchanged, problems) and waits. A Committer, Model Sub Admin or
    Model Admin **accepts** it (committed as their load, undone like any load) or **declines** it.
+
+## On this screen
+
+**Models**: Every model you can see, and each model's page with its content, views, quality, reports and metamodel. Pick a model from the list or the Model box in the top bar. On a model, the tabs are grouped (Content, Views, Quality, Reports, Metamodel, Manage); ▦ beside your name changes how tabs are shown. Right-click an entity row for Open, Edit, History, Add to a view and more.
+
+- **Import and export** (a tab): Loading and downloading content: Excel and CSV sheets, deliveries from other systems, and empty templates. Download a sheet, fill it, upload it: a preview shows new, changed and problem rows before it loads. Deliveries lists files sent by other systems for review.
+
+**For example:** Load 30 applications from an Excel sheet.
 
 ## Related
 

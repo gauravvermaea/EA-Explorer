@@ -23,6 +23,12 @@ Nothing in EA Explorer is lost: every change is kept, moments can be named, and 
 1. Open **Model Admin › Wizards**, **Tag a model now**, and pick the model.
 2. Name the tag (e.g. Baseline 2026); **Tag**.
 
+## On this screen
+
+**Model admin**: Every model wizard and admin task for one model: copy, merge, freeze, split, extend, people, tags, backups. Wizards: pick the job; each wizard explains itself and asks before changing anything. Changes: merges, merge requests, push down and change documents. Admin: metamodel, people, tags, backups and the family of the model.
+
+- **Wizards** (a tab): Guided jobs: each explains what it does and asks before changing anything. Pick a wizard card; follow its steps.
+
 ## Related
 
 - [Put a model back to a tag](go-back-to-a-tag.md)

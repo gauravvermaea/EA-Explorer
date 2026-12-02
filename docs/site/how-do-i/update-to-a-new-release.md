@@ -37,6 +37,14 @@ The version at the top left of every screen changes; everyone sees **What's new*
 - A failed step stops and asks: **Retry** or **Roll back**. On the machine: `eax rollback` goes back to the release
   before, with its data as it was.
 
+## On this screen
+
+**System admin**: Running the installation: settings, users, health, containers, backups, restores, quality, machine access and operations. Choose a tab; most need the Super Admin or IT Admin role. Changes to settings are kept with who made them and when. Anything that restarts or restores asks you to confirm first.
+
+- **Updates** (a tab): Moving EA Explorer to a newer release: the installed version, channels (Prod, RC, Latest), versions with their notes, and the history of updates and rollbacks. Pick a channel and a version above the one installed; Update now or at a time. Everything is backed up first; a failed step stops and asks Retry or Roll back.
+
+**For example:** Update 0.18.0 to 0.19.0 tonight at 22:00.
+
 ## Related
 
 - [Run the self-test](run-the-self-test.md)

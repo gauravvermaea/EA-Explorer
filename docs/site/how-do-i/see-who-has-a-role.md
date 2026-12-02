@@ -23,3 +23,10 @@ Access in EA Explorer is layered so each owner decides for their own part: Syste
 1. Open **System Admin › Users and roles**.
 2. Filter by role, or search for a person.
 3. Open a person for every role and where it comes from.
+
+## On this screen
+
+**Users**: The people who use EA Explorer, their global roles and their model and project roles. Search a person; give or take away a role. Roles come from Keycloak and the role mapping.
+
+- **Users and roles** (a tab): People and their roles. Search a person; change their roles.
+

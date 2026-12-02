@@ -23,3 +23,10 @@ Reference models only help if they are sound and kept up to date, so the library
 1. Open **Model Admin › Wizards**, **Withdraw or restore in the library**.
 2. Pick the model; give the reason.
 3. Confirm. Models made from it keep working.
+
+## On this screen
+
+**Model admin**: Every model wizard and admin task for one model: copy, merge, freeze, split, extend, people, tags, backups. Wizards: pick the job; each wizard explains itself and asks before changing anything. Changes: merges, merge requests, push down and change documents. Admin: metamodel, people, tags, backups and the family of the model.
+
+- **Wizards** (a tab): Guided jobs: each explains what it does and asks before changing anything. Pick a wizard card; follow its steps.
+

@@ -23,3 +23,10 @@ The installation is built to look after itself as far as it can, and to ask befo
 1. Open **System Admin › Running › Sizing**.
 2. Give the number of people and models.
 3. Read what it needs.
+
+## On this screen
+
+**System admin**: Running the installation: settings, users, health, containers, backups, restores, quality, machine access and operations. Choose a tab; most need the Super Admin or IT Admin role. Changes to settings are kept with who made them and when. Anything that restarts or restores asks you to confirm first.
+
+- **Sizing** (a tab): The server sizing estimate: a best estimate of the RAM, CPU cores and disk a server needs, and per container the memory to reserve and its limit, the copies, the settings and a compose override. Enter people at once, models and their size, projects and documents, and what is switched on. Press Estimate; change the assumptions if you know better figures. Save it under a name to download it as Excel or as a compose override.
+

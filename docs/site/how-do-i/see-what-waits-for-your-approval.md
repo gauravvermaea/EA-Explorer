@@ -22,6 +22,13 @@ EA Explorer covers a lot of ground. A few habits (search, help on every screen, 
 2. Open an item: what it is, who asks, the evidence.
 3. Decide from there, or open the page it came from.
 
+## On this screen
+
+**Notifications**: Messages for you: things to do (approve, review, answer) and things you may want to know. Open one to act on it; done items move to the finished list. Requests to me and Requests I sent show the asks between people.
+
+- **Home** (a tab): The project at a glance: phase, progress, what needs you and recent activity. Follow the links to the work waiting.
+- **Requests to me** (a tab): Requests others sent you. Open one to answer it.
+
 ## Related
 
 - [Approve or reject a deliverable](approve-a-deliverable.md)

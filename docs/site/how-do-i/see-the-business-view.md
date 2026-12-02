@@ -21,3 +21,8 @@ Views and reports are where the model meets its audience. Choose the one that an
 1. Open the model, **Business**.
 2. Pick what to see: capabilities, value streams, organisation.
 3. Click an item to open it.
+
+## On this screen
+
+**Models**: Every model you can see, and each model's page with its content, views, quality, reports and metamodel. Pick a model from the list or the Model box in the top bar. On a model, the tabs are grouped (Content, Views, Quality, Reports, Metamodel, Manage); ▦ beside your name changes how tabs are shown. Right-click an entity row for Open, Edit, History, Add to a view and more.
+

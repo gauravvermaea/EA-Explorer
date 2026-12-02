@@ -23,3 +23,11 @@ A project carries one pass of the ADM from vision to sign-off. Each task here is
 1. Open the project, **Other documents**.
 2. **Upload files**: choose up to 20 files.
 3. Add a title and description if you like; **Upload**.
+
+## On this screen
+
+**Projects**: Architecture projects: each runs one ADM cycle or a piece of architecture work with its models, people, deliverables and sign-off. Open a project; its tabs are grouped as Overview, Plan, Business, Architecture, Governance and Documents. + New project starts the guided wizard.
+
+- **Upload files** (a pop-up): Upload files to the project. Choose up to 20 files (50 MB each); a title and description are optional.
+- **Upload** (a field): Choose files to put into this folder of the container.
+

@@ -28,6 +28,14 @@ Reference models only help if they are sound and kept up to date, so the library
 - **A tile says not loaded**: a Library Admin clicks *Load packs from the folder on the server*, or runs
   `eax packs load` on the machine.
 
+## On this screen
+
+**Library**: The model library: the reference and template models you can start new models from. Open a model to look at it; use it as the base of a new model from the Models page or a project. Frozen and archived models are hidden until you tick Show frozen and archived.
+
+- **Pack** (a tab): A library model's pack. For an industry reference model: the files of its industry pack, as tiles to download - the book (learner guide), the workbook, the metamodel Excel to study (the populated worked example the model was built from) and its empty template, the ArchiMate 4 views, the Excel templates, the PowerPoints and the read-me. Click Download on a file in a tile; it comes from Documents. A tile marked 'not loaded' has no file in Documents yet: a Library Admin clicks 'Load packs from the folder on the server' or runs eax packs load. Industries with only a metamodel workbook (Government, Logistics, Minerals and Mining, Telecommunications) show just the metamodel Excel and the ArchiMate 4 views.
+
+**For example:** Retail reference model > Pack > The book > Download: Retail - a starter pack for enterprise architects.pdf
+
 ## Related
 
 - [Create a model](../guides/create-a-model.md)

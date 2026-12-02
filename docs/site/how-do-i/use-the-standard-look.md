@@ -20,3 +20,10 @@ EA Explorer covers a lot of ground. A few habits (search, help on every screen, 
 
 1. Open **Home › Standard look**.
 2. The standard colours are used for you, on this browser.
+
+## On this screen
+
+**My profile**: Your name, roles and skills. Add your skills so project leads can find you. Press / (or Ctrl+K) anywhere to find a function or content.
+
+- **Home** (a tab): The project at a glance: phase, progress, what needs you and recent activity. Follow the links to the work waiting.
+

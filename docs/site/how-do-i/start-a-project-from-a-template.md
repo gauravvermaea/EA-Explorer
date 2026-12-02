@@ -23,6 +23,13 @@ A project carries one pass of the ADM from vision to sign-off. Each task here is
 3. Fill in **Basics**: name, purpose and description.
 4. Go through the steps and **Review**; finish.
 
+## On this screen
+
+**Project admin**: Setting up and changing projects: templates, libraries and project settings. Pick a project to change it, or a template to change how new projects start.
+
+- **Wizards** (a tab): Guided jobs: each explains what it does and asks before changing anything. Pick a wizard card; follow its steps.
+- **Review** (a field): When the record is to be reviewed.
+
 ## Related
 
 - [Start an architecture project](../guides/start-an-architecture-project.md)

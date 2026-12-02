@@ -23,3 +23,11 @@ A metamodel change ripples: into what people may record, what reports read, what
 1. Open **Model Admin › Metamodel drafts**, **New metamodel draft**.
 2. Name it; add the changes.
 3. **Send for review**.
+
+## On this screen
+
+**Model admin**: Every model wizard and admin task for one model: copy, merge, freeze, split, extend, people, tags, backups. Wizards: pick the job; each wizard explains itself and asks before changing anything. Changes: merges, merge requests, push down and change documents. Admin: metamodel, people, tags, backups and the family of the model.
+
+- **Metamodel drafts** (a tab): Proposed metamodel changes waiting for review. Open a draft to comment, approve or reject.
+- **New metamodel draft** (a pop-up): Start a draft of metamodel changes. Name it; add changes; send for review.
+

@@ -21,3 +21,8 @@ A project carries one pass of the ADM from vision to sign-off. Each task here is
 1. Open **Enterprise Repository › Architecture board**.
 2. Read its members and the records waiting.
 3. Board members accept or reject records there.
+
+## On this screen
+
+**Architecture repository**: The organisation's architecture repository: architecture capability, landscape, standards, reference library and governance in one place. Pick an area card; each lists what the repository holds there and where it lives in EA Explorer.
+

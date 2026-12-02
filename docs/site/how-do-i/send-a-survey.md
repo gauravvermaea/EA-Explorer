@@ -23,3 +23,8 @@ Some of the most useful architecture knowledge is in people's heads. Surveys and
 1. Open the survey you designed.
 2. Choose who answers: people, global roles, models or projects; and by when.
 3. **Send**: it reaches them in their task list and by a link.
+
+## On this screen
+
+**Surveys**: Questionnaires sent to people through their task list: what to answer, what you answered and the surveys you run. To answer: open one and answer; required questions are marked. I run: design a survey (sections, questions, conditions), choose who answers, send, remind and close; see the results and download Excel. Answers never change any model.
+

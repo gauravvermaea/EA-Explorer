@@ -23,3 +23,12 @@ The installation is built to look after itself as far as it can, and to ask befo
 1. Open **System Admin › Running › Persist**.
 2. Read what is kept and where.
 3. Change what is kept; **Save**.
+
+## On this screen
+
+**System admin**: Running the installation: settings, users, health, containers, backups, restores, quality, machine access and operations. Choose a tab; most need the Super Admin or IT Admin role. Changes to settings are kept with who made them and when. Anything that restarts or restores asks you to confirm first.
+
+- **Persist** (a tab): What persist/ holds: the settings that survive every reset (schedules, banner, Self-test settings), the safety backups taken before a command that deletes everything, and the reset-survival results. Delete removes one item for good (a settings file with its last good copy, or a safety backup); Delete everything empties persist/. Both ask you to type DELETE. A deleted settings file falls back to its default: no schedules, no banner. The same on the command line: eax persist, eax persist delete <item>.
+
+**For example:** Delete safety-backups/20261101T020000Z once you no longer need that backup.
+

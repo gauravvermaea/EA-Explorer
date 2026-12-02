@@ -21,3 +21,10 @@ Views and reports are where the model meets its audience. Choose the one that an
 1. Open the model's **Graph** on the entity.
 2. Choose **impact**: what it leads to, what depends on it, or both.
 3. Read the result; save it as a drawn view if you like.
+
+## On this screen
+
+**Models**: Every model you can see, and each model's page with its content, views, quality, reports and metamodel. Pick a model from the list or the Model box in the top bar. On a model, the tabs are grouped (Content, Views, Quality, Reports, Metamodel, Manage); ▦ beside your name changes how tabs are shown. Right-click an entity row for Open, Edit, History, Add to a view and more.
+
+- **Graph** (a tab): The model drawn as a graph of entities and relationships. Start from an entity, choose how far to follow, zoom and drag.
+

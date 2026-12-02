@@ -23,3 +23,10 @@ A project carries one pass of the ADM from vision to sign-off. Each task here is
 1. Open the project, **Charter**, **Scope**.
 2. Describe the breadth, depth and time.
 3. Say what is out of scope; **Save**.
+
+## On this screen
+
+**Projects**: Architecture projects: each runs one ADM cycle or a piece of architecture work with its models, people, deliverables and sign-off. Open a project; its tabs are grouped as Overview, Plan, Business, Architecture, Governance and Documents. + New project starts the guided wizard.
+
+- **Charter** (a tab): The project charter: purpose, scope, goals and outcomes, sponsor and stakeholders. Edit the parts, then Approve the charter (the sponsor) to start the work.
+

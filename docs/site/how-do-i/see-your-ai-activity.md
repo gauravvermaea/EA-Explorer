@@ -21,3 +21,8 @@ Using AI in EA Explorer is always your assistant working with your rights: it re
 1. Open **AI › My AI activity**.
 2. Read each call: the tool, what it read or changed.
 3. Anything it changed is an uncommitted change you can undo.
+
+## On this screen
+
+**MCP**: Connecting an AI assistant (your own language model) to EA Explorer through the Model Context Protocol. Connect: the address and how to add EA Explorer as a connector in your AI app. AI activity: every call the assistant made for you (admins see everyone's). Tools: what the assistant can do; anything that changes something shows a preview and needs your confirmation.
+

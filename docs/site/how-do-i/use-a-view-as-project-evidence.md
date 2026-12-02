@@ -21,3 +21,10 @@ Views and reports are where the model meets its audience. Choose the one that an
 1. Open the view.
 2. **Use as project evidence**: pick the project and the deliverable.
 3. **Save**.
+
+## On this screen
+
+**Models**: Every model you can see, and each model's page with its content, views, quality, reports and metamodel. Pick a model from the list or the Model box in the top bar. On a model, the tabs are grouped (Content, Views, Quality, Reports, Metamodel, Manage); ▦ beside your name changes how tabs are shown. Right-click an entity row for Open, Edit, History, Add to a view and more.
+
+- **Use as project evidence** (a pop-up): Link this view as evidence in a project. Pick the project and deliverable; Save.
+

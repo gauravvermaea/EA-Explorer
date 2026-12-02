@@ -22,3 +22,11 @@ The installation is built to look after itself as far as it can, and to ask befo
 
 1. Open **System Admin › Running › Containers**.
 2. Read each one's state; open one for its log.
+
+## On this screen
+
+**System admin**: Running the installation: settings, users, health, containers, backups, restores, quality, machine access and operations. Choose a tab; most need the Super Admin or IT Admin role. Changes to settings are kept with who made them and when. Anything that restarts or restores asks you to confirm first.
+
+- **Containers** (a tab): The Docker containers that make up EA Explorer, with state, health and resources. Restart a container, read its logs or open a terminal (IT Admins).
+- **Containers** (a field): Which containers to show. On the Logs tab: open the drop-down and tick one or several; several are merged by time.
+

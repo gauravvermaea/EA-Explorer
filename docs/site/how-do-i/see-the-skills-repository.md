@@ -21,3 +21,8 @@ A project carries one pass of the ADM from vision to sign-off. Each task here is
 1. Open **Enterprise Repository › Skills repository**.
 2. Filter by skill or level.
 3. People keep their own on **My profile and skills**.
+
+## On this screen
+
+**Architecture repository**: The organisation's architecture repository: architecture capability, landscape, standards, reference library and governance in one place. Pick an area card; each lists what the repository holds there and where it lives in EA Explorer.
+

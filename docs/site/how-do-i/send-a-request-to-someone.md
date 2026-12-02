@@ -21,3 +21,11 @@ EA Explorer covers a lot of ground. A few habits (search, help on every screen, 
 1. Open **Home › Requests › New request**.
 2. Who, what and by when; **Send**.
 3. Follow it in **Requests I sent**.
+
+## On this screen
+
+**Notifications**: Messages for you: things to do (approve, review, answer) and things you may want to know. Open one to act on it; done items move to the finished list. Requests to me and Requests I sent show the asks between people.
+
+- **Home** (a tab): The project at a glance: phase, progress, what needs you and recent activity. Follow the links to the work waiting.
+- **Requests I sent** (a tab): Requests you sent to others. Open one to see its answer or withdraw it.
+
