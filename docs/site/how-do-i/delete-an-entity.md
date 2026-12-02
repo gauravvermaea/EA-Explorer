@@ -4,7 +4,6 @@ summary: Remove an entity from the model; its relationships go with it, and it s
 group: Working with content
 roles: user
 screen: #/search?q=Claims%20Platform
-do: follow "Claims Platform"
 ---
 
 ## Why do this
@@ -28,3 +27,10 @@ Content work is the everyday heart of architecture: recording what exists and wh
 ## If something goes wrong
 
 Undo it: the entity's history, **Roll back** to the version before.
+
+## On this screen
+
+**Search**: Find anything: entities in every model you can read, by name, ID, description, tag or value. Type at least two letters; narrow by model or type; open a result to go to it.
+
+- **Delete** (a button): Delete it (asks first).
+

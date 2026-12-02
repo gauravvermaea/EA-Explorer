@@ -23,3 +23,12 @@ Reference models only help if they are sound and kept up to date, so the library
 1. Open **Enterprise Repository › Reference library**.
 2. **A new page** or **Add a document**: title, text or file.
 3. **Save**; projects link it with **Link from the enterprise reference library**.
+
+## On this screen
+
+**Reference library**: Published reference material: frameworks and reference models, to read and reuse. Browse the areas or search; open an item to read it or link to it from a project.
+
+- **A new page** (a pop-up): Add a page to the library. Title and text; Save. Pages can link to models and documents.
+- **Add a document** (a pop-up): Add a document to the project or repository. Choose the file, its document class and title; Save.
+- **Link from the enterprise reference library** (a pop-up): Link an item of the enterprise reference library. Search; pick the item; Link.
+

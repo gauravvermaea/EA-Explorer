@@ -23,3 +23,14 @@ Recovery is planned before it is needed: what to protect, how often, how to chec
 1. Open **System Admin › Backups**, **Back up now**.
 2. Give it a tag (why).
 3. **Back up now**; it runs in the background.
+
+## On this screen
+
+**System admin**: Running the installation: settings, users, health, containers, backups, restores, quality, machine access and operations. Choose a tab; most need the Super Admin or IT Admin role. Changes to settings are kept with who made them and when. Anything that restarts or restores asks you to confirm first.
+
+- **Backups** (a tab): Backups: infrastructure (every database and file) and application (every model as a file). Back up now, see the schedule, download or restore a backup; pinned backups are never removed.
+- **Back up now** (a pop-up): Take a backup now. Give it a tag (why); Back up now. It runs in the background.
+- **Back up now** (a button): Take a backup now.
+
+**For example:** Back up now before an upgrade.
+

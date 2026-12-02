@@ -23,3 +23,10 @@ The installation is built to look after itself as far as it can, and to ask befo
 1. On the receiving site: **System Admin › Site pairings**.
 2. Open the pairing waiting; check where it comes from.
 3. **Accept**. For DR sync this site becomes read only.
+
+## On this screen
+
+**System admin**: Running the installation: settings, users, health, containers, backups, restores, quality, machine access and operations. Choose a tab; most need the Super Admin or IT Admin role. Changes to settings are kept with who made them and when. Anything that restarts or restores asks you to confirm first.
+
+- **Site pairings** (a tab): This site paired with another: content sync (models, projects, organisations) or DR sync (everything, the other site kept read only and up to date) (R6.5). On the receiving site: Make a key (shown once). On the sending site: Pair with a site, with its address and the key. On the receiving site: accept the pairing; batches then arrive and are committed by hand or by themselves. Sync now sends at once; Stop and take over ends a DR pairing.
+

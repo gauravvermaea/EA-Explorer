@@ -29,6 +29,14 @@ Content work is the everyday heart of architecture: recording what exists and wh
 
 **Already in the model**: a close name exists. Use this one, or carry on to make a new one.
 
+## On this screen
+
+**Models**: Every model you can see, and each model's page with its content, views, quality, reports and metamodel. Pick a model from the list or the Model box in the top bar. On a model, the tabs are grouped (Content, Views, Quality, Reports, Metamodel, Manage); ▦ beside your name changes how tabs are shown. Right-click an entity row for Open, Edit, History, Add to a view and more.
+
+- **Data entry** (a tab): Add and change entities one at a time in a form. Choose a type, then + New or open an entity; Save keeps it as your uncommitted change.
+
+**For example:** New Application Component 'Quote Engine', owner Claims IT.
+
 ## Related
 
 - [Change content and commit it](../guides/change-content-and-commit.md)

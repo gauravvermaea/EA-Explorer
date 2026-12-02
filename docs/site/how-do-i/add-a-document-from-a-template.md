@@ -23,3 +23,10 @@ A project carries one pass of the ADM from vision to sign-off. Each task here is
 1. Open the project, **Template library**.
 2. **Look through a template library**: search, open one.
 3. **Add** it to the project; fill it in.
+
+## On this screen
+
+**Projects**: Architecture projects: each runs one ADM cycle or a piece of architecture work with its models, people, deliverables and sign-off. Open a project; its tabs are grouped as Overview, Plan, Business, Architecture, Governance and Documents. + New project starts the guided wizard.
+
+- **Look through a template library** (a pop-up): Browse a template library and pick templates for the project. Search; open one; Add.
+

@@ -23,3 +23,12 @@ A project carries one pass of the ADM from vision to sign-off. Each task here is
 1. Open the project, **Tasks**.
 2. **A new task**: what, who, by when, status; **Save**.
 3. Change its status as it moves.
+
+## On this screen
+
+**Projects**: Architecture projects: each runs one ADM cycle or a piece of architecture work with its models, people, deliverables and sign-off. Open a project; its tabs are grouped as Overview, Plan, Business, Architecture, Governance and Documents. + New project starts the guided wizard.
+
+- **Tasks** (a tab): The project's tasks with owners, status and dates. ＋ New task; change status by dragging or from the task.
+- **A new task** (a pop-up): Add a task to the project. What, who, by when and its status; Save.
+- **A new task** (a field): What needs doing, in a line.
+

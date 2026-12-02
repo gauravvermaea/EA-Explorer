@@ -26,6 +26,10 @@ EA Explorer covers a lot of ground. A few habits (search, help on every screen, 
 4. **?** › Documentation: every document that ships with your version, each printable; **?** › Website for every How
    do I page and the role guides.
 
+## On this screen
+
+**Start**: Home: the start page. Everything else is in the menu bar's nine areas (User, Architecture Work, Model Admin, Project Admin, Repository, Documentation, Profile, System Admin, Farm Admin); press / to find any function or content. Pick an area card to go there; the top bar takes you to the same areas from any page. Your tasks, notifications (the bell) and your last model and project are always at the top. Ctrl+K opens Quick jump: type a few letters of a model, project or tab to go straight there.
+
 ## Related
 
 - [Find anything](find-anything.md)

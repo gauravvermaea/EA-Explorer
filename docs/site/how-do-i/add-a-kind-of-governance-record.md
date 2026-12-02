@@ -23,3 +23,12 @@ A project carries one pass of the ADM from vision to sign-off. Each task here is
 1. Open the project, **Governance**.
 2. **A new kind of record**: name it and say what it is for.
 3. **Save**.
+
+## On this screen
+
+**Projects**: Architecture projects: each runs one ADM cycle or a piece of architecture work with its models, people, deliverables and sign-off. Open a project; its tabs are grouped as Overview, Plan, Business, Architecture, Governance and Documents. + New project starts the guided wizard.
+
+- **A new kind of record** (a pop-up): Add your own kind of governance record (beside decisions, dispensations and reviews). Name it and say what it is for; Save.
+
+**For example:** Assumption, Action, Lesson.
+

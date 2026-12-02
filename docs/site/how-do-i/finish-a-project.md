@@ -23,3 +23,10 @@ A project carries one pass of the ADM from vision to sign-off. Each task here is
 1. Check every deliverable is signed off.
 2. **Finish the project**: say what was delivered.
 3. Confirm.
+
+## On this screen
+
+**Project admin**: Setting up and changing projects: templates, libraries and project settings. Pick a project to change it, or a template to change how new projects start.
+
+- **Finish the project** (a pop-up): Close the project: nothing more can change. Check every deliverable is signed off; say what was delivered; Finish.
+

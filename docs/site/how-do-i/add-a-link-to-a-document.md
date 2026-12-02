@@ -4,7 +4,6 @@ summary: Point an entity at a web page, a shared file or an EA Explorer page, wi
 group: Working with content
 roles: user
 screen: #/search?q=Claims%20Platform
-do: follow "Claims Platform"
 ---
 
 ## Why do this
@@ -24,3 +23,12 @@ Content work is the everyday heart of architecture: recording what exists and wh
 1. Open the entity and its link attribute.
 2. **Add a link**: paste the address; add a note (what it is, a version).
 3. **Save**.
+
+## On this screen
+
+**Search**: Find anything: entities in every model you can read, by name, ID, description, tag or value. Type at least two letters; narrow by model or type; open a result to go to it.
+
+- **Add a link** (a pop-up): Add a link to a web page, a shared file or an EA Explorer page. Paste the address; add a note (what it is, a version); Save.
+
+**For example:** https://intranet/claims/design-v2.docx — v2.1
+

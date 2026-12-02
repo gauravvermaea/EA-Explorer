@@ -21,3 +21,10 @@ A project carries one pass of the ADM from vision to sign-off. Each task here is
 1. Open the task you were sent (or the project's **Key questions**).
 2. Read the answer and its views.
 3. **Accept**, or send it back saying what is missing.
+
+## On this screen
+
+**Projects**: Architecture projects: each runs one ADM cycle or a piece of architecture work with its models, people, deliverables and sign-off. Open a project; its tabs are grouped as Overview, Plan, Business, Architecture, Governance and Documents. + New project starts the guided wizard.
+
+- **Key questions** (a tab): The questions the project must answer, who asks them and the views that answer them. + Add a key question; link views; mark the answer when decided.
+

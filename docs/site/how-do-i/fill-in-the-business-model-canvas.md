@@ -23,3 +23,10 @@ A project carries one pass of the ADM from vision to sign-off. Each task here is
 1. Open the project, **Business › Business model canvas**.
 2. Fill in each box.
 3. **Save**; print it for workshops.
+
+## On this screen
+
+**Projects**: Architecture projects: each runs one ADM cycle or a piece of architecture work with its models, people, deliverables and sign-off. Open a project; its tabs are grouped as Overview, Plan, Business, Architecture, Governance and Documents. + New project starts the guided wizard.
+
+- **Business model canvas** (a tab): The project's business model canvases: nine boxes of how the organisation creates value. + New canvas, then fill each box; link boxes to entities in the model.
+

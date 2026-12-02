@@ -23,3 +23,10 @@ A project carries one pass of the ADM from vision to sign-off. Each task here is
 1. Open the project, **Plan › Base**.
 2. Pick each model and the tag it is taken at.
 3. **Save**.
+
+## On this screen
+
+**Projects**: Architecture projects: each runs one ADM cycle or a piece of architecture work with its models, people, deliverables and sign-off. Open a project; its tabs are grouped as Overview, Plan, Business, Architecture, Governance and Documents. + New project starts the guided wizard.
+
+- **Base** (a tab): What the project starts from: the baseline models and their tags. Choose the models the project builds on and the moment (tag) they are taken from.
+

@@ -20,9 +20,16 @@ Access in EA Explorer is layered so each owner decides for their own part: Syste
 
 ## Steps
 
-1. Open **System Admin › Users and roles**, **Change in Keycloak**.
+1. Open **System Admin › Users and roles**, **Open Keycloak**.
 2. **Users › Add user**: user name, email, name; **Create**.
 3. **Credentials**: set a temporary password.
+
+## On this screen
+
+**Users**: The people who use EA Explorer, their global roles and their model and project roles. Search a person; give or take away a role. Roles come from Keycloak and the role mapping.
+
+- **Users and roles** (a tab): People and their roles. Search a person; change their roles.
+- **Users** (a tab): People and their roles. Search a person; change their roles.
 
 ## Related
 

@@ -25,6 +25,10 @@ A model's life has stages: started, worked on, copied or split, handed over, loc
 3. Choose **Start a model from this library model**.
 4. Name the new model; choose with or without its data; **Create the model**.
 
+## On this screen
+
+**Model admin**: Every model wizard and admin task for one model: copy, merge, freeze, split, extend, people, tags, backups. Wizards: pick the job; each wizard explains itself and asks before changing anything. Changes: merges, merge requests, push down and change documents. Admin: metamodel, people, tags, backups and the family of the model.
+
 ## Related
 
 - [Make a child model](make-a-child-model.md)

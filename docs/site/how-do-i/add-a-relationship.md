@@ -4,7 +4,6 @@ summary: Relate two entities, only in the ways the metamodel allows.
 group: Working with content
 roles: user
 screen: #/search?q=Claims%20Platform
-do: follow "Claims Platform"; tab "Relations"
 ---
 
 ## Why do this
@@ -24,3 +23,11 @@ Content work is the everyday heart of architecture: recording what exists and wh
 1. Open the entity.
 2. **Add a relationship**: pick the type (only those allowed are offered) and the other entity.
 3. **Save**.
+
+## On this screen
+
+**Search**: Find anything: entities in every model you can read, by name, ID, description, tag or value. Type at least two letters; narrow by model or type; open a result to go to it.
+
+- **Relations** (a tab): The entity's relationships. Add a relationship; open the related entity.
+- **Add a relationship** (a pop-up): Relate this entity to another. Pick the type and the other entity; Save.
+

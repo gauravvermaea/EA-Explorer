@@ -25,6 +25,10 @@ A project carries one pass of the ADM from vision to sign-off. Each task here is
 2. Phases left out are frozen on the ADM wheel and the phase tabs: read only, never deleted. Choose again at any time.
 3. In each phase, tick steps as they are done and add your own; put them in your own order.
 
+## On this screen
+
+**Projects**: Architecture projects: each runs one ADM cycle or a piece of architecture work with its models, people, deliverables and sign-off. Open a project; its tabs are grouped as Overview, Plan, Business, Architecture, Governance and Documents. + New project starts the guided wizard.
+
 ## Related
 
 - [Track deliverables and sign-off](../guides/track-deliverables-and-sign-off.md)

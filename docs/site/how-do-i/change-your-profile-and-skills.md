@@ -21,3 +21,10 @@ Access in EA Explorer is layered so each owner decides for their own part: Syste
 1. Open **Home › My profile and skills**.
 2. Change your details and your skills.
 3. **Save**.
+
+## On this screen
+
+**My profile**: Your name, roles and skills. Add your skills so project leads can find you. Press / (or Ctrl+K) anywhere to find a function or content.
+
+- **Home** (a tab): The project at a glance: phase, progress, what needs you and recent activity. Follow the links to the work waiting.
+

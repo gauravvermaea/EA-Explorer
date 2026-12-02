@@ -4,7 +4,6 @@ summary: A comment others are told about; resolve it when done.
 group: Working with content
 roles: user
 screen: #/search?q=Claims%20Platform
-do: follow "Claims Platform"
 ---
 
 ## Why do this
@@ -22,3 +21,10 @@ Content work is the everyday heart of architecture: recording what exists and wh
 1. Open the entity; **Comment**.
 2. Write it; **Comment**. Those who follow it are told.
 3. **Resolve** it when it is dealt with.
+
+## On this screen
+
+**Search**: Find anything: entities in every model you can read, by name, ID, description, tag or value. Type at least two letters; narrow by model or type; open a result to go to it.
+
+- **Resolve** (a pop-up): Mark the comment or finding as resolved. Add a note if you like; Resolve.
+

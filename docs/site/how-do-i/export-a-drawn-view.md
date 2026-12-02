@@ -4,7 +4,6 @@ summary: Download a drawn view as a picture or a draw.io file.
 group: Views and reports
 roles: user
 screen: #/metamodel/{m}/views/custom
-do: follow "Claims application landscape"
 ---
 
 ## Why do this
@@ -21,3 +20,8 @@ Views and reports are where the model meets its audience. Choose the one that an
 
 1. Open the drawn view.
 2. **Export**: PNG, SVG, PDF or .drawio; **Download**.
+
+## On this screen
+
+**Models**: Every model you can see, and each model's page with its content, views, quality, reports and metamodel. Pick a model from the list or the Model box in the top bar. On a model, the tabs are grouped (Content, Views, Quality, Reports, Metamodel, Manage); ▦ beside your name changes how tabs are shown. Right-click an entity row for Open, Edit, History, Add to a view and more.
+

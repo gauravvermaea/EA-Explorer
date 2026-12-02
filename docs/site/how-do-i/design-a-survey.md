@@ -24,6 +24,10 @@ Some of the most useful architecture knowledge is in people's heads. Surveys and
 2. Add sections and questions.
 3. Pick who answers and by when; **Send**.
 
+## On this screen
+
+**Surveys**: Questionnaires sent to people through their task list: what to answer, what you answered and the surveys you run. To answer: open one and answer; required questions are marked. I run: design a survey (sections, questions, conditions), choose who answers, send, remind and close; see the results and download Excel. Answers never change any model.
+
 ## Related
 
 - [Run a survey](../guides/run-a-survey.md)

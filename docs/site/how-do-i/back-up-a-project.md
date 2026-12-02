@@ -23,6 +23,12 @@ Recovery is planned before it is needed: what to protect, how often, how to chec
 1. Open the project, its **About** tab, **Back up and restore**.
 2. **Back up**: the file is kept with the project; download it, or **Put on git**.
 
+## On this screen
+
+**Projects**: Architecture projects: each runs one ADM cycle or a piece of architecture work with its models, people, deliverables and sign-off. Open a project; its tabs are grouped as Overview, Plan, Business, Architecture, Governance and Documents. + New project starts the guided wizard.
+
+- **Put on git** (a button): Put the file in a git repository (the address and branch are remembered, the token never).
+
 ## Related
 
 - [Restore a backup](../guides/restore-a-backup.md)

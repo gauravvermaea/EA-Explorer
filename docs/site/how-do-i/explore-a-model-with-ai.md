@@ -26,3 +26,8 @@ Using AI in EA Explorer is always your assistant working with your rights: it re
 - *Which entities have no relationships?*
 
 The answers carry links back to the entities, so you can open them in EA Explorer.
+
+## On this screen
+
+**MCP**: Connecting an AI assistant (your own language model) to EA Explorer through the Model Context Protocol. Connect: the address and how to add EA Explorer as a connector in your AI app. AI activity: every call the assistant made for you (admins see everyone's). Tools: what the assistant can do; anything that changes something shows a preview and needs your confirmation.
+

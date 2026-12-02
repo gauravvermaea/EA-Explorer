@@ -23,3 +23,11 @@ Content work is the everyday heart of architecture: recording what exists and wh
 1. Open the model, **Documents**.
 2. **Add a document**: the file, its class and title; **Save**.
 3. Link it from an entity.
+
+## On this screen
+
+**Models**: Every model you can see, and each model's page with its content, views, quality, reports and metamodel. Pick a model from the list or the Model box in the top bar. On a model, the tabs are grouped (Content, Views, Quality, Reports, Metamodel, Manage); ▦ beside your name changes how tabs are shown. Right-click an entity row for Open, Edit, History, Add to a view and more.
+
+- **Documents** (a tab): Documents of the project or model. Open, download or add documents.
+- **Add a document** (a pop-up): Add a document to the project or repository. Choose the file, its document class and title; Save.
+

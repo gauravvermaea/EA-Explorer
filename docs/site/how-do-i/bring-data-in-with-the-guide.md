@@ -4,7 +4,6 @@ summary: A step-by-step guide whichever way the data comes.
 group: Bringing data in
 roles: user, developer
 screen: #/metamodel/{m}/import
-do: open "Bring data in"
 ---
 
 ## Why do this
@@ -22,3 +21,12 @@ Every route in ends the same way: what arrives is shown as new, changed, kept an
 1. Open the model, **Import and export**, **Bring data in**.
 2. Choose where the data is: a file, a folder another system drops into, an OData feed, a system that sends it, or documents read by AI.
 3. Follow the steps; what arrives waits for review.
+
+## On this screen
+
+**Models**: Every model you can see, and each model's page with its content, views, quality, reports and metamodel. Pick a model from the list or the Model box in the top bar. On a model, the tabs are grouped (Content, Views, Quality, Reports, Metamodel, Manage); ▦ beside your name changes how tabs are shown. Right-click an entity row for Open, Edit, History, Add to a view and more.
+
+- **Import and export** (a tab): Loading and downloading content: Excel and CSV sheets, deliveries from other systems, and empty templates. Download a sheet, fill it, upload it: a preview shows new, changed and problem rows before it loads. Deliveries lists files sent by other systems for review.
+
+**For example:** Load 30 applications from an Excel sheet.
+

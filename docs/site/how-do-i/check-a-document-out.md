@@ -24,6 +24,10 @@ A project carries one pass of the ADM from vision to sign-off. Each task here is
 2. **Check out**; it downloads.
 3. Change it on your machine.
 
+## On this screen
+
+**Projects**: Architecture projects: each runs one ADM cycle or a piece of architecture work with its models, people, deliverables and sign-off. Open a project; its tabs are grouped as Overview, Plan, Business, Architecture, Governance and Documents. + New project starts the guided wizard.
+
 ## Related
 
 - [Check a document in](check-a-document-in.md)

@@ -21,3 +21,12 @@ Views and reports are where the model meets its audience. Choose the one that an
 1. Open the view.
 2. **Heat map**: pick the attribute and the ranges.
 3. The legend explains the colours.
+
+## On this screen
+
+**Models**: Every model you can see, and each model's page with its content, views, quality, reports and metamodel. Pick a model from the list or the Model box in the top bar. On a model, the tabs are grouped (Content, Views, Quality, Reports, Metamodel, Manage); ▦ beside your name changes how tabs are shown. Right-click an entity row for Open, Edit, History, Add to a view and more.
+
+- **Heat map** (a pop-up): Colour the shapes by a value of their entities. Pick the attribute and the ranges; the legend explains the colours.
+
+**For example:** Colour applications by annual cost.
+

@@ -21,3 +21,10 @@ Some of the most useful architecture knowledge is in people's heads. Surveys and
 1. Open **Home › Surveys to answer**.
 2. Open the survey; answer each question.
 3. **Send**; you can save and come back.
+
+## On this screen
+
+**Surveys**: Questionnaires sent to people through their task list: what to answer, what you answered and the surveys you run. To answer: open one and answer; required questions are marked. I run: design a survey (sections, questions, conditions), choose who answers, send, remind and close; see the results and download Excel. Answers never change any model.
+
+- **Home** (a tab): The project at a glance: phase, progress, what needs you and recent activity. Follow the links to the work waiting.
+

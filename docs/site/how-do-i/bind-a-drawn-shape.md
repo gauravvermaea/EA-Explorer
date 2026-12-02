@@ -4,7 +4,6 @@ summary: Bind a shape on a drawn view to an entity, or make a new one.
 group: Views and reports
 roles: user
 screen: #/metamodel/{m}/views/custom
-do: follow "Claims application landscape"
 ---
 
 ## Why do this
@@ -24,3 +23,8 @@ Views and reports are where the model meets its audience. Choose the one that an
 1. Drop a shape from the stencil onto the drawing.
 2. **What is this?**: search for the entity (near spellings work), or create a new one.
 3. Putting a shape inside another asks which relationship it means.
+
+## On this screen
+
+**Models**: Every model you can see, and each model's page with its content, views, quality, reports and metamodel. Pick a model from the list or the Model box in the top bar. On a model, the tabs are grouped (Content, Views, Quality, Reports, Metamodel, Manage); ▦ beside your name changes how tabs are shown. Right-click an entity row for Open, Edit, History, Add to a view and more.
+

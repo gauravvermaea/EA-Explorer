@@ -23,3 +23,10 @@ The installation is built to look after itself as far as it can, and to ask befo
 1. Open **Architecture Work › Change log**, **Delete change log entries**.
 2. Choose the period.
 3. Type to confirm; this cannot be undone.
+
+## On this screen
+
+**Change log**: Every change made in EA Explorer: who, when, what, before and after. Filter by model, person, kind of change or words; open an entry to see its details. Super Admins can delete old entries (kept per the retention rules).
+
+- **Delete change log entries** (a pop-up): Remove old change log entries. Choose the period; type to confirm. This cannot be undone.
+

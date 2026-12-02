@@ -22,3 +22,13 @@ A project carries one pass of the ADM from vision to sign-off. Each task here is
 
 1. Open the project, **Calendar**.
 2. **A new event**: topic, start and end, who, where; **Save**.
+
+## On this screen
+
+**Projects**: Architecture projects: each runs one ADM cycle or a piece of architecture work with its models, people, deliverables and sign-off. Open a project; its tabs are grouped as Overview, Plan, Business, Architecture, Governance and Documents. + New project starts the guided wizard.
+
+- **Calendar** (a tab): The project's calendar: meetings, reviews, gates and deadlines. ＋ Event to add one; subscribe to see it in your own calendar.
+- **A new event** (a pop-up): Add an event to the project calendar. Topic, start and end, who, where; Save. People can subscribe to the calendar.
+
+**For example:** Phase B review, 14 Nov 10:00–11:30.
+

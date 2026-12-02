@@ -23,3 +23,10 @@ Every route in ends the same way: what arrives is shown as new, changed, kept an
 1. Open **Model Admin › Wizards** on the model and choose **Collect data from people**.
 2. Choose the types and fields, who fills them and by when.
 3. Send. What comes back waits for you to review.
+
+## On this screen
+
+**Model admin**: Every model wizard and admin task for one model: copy, merge, freeze, split, extend, people, tags, backups. Wizards: pick the job; each wizard explains itself and asks before changing anything. Changes: merges, merge requests, push down and change documents. Admin: metamodel, people, tags, backups and the family of the model.
+
+- **Wizards** (a tab): Guided jobs: each explains what it does and asks before changing anything. Pick a wizard card; follow its steps.
+

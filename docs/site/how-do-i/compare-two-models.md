@@ -22,6 +22,10 @@ Views and reports are where the model meets its audience. Choose the one that an
 2. Choose two models, or one model at two tags.
 3. Read what was added, changed and removed, type by type; open any entity.
 
+## On this screen
+
+**Compare**: Compare two models, or one model at two moments (tags), and see what was added, changed and removed. Choose the baseline (left) and the target (right), then Compare. Save a comparison as a gap analysis to keep it; Common analysis finds what several models share.
+
 ## Related
 
 - [Tag a model and compare](../guides/tag-and-compare.md)

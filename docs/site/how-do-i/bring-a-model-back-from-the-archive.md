@@ -23,3 +23,8 @@ A model's life has stages: started, worked on, copied or split, handed over, loc
 1. Open **Model Admin › Archive**.
 2. Find the model; **Bring it back**.
 3. It returns whole, with its history.
+
+## On this screen
+
+**#/archive**: Models taken out of the working database, kept whole in the archive database (R2.41). Bring back makes the model again from its file, for its admins. Super Admins also see the deleted ones and may purge them for good. Download keeps its backup file.
+

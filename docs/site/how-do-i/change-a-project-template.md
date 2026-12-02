@@ -23,3 +23,10 @@ A project carries one pass of the ADM from vision to sign-off. Each task here is
 1. Open **Project Admin › Project templates**.
 2. **Change a project template**: edit its decisions or settings.
 3. **Save**. Projects already made are not changed.
+
+## On this screen
+
+**Project admin**: Setting up and changing projects: templates, libraries and project settings. Pick a project to change it, or a template to change how new projects start.
+
+- **Change a project template** (a pop-up): Change what a project template sets up for new projects. Edit its decisions (JSON) or settings; Save. Projects already made are not changed.
+

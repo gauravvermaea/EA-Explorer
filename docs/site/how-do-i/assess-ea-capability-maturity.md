@@ -23,3 +23,8 @@ Some of the most useful architecture knowledge is in people's heads. Surveys and
 1. Open **Project Admin › EA capability maturity**.
 2. Score each area, with evidence.
 3. Read the result against the last time.
+
+## On this screen
+
+**EA capability maturity**: How mature the organisation's architecture practice is: assessments answered by chosen people, scored 0 to 5 per area, with evidence EA Explorer measures itself. Super Admins create an assessment, choose who answers and send it. People answer in a table: pick a level 0 to 5 per area, add a comment and evidence links; the bar fills as you choose. Results (Super Admins only): the mean per area with the target, the gap and the previous assessment; the overall weighted score; each person's answers.
+

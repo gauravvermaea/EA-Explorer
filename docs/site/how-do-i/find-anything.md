@@ -24,6 +24,10 @@ EA Explorer covers a lot of ground. A few habits (search, help on every screen, 
 3. Right-click any entity (a row, a card, a link) to open it, edit it, see its graph, history or related entities, or
    add it to a view.
 
+## On this screen
+
+**Search**: Find anything: entities in every model you can read, by name, ID, description, tag or value. Type at least two letters; narrow by model or type; open a result to go to it.
+
 ## Related
 
 - [Get help on any screen](get-help-on-any-screen.md)

@@ -4,7 +4,6 @@ summary: A view drawn in the built-in draw.io with the model's own entities, kep
 group: Views and reports
 roles: user
 screen: #/metamodel/{m}/views/custom
-do: follow "Claims application landscape"
 ---
 
 ## Why do this
@@ -29,6 +28,13 @@ Views and reports are where the model meets its audience. Choose the one that an
    Deleting a line asks: hide it in the view, or delete it from the model.
 4. Notes, comments and arrows from draw.io's general shapes never touch the model.
 5. Save: each save is kept as a version. Export as PNG, SVG, PDF or .drawio.
+
+## On this screen
+
+**Models**: Every model you can see, and each model's page with its content, views, quality, reports and metamodel. Pick a model from the list or the Model box in the top bar. On a model, the tabs are grouped (Content, Views, Quality, Reports, Metamodel, Manage); ▦ beside your name changes how tabs are shown. Right-click an entity row for Open, Edit, History, Add to a view and more.
+
+- **Views** (a tab): Views: drawn views made by people and standard views generated from the model. Custom views lists drawn and saved views; Standard views the generated ones; open a drawn view in its own tab.
+- **Save as a drawn view** (a pop-up): Keep this picture as a drawn view you can change by hand. Name it; Save. It belongs to the model. From a picture opened in draw.io, the tab then becomes the new drawn view.
 
 ## Related
 

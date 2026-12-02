@@ -23,3 +23,12 @@ The installation is built to look after itself as far as it can, and to ask befo
 1. Open **System Admin › Wizards**, **First-run setup**.
 2. Organisation name, formats, first admins.
 3. **Finish the setup**.
+
+## On this screen
+
+**System admin**: Running the installation: settings, users, health, containers, backups, restores, quality, machine access and operations. Choose a tab; most need the Super Admin or IT Admin role. Changes to settings are kept with who made them and when. Anything that restarts or restores asks you to confirm first.
+
+- **Wizards** (a tab): Guided jobs: each explains what it does and asks before changing anything. Pick a wizard card; follow its steps.
+- **First-run setup** (a pop-up): The first settings of a new installation. Organisation name, formats and first admins; Finish the setup.
+- **Finish the setup** (a button): Finish the first-run setup.
+

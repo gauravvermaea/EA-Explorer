@@ -29,6 +29,16 @@ A metamodel change ripples: into what people may record, what reports read, what
 4. Make a new model from it, blank (the workbook is the whole metamodel), or add it to an existing model (it adds and
    updates, never takes away).
 
+## On this screen
+
+**Model admin**: Every model wizard and admin task for one model: copy, merge, freeze, split, extend, people, tags, backups. Wizards: pick the job; each wizard explains itself and asks before changing anything. Changes: merges, merge requests, push down and change documents. Admin: metamodel, people, tags, backups and the family of the model.
+
+- **Relationship types** (a tab): The kinds of relationships in the model and how many of each. Open a type to see where it is used.
+- **Allowed relationships** (a tab): What the metamodel allows for the selected shape's type, both ways, with the other types and how many. Click one to add a connected placeholder; a pop-up then asks whether to bind it to an existing entity, create one or leave it.
+- **Allowed relationships** (a button): What the metamodel allows for this type.
+
+**For example:** Application Component — Serving → Business Process.
+
 ## Related
 
 - [Change a model's metamodel](../guides/change-a-metamodel.md)

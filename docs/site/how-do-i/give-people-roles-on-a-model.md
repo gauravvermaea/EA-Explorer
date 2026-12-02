@@ -32,6 +32,12 @@ Access in EA Explorer is layered so each owner decides for their own part: Syste
 
 To hand the model over to new Model Admins: Model Admin › Wizards, **Hand over**.
 
+## On this screen
+
+**Models**: Every model you can see, and each model's page with its content, views, quality, reports and metamodel. Pick a model from the list or the Model box in the top bar. On a model, the tabs are grouped (Content, Views, Quality, Reports, Metamodel, Manage); ▦ beside your name changes how tabs are shown. Right-click an entity row for Open, Edit, History, Add to a view and more.
+
+- **People** (a tab): Who has which role on this model or project. Give a person access with a role; take it away when no longer needed.
+
 ## Related
 
 - [Add a person and give them roles](../guides/add-a-person-and-give-roles.md)
