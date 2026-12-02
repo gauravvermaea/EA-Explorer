@@ -169,6 +169,8 @@ The working rules, written once (AGENTS.md has them in full):
 
 ## What was just done
 
+2 Dec 2026, 20:45: Release 15 accepted by the owner as 15.0.0 (tagged v15.0.0, the deploy repository at the same tag). The videos use only the data already there (owner, 19:47): the demo estate (Protea Insurance) and its sample project; the Northwind story, which makes its own data, is not filmed. Next: a clean restart, then videos\make-all.ps1 overnight (it carries on where it stopped); then Release 16: the owner looks at a few videos and chooses the YouTube uploader or loading them by hand, and the website links each video from its How do I page (R20.9); then Release 17, the final publish, after the owner's full round of tests.
+
 2 Dec 2026, 16:00 (D1070): Release 15 content complete as 15.0.0. run-all printed the 26 guides and the website (its dev check's two failures fixed); the four books are written and listed as guides 27 to 33 (docs/manuals/new; the Bible in four parts with the screens in its chapters); `eax site pdfs` printed them. The owner pushes with documentation\push-in-batches.txt (from write-batches.ps1), then each PDF on its own, then tags v15.0.0. R15.4 then done too (D1071, 16:30 onwards): every website page to the bar, the screen help's empty tooltips, Part 4 of the Bible with its screens. Nothing of Release 15 is left open. Next (D1075): Release 16, the videos (was 20: videos\make-all.ps1 makes them, videos\upload-youtube.ps1 uploads them), then Release 17, the final publish (was R24).
 
 2 Dec 2026, 15:30 (D1069): Release 15 closing as 15.0.0. Everything is in documentation\ (git-ignored): the How do I pages
