@@ -3,6 +3,11 @@
 Open items that are not part of a build phase yet, or are waiting on a test or a decision.
 Tick an item (`[x]`) when it is done; remove it at the next tidy-up.
 
+## Release 14.10.1 (D1061)
+
+- [ ] Publish it: `python tools/release.py freeze 14.10.1`, `.\eax site build`, then the git commands of `python tools/release.py commands 14.10.1` (the deploy repository too).
+- [ ] On it: `eax test backup-cases` (D1058), then the clean `eax test full` (with OCR); what fails is fixed in 14.10.x.
+
 ## The story's narrated video (D1059, D1060)
 
 - [ ] Delete services/api/tests/test_d1060_story_film.py: the tests of the --film option, taken out (D1060).

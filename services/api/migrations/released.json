@@ -280,6 +280,17 @@
     "versions/0130_release_14_10_0.py": "228c51d80256cf8aadc294b3589d9367e9203c857101d19cf055b0db7a0890a7",
     "sql/0130_release_14_10_0.sql": "376e90cedfec9a6e9f964eb479659d3372e1b1c3e5437e0a05007651f84e2d17"
    }
+  },
+  {
+   "version": "14.10.1",
+   "from": "14.10.0",
+   "head": "0132_release_14_10_1",
+   "files": {
+    "versions/0131_selftest_story_suite.py": "0b44457768218f8f7a87396d21d4459680c8c676e94b0e89b60fa6b8f12fe29f",
+    "versions/0132_release_14_10_1.py": "d71d54159d7c03b29e2f50c56cc2413924c45322a5f8b5ca83a5f1f47f3664d8",
+    "sql/0131_selftest_story_suite.sql": "3860f7667d9bf9a0bf97a43b87f7b28c6a0ca49b5cee8aadc2708ffb47986663",
+    "sql/0132_release_14_10_1.sql": "872fc5ae3d7de16ad6b2316f69b66a6ee90df8d4976be54acb460a4d503fe540"
+   }
   }
  ]
 }

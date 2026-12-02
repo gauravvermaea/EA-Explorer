@@ -278,10 +278,10 @@ EAX-AREA-NNN, each with meaning, cause and what to do; eax/errors.py reads it):
 
 ## In progress
 
-Release 14.10: testing only, nothing new built until it all passes (D990). The full test of 30 Nov to 1 Dec 2026 and
-its fixes (D1029 to D1049) are written; the owner reruns what failed: `eax test story` (after a restart for D1049's
-screen), `eax test backup-cases`, `eax test ocr`. One question open: whether Add a document waits by itself while a
-project's repository is built (D1048). Then 14.10 is accepted.
+Release 14.10.1 accepted on 2 Dec 2026 (D1061): what the full tests of 29 Nov to 1 Dec 2026 found, put right
+(D998 to D1058), published as v14.10.1. Still to run on it: `eax test backup-cases` (D1058's fix) and the clean
+`eax test full` (with OCR, D1057); what they find is fixed in 14.10.x. One question open: whether Add a document
+waits by itself while a project's repository is built (D1048).
 
 Release 20.10 started early at the owner's word (2 Dec 2026): the story's narrated video. Everything for the videos is
 in videos/ (git-ignored, D1059): make-pilot.ps1 (the 30-second pilot, made and liked), eax-videos\film-story.ps1 (the
