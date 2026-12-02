@@ -26,19 +26,31 @@ def test_the_index_links_nothing_that_is_gone():
     assert not gone, f"docs/index.md links to files that are not there: {gone}"
 
 
+RELEASES = (REPO / "releases" / "README.md").read_text(encoding="utf-8")   # the releases table moved here (D1074)
+
+
 def _row(release: str) -> str:
-    return next(ln for ln in README.splitlines() if ln.startswith(f"| {release} |"))
+    return next(ln for ln in RELEASES.splitlines() if ln.startswith(f"| {release} |"))
 
 
-def test_the_readme_says_release_15_is_accepted_with_its_books():
-    """Release 15 closed on 2 Dec 2026 (D1069), the four books written in it (D1070)."""
+def test_the_readme_says_release_15_is_accepted_and_the_books_are_next():
+    """Release 15 closed on 2 Dec 2026 (D1069): the four books are what is left of it."""
     assert "accepted 2 Dec 2026" in _row("15") and "releases/15.0.0.md" in _row("15")
     assert "in 15.0.0" in _row("16")
     for release in ("17", "18", "19", "23"):
-        assert "in 15.0.0 (D1070)" in _row(release), release
+        assert "next: the books" in _row(release), release
     assert "D1062" in _row("22 (rest)")
     assert "after Release 15" in _row("24")
-    assert "Next: the final publish (24)" in README.replace("\r\n", "\n")
+    assert "Next:\nthe four books" in README.replace("\r\n", "\n")
+
+
+def test_the_readme_is_small_and_points_to_the_rest():
+    """The home page is about what EA Explorer does, and small (owner, 2 Dec 2026, 18:22; D1074): no releases table,
+    and it links the releases, the running guide and every document."""
+    assert len(README.splitlines()) <= 120
+    assert not [ln for ln in README.splitlines() if ln.startswith("| 1 | [1.0.0]")]
+    for link in ("releases/README.md", "docs/running-on-a-laptop.md", "docs/index.md", "docs/capabilities.md"):
+        assert f"({link})" in README, link
 
 
 def test_agents_carries_the_new_rules():

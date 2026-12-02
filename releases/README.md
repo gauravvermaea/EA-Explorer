@@ -1,6 +1,48 @@
-# Release notes
+# Releases
 
-One file per release: `<version>.md` (e.g. `0.19.0.md`), and `<version>-rc.<n>.md` for a release candidate that needs
-its own (otherwise an RC shows its release's file). Written with `python tools/release.py notes <version>` and edited
-by hand before the release is tagged (docs/release-process.md). Installations read the file at the tag when they offer
-the version on System admin > Updates and `eax update`, and show it to everyone afterwards as What's new (D510).
+Every release of EA Explorer in short, newest last, each linked to its notes; every story in detail, with its
+decisions: [build-phases.md](../docs/build-phases.md). What it does today, area by area:
+[capabilities.md](../docs/capabilities.md).
+
+**Now: version 15.0.0, accepted 2 Dec 2026.** Next: the final publish (24), then the videos (20). The rest of the
+upgrade work (Release 22) is done in every release that builds new features.
+
+| Release | Version | What it brought | State |
+| --- | --- | --- | --- |
+| 1 | [1.0.0](1.0.0.md) | The platform: metamodels (ArchiMate 4, TOGAF 10), models, forms and grids, commits and the change log, views and the standard reports, merges, TOGAF ADM projects, drawn views in draw.io, surveys and maturity, machine access, MCP, imports, upgrades and backups | released |
+| 2 | [2.0.0](2.0.0.md) | A menu that reaches every screen, the full self-test in one command, sites and remote instances, Docker from the web with alerts, the archive, databases split by purpose | released 13 Nov 2026 |
+| 3 | [3.0.0](3.0.0.md) | Data discovery and ingestion, guided import and export, testing that proves the whole installation | released 14 Nov 2026 |
+| 3.5 | [3.5.0](3.5.0.md) | Memory: measured all the time (the resource history), two containers fewer on a laptop | released 14 Nov 2026 |
+| 4 | [4.0.0](4.0.0.md) | Reports on Superset 6.1 with their own test suite, an AI (MCP) menu and MCP tools to run the installation, project steps in your own order | released 15 Nov 2026 |
+| 5 | [5.0.0](5.0.0.md) | Optimisation report, MFA, IP allow-listing, data locations, logging and alerts, signed deployments, a service desk (groups, the Super Admins assign), database maintenance; from Release 4: the code documented and handed over, security and performance testing, server sizing, watching the screen tests live, the three-monthly version review; an Auditor role (eax-audit): sees everything, changes nothing ; log files rolling at a size set on the Logs page | released 15 Nov 2026 |
+| 5.1 | [5.1.0](5.1.0.md) | Stabilisation: the job queue on screen and safe to look after (a connection ended every five minutes, jobs left by a stopped runner, Kill and Cancel), the full self-test's findings fixed, a Jobs suite and each area's passed and failed | released 16 Nov 2026 |
+| 5.5 | [5.5.0](5.5.0.md) | Enterprise discovery run by your own AI through MCP (discovery projects, sources of every kind, Found in, runs tagged before and after, NOT FOR AI respected); architecture decision records and dispensations in the Governance Log with an Architecture Board; the Live browser full screen | released 16 Nov 2026 |
+| 5.6 | [5.6.0](5.6.0.md) | The backup and restore test (`eax test backup-restore`: B1, content of every kind, B2, restore B1 and B2, every table and file compared), the restore drills as documents with a PDF, job priorities, updates and deployments from the published GitHub Releases only; the DR pack, the DR tool and the restore drill | accepted 17 Nov 2026 |
+| 5.7 | [5.7.0](5.7.0.md) | The views' ArchiMate icons; logo and branding (four themes, your own as CSS); customer journey maps beside the canvas; a presentation deck with your own AI through MCP (content with sources, an outline, views as PNG, SVG or data); the backup and restore test on all of it | accepted 17 Nov 2026 |
+| 6 | [6.7.0](6.7.0.md) | No password in clear text inside the containers, certificates or passwords chosen at the start and rotated, two sites paired for content or DR, every set-up written down, your own certificate on the front door, Jenkins pipelines for every command | accepted 18 Nov 2026 |
+| 7 | [7.0.0](7.0.0.md) | The documentation: a website inside the application and on its own, a How do I page for every task, 24 printed guides | accepted 18 Nov 2026 |
+| 7.9 | [7.9.0](7.9.0.md) | Every problem has an error code, the same wherever it shows, and a guide to every code | accepted 19 Nov 2026 |
+| 8 | [8.0.0](8.0.0.md) | Code quality and testing: one command runs every test, scans the code, attacks the installation and checks backup and restore; a summary page; code coverage measured | accepted 21 Nov 2026 |
+| 9 | [9.0.0](9.0.0.md) | Your AI reads the documentation; your own themes; the authenticator reset from the user list; the restore drill in the full test; tests of every Jenkins pipeline and every reading command | accepted 22 Nov 2026 |
+| 10 | [10.0.0](10.0.0.md) | Scenario planning and game theory run by your AI in a project, the working done by EA Explorer, a read-only Scenario planning tab; every MCP tool tried in the full test | accepted 22 Nov 2026 |
+| 11 | [11.0.0](11.0.0.md) | Certificate (key-based) sign-in between the services, working and tested; switched from System Admin › Secrets and kept across clean restarts | accepted 22 Nov 2026 |
+| 12 | [12.0.0](12.0.0.md) | Project and model templates from TOGAF and its Series Guides: Agile sprints, Digital transformation, EA capability, Risk and security, Data governance; eight new types; a project plan with RACI and approval gates; a risk register; ready-made surveys; TOGAF skills and guides; every connection checked in the heartbeat | closed as unstable 23 Nov 2026 |
+| 13 | [13.0.0](13.0.0.md) | System Admin in seven groups with multi-level tabs like Projects, the same in the menu, every page and tab with its own address; every command-line option documented, the DR tools' --help, and a test that keeps it so | accepted 23 Nov 2026 |
+| 14 | [14.0.0](14.0.0.md) | Stabilisation: every bug the full test found fixed, the full test started and trusted to finish; backup and restore, SonarQube and the DR drill (9 minutes to recover) passing; the reports check left to 14.5 | accepted 25 Nov 2026 |
+| 14.5 | [14.5.0](14.5.0.md) | The full tests made to pass: every bug they found fixed; code coverage the API 87.3%, the screens 93.4%, the jobs 85.9% (the bar 85%); a project page that opens at once; the dependency matrix that no longer freezes the browser; a stuck test stopped by itself; the console runs the tests; the DR drill passing (10 minutes to recover) | accepted 27 Nov 2026 |
+| 14.6 | [14.8.0](14.8.0.md) | ArchiMate's "domain" inside too, from the start, with each domain, element type and relationship's ArchiMate version (4.0); the ArchiMate version on the New model form; every backup checked by its fingerprint (`eax check-backup`); one model or project backed up and restored from the command line; `eax test backup-cases` and the OData feed checked in every full test; **a breaking change: a clean restart** | accepted 28 Nov 2026 |
+| 14.7 | [14.8.0](14.8.0.md) | Monte Carlo simulation: ranges instead of single numbers, run 10,000 times: how likely the roadmap is by a date, an option's net value, the year's risk losses, the chance each scenario option is best; in a project and as MCP tools | accepted 28 Nov 2026 |
+| 14.8 | [14.8.0](14.8.0.md) | Our images published (GitHub's registry, Intel/AMD and ARM); [EA-Explorer-Deploy](https://github.com/gauravvermaea/EA-Explorer-Deploy) and its [deploy page](https://gauravvermaea.github.io/EA-Explorer-Deploy/): a basic install with no questions (Windows and Linux), wizards for servers, backups, DR, commands, Jenkins and a Docker console; eax in its own container; `eax test release` in every full test | accepted 28 Nov 2026 |
+| 22 | [14.9.0](14.9.0.md) | Upgrading a running installation, never a clean restart, one release at a time from 14.8.0: `eax upgrade` (the DR check on a copy, the upgrade and its database scripts, a test after), every release's database scripts frozen, `eax test upgrade` in every full test, the deploy page's Upgrade tile and its release picker | accepted 29 Nov 2026 |
+| 14.10 | [14.10.0](14.10.0.md) | EA Explorer on AWS and Azure as native containers (ECS on Fargate, Azure Container Apps), no VMs: the managed database and file storage, your domain with the cloud's certificate, backups, tests and upgrades from your command line (`./eax-cloud`, the deploy page's AWS and Azure tile); `eax test --url`; Monte Carlo's pictures in colour | accepted 29 Nov 2026 |
+| 14.10.1 | [14.10.1](14.10.1.md) | What the full tests of 29 Nov to 1 Dec 2026 found, put right: plain error messages on top with a red pointer, every greyed button saying why, OCR as a config file setting, Send for approval saying it was sent, easier site pairing (`eax sync-demo`), the Setup page as the deploy page; the story, API scenario and OCR tests, the full test testing the site first with a line a step | accepted 2 Dec 2026 |
+| 21 | | Deploy in a Docker container or on distributed servers: done by 14.8 (the images, eax's container, the deploy repository); the rest dropped (D983) | closed 29 Nov 2026 |
+| 22 (rest) | | The rest of the upgrade work (tested on real data, the shortest stop, settings carried across, checks before, the DR pair, `eax update --from`, nightly self-tests): no release of its own, done in every release that builds new features (D1062) | in every release |
+| 15 | [15.0.0](15.0.0.md) | The pictures and the documentation: every picture taken again (none skipped or blank), each guide with its own version, How do I pages with what is on their screen and the developer pages worked through in curl and Python, every report saying how to read it, the deploy project in the install guide, a Features page, the printed guides and the website made again | accepted 2 Dec 2026 |
+| 16 | [15.0.0](15.0.0.md) | Every printed guide and the website made again from the new pictures; every feature listed on the website; the website ready for GitHub Pages | in 15.0.0 (D1006) |
+| 17 | [15.0.0](15.0.0.md) | Book: the project types guide | in 15.0.0 (D1070) |
+| 18 | [15.0.0](15.0.0.md) | Book: the Architect's Bible, in volumes | in 15.0.0 (D1070) |
+| 19 | [15.0.0](15.0.0.md) | Book: Scenario planning and Monte Carlo with your AI | in 15.0.0 (D1070) |
+| 23 | [15.0.0](15.0.0.md) | Book: Discovery with your AI | in 15.0.0 (D1070) |
+| 24 | | The final publish, to both repositories | planned: after Release 15 |
+| 20 | | Learning videos and the YouTube channel | planned: last |

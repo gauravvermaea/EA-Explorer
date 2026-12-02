@@ -88,11 +88,11 @@ def commands(v: str) -> None:
     note = f"releases/{base}-rc.{rc}.md" if rc else f"releases/{base}.md"
     if toml_version() != base:
         print(f"Note: services/api/version.toml says {toml_version()}, not {base}: change it first (in the same commit).")
-    print(f"""# On main, with the notes written ({note}), README.md's status line and releases row saying {base}
+    print(f"""# On main, with the notes written ({note}), README.md's status line saying {base}, releases/README.md's row
 # (and docs/capabilities.md's title), and every test green; python tools/release.py check {tag} says consistent:
 git checkout main
 git pull
-git add {note} services/api/version.toml README.md docs/capabilities.md
+git add {note} services/api/version.toml README.md releases/README.md docs/capabilities.md
 git commit -m "Release {tag[1:]}"
 git push origin main
 

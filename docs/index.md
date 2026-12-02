@@ -1,14 +1,16 @@
 # Documentation
 
-Every document of EA Explorer, in one place. Start with the [README](../README.md): what EA Explorer is, the quick start,
-the `eax` commands (backups and restores included) and the phase table. Videos: the YouTube channel
+Every document of EA Explorer, in one place. Start with the [README](../README.md): what EA Explorer is and does, how to get it running and where to
+learn it; every release is in [releases](../releases/README.md). Videos: the YouTube channel
 [EA Explorer](https://www.youtube.com/@ea-explorer-os) (EA Explorer in five minutes, and more).
 
 ## Running it
 
 | Document | What it covers |
 | --- | --- |
-| [README](../README.md) | Quick start on a laptop, the `eax` commands, the work folder, certificates, the phase table |
+| [README](../README.md) | What EA Explorer is and does, how to get it running, where to learn it |
+| [Running on a laptop or a server](running-on-a-laptop.md) | The quick start, setting up a laptop, a server or the cloud, checking it, backups from the command line, the laptop's logins, certificates and https, what runs, the repository's layout |
+| [Releases](../releases/README.md) | Every release in short, each linked to its notes |
 | [Starting EA Explorer](starting.md) | Step by step: the first start and every start after, on a laptop and a server; when something is wrong |
 | [Drawn views in draw.io (design)](phase-28.md) | Phases 28 and 29: views drawn in draw.io from the model's own entities, the rules, where views live, entity type looks (D354, D355) |
 | [What EA Explorer does today](capabilities.md) | Every area (metamodel, diagrams, reports, AI, governance, projects, documents, integration, operations): what is built today and what is planned, with its phase |

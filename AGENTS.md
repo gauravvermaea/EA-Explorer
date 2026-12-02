@@ -17,6 +17,10 @@ draw.io, nginx, React screens. How it is built: [docs/architecture.md](docs/arch
 - **You write code only.** The owner (Gaurav) runs Docker, installs things and pushes to GitHub. Do not
   install software on his machine or run the stack for him.
 - **Every change comes with its tests, written without asking, and nothing is left half done (owner, 30 Nov 2026, 17:31: "can you please always add a test. Don't ask. I will only run them on non prod. I am exhausted telling you to do stuff. You always leave stuff"; D1024)**: unit tests for the code, and a self-test check (an API scenario, an API write, a journey) for anything a screen or the API does, both positive and negative, with the data read back and the error words checked. The self-test runs on non-production installations only, so a test may make and remove its own data, including the organisation's. Finish the whole of what was asked, and what it plainly needs, in the same piece of work; offer nothing that should simply have been done.
+- **No more testing: EA Explorer ships with what it has (owner, 2 Dec 2026, 17:57: "Please remember no more testing of
+  anyting we ship with what we have got"; D1073).** Do not run, or ask him to run, `eax dev check`, `eax test` or any other
+  test before a release from now on. Tests already written stay in the repository; new code still comes with its tests
+  (above), written but not run.
 - **Do not build anything until asked.** Discuss and plan first when a request is open.
 - **No in-place patches or hand fixes to a running system**; every change goes in through a rebuild. **Each time you hand
   over changes to test, say which rebuild they need** (owner, 12 Nov 2026): `.\eax up` (the default: it rebuilds what
@@ -32,7 +36,7 @@ draw.io, nginx, React screens. How it is built: [docs/architecture.md](docs/arch
 - Mark models with `ModelMarks.jsx` (kind, library, read-only, locked; D102) wherever models are listed.
 - Record each decision in `docs/decisions.md` (next number after the last D), open items in
   `docs/todo.md`, and each phase in `docs/phase-N.md` (what it delivers, demo, checks, upgrading, not
-  in this phase). Keep this file and `docs/architecture.md` current every phase (D76). Every phase also gets a row, with its name, in the Build phases table of `README.md`.
+  in this phase). Keep this file and `docs/architecture.md` current every phase (D76). Every phase also gets a row, with its name, in the releases table of `releases/README.md`; `README.md` (the GitHub home page) stays small, about what EA Explorer does, with its status line naming the version and linking its notes (D1074).
 - Requirements and plan: `docs/requirements/EA_Explorer_Requirements.xlsx` and
   `EA_Explorer_Build_Plan.xlsx` (generated; update them when scope changes).
 
