@@ -5,6 +5,29 @@ group: Dependency
 roles: user, system-admin
 ---
 
+## What it shows
+
+**On its dashboard:**
+
+- **Upstream and downstream by type and steps away**: a summary table, rows by direction, entity type, columns by depth, counting the entities in each cell.
+- **Dependencies of an entity**: a list, one row each, with chosen entity, direction, depth, entity, entity type, domain, lifecycle, criticality, last relationship, path, open.
+
+**The columns of its lists:**
+
+| Column | What it holds |
+| --- | --- |
+| chosen entity | chosen entity |
+| direction | direction |
+| depth | steps away |
+| entity | entity |
+| entity type | the entity type |
+| domain | its ArchiMate domain (business, application, technology ...) |
+| lifecycle | its lifecycle (plan, active, phasing out, retired ...) |
+| criticality | how critical it is to the business |
+| last relationship | last relationship |
+| path | path |
+| open | Open: go to it in EA Explorer |
+
 ## Why it matters
 
 Dependency reports follow relationships step by step, upstream and downstream, to show what a change would affect and what something relies on.
@@ -22,6 +45,22 @@ Choose an entity in the filter to see what it depends on and what depends on it.
 ## How to read it
 
 Upstream items can break it; downstream items break if it changes. The step count shows how far away each is.
+
+**What good looks like:** Upstream and downstream both make sense for the entity you chose.
+
+**What to watch for:** A long downstream list: a change here reaches far.
+
+## What to do about it
+
+Tell the owners downstream before changing it.
+
+## What it needs
+
+Relationships between entities.
+
+## What it cannot tell you
+
+Links that are not modelled.
 
 ## Where to find it
 

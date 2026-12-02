@@ -5,6 +5,24 @@ group: Standard
 roles: user, model-admin
 ---
 
+## What it shows
+
+**On its dashboard:**
+
+- **Pick-list values by type and attribute**: a summary table, rows by entity type, attribute, columns by value, showing entities.
+- **Values by band (set the thresholds in the filter bar)**: a summary table, rows by entity type, attribute, columns by band, counting the entities in each cell.
+- **Values and their band**: a list, one row each, with entity type, attribute, value, entities, band.
+
+**The columns of its lists:**
+
+| Column | What it holds |
+| --- | --- |
+| entity type | the entity type |
+| attribute | attribute |
+| value | the attribute's value |
+| entities | how many entities |
+| band | band |
+
 ## Why it matters
 
 The standard reports answer the questions most architecture practices are asked again and again: what we have, what it costs, how it depends on what, and where the risks are. They work on any model built on a metamodel with the matching types and attributes.
@@ -22,6 +40,22 @@ Use it to see how the values of each pick list (lifecycle, criticality, TIME...)
 ## How to read it
 
 A value with very many entities, or many entities with no value, shows where the data needs attention; set the bands in the filters.
+
+**What good looks like:** Pick-list values spread as you expect, with few left blank.
+
+**What to watch for:** A large blank share; one value holding almost everything (often a default left in place).
+
+## What to do about it
+
+Fill the blanks; check whether a dominant value was chosen or defaulted.
+
+## What it needs
+
+Pick-list attributes filled.
+
+## What it cannot tell you
+
+Whether each value is right.
 
 ## Where to find it
 

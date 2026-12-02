@@ -15,6 +15,41 @@ From the ArchiMate 4 Specification, Appendix C (The Open Group).
 
 **Relationships shown:** Composition, Aggregation, Assignment, Realization, Serving, Access, Influence, Association, Triggering, Flow, Specialization. The heat map colours by **Lifecycle**.
 
+**On its dashboard:**
+
+- **Elements by domain and type**: a summary table, rows by domain, entity type, columns by lifecycle, counting the entities in each cell.
+- **Heat map: elements coloured by an attribute**: a summary table, rows by entity type, name, columns by value, counting the entities in each cell.
+- **Network**: a network, from source name to target name.
+- **Matrix: source against target**: a summary table, rows by source type, source name, columns by target name, counting the entities in each cell.
+- **Catalog**: a list, one row each, with domain, entity type, display id, name, description, owner, lifecycle, criticality, maturity, data classification, priority, architecture state, parent, open.
+- **Relationships**: a list, one row each, with source type, source name, verb, target type, target name, relationship type, allowed.
+
+**The columns of its lists:**
+
+| Column | What it holds |
+| --- | --- |
+| domain | its ArchiMate domain (business, application, technology ...) |
+| entity type | the entity type |
+| display id | its id in EA Explorer |
+| name | its name |
+| description | its description |
+| owner | who owns it |
+| lifecycle | its lifecycle (plan, active, phasing out, retired ...) |
+| criticality | how critical it is to the business |
+| maturity | its maturity |
+| data classification | its classification (public, internal, confidential, restricted) |
+| priority | its priority |
+| architecture state | baseline, transition or target |
+| parent | the element above it |
+| open | Open: go to it in EA Explorer |
+| source type | the type it starts from |
+| source name | where a link starts |
+| verb | how they relate, in words |
+| target type | the type it ends at |
+| target name | where a link ends |
+| relationship type | the relationship type |
+| allowed | whether the metamodel allows it |
+
 ## Why it matters
 
 Views from the ArchiMate 4 Specification each serve a set of stakeholders and concerns, by showing only the element and relationship types that matter to them. EA Explorer shows each one from your model as a catalogue, a matrix, a network and a heat map.
@@ -32,6 +67,22 @@ Use it to look at the model the way the Technology Usage view's stakeholders nee
 ## How to read it
 
 The catalog lists the elements, the relationships table shows how they connect, and the heat map colours elements by the view's attribute. Missing elements of a type mean that part is not modelled yet.
+
+**What good looks like:** Every element type the view shows (Application Component, Service, Process, Function, Event, Data Object, Node, Device, Collaboration, System Software, Technology Interface, Communication Network, Path, Artifact, Grouping) has entities, related as the view expects, and Lifecycle is filled.
+
+**What to watch for:** Types with no entities (that part is not modelled), elements with no relationships, and blanks in Lifecycle on the heat map.
+
+## What to do about it
+
+Fill the missing parts with their owners, then show the view to the people it is for: Application, Infrastructure Architects, Operational Managers.
+
+## What it needs
+
+Entities of Application Component, Service, Process, Function, Event, Data Object, Node, Device, Collaboration, System Software, Technology Interface, Communication Network, Path, Artifact, Grouping, their relationships, and Lifecycle.
+
+## What it cannot tell you
+
+Anything outside its types: it shows one concern at a time, by design.
 
 ## Where to find it
 

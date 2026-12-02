@@ -5,6 +5,26 @@ group: Standard
 roles: user, executive
 ---
 
+## What it shows
+
+**On its dashboard:**
+
+- **Data entity catalogue: summary**: a summary table, rows by entity type, columns by data classification, counting the entities in each cell.
+- **Data entity catalogue**: a list, one row each, with entity type, display id, name, description, owner, lifecycle, data classification, open.
+
+**The columns of its lists:**
+
+| Column | What it holds |
+| --- | --- |
+| entity type | the entity type |
+| display id | its id in EA Explorer |
+| name | its name |
+| description | its description |
+| owner | who owns it |
+| lifecycle | its lifecycle (plan, active, phasing out, retired ...) |
+| data classification | its classification (public, internal, confidential, restricted) |
+| open | Open: go to it in EA Explorer |
+
 ## Why it matters
 
 The standard reports answer the questions most architecture practices are asked again and again: what we have, what it costs, how it depends on what, and where the risks are. They work on any model built on a metamodel with the matching types and attributes.
@@ -22,6 +42,22 @@ Use it with data owners to agree the data entities, their owners and classificat
 ## How to read it
 
 Every data entity should have an owner and a classification; restricted and confidential data without an owner is a governance risk. Compare with [[report-sr-11|SR-11]] to see which applications touch each entity.
+
+**What good looks like:** Every data entity has an owner and a classification.
+
+**What to watch for:** Restricted or confidential data with no owner; data entities with no classification at all.
+
+## What to do about it
+
+Agree owners with the data governance group; check who touches the restricted data in [[report-sr-11|SR-11]] and [[report-tm-07|TM-07]].
+
+## What it needs
+
+Business and data objects with owner and data classification.
+
+## What it cannot tell you
+
+Where the data physically lives, or its volume.
 
 ## Where to find it
 

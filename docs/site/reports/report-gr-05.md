@@ -5,6 +5,24 @@ group: Gap analysis
 roles: user, executive
 ---
 
+## What it shows
+
+**On its dashboard:**
+
+- **Gap entities in the models**: a list, one row each, with display id, name, description, status, link, open.
+- **Gap entities by model**: a bar chart over time, model name along the bottom, by the model.
+
+**The columns of its lists:**
+
+| Column | What it holds |
+| --- | --- |
+| display id | its id in EA Explorer |
+| name | its name |
+| description | its description |
+| status | active or retired |
+| link | a link to it in EA Explorer |
+| open | Open: go to it in EA Explorer |
+
 ## Why it matters
 
 Gap analysis compares a baseline with a target and keeps the differences: the bridge, in ADM phase E, from the target architecture to the plan.
@@ -22,6 +40,22 @@ Use it to see the Gap entities in the models: the gaps recorded as part of the a
 ## How to read it
 
 Each Gap entity names its status, resolution and the analysis it came from; filter by the analysis or result tag to see one result's gaps.
+
+**What good looks like:** The Gap entities in the models match the analyses they came from.
+
+**What to watch for:** Gap entities from analyses since run again.
+
+## What to do about it
+
+Bring them up to date, or remove the old ones.
+
+## What it needs
+
+Gaps added to the models.
+
+## What it cannot tell you
+
+Gaps not added to a model.
 
 ## Where to find it
 

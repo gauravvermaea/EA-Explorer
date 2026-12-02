@@ -5,6 +5,27 @@ group: Data quality
 roles: user, model-admin
 ---
 
+## What it shows
+
+**On its dashboard:**
+
+- **Findings by kind**: a bar chart over time, kind along the bottom, by entity type.
+- **Findings by owner**: a bar chart over time, owner along the bottom, by kind.
+- **What to fix (Open goes to the entity)**: a list, one row each, with display id, name, entity type, owner, responsible, kind, message, open.
+
+**The columns of its lists:**
+
+| Column | What it holds |
+| --- | --- |
+| display id | its id in EA Explorer |
+| name | its name |
+| entity type | the entity type |
+| owner | who owns it |
+| responsible | responsible |
+| kind | kind |
+| message | message |
+| open | Open: go to it in EA Explorer |
+
 ## Why it matters
 
 Data quality reports show how far each model can be trusted, and where to start improving it.
@@ -22,6 +43,22 @@ Use it to see where the data is weakest and who should fix it: click a bar to dr
 ## How to read it
 
 Scores run from 0 to 100: half completeness, almost a third the share of entities failing no rule, a fifth the share that is not stale. The latest measurement of each model is shown; the trend shows every measurement.
+
+**What good looks like:** A short list.
+
+**What to watch for:** Missing required values and failing rules on critical entities.
+
+## What to do about it
+
+Work through it by owner; measure again to see it shrink.
+
+## What it needs
+
+Quality measured.
+
+## What it cannot tell you
+
+Findings since the last measurement.
 
 ## Where to find it
 

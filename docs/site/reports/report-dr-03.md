@@ -5,6 +5,30 @@ group: Dependency
 roles: user, executive
 ---
 
+## What it shows
+
+**On its dashboard:**
+
+- **Capabilities and value streams at risk from technology**: a summary table, rows by risk, technology, columns by value stream, counting the entities in each cell.
+- **Technology to application**: a flow diagram, from technology to application.
+- **Application to capability**: a flow diagram, from application to capability.
+- **Impact chains**: a list, one row each, with risk, technology, technology type, end of life, application, application criticality, behaviour, capability, value stream, open.
+
+**The columns of its lists:**
+
+| Column | What it holds |
+| --- | --- |
+| risk | risk |
+| technology | technology |
+| technology type | technology type |
+| end of life | its end-of-life date |
+| application | application |
+| application criticality | application criticality |
+| behaviour | behaviour |
+| capability | capability |
+| value stream | value stream |
+| open | Open: go to it in EA Explorer |
+
 ## Why it matters
 
 Dependency reports follow relationships step by step, upstream and downstream, to show what a change would affect and what something relies on.
@@ -22,6 +46,22 @@ Use it to trace each technology up to the value streams it ultimately supports.
 ## How to read it
 
 A technology that reaches many value streams is business-critical even if it looks small; change it with care.
+
+**What good looks like:** Each technology traces up to the value streams it supports.
+
+**What to watch for:** Technology that reaches many value streams; chains that break.
+
+## What to do about it
+
+Treat wide-reaching technology as critical; repair broken chains.
+
+## What it needs
+
+The chain of relationships from technology to value streams.
+
+## What it cannot tell you
+
+Anything a missing link hides.
 
 ## Where to find it
 

@@ -5,6 +5,13 @@ group: Standard
 roles: user, executive
 ---
 
+## What it shows
+
+**On its dashboard:**
+
+- **Annual cost by capability**: a bar chart over time, capability along the bottom, by cost of.
+- **Cost by capability and item**: a summary table, rows by capability, cost of, item, columns by the model, showing annual cost.
+
 ## Why it matters
 
 The standard reports answer the questions most architecture practices are asked again and again: what we have, what it costs, how it depends on what, and where the risks are. They work on any model built on a metamodel with the matching types and attributes.
@@ -22,6 +29,22 @@ Use it to see what each capability costs, through the applications and technolog
 ## How to read it
 
 Costs roll up from applications and technology; a capability with high cost and low maturity or value is a candidate for review. Missing costs make a capability look cheaper than it is.
+
+**What good looks like:** The most expensive capabilities are the most important ones.
+
+**What to watch for:** Large spend on capabilities that matter little; capabilities with no cost because their applications have none.
+
+## What to do about it
+
+Question spend that does not match importance; fill the missing costs.
+
+## What it needs
+
+Applications and technology with annual cost, linked to the capabilities they support.
+
+## What it cannot tell you
+
+Exact allocation: shared costs are counted against every capability they support.
 
 ## Where to find it
 

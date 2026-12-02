@@ -5,6 +5,25 @@ group: TOGAF catalogue
 roles: user, executive
 ---
 
+## What it shows
+
+**On its dashboard:**
+
+- **From driver to goal**: a flow diagram, from driver to goal.
+- **Driver, goal and outcome catalogue**: a list, one row each, with driver, assessment, goal, goal priority, goal measure, outcome, requirement.
+
+**The columns of its lists:**
+
+| Column | What it holds |
+| --- | --- |
+| driver | driver |
+| assessment | assessment |
+| goal | goal |
+| goal priority | goal priority |
+| goal measure | goal measure |
+| outcome | outcome |
+| requirement | requirement |
+
 ## Why it matters
 
 A catalogue, in the TOGAF Standard's content framework, is a structured list of one kind of building block with its key attributes: the reference others check against. This one belongs to the ADM phase shown above.
@@ -22,6 +41,22 @@ Use it as the TOGAF driver, goal and outcome catalogue: the list to review with 
 ## How to read it
 
 Each row is one item with its key attributes; blanks are data to complete. Open goes to the item in EA Explorer.
+
+**What good looks like:** Each driver leads through assessments and goals to outcomes and requirements.
+
+**What to watch for:** Chains that stop half way.
+
+## What to do about it
+
+Complete or retire the broken chains with their owners.
+
+## What it needs
+
+Drivers, assessments, goals, outcomes and requirements, related.
+
+## What it cannot tell you
+
+Whether the outcome was reached.
 
 ## Where to find it
 

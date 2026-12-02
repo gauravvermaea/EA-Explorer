@@ -5,6 +5,26 @@ group: Standard
 roles: user, executive, system-admin
 ---
 
+## What it shows
+
+**On its dashboard:**
+
+- **Applications at risk by technology**: a summary table, rows by band, technology, columns by the model, counting the entities in each cell.
+- **Capabilities at risk**: a summary table, rows by capability, columns by band, counting the entities in each cell.
+- **Obsolescence risk**: a list, one row each, with band, technology, technology type, end of life, lifecycle, application, capability.
+
+**The columns of its lists:**
+
+| Column | What it holds |
+| --- | --- |
+| band | band |
+| technology | technology |
+| technology type | technology type |
+| end of life | its end-of-life date |
+| lifecycle | its lifecycle (plan, active, phasing out, retired ...) |
+| application | application |
+| capability | capability |
+
 ## Why it matters
 
 The standard reports answer the questions most architecture practices are asked again and again: what we have, what it costs, how it depends on what, and where the risks are. They work on any model built on a metamodel with the matching types and attributes.
@@ -22,6 +42,22 @@ Use it to find applications and capabilities at risk from technology at or near 
 ## How to read it
 
 Red is past end of life, amber within the warning period you choose. Critical applications in red are the first to remediate.
+
+**What good looks like:** No application or capability depends on technology past or near its end of life.
+
+**What to watch for:** Critical applications on technology that is phasing out.
+
+## What to do about it
+
+Raise the work to move them before the end-of-life date.
+
+## What it needs
+
+Technology end-of-life dates and the relationships from applications and capabilities to it.
+
+## What it cannot tell you
+
+The real risk of running out-of-support technology, which depends on your environment.
 
 ## Where to find it
 

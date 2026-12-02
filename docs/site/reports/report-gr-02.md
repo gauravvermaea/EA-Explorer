@@ -5,6 +5,14 @@ group: Gap analysis
 roles: user
 ---
 
+## What it shows
+
+**On its dashboard:**
+
+- **Gaps by domain, type and status**: a summary table, rows by gap analysis, domain, entity type name, columns by status, counting the entities in each cell.
+- **Gaps by entity type**: a bar chart over time, entity type name along the bottom, by status.
+- **Where the gaps are**: a treemap, boxes by domain, entity type name, status, sized by count.
+
 ## Why it matters
 
 Gap analysis compares a baseline with a target and keeps the differences: the bridge, in ADM phase E, from the target architecture to the plan.
@@ -22,6 +30,22 @@ Use it to see where the gaps are, by domain and entity type.
 ## How to read it
 
 Large bars show the parts of the architecture that change most between baseline and target, and so where the work and the risk are.
+
+**What good looks like:** The gaps by domain match the plan's scope.
+
+**What to watch for:** Large eliminated or new counts in a domain nobody planned to change.
+
+## What to do about it
+
+Confirm them with the domain owners.
+
+## What it needs
+
+Gap analyses.
+
+## What it cannot tell you
+
+Why an element changed.
 
 ## Where to find it
 

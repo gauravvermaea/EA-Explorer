@@ -5,6 +5,25 @@ group: Standard
 roles: user, model-admin
 ---
 
+## What it shows
+
+**On its dashboard:**
+
+- **Duplicate candidates by type**: a summary table, rows by entity type, columns by the model, counting the entities in each cell.
+- **Duplicate candidates**: a list, one row each, with entity type, name, display id, similar name, similar display id, similarity, open.
+
+**The columns of its lists:**
+
+| Column | What it holds |
+| --- | --- |
+| entity type | the entity type |
+| name | its name |
+| display id | its id in EA Explorer |
+| similar name | similar name |
+| similar display id | similar display id |
+| similarity | how alike the names are (0 to 1) |
+| open | Open: go to it in EA Explorer |
+
 ## Why it matters
 
 The standard reports answer the questions most architecture practices are asked again and again: what we have, what it costs, how it depends on what, and where the risks are. They work on any model built on a metamodel with the matching types and attributes.
@@ -22,6 +41,22 @@ Use it to find likely duplicates before they spread into reports.
 ## How to read it
 
 Pairs with a high similarity score are probably the same thing; open both and merge or rename.
+
+**What good looks like:** No pairs above the similarity you treat as a duplicate.
+
+**What to watch for:** Pairs scoring near 1: likely the same thing entered twice.
+
+## What to do about it
+
+Merge the real duplicates with the duplicate finder; mark the rest as different.
+
+## What it needs
+
+Entity names.
+
+## What it cannot tell you
+
+Duplicates with quite different names.
 
 ## Where to find it
 

@@ -5,6 +5,25 @@ group: Standard
 roles: user, model-admin
 ---
 
+## What it shows
+
+**On its dashboard:**
+
+- **Orphans by domain and type**: a summary table, rows by domain, entity type, columns by the model, counting the entities in each cell.
+- **Entities with no relationships**: a list, one row each, with domain, entity type, display id, name, modified at, modified by, open.
+
+**The columns of its lists:**
+
+| Column | What it holds |
+| --- | --- |
+| domain | its ArchiMate domain (business, application, technology ...) |
+| entity type | the entity type |
+| display id | its id in EA Explorer |
+| name | its name |
+| modified at | modified at |
+| modified by | modified by |
+| open | Open: go to it in EA Explorer |
+
 ## Why it matters
 
 The standard reports answer the questions most architecture practices are asked again and again: what we have, what it costs, how it depends on what, and where the risks are. They work on any model built on a metamodel with the matching types and attributes.
@@ -22,6 +41,22 @@ Use it to find entities that are not connected to anything.
 ## How to read it
 
 An orphan is often a duplicate, a leftover or an entity whose relationships were never captured; check each one and connect, merge or retire it.
+
+**What good looks like:** Few orphans: entities connect to the rest.
+
+**What to watch for:** Many entities with no relationships, no parent and no children.
+
+## What to do about it
+
+Link them, or retire those nobody needs.
+
+## What it needs
+
+Only the model.
+
+## What it cannot tell you
+
+Whether an entity is meant to stand alone.
 
 ## Where to find it
 
