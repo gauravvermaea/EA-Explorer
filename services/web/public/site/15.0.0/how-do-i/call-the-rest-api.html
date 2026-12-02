@@ -1,0 +1,91 @@
+<!doctype html>
+<html lang="en-GB">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Call the REST API · EA Explorer</title>
+<meta name="description" content="Everything the screens do, from a script: read a model, add an entity, and see what came back, described with OpenAPI.">
+<link rel="canonical" href="https://gauravvermaea.github.io/EA-Explorer/15.0.0/how-do-i/call-the-rest-api.html">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="EA Explorer">
+<meta property="og:title" content="Call the REST API · EA Explorer">
+<meta property="og:description" content="Everything the screens do, from a script: read a model, add an entity, and see what came back, described with OpenAPI.">
+<meta property="og:url" content="https://gauravvermaea.github.io/EA-Explorer/15.0.0/how-do-i/call-the-rest-api.html">
+<link rel="stylesheet" href="../assets/site.css">
+</head>
+<body data-root="../">
+<a class="skip" href="#main">Skip to the page</a>
+<header class="top">
+  <a class="brand" href="../index.html">EA Explorer</a>
+  <nav class="sections" aria-label="The site"><a href="../index.html">Home</a><a href="../features.html">Features</a><a href="../roles/index.html">Your role</a><a href="../concepts/index.html">Concepts</a><a href="../how-do-i/index.html" class="here">How do I</a><a href="../faq.html">Questions</a><a href="../guides/index.html">Guides</a><a href="../printed-guides/index.html">Printed guides</a><a href="../reports/index.html">Reports</a><a href="../integrate/index.html">Integrate</a><a href="../platform/index.html">Platform</a><a href="../install/index.html">Install and run</a><a href="../releases/index.html">Releases</a><a href="../videos.html">Videos</a><a href="../further-reading.html">Further reading</a></nav>
+  <form class="search" role="search" action="../search.html">
+    <input type="search" name="q" placeholder="Search the site" aria-label="Search the site">
+  </form>
+</header>
+<main id="main" class="page">
+  <article>
+    <h1>Call the REST API</h1>
+    <p class="who">For: Developers, Platform developers</p><p class="page-tools"><button type="button" class="print">Print or save as PDF</button></p>
+    <p class="summary">Everything the screens do, from a script: read a model, add an entity, and see what came back, described with OpenAPI.</p>
+    <figure class="shot"><img src="../shots/call-the-rest-api.png" alt="The screen: Call the REST API" loading="lazy"><figcaption>The screen: <code>/api/docs</code></figcaption></figure>
+    <nav class="toc" aria-label="On this page"><strong>On this page</strong><ul><li><a href="#why-do-this">Why do this</a></li><li><a href="#steps">Steps</a></li><li><a href="#worked-example-add-an-application-to-a-model">Worked example: add an application to a model</a></li><li><a href="#what-happens-after">What happens after</a></li><li><a href="#reading-the-answer">Reading the answer</a></li><li><a href="#related">Related</a></li></ul></nav>
+    
+    <h2 id="why-do-this">Why do this</h2>
+<p>The REST API is how scripts and other systems work with EA Explorer: every screen is built on it, so everything a person can do on a screen, a script can do with the same rules. A change made through the API is the caller's own, waits uncommitted like a person's, and is in the change log. See <a href="../concepts/bringing-data-in-and-out.html">Data in and out: integration</a>.</p>
+<p>Calling it well comes down to three things: a credential limited to the job, the right address for the call, and reading what comes back, including the refusals, which always say why in plain words.</p>
+<p><strong>In TOGAF terms:</strong> Outside the method: this keeps the repository connected to the systems that feed it, so the Architecture Repository stays current. See <a href="../concepts/ea-explorer-and-togaf.html">EA Explorer and the TOGAF Standard</a>.</p>
+<p><strong>The goal:</strong> Another system reads or changes the repository through the API, and handles every answer.</p>
+<blockquote class="before"><p><strong>Before you start</strong> A token or API key with the areas the calls need (see <a href="../how-do-i/get-a-token-or-api-key.html">Get a token or an API key</a>), and your EA Explorer address, for example <code>https://ea.example.com</code>.</p></blockquote>
+<h2 id="steps">Steps</h2>
+<ol><li>Open <code>https://&lt;your EA Explorer address&gt;/api/docs</code>: every call, what it takes and what it returns.</li><li>Check your credential: <code>GET /api/v1/me</code> answers with the account it acts as.</li><li>Find the model: <code>GET /api/v1/models</code> lists the models the account may see, each with its <code>id</code> (<code>?search=</code> narrows it by name).</li><li>Make the call you need, sending the credential with each one.</li><li>Read the status and the body (below), and act on a refusal's words.</li></ol>
+<h2 id="worked-example-add-an-application-to-a-model">Worked example: add an application to a model</h2>
+<p>Find the model, then add an entity to it. In curl:</p>
+<pre class="code"><code>curl -H &quot;Authorization: Bearer $EAX_TOKEN&quot; &quot;https://ea.example.com/api/v1/models?search=Protea&quot;
+
+curl -X POST -H &quot;Authorization: Bearer $EAX_TOKEN&quot; -H &quot;Content-Type: application/json&quot; \
+     -d &#x27;{&quot;entity_type&quot;: &quot;ApplicationComponent&quot;, &quot;name&quot;: &quot;Claims Portal&quot;, &quot;description&quot;: &quot;Where customers make a claim&quot;}&#x27; \
+     https://ea.example.com/api/v1/models/&lt;model id&gt;/content/entities</code></pre>
+<p>The same in Python, with the answers handled:</p>
+<pre class="code"><code>import os
+import requests
+
+EAX = &quot;https://ea.example.com&quot;
+S = requests.Session()
+S.headers[&quot;Authorization&quot;] = f&quot;Bearer {os.environ[&#x27;EAX_TOKEN&#x27;]}&quot;
+
+models = S.get(f&quot;{EAX}/api/v1/models&quot;, params={&quot;search&quot;: &quot;Protea&quot;}, timeout=30)
+models.raise_for_status()
+model = next(m for m in models.json() if m[&quot;name&quot;] == &quot;Protea Insurance (demo estate)&quot;)
+
+new = S.post(f&quot;{EAX}/api/v1/models/{model[&#x27;id&#x27;]}/content/entities&quot;, timeout=30, json={
+    &quot;entity_type&quot;: &quot;ApplicationComponent&quot;,
+    &quot;name&quot;: &quot;Claims Portal&quot;,
+    &quot;description&quot;: &quot;Where customers make a claim&quot;,
+})
+if new.status_code == 201:
+    print(&quot;added:&quot;, new.json())
+else:
+    print(new.status_code, new.json())   # the refusal says why, in words a person reads</code></pre>
+<p>What you send in <code>values</code> (owner, lifecycle, cost and so on) are the attributes of that entity type in the model's metamodel; <code>GET /api/v1/models/&lt;model id&gt;/forms/&lt;entity type&gt;</code> shows them, as the form on the screen does. An entity that breaks one of the model's rules is still saved, and the answer lists the rule in <code>saved_warnings</code>.</p>
+<h2 id="what-happens-after">What happens after</h2>
+<ul><li>The new entity is the caller's uncommitted change: only its owner sees it until it is committed (on the model's <strong>Changes</strong> tab, or by the commit calls on <code>/api/docs</code>).</li><li>The change log records it under the account the credential belongs to.</li><li>Webhooks tell other systems when it is committed (see <a href="../how-do-i/receive-webhooks.html">Receive webhooks</a>).</li></ul>
+<h2 id="reading-the-answer">Reading the answer</h2>
+<div class="table"><table><thead><tr><th>Status</th><th>Means</th><th>What to do</th></tr></thead><tbody><tr><td><code>200</code>, <code>201</code></td><td>Done; the body is what was read or saved</td><td>Carry on</td></tr><tr><td><code>400</code>, <code>422</code></td><td>What was sent is missing something or wrong; the message names the field</td><td>Correct the field and send again</td></tr><tr><td><code>401</code></td><td>No credential, or it is unknown, revoked or expired</td><td>See <a href="../how-do-i/get-a-token-or-api-key.html">Get a token or an API key</a></td></tr><tr><td><code>403</code></td><td>The credential or its owner may not do this; the message says which area, model or role</td><td>Use a credential with that right</td></tr><tr><td><code>404</code></td><td>Not there, or not something this account may see</td><td>Check the id, and the account's model roles</td></tr><tr><td><code>409</code></td><td>It clashes with something saved since, or a name is taken</td><td>Read it again, then decide</td></tr><tr><td><code>5xx</code></td><td>EA Explorer could not do it</td><td>Try again later; the message carries a code to look up in <a href="../how-do-i/find-what-an-error-code-means.html">Find what an error code means</a></td></tr></tbody></table></div>
+<p>Some lists that can be long take a <code>limit</code>, and some calls a search word (<code>q</code>); each call's page on <code>/api/docs</code> says what it takes.</p>
+<h2 id="related">Related</h2>
+<ul><li><a href="../how-do-i/get-a-token-or-api-key.html">Get a token or an API key</a></li><li><a href="../how-do-i/try-the-api-in-the-browser.html">Try the API in the browser</a></li><li><a href="../how-do-i/receive-webhooks.html">Receive webhooks</a></li></ul>
+    
+  </article>
+</main>
+<footer class="foot">
+  <span>EA Explorer: free and open source (AGPL-3.0).</span>
+  <span class="site-build" data-version="15.0.0">Version 15.0.0</span>
+  <a href="https://www.youtube.com/@ea-explorer-os" target="_blank" rel="noopener">Videos on YouTube ↗</a>
+  <a href="https://gauravvermaea.github.io/EA-Explorer-Deploy/" target="_blank" rel="noopener">Install it: the deploy page ↗</a>
+  <a href="https://github.com/gauravvermaea/EA-Explorer" target="_blank" rel="noopener">The code on GitHub ↗</a>
+  <span class="printed-from">Printed from the EA Explorer website: how-do-i/call-the-rest-api.html</span>
+</footer>
+<script src="../assets/search-index.js"></script>
+<script src="../assets/site.js"></script>
+</body>
+</html>
