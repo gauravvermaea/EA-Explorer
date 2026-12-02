@@ -22,6 +22,12 @@ EA Explorer covers a lot of ground. A few habits (search, help on every screen, 
 2. Type the words; filter by kind or model.
 3. Open a result.
 
+## On this screen
+
+**Search**: Find anything: entities in every model you can read, by name, ID, description, tag or value. Type at least two letters; narrow by model or type; open a result to go to it.
+
+- **Home** (a tab): The project at a glance: phase, progress, what needs you and recent activity. Follow the links to the work waiting.
+
 ## Related
 
 - [Find anything](find-anything.md)

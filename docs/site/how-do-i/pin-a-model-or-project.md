@@ -21,3 +21,8 @@ EA Explorer covers a lot of ground. A few habits (search, help on every screen, 
 1. Open **Architecture Work › Recent and pinned**.
 2. Click the pin beside a model or project.
 3. It stays at the top until you unpin it.
+
+## On this screen
+
+**Architecture work**: Your projects and the models you work in, with what needs you. Open a project or model; pinned ones stay at the top.
+

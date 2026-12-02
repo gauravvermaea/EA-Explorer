@@ -24,3 +24,11 @@ A model's life has stages: started, worked on, copied or split, handed over, loc
 2. Read what refers to it: a model another derives from, or a project uses, cannot move.
 3. Type its name to confirm.
 4. To bring it back: **Model Admin › Archive**.
+
+## On this screen
+
+**#/archive**: Models taken out of the working database, kept whole in the archive database (R2.41). Bring back makes the model again from its file, for its admins. Super Admins also see the deleted ones and may purge them for good. Download keeps its backup file.
+
+- **Wizards** (a tab): Guided jobs: each explains what it does and asks before changing anything. Pick a wizard card; follow its steps.
+- **Move to the archive** (a button): Moves the project, with its documents and the models only it uses, out of the working databases into the archive (Administration > Archive), where it can be brought back. Asks for the project's name first.
+

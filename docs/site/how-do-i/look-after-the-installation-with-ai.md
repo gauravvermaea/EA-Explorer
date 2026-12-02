@@ -27,3 +27,8 @@ Using AI in EA Explorer is always your assistant working with your rights: it re
 - *Track the number of applications on an unsupported operating system.*
 
 Making credentials, roles or service accounts stays in the screens, never through the AI.
+
+## On this screen
+
+**MCP**: Connecting an AI assistant (your own language model) to EA Explorer through the Model Context Protocol. Connect: the address and how to add EA Explorer as a connector in your AI app. AI activity: every call the assistant made for you (admins see everyone's). Tools: what the assistant can do; anything that changes something shows a preview and needs your confirmation.
+

@@ -23,3 +23,10 @@ A project carries one pass of the ADM from vision to sign-off. Each task here is
 1. Open **Project Admin › Wizards**, **Save a project as a template**.
 2. Pick the project; name the template.
 3. Confirm.
+
+## On this screen
+
+**Project admin**: Setting up and changing projects: templates, libraries and project settings. Pick a project to change it, or a template to change how new projects start.
+
+- **Wizards** (a tab): Guided jobs: each explains what it does and asks before changing anything. Pick a wizard card; follow its steps.
+

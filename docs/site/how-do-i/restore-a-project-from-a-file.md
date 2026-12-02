@@ -23,3 +23,11 @@ Recovery is planned before it is needed: what to protect, how often, how to chec
 1. Open **Project Admin › Wizards**, **Restore a project from a backup file**.
 2. Choose the file; as a new project or over itself.
 3. Confirm.
+
+## On this screen
+
+**Project admin**: Setting up and changing projects: templates, libraries and project settings. Pick a project to change it, or a template to change how new projects start.
+
+- **Wizards** (a tab): Guided jobs: each explains what it does and asks before changing anything. Pick a wizard card; follow its steps.
+- **Restore a project from a backup file** (a pop-up): Restore a project from a backup file. Choose the file; as a new project or over itself; confirm.
+

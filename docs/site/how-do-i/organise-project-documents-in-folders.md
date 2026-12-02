@@ -23,3 +23,10 @@ A project carries one pass of the ADM from vision to sign-off. Each task here is
 1. Open the project's documents.
 2. **A new folder**: name it and where it sits.
 3. Move documents into it; **Rename or move** it later.
+
+## On this screen
+
+**Projects**: Architecture projects: each runs one ADM cycle or a piece of architecture work with its models, people, deliverables and sign-off. Open a project; its tabs are grouped as Overview, Plan, Business, Architecture, Governance and Documents. + New project starts the guided wizard.
+
+- **A new folder** (a pop-up): Add a folder to organise documents. Give it a name and where it sits; Save.
+

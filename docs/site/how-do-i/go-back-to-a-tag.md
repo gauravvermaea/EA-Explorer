@@ -23,3 +23,10 @@ Nothing in EA Explorer is lost: every change is kept, moments can be named, and 
 1. Open **Model Admin › Wizards**, **Restore a tag**, and pick the model.
 2. Pick the tag; read what changes.
 3. Confirm.
+
+## On this screen
+
+**Model admin**: Every model wizard and admin task for one model: copy, merge, freeze, split, extend, people, tags, backups. Wizards: pick the job; each wizard explains itself and asks before changing anything. Changes: merges, merge requests, push down and change documents. Admin: metamodel, people, tags, backups and the family of the model.
+
+- **Wizards** (a tab): Guided jobs: each explains what it does and asks before changing anything. Pick a wizard card; follow its steps.
+

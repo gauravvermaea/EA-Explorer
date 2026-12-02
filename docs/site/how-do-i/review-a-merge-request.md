@@ -23,3 +23,11 @@ Nothing in EA Explorer is lost: every change is kept, moments can be named, and 
 1. Open **Architecture Work › Merge requests**.
 2. Open the request; accept or reject each change, with a reason.
 3. **Merge**: the parent is tagged first.
+
+## On this screen
+
+**Merge requests**: Children sent for merge into a parent model that are waiting for you, and your own requests. Open a request to review it change by change: accept, or reject with a reason. When every change is decided, Merge puts the accepted ones into the parent as one commit.
+
+- **Merge requests** (a tab): Children sent for merge into this model, and this model's own requests. Open a request to review and merge it.
+- **Merge** (a tab): Merging content between models. Choose the source and target; review each change before it goes in.
+

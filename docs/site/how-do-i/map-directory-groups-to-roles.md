@@ -36,6 +36,13 @@ A person in that group signs in again; System Admin › Users and roles shows th
   sees it.
 - **To take a mapping away**: Remove beside it; people keep any role given to them directly.
 
+## On this screen
+
+**Users**: The people who use EA Explorer, their global roles and their model and project roles. Search a person; give or take away a role. Roles come from Keycloak and the role mapping.
+
+- **Users and roles** (a tab): People and their roles. Search a person; change their roles.
+- **Keycloak role mapping** (a tab): How Keycloak roles and directory groups become EA Explorer roles. Map a role or group to a global role; Save.
+
 ## Related
 
 - [Add a person and give them roles](../guides/add-a-person-and-give-roles.md)

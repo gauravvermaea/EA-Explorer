@@ -23,3 +23,13 @@ Access in EA Explorer is layered so each owner decides for their own part: Syste
 1. Open the project, **Edit**, the step **People and sign-off**.
 2. **Give a person access**: find them; pick the role.
 3. To remove: **Take a person's access away**.
+
+## On this screen
+
+**Projects**: Architecture projects: each runs one ADM cycle or a piece of architecture work with its models, people, deliverables and sign-off. Open a project; its tabs are grouped as Overview, Plan, Business, Architecture, Governance and Documents. + New project starts the guided wizard.
+
+- **Give a person access** (a pop-up): Give a person a role on this model or project. Find the person; pick the role; Give access.
+- **Take a person's access away** (a pop-up): Remove a person's role. Confirm; they lose access at once.
+
+**For example:** user_architect as Committer.
+

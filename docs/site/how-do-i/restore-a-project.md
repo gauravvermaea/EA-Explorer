@@ -23,3 +23,13 @@ Recovery is planned before it is needed: what to protect, how often, how to chec
 1. Open the project, **Home**, its backups.
 2. **Restore**: over itself, or **Restore as a new project** and name it.
 3. Confirm. A backup of now is taken first.
+
+## On this screen
+
+**Projects**: Architecture projects: each runs one ADM cycle or a piece of architecture work with its models, people, deliverables and sign-off. Open a project; its tabs are grouped as Overview, Plan, Business, Architecture, Governance and Documents. + New project starts the guided wizard.
+
+- **Home** (a tab): The project at a glance: phase, progress, what needs you and recent activity. Follow the links to the work waiting.
+- **Restore** (a pop-up): Restore from a backup. Pick what to restore; type RESTORE to confirm. A backup of now is taken first.
+- **Restore as a new project** (a pop-up): Restore a backup as a separate new project. Name it; Restore.
+- **Restore as a new project** (a button): Restore as a separate new project.
+

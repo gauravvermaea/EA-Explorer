@@ -23,3 +23,10 @@ A project carries one pass of the ADM from vision to sign-off. Each task here is
 1. Open **Project Admin › Project library**, **Make a project a library project**.
 2. Pick the project; give the library name; **Make**.
 3. To stop it later: **no longer a library project**, with a reason.
+
+## On this screen
+
+**Project admin**: Setting up and changing projects: templates, libraries and project settings. Pick a project to change it, or a template to change how new projects start.
+
+- **Make a project a library project** (a pop-up): Make a project others can copy content from. Pick the project; give the library name; Make.
+

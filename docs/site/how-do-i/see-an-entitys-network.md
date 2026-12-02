@@ -4,7 +4,7 @@ summary: Everything around an entity, one to three steps out.
 group: Views and reports
 roles: user
 screen: #/search?q=Claims%20Platform
-do: follow "Claims Platform"; tab "Graph"
+do: tab "Graph"
 ---
 
 ## Why do this
@@ -22,3 +22,10 @@ Views and reports are where the model meets its audience. Choose the one that an
 1. Open the model, **Content › Graph** (or right-click an entity, **Graph**).
 2. Choose the entity and how many steps.
 3. Click any box to open the entity.
+
+## On this screen
+
+**Search**: Find anything: entities in every model you can read, by name, ID, description, tag or value. Type at least two letters; narrow by model or type; open a result to go to it.
+
+- **Graph** (a tab): The model drawn as a graph of entities and relationships. Start from an entity, choose how far to follow, zoom and drag.
+

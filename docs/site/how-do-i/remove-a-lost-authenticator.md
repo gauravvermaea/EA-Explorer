@@ -4,7 +4,6 @@ summary: A lost phone: the next sign-in sets a new one up.
 group: Security
 roles: system-admin
 screen: #/admin/setup
-do: pick "A forgotten password or certificate"
 ---
 
 ## Why do this
@@ -23,3 +22,8 @@ Security in EA Explorer is a set of layers: who can reach it, how they prove who
 
 1. On the machine: `eax access mfa-off <user name>`.
 2. They set a new authenticator up at their next sign-in.
+
+## On this screen
+
+**System admin**: Running the installation: settings, users, health, containers, backups, restores, quality, machine access and operations. Choose a tab; most need the Super Admin or IT Admin role. Changes to settings are kept with who made them and when. Anything that restarts or restores asks you to confirm first.
+

@@ -21,3 +21,11 @@ EA Explorer covers a lot of ground. A few habits (search, help on every screen, 
 1. Open **Home › Requests › Background tasks**.
 2. Read each task's progress; open it for its result.
 3. You are told when it ends.
+
+## On this screen
+
+**Notifications**: Messages for you: things to do (approve, review, answer) and things you may want to know. Open one to act on it; done items move to the finished list. Requests to me and Requests I sent show the asks between people.
+
+- **Home** (a tab): The project at a glance: phase, progress, what needs you and recent activity. Follow the links to the work waiting.
+- **Background tasks** (a tab): Long jobs running in the background: loads, backups, copies, reports. Open a task to see its progress and log; finished ones can be cleared.
+

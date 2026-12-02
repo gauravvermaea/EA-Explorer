@@ -23,3 +23,10 @@ Recovery is planned before it is needed: what to protect, how often, how to chec
 1. Open **System Admin › Restores**.
 2. Pick the backup; tick the parts: databases, files or config.
 3. Read the maintenance page warning and accept it; type RESTORE. A backup of now is taken first.
+
+## On this screen
+
+**System admin**: Running the installation: settings, users, health, containers, backups, restores, quality, machine access and operations. Choose a tab; most need the Super Admin or IT Admin role. Changes to settings are kept with who made them and when. Anything that restarts or restores asks you to confirm first.
+
+- **Restores** (a tab): Every restore and its status and log. Open one to read its log.
+

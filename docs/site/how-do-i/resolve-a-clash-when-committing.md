@@ -23,3 +23,12 @@ Content work is the everyday heart of architecture: recording what exists and wh
 1. **Commit** shows the clashes.
 2. For each, choose yours or theirs.
 3. **Commit with these choices**.
+
+## On this screen
+
+**Models**: Every model you can see, and each model's page with its content, views, quality, reports and metamodel. Pick a model from the list or the Model box in the top bar. On a model, the tabs are grouped (Content, Views, Quality, Reports, Metamodel, Manage); ▦ beside your name changes how tabs are shown. Right-click an entity row for Open, Edit, History, Add to a view and more.
+
+- **Commit** (a button): Commit: your changes become part of the model for everyone.
+- **Commit** (a field): How batches from the other site are committed: by a Super Admin, who looks first, or by themselves.
+- **Commit with these choices** (a button): Commit, using the values you chose for each clash.
+

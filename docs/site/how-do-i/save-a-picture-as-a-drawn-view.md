@@ -23,3 +23,10 @@ Views and reports are where the model meets its audience. Choose the one that an
 1. Open a diagram or graph.
 2. **Save as a drawn view**: name it; **Save**.
 3. It belongs to the model; change it in draw.io.
+
+## On this screen
+
+**Models**: Every model you can see, and each model's page with its content, views, quality, reports and metamodel. Pick a model from the list or the Model box in the top bar. On a model, the tabs are grouped (Content, Views, Quality, Reports, Metamodel, Manage); ▦ beside your name changes how tabs are shown. Right-click an entity row for Open, Edit, History, Add to a view and more.
+
+- **Save as a drawn view** (a pop-up): Keep this picture as a drawn view you can change by hand. Name it; Save. It belongs to the model. From a picture opened in draw.io, the tab then becomes the new drawn view.
+

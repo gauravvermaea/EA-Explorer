@@ -21,3 +21,10 @@ A model's life has stages: started, worked on, copied or split, handed over, loc
 1. Open **Model Admin › Models**.
 2. Filter by kind, level or state.
 3. Open a model's wizards from its row.
+
+## On this screen
+
+**Model admin**: Every model wizard and admin task for one model: copy, merge, freeze, split, extend, people, tags, backups. Wizards: pick the job; each wizard explains itself and asks before changing anything. Changes: merges, merge requests, push down and change documents. Admin: metamodel, people, tags, backups and the family of the model.
+
+- **Models** (a tab): Models used by the project and the role each plays (baseline, target, scenario...). Add or select models; open one to work in it.
+

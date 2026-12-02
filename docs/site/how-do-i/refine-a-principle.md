@@ -23,3 +23,10 @@ A project carries one pass of the ADM from vision to sign-off. Each task here is
 1. Open the project, **Principles**.
 2. On the broader principle, **Refine it**.
 3. Write the statement; **Save**.
+
+## On this screen
+
+**Projects**: Architecture projects: each runs one ADM cycle or a piece of architecture work with its models, people, deliverables and sign-off. Open a project; its tabs are grouped as Overview, Plan, Business, Architecture, Governance and Documents. + New project starts the guided wizard.
+
+- **Principles** (a tab): The principles the project follows. ＋ Add a principle (from the library or your own); open one for its rationale and implications.
+

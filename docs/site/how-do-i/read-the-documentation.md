@@ -21,3 +21,8 @@ EA Explorer covers a lot of ground. A few habits (search, help on every screen, 
 1. Open **? › Documentation: every document**.
 2. Pick a group or search.
 3. Open a document; print it if you need.
+
+## On this screen
+
+**Documentation**: Every document that ships with the version of EA Explorer you are using: getting started, using it, running it, the command line, reference and how it was designed. The same documents are in the Enterprise library, folder EA Explorer documentation. Choose a document from its group to read it here; links between documents open them in place. Type in Search all documents to find every document holding all your words. In a document, Download gives its own file and Print or save as PDF prints it.
+

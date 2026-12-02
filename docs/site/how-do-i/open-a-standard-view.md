@@ -21,3 +21,11 @@ Views and reports are where the model meets its audience. Choose the one that an
 1. Open the model, **Views**, **Standard views**.
 2. Pick a view.
 3. Switch between diagram, catalogue, heat map, matrix and relationships.
+
+## On this screen
+
+**Models**: Every model you can see, and each model's page with its content, views, quality, reports and metamodel. Pick a model from the list or the Model box in the top bar. On a model, the tabs are grouped (Content, Views, Quality, Reports, Metamodel, Manage); ▦ beside your name changes how tabs are shown. Right-click an entity row for Open, Edit, History, Add to a view and more.
+
+- **Views** (a tab): Views: drawn views made by people and standard views generated from the model. Custom views lists drawn and saved views; Standard views the generated ones; open a drawn view in its own tab.
+- **Standard views** (a tab): Views generated from the model: the same picture each time, always up to date. Open one; Save as a drawn view to change it by hand.
+

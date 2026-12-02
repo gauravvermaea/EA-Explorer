@@ -29,6 +29,14 @@ A model's life has stages: started, worked on, copied or split, handed over, loc
 
 It is listed on Model Admin › Models.
 
+## On this screen
+
+**Model admin**: Every model wizard and admin task for one model: copy, merge, freeze, split, extend, people, tags, backups. Wizards: pick the job; each wizard explains itself and asks before changing anything. Changes: merges, merge requests, push down and change documents. Admin: metamodel, people, tags, backups and the family of the model.
+
+- **Wizards** (a tab): Guided jobs: each explains what it does and asks before changing anything. Pick a wizard card; follow its steps.
+- **New model** (a pop-up): Create a model. Name it and choose what it starts from; Create the model.
+- **People** (a tab): Who has which role on this model or project. Give a person access with a role; take it away when no longer needed.
+
 ## Related
 
 - [Give people roles on a model](give-people-roles-on-a-model.md)

@@ -26,6 +26,14 @@ The installation is built to look after itself as far as it can, and to ask befo
 3. **Save**: it shows at once, and starts and ends by itself.
 4. **Clear** to show nothing.
 
+## On this screen
+
+**System admin**: Running the installation: settings, users, health, containers, backups, restores, quality, machine access and operations. Choose a tab; most need the Super Admin or IT Admin role. Changes to settings are kept with who made them and when. Anything that restarts or restores asks you to confirm first.
+
+- **Banner** (a tab): One short message under the top bar for everyone signed in, or for admins only. When no banner is set, nothing is shown. It is kept in persist/banner.json, so it survives resets. Write the message, choose the level (information, notice or urgent) and, if you like, a link and the times it shows. Save the banner: it shows at once, and starts and ends by itself. Clear the banner to show nothing.
+
+**For example:** Notice: EA Explorer is being upgraded on Saturday from 08:00 to 10:00, with a link to the release notes.
+
 ## Related
 
 - [Schedule a command](schedule-a-command.md)

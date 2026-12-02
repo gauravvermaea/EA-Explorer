@@ -23,3 +23,10 @@ A project carries one pass of the ADM from vision to sign-off. Each task here is
 1. Open **Project Admin › Principles**.
 2. Add or change a principle: statement, rationale, implications.
 3. **Save**; projects add them from the library.
+
+## On this screen
+
+**Project admin**: Setting up and changing projects: templates, libraries and project settings. Pick a project to change it, or a template to change how new projects start.
+
+- **Principles** (a tab): The principles the project follows. ＋ Add a principle (from the library or your own); open one for its rationale and implications.
+

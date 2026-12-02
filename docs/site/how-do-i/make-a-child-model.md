@@ -25,6 +25,13 @@ A model's life has stages: started, worked on, copied or split, handed over, loc
 3. Name the child; choose what it takes; **Make a copy now**.
 4. Give people roles on the child's People tab.
 
+## On this screen
+
+**Model admin**: Every model wizard and admin task for one model: copy, merge, freeze, split, extend, people, tags, backups. Wizards: pick the job; each wizard explains itself and asks before changing anything. Changes: merges, merge requests, push down and change documents. Admin: metamodel, people, tags, backups and the family of the model.
+
+- **Wizards** (a tab): Guided jobs: each explains what it does and asks before changing anything. Pick a wizard card; follow its steps.
+- **Make a copy now** (a button): Make the copy now.
+
 ## Related
 
 - [Merge a child model back](../guides/merge-a-child-model-back.md)

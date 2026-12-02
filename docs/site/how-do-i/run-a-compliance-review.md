@@ -23,3 +23,8 @@ A project carries one pass of the ADM from vision to sign-off. Each task here is
 1. Open the project, **Governance**, **Compliance review**.
 2. Name what is reviewed; answer each check.
 3. Record the outcome and actions; send for sign-off.
+
+## On this screen
+
+**Project admin**: Setting up and changing projects: templates, libraries and project settings. Pick a project to change it, or a template to change how new projects start.
+

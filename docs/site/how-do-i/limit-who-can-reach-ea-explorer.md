@@ -37,6 +37,14 @@ From an address not on the list, the place answers with a refusal. System Admin 
   empties every list, or `eax allow add site <address>` lets one in. The machine itself and EA Explorer's own
   containers are always allowed.
 
+## On this screen
+
+**System admin**: Running the installation: settings, users, health, containers, backups, restores, quality, machine access and operations. Choose a tab; most need the Super Admin or IT Admin role. Changes to settings are kept with who made them and when. Anything that restarts or restores asks you to confirm first.
+
+- **Security** (a tab): Who may reach EA Explorer (IP allow lists) and how people sign in (multi-factor sign-in). Allow lists: one per place (everything, sign-in, System Admin, AI, the client-certificate port); an empty list lets everyone in; this machine and EA Explorer's own containers are always allowed. A change that would shut you out is refused; on the machine itself eax allow clear empties every list. Multi-factor sign-in: off (the default), admins, or everyone; reset the authenticator of someone who lost their phone.
+
+**For example:** Allow only 10.20.0.0/16 (head office) for System Admin.
+
 ## Related
 
 - [Turn on multi-factor sign-in](turn-on-multi-factor-sign-in.md)

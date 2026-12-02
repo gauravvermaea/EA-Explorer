@@ -23,3 +23,10 @@ Quality is not a one-off clean-up but a habit: rules catch problems as they are 
 1. Open **Model Admin › Wizards**, **Improve data quality**.
 2. Pick the findings to fix; fill in the missing values.
 3. **Save**.
+
+## On this screen
+
+**Model admin**: Every model wizard and admin task for one model: copy, merge, freeze, split, extend, people, tags, backups. Wizards: pick the job; each wizard explains itself and asks before changing anything. Changes: merges, merge requests, push down and change documents. Admin: metamodel, people, tags, backups and the family of the model.
+
+- **Wizards** (a tab): Guided jobs: each explains what it does and asks before changing anything. Pick a wizard card; follow its steps.
+

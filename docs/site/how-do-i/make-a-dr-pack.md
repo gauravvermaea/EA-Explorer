@@ -3,8 +3,7 @@ title: Make a DR pack
 summary: Everything needed to rebuild EA Explorer on another machine, in one folder.
 group: Backups and recovery
 roles: system-admin
-screen: #/admin/setup
-do: pick "Building an environment from a backup"
+screen: #/admin/disaster-recovery
 ---
 
 ## Why do this
@@ -24,3 +23,8 @@ Recovery is planned before it is needed: what to protect, how often, how to chec
 1. On the machine: `eax dr-pack <folder>` (a folder off this machine).
 2. It writes the backup, the settings and their checksums.
 3. Keep the folder safe; it rebuilds the installation.
+
+## On this screen
+
+**System admin**: Running the installation: settings, users, health, containers, backups, restores, quality, machine access and operations. Choose a tab; most need the Super Admin or IT Admin role. Changes to settings are kept with who made them and when. Anything that restarts or restores asks you to confirm first.
+

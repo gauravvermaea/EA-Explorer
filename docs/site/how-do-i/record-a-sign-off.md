@@ -23,3 +23,11 @@ A project carries one pass of the ADM from vision to sign-off. Each task here is
 1. Open the project, **Sign-off**, and the deliverable.
 2. **Record a sign-off decision**: approved or rejected, who decided.
 3. Attach the evidence (the email, the minutes); **Save**.
+
+## On this screen
+
+**Projects**: Architecture projects: each runs one ADM cycle or a piece of architecture work with its models, people, deliverables and sign-off. Open a project; its tabs are grouped as Overview, Plan, Business, Architecture, Governance and Documents. + New project starts the guided wizard.
+
+- **Sign-off** (a tab): Deliverables waiting for sign-off and decisions made. Approve, reject or record a decision with evidence.
+- **Record a sign-off decision** (a pop-up): Record a stakeholder's sign-off decision with evidence. Approved or rejected, who decided, the evidence (the email or minutes); Record it.
+

@@ -4,7 +4,6 @@ summary: A temporary password, shown once, changed at the next sign-in.
 group: People and access
 roles: system-admin
 screen: #/admin/setup
-do: pick "A forgotten password or certificate"
 ---
 
 ## Why do this
@@ -24,3 +23,8 @@ Access in EA Explorer is layered so each owner decides for their own part: Syste
 1. On the machine: `eax access reset-password <user name>`.
 2. Give them the temporary password safely.
 3. They choose a new one when they sign in.
+
+## On this screen
+
+**System admin**: Running the installation: settings, users, health, containers, backups, restores, quality, machine access and operations. Choose a tab; most need the Super Admin or IT Admin role. Changes to settings are kept with who made them and when. Anything that restarts or restores asks you to confirm first.
+

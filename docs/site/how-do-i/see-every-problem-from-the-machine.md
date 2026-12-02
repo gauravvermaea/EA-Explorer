@@ -23,3 +23,8 @@ The installation is built to look after itself as far as it can, and to ask befo
 1. Run `eax status` (on Windows `.\eax status`). After the containers and the disks it lists the problems, the most serious first.
 2. For just the problems, run `eax status problems`; for more about one, run `eax errors <code>`.
 3. Do what each says; run `eax status` again to check they have gone.
+
+## On this screen
+
+**Health**: Whether every part of EA Explorer is up: the API, databases, sign-in, reports, documents and the rest. Green is up, amber is slow or partly up, red is down. Recalculate checks again now. A part that is not up shows its error code (EAX-AREA-NNN) and what to do; the website's error guide, or eax errors <code> on the machine, says more.
+

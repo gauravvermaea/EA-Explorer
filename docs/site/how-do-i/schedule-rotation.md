@@ -23,3 +23,12 @@ Security in EA Explorer is a set of layers: who can reach it, how they prove who
 1. Open **System Admin › Secrets**, **Schedule**.
 2. Choose monthly, every three months, or one time.
 3. **Save**; the maintenance page warning is shown when it runs.
+
+## On this screen
+
+**System admin**: Running the installation: settings, users, health, containers, backups, restores, quality, machine access and operations. Choose a tab; most need the Super Admin or IT Admin role. Changes to settings are kept with who made them and when. Anything that restarts or restores asks you to confirm first.
+
+- **Secrets** (a tab): Every password, key and certificate EA Explorer uses, by name: their values are never shown. How each changes (by itself, or by a person), when it last changed, when it is next due, and what needs a person and by when (R6-S1). Read the yellow box first: what needs a person, and why (for example the mail server's password, changed on the mail server first). Rotate now changes one at once: a database login in the database too, a sign-in client's secret in Keycloak too; the services that use it start again in a few seconds. Certificates (certificate mode) renew by themselves; the authority itself is changed only with eax certs on the machine.
+
+**For example:** Rotate every one that is due now, then watch the run on System Admin › Commands.
+

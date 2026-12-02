@@ -23,3 +23,10 @@ A project carries one pass of the ADM from vision to sign-off. Each task here is
 1. Open the project, **Business › Customer journeys**.
 2. Add a journey; add its stages and touchpoints.
 3. Mark the pain points; **Save**.
+
+## On this screen
+
+**Projects**: Architecture projects: each runs one ADM cycle or a piece of architecture work with its models, people, deliverables and sign-off. Open a project; its tabs are grouped as Overview, Plan, Business, Architecture, Governance and Documents. + New project starts the guided wizard.
+
+- **Customer journeys** (a tab): The project's customer journey maps: a person's journey with you, stage by stage, with what they do, where they meet you, what hurts, the moments that matter, the opportunities, and how they feel at each step (from -2 to +2, drawn as a curve). + New journey: start blank or from the starter's typical stages, then click a cell to add or change a part, and a stage's header to rename, move or remove it. Give each step a face for how the person feels; the curve above the steps follows them, zero being the line. + link under a stage links it to an element of the project's models (a capability, a business service, an application). Make a copy as the target state, change it, then Compare with... to see what was added, changed and removed. Export as PDF, PowerPoint or draw.io. Kinds of part and their fields: add a kind of your own, or fields on a standard kind.
+

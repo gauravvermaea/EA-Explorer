@@ -38,6 +38,14 @@ Open EA Explorer in a browser: the padlock shows your organisation's certificate
 - **Refused**: the message says why (a name it does not cover, a key that does not match, a missing chain).
 - **Expiry**: alerts come 30 days before it ends and on the day.
 
+## On this screen
+
+**System admin**: Running the installation: settings, users, health, containers, backups, restores, quality, machine access and operations. Choose a tab; most need the Super Admin or IT Admin role. Changes to settings are kept with who made them and when. Anything that restarts or restores asks you to confirm first.
+
+- **Secrets** (a tab): Every password, key and certificate EA Explorer uses, by name: their values are never shown. How each changes (by itself, or by a person), when it last changed, when it is next due, and what needs a person and by when (R6-S1). Read the yellow box first: what needs a person, and why (for example the mail server's password, changed on the mail server first). Rotate now changes one at once: a database login in the database too, a sign-in client's secret in Keycloak too; the services that use it start again in a few seconds. Certificates (certificate mode) renew by themselves; the authority itself is changed only with eax certs on the machine.
+
+**For example:** Rotate every one that is due now, then watch the run on System Admin › Commands.
+
 ## Related
 
 - [Install and run: Real certificates](../install/certificates.html), where you give your file names and get the

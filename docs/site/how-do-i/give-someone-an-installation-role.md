@@ -23,3 +23,8 @@ Access in EA Explorer is layered so each owner decides for their own part: Syste
 1. In Keycloak, open the person; **Role mapping**.
 2. **Assign role**: for most people **user**; others as their work needs.
 3. They have it at their next sign-in.
+
+## On this screen
+
+**Users**: The people who use EA Explorer, their global roles and their model and project roles. Search a person; give or take away a role. Roles come from Keycloak and the role mapping.
+

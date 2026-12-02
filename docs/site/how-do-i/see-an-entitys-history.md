@@ -4,7 +4,7 @@ summary: Every change to one entity, who and when, before and after.
 group: Working with content
 roles: user
 screen: #/search?q=Claims%20Platform
-do: follow "Claims Platform"; tab "History"
+do: tab "History"
 ---
 
 ## Why do this
@@ -21,3 +21,12 @@ Content work is the everyday heart of architecture: recording what exists and wh
 
 1. Open the entity (or right-click it) and choose **History**.
 2. Read it newest first; open an entry for before and after.
+
+## On this screen
+
+**Search**: Find anything: entities in every model you can read, by name, ID, description, tag or value. Type at least two letters; narrow by model or type; open a result to go to it.
+
+- **History** (a tab): What changed over time. Pick an entry to see before and after.
+- **History** (a pop-up): What changed over time. Pick an entry for before and after.
+- **History** (a field): Your last 50 queries in this browser; choose one to put it back in the box.
+
