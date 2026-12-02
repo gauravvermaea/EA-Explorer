@@ -33,15 +33,20 @@ def _row(release: str) -> str:
     return next(ln for ln in RELEASES.splitlines() if ln.startswith(f"| {release} |"))
 
 
-def test_the_readme_says_release_15_is_accepted_and_the_books_are_next():
-    """Release 15 closed on 2 Dec 2026 (D1069): the four books are what is left of it."""
-    assert "accepted 2 Dec 2026" in _row("15") and "releases/15.0.0.md" in _row("15")
-    assert "in 15.0.0" in _row("16")
-    for release in ("17", "18", "19", "23"):
-        assert "next: the books" in _row(release), release
-    assert "D1062" in _row("22 (rest)")
-    assert "after Release 15" in _row("24")
-    assert "Next:\nthe four books" in README.replace("\r\n", "\n")
+def test_the_releases_are_in_order_with_no_gaps():
+    """Release 15 accepted as 15.0.0 (D1069) with its books (D1070); the releases numbered in the order they are built,
+    with no gaps (owner, 2 Dec 2026, 19:28 and 19:34: "number them properly", "they dont jump release numbers"; D1075):
+    16 the videos, 17 the final publish."""
+    assert "accepted 2 Dec 2026" in _row("15") and "15.0.0.md" in _row("15")
+    assert "videos" in _row("16") and "was Release 20" in _row("16")
+    assert "final publish" in _row("17") and "after Release 16" in _row("17")
+    whole = [ln.split("|")[1].strip() for ln in RELEASES.splitlines() if re.match(r"^\| \d", ln)]
+    majors = [int(r.split(".")[0]) for r in whole]
+    assert majors == sorted(majors), whole                                  # in order
+    assert sorted(set(majors)) == list(range(1, max(majors) + 1)), whole    # no number skipped
+    flat = " ".join(RELEASES.split())
+    assert "Next: the videos (Release 16), then the final publish (Release 17)" in flat
+    assert "D1062" in flat
 
 
 def test_the_readme_is_small_and_points_to_the_rest():

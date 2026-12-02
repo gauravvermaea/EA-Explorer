@@ -4,8 +4,9 @@ Every release of EA Explorer in short, newest last, each linked to its notes; ev
 decisions: [build-phases.md](../docs/build-phases.md). What it does today, area by area:
 [capabilities.md](../docs/capabilities.md).
 
-**Now: version 15.0.0, accepted 2 Dec 2026.** Next: the final publish (24), then the videos (20). The rest of the
-upgrade work (Release 22) is done in every release that builds new features.
+**Now: version 15.0.0, accepted 2 Dec 2026.** Next: the videos (Release 16), then the final publish (Release 17). The
+releases are numbered in the order they are built, with no gaps (D1075); the rest of the upgrade work is done in every
+release that builds new features (D1062).
 
 | Release | Version | What it brought | State |
 | --- | --- | --- | --- |
@@ -33,16 +34,14 @@ upgrade work (Release 22) is done in every release that builds new features.
 | 14.6 | [14.8.0](14.8.0.md) | ArchiMate's "domain" inside too, from the start, with each domain, element type and relationship's ArchiMate version (4.0); the ArchiMate version on the New model form; every backup checked by its fingerprint (`eax check-backup`); one model or project backed up and restored from the command line; `eax test backup-cases` and the OData feed checked in every full test; **a breaking change: a clean restart** | accepted 28 Nov 2026 |
 | 14.7 | [14.8.0](14.8.0.md) | Monte Carlo simulation: ranges instead of single numbers, run 10,000 times: how likely the roadmap is by a date, an option's net value, the year's risk losses, the chance each scenario option is best; in a project and as MCP tools | accepted 28 Nov 2026 |
 | 14.8 | [14.8.0](14.8.0.md) | Our images published (GitHub's registry, Intel/AMD and ARM); [EA-Explorer-Deploy](https://github.com/gauravvermaea/EA-Explorer-Deploy) and its [deploy page](https://gauravvermaea.github.io/EA-Explorer-Deploy/): a basic install with no questions (Windows and Linux), wizards for servers, backups, DR, commands, Jenkins and a Docker console; eax in its own container; `eax test release` in every full test | accepted 28 Nov 2026 |
-| 22 | [14.9.0](14.9.0.md) | Upgrading a running installation, never a clean restart, one release at a time from 14.8.0: `eax upgrade` (the DR check on a copy, the upgrade and its database scripts, a test after), every release's database scripts frozen, `eax test upgrade` in every full test, the deploy page's Upgrade tile and its release picker | accepted 29 Nov 2026 |
+| 14.9 | [14.9.0](14.9.0.md) | Upgrading a running installation, never a clean restart, one release at a time from 14.8.0: `eax upgrade` (the DR check on a copy, the upgrade and its database scripts, a test after), every release's database scripts frozen, `eax test upgrade` in every full test, the deploy page's Upgrade tile and its release picker | accepted 29 Nov 2026 |
 | 14.10 | [14.10.0](14.10.0.md) | EA Explorer on AWS and Azure as native containers (ECS on Fargate, Azure Container Apps), no VMs: the managed database and file storage, your domain with the cloud's certificate, backups, tests and upgrades from your command line (`./eax-cloud`, the deploy page's AWS and Azure tile); `eax test --url`; Monte Carlo's pictures in colour | accepted 29 Nov 2026 |
 | 14.10.1 | [14.10.1](14.10.1.md) | What the full tests of 29 Nov to 1 Dec 2026 found, put right: plain error messages on top with a red pointer, every greyed button saying why, OCR as a config file setting, Send for approval saying it was sent, easier site pairing (`eax sync-demo`), the Setup page as the deploy page; the story, API scenario and OCR tests, the full test testing the site first with a line a step | accepted 2 Dec 2026 |
-| 21 | | Deploy in a Docker container or on distributed servers: done by 14.8 (the images, eax's container, the deploy repository); the rest dropped (D983) | closed 29 Nov 2026 |
-| 22 (rest) | | The rest of the upgrade work (tested on real data, the shortest stop, settings carried across, checks before, the DR pair, `eax update --from`, nightly self-tests): no release of its own, done in every release that builds new features (D1062) | in every release |
 | 15 | [15.0.0](15.0.0.md) | The pictures and the documentation: every picture taken again (none skipped or blank), each guide with its own version, How do I pages with what is on their screen and the developer pages worked through in curl and Python, every report saying how to read it, the deploy project in the install guide, a Features page, the printed guides and the website made again | accepted 2 Dec 2026 |
-| 16 | [15.0.0](15.0.0.md) | Every printed guide and the website made again from the new pictures; every feature listed on the website; the website ready for GitHub Pages | in 15.0.0 (D1006) |
-| 17 | [15.0.0](15.0.0.md) | Book: the project types guide | in 15.0.0 (D1070) |
-| 18 | [15.0.0](15.0.0.md) | Book: the Architect's Bible, in volumes | in 15.0.0 (D1070) |
-| 19 | [15.0.0](15.0.0.md) | Book: Scenario planning and Monte Carlo with your AI | in 15.0.0 (D1070) |
-| 23 | [15.0.0](15.0.0.md) | Book: Discovery with your AI | in 15.0.0 (D1070) |
-| 24 | | The final publish, to both repositories | planned: after Release 15 |
-| 20 | | Learning videos and the YouTube channel | planned: last |
+| 16 | | The videos: an instructional video for each How do I page and the stories, made with one command, uploaded to the YouTube channel and linked from the website (was Release 20) | next |
+| 17 | | The final publish, to both repositories (was Release 24) | planned: after Release 16 |
+
+Not releases of their own: Release 21 (deploying in a container or on distributed servers) was done by 14.8 and the
+rest dropped (D983); the rest of the upgrade work (once Release 22) is done in every release that builds new features
+(D1062). Releases 16 to 19 and 23 of the earlier plan (the pictures, the website and the four books) were built in
+15.0.0.
