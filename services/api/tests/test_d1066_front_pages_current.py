@@ -30,15 +30,15 @@ def _row(release: str) -> str:
     return next(ln for ln in README.splitlines() if ln.startswith(f"| {release} |"))
 
 
-def test_the_readme_says_release_15_is_accepted_and_the_books_are_next():
-    """Release 15 closed on 2 Dec 2026 (D1069): the four books are what is left of it."""
+def test_the_readme_says_release_15_is_accepted_with_its_books():
+    """Release 15 closed on 2 Dec 2026 (D1069), the four books written in it (D1070)."""
     assert "accepted 2 Dec 2026" in _row("15") and "releases/15.0.0.md" in _row("15")
     assert "in 15.0.0" in _row("16")
     for release in ("17", "18", "19", "23"):
-        assert "next: the books" in _row(release), release
+        assert "in 15.0.0 (D1070)" in _row(release), release
     assert "D1062" in _row("22 (rest)")
     assert "after Release 15" in _row("24")
-    assert "Next:\nthe four books" in README.replace("\r\n", "\n")
+    assert "Next: the final publish (24)" in README.replace("\r\n", "\n")
 
 
 def test_agents_carries_the_new_rules():

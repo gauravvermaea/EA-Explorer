@@ -12,7 +12,7 @@ Every phase in detail: [build-phases.md](build-phases.md). Decisions: [decisions
 | Reports and BI | 154 ready-made reports and dashboards and 58 viewpoints (each as diagram, catalogue, heat map, matrix and relationship list), roadmaps, value stream maps, gap, comparison and common analysis, quality dashboards; Apache Superset for your own |
 | AI | Bring your own AI: an MCP server with about 140 tools and 11 guided prompts; enterprise discovery run by your AI (discovery projects, sources of every kind, Found in, runs tagged before and after, NOT FOR AI respected); your own language model reads, analyses, cleans up and changes models (copy, dedupe, override the parent, every model wizard), previewing every change for your yes and tagging first, as you and with your permissions; every call in an AI activity log |
 | Collaboration and governance | Private changes until committed, conflicts at commit, child models merged back, reviews and approvals, sign-off with a quorum, stakeholder acceptance of answers, a full change log |
-| Projects (TOGAF ADM) | Architecture projects from 14 templates, the TOGAF 10 library (13 phases, 116 steps, 171 deliverables and artifacts), key questions, Business Model Canvases, customer journey maps (5.7), the Architecture Repository |
+| Projects (TOGAF ADM) | Architecture projects of 19 kinds on the TOGAF 10 library (its phases, steps, deliverables and artifacts), key questions, Business Model Canvases, customer journey maps (5.7), the Architecture Repository |
 | Documents and libraries | Document management (Mayan EDMS) inside projects, the reference library, the enterprise and project libraries with search |
 | Integration | A REST API (OpenAPI), signed webhooks, Excel and CSV in and out with mappings, model packages, the MCP server; discovery: OData feeds read, pushes taken and documents read by AI, proposed as deliveries to review (Release 3, in progress) |
 | Operations | One command (`eax`, full screen or numbered menu) and a console, start-up in two tiers, health, tagged backups and restores, every service switchable, a file explorer in every container |
@@ -32,7 +32,7 @@ Jenkins answers it too. The **error code guide** is on the website and printed g
 
 ## New in Release 7 (7.0.0, released 18 Nov 2026)
 
-The documentation: the website with its How do I pages and guides, opened from the app, and **25 printed guides** as
+The documentation: the website with its How do I pages and guides, opened from the app, and **33 printed guides** (four of them books: the project types guide, scenario planning and Monte Carlo, discovery, and the Architect's Bible in four parts) as
 PDFs (cover, purpose, contents) in the repository's documents folder, on the website and under Documentation.
 
 ## New in Release 5.6 (5.6.0, released 16 Nov 2026)
@@ -271,8 +271,8 @@ Planned: ownership and collaboration (22), portfolio, lifecycle and impact (23).
 
 ## Projects (TOGAF ADM)
 Built (phase 13):
-- **Architecture projects** from **14 templates** (transformation, as-is documentation, build or buy, cloud migration,
-  acquisition and others), each with its models in roles (current, target, transition, scenario, reference, working copy).
+- **Architecture projects** of **19 kinds** (transformation, as-is documentation, build or buy, cloud migration,
+  acquisition, agile sprints, digital transformation, risk and security, data governance, the EA capability and others), each with its models in roles (current, target, transition, scenario, reference, working copy).
 - **The TOGAF 10 library**: 13 phases, 116 steps, 171 deliverables and artifacts, 51 repository folders.
 - Scope, goals and outcomes, stakeholders and their map, **key questions**, principles, standards, the governance
   log, the charter, calendars and the Architecture Board, tracking sheets, tasks, sign-off.

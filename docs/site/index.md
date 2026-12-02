@@ -52,13 +52,16 @@ site): how its tasks fit together, each task linked to its own How do I page.
 
 ## Printed guides
 
-[Printed guides](printed-guides/index.html) has the same content as 25 guides to print and keep, each a PDF with a
-cover, what it is for, who it is for, a table of contents and a picture of every screen: an overview of EA Explorer
-and its roles; a guide for each role (System Admins, Model Admins, Project Admins, architects, industry model makers,
-developers and platform developers); installing, day-to-day operations, tuning, upgrades, troubleshooting and
-security; backups, disaster recovery, site pairing and emergencies; the eax command, Jenkins, AI and MCP, and
-Keycloak with your own directory; an example project from start to finish; and every error code with what to do. They are also in the repository, in
-the documents folder, and in EA Explorer under Documentation › Printed guides.
+[Printed guides](printed-guides/index.html) has the same content as 33 guides to print and keep, each a PDF with a
+cover, its own version, what it is for, who it is for, a table of contents and a picture of every screen: an overview
+of EA Explorer and its roles; a guide for each role (System Admins, Model Admins, Project Admins, architects, industry
+model makers, developers and platform developers); installing, day-to-day operations, tuning, upgrades,
+troubleshooting and security; backups, disaster recovery, site pairing and emergencies; the eax command, Jenkins, AI
+and MCP, and Keycloak with your own directory; an example project from start to finish; and every error code with
+what to do. Four books go further: *The project types guide*, *Scenario planning and Monte Carlo with your AI*,
+*Discovery with your AI*, and *The Architect's Bible* in four parts (in a project, in a model, the library and your
+AI, and worked examples, with every screen in its chapters). They are also in the repository, in the documents
+folder, and in EA Explorer under Documentation › Printed guides.
 
 ## For developers
 
@@ -79,14 +82,16 @@ is filled in for you.
   and pushed down to the models that use it.
 - **Models**: entities and relationships entered in forms and grids, loaded from Excel or CSV, or delivered by other
   systems; private until committed; tagged, compared, copied, split and merged back.
-- **Views and diagrams**: networks, impact, capability maps and heat maps, matrices, value stream maps, roadmaps and 49
+- **Views and diagrams**: networks, impact, capability maps and heat maps, matrices, value stream maps, roadmaps and 58
   standard views, all drawn from the repository when you open them; your own drawn views in the built-in draw.io.
 - **Reports**: 154 ready-made reports and dashboards, your own in the report designer, KPI trends, data quality, and an
   OData feed for Power BI and Excel.
-- **Projects**: architecture projects from 14 templates on the TOGAF 10 library (13 phases, 116 steps, 171 deliverables
-  and artifacts), with stakeholders, key questions, principles, sign-off and documents.
+- **Projects**: architecture projects of 19 kinds on the TOGAF 10 library (its phases, steps, deliverables and
+  artifacts), from a transformation to agile sprints, risk and security, and data governance, with stakeholders, key
+  questions, principles, a plan, sign-off and documents.
 - **AI**: connect your own AI assistant through MCP; it works as you, with your permissions, and every change it
-  proposes waits for your yes.
+  proposes waits for your yes. With it: scenario planning and the games, Monte Carlo studies of roadmaps, business
+  cases and risks, and discovery of what the organisation already has.
 - **Running it**: one command (`eax`) for everything, backups and restores, updates, health and alerts, a DR site kept
   in step, and Jenkins pipelines for the operations.
 

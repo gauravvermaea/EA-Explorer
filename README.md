@@ -36,8 +36,9 @@ documentation**, refreshed at every start (D550 to D552). On the command line, `
 commands: [below](#backup-and-restore-from-the-command-line) and in [docs/operations.md](docs/operations.md#backup-and-restore-from-the-command-line-d227).
 
 **Status: version 15.0.0, Release 15, the pictures and the documentation, accepted 2 Dec 2026 ([notes](releases/15.0.0.md): every picture taken again, each guide with its own version, How do I pages with what is on their screen and the developer pages worked through, every report saying how to read it, the deploy project in the install guide, a Features page)**
-(earlier releases' notes are in [releases](releases)). Next:
-the four books (the project types guide, the Architect's Bible, scenario planning and Monte Carlo, discovery), then the final publish (24), then the videos (20). The rest of the upgrade work (Release 22) is done in every release that builds new features. The releases in short are
+(earlier releases' notes are in [releases](releases)). It also brings
+the four books (the project types guide, the Architect's Bible, scenario planning and Monte Carlo, discovery) and every
+website page to the same bar. Next: the final publish (24), then the videos (20). The rest of the upgrade work (Release 22) is done in every release that builds new features. The releases in short are
 [below](#releases); every phase in detail: [docs/build-phases.md](docs/build-phases.md). Database design:
 [docs/database.md](docs/database.md). How it is built (for developers and AI agents):
 [docs/architecture.md](docs/architecture.md), [AGENTS.md](AGENTS.md); the high-level technical architecture (under 10 pages):
@@ -83,10 +84,10 @@ area by area: [docs/capabilities.md](docs/capabilities.md).
 | 22 (rest) | | The rest of the upgrade work (tested on real data, the shortest stop, settings carried across, checks before, the DR pair, `eax update --from`, nightly self-tests): no release of its own, done in every release that builds new features (D1062) | in every release |
 | 15 | [15.0.0](releases/15.0.0.md) | The pictures and the documentation: every picture taken again (none skipped or blank), each guide with its own version, How do I pages with what is on their screen and the developer pages worked through in curl and Python, every report saying how to read it, the deploy project in the install guide, a Features page, the printed guides and the website made again | accepted 2 Dec 2026 |
 | 16 | [15.0.0](releases/15.0.0.md) | Every printed guide and the website made again from the new pictures; every feature listed on the website; the website ready for GitHub Pages | in 15.0.0 (D1006) |
-| 17 | | Book: the project types guide | next: the books |
-| 18 | | Book: the Architect's Bible, in volumes | next: the books |
-| 19 | | Book: Scenario planning and Monte Carlo with your AI | next: the books |
-| 23 | | Book: Discovery with your AI | next: the books |
+| 17 | [15.0.0](releases/15.0.0.md) | Book: the project types guide | in 15.0.0 (D1070) |
+| 18 | [15.0.0](releases/15.0.0.md) | Book: the Architect's Bible, in volumes | in 15.0.0 (D1070) |
+| 19 | [15.0.0](releases/15.0.0.md) | Book: Scenario planning and Monte Carlo with your AI | in 15.0.0 (D1070) |
+| 23 | [15.0.0](releases/15.0.0.md) | Book: Discovery with your AI | in 15.0.0 (D1070) |
 | 24 | | The final publish, to both repositories | planned: after Release 15 |
 | 20 | | Learning videos and the YouTube channel | planned: last |
 
