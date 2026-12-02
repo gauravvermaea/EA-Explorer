@@ -2,7 +2,7 @@
  {
   "page": "accept-a-delivery",
   "title": "Accept a delivery",
-  "screen": "#/metamodel/{m}/import/deliveries",
+  "screen": "#/metamodel/{m}/import",
   "file": "accept-a-delivery.png"
  },
  {
@@ -57,8 +57,7 @@
   "page": "add-a-link-to-a-document",
   "title": "Add a link to a document",
   "screen": "#/search?q=Claims%20Platform",
-  "file": "add-a-link-to-a-document.png",
-  "do": "follow \"Claims Platform\""
+  "file": "add-a-link-to-a-document.png"
  },
  {
   "page": "add-a-person-in-keycloak",
@@ -82,8 +81,7 @@
   "page": "add-a-relationship",
   "title": "Add a relationship between two entities",
   "screen": "#/search?q=Claims%20Platform",
-  "file": "add-a-relationship.png",
-  "do": "follow \"Claims Platform\"; tab \"Relations\""
+  "file": "add-a-relationship.png"
  },
  {
   "page": "add-a-stakeholder",
@@ -227,8 +225,7 @@
   "page": "bind-a-drawn-shape",
   "title": "Say what a drawn shape is",
   "screen": "#/metamodel/{m}/views/custom",
-  "file": "bind-a-drawn-shape.png",
-  "do": "follow \"Claims application landscape\""
+  "file": "bind-a-drawn-shape.png"
  },
  {
   "page": "bring-a-model-back-from-the-archive",
@@ -240,8 +237,7 @@
   "page": "bring-data-in-with-the-guide",
   "title": "Bring data in with the guide",
   "screen": "#/metamodel/{m}/import",
-  "file": "bring-data-in-with-the-guide.png",
-  "do": "open \"Bring data in\""
+  "file": "bring-data-in-with-the-guide.png"
  },
  {
   "page": "build-a-metamodel-in-excel",
@@ -288,9 +284,8 @@
  {
   "page": "check-a-backup-restores",
   "title": "Check a backup restores",
-  "screen": "#/admin/setup",
-  "file": "check-a-backup-restores.png",
-  "do": "pick \"Backups\""
+  "screen": "#/admin/backups",
+  "file": "check-a-backup-restores.png"
  },
  {
   "page": "check-a-document-in",
@@ -326,8 +321,7 @@
   "page": "choose-the-stencil",
   "title": "Choose the shapes on the stencil",
   "screen": "#/metamodel/{m}/views/custom",
-  "file": "choose-the-stencil.png",
-  "do": "follow \"Claims application landscape\""
+  "file": "choose-the-stencil.png"
  },
  {
   "page": "choose-update-channels",
@@ -357,8 +351,7 @@
   "page": "comment-on-an-entity",
   "title": "Comment on an entity",
   "screen": "#/search?q=Claims%20Platform",
-  "file": "comment-on-an-entity.png",
-  "do": "follow \"Claims Platform\""
+  "file": "comment-on-an-entity.png"
  },
  {
   "page": "commit-your-changes",
@@ -406,13 +399,13 @@
  {
   "page": "correct-a-row-that-failed-to-load",
   "title": "Correct a row that failed to load",
-  "screen": "#/metamodel/{m}/import/loads",
+  "screen": "#/metamodel/{m}/import",
   "file": "correct-a-row-that-failed-to-load.png"
  },
  {
   "page": "decline-a-delivery",
   "title": "Decline a delivery",
-  "screen": "#/metamodel/{m}/import/deliveries",
+  "screen": "#/metamodel/{m}/import",
   "file": "decline-a-delivery.png"
  },
  {
@@ -425,8 +418,7 @@
   "page": "delete-an-entity",
   "title": "Delete an entity",
   "screen": "#/search?q=Claims%20Platform",
-  "file": "delete-an-entity.png",
-  "do": "follow \"Claims Platform\""
+  "file": "delete-an-entity.png"
  },
  {
   "page": "delete-old-change-log-entries",
@@ -480,13 +472,12 @@
   "page": "draw-a-view",
   "title": "Draw a view",
   "screen": "#/metamodel/{m}/views/custom",
-  "file": "draw-a-view.png",
-  "do": "follow \"Claims application landscape\""
+  "file": "draw-a-view.png"
  },
  {
   "page": "drop-a-file-in-the-import-folder",
   "title": "Drop a file in the import folder",
-  "screen": "#/metamodel/{m}/import/deliveries",
+  "screen": "#/metamodel/{m}/import",
   "file": "drop-a-file-in-the-import-folder.png"
  },
  {
@@ -511,8 +502,7 @@
   "page": "export-a-drawn-view",
   "title": "Export a drawn view",
   "screen": "#/metamodel/{m}/views/custom",
-  "file": "export-a-drawn-view.png",
-  "do": "follow \"Claims application landscape\""
+  "file": "export-a-drawn-view.png"
  },
  {
   "page": "export-settings",
@@ -650,8 +640,7 @@
   "page": "list-the-administrators",
   "title": "List the administrators",
   "screen": "#/admin/setup",
-  "file": "list-the-administrators.png",
-  "do": "pick \"A forgotten password or certificate\""
+  "file": "list-the-administrators.png"
  },
  {
   "page": "load-data-from-excel",
@@ -692,9 +681,8 @@
  {
   "page": "make-a-dr-pack",
   "title": "Make a DR pack",
-  "screen": "#/admin/setup",
-  "file": "make-a-dr-pack.png",
-  "do": "pick \"Building an environment from a backup\""
+  "screen": "#/admin/disaster-recovery",
+  "file": "make-a-dr-pack.png"
  },
  {
   "page": "make-a-gap-analysis",
@@ -730,8 +718,7 @@
   "page": "make-a-pairing-key",
   "title": "Make a pairing key",
   "screen": "#/admin/pairings",
-  "file": "make-a-pairing-key.png",
-  "do": "open \"Make a key...\""
+  "file": "make-a-pairing-key.png"
  },
  {
   "page": "make-a-separate-copy",
@@ -827,8 +814,7 @@
   "page": "pair-two-sites",
   "title": "Pair two sites",
   "screen": "#/admin/pairings",
-  "file": "pair-two-sites.png",
-  "do": "open \"Pair with a site...\""
+  "file": "pair-two-sites.png"
  },
  {
   "page": "pin-a-backup",
@@ -972,15 +958,13 @@
   "page": "relate-an-entity-to-many",
   "title": "Relate an entity to several others at once",
   "screen": "#/search?q=Claims%20Platform",
-  "file": "relate-an-entity-to-many.png",
-  "do": "follow \"Claims Platform\"; tab \"Relations\""
+  "file": "relate-an-entity-to-many.png"
  },
  {
   "page": "remove-a-lost-authenticator",
   "title": "Remove a lost authenticator",
   "screen": "#/admin/setup",
-  "file": "remove-a-lost-authenticator.png",
-  "do": "pick \"A forgotten password or certificate\""
+  "file": "remove-a-lost-authenticator.png"
  },
  {
   "page": "repeat-a-step",
@@ -998,8 +982,7 @@
   "page": "reset-an-administrators-password",
   "title": "Reset an administrator's password",
   "screen": "#/admin/setup",
-  "file": "reset-an-administrators-password.png",
-  "do": "pick \"A forgotten password or certificate\""
+  "file": "reset-an-administrators-password.png"
  },
  {
   "page": "resolve-a-clash-when-committing",
@@ -1073,7 +1056,7 @@
   "title": "Roll an entity back to an earlier version",
   "screen": "#/search?q=Claims%20Platform",
   "file": "roll-an-entity-back.png",
-  "do": "follow \"Claims Platform\"; tab \"History\""
+  "do": "tab \"History\""
  },
  {
   "page": "roll-back-a-commit",
@@ -1150,7 +1133,7 @@
  {
   "page": "schedule-a-command",
   "title": "Schedule a command",
-  "screen": "#/admin/commands/schedules",
+  "screen": "#/admin/commands",
   "file": "schedule-a-command.png"
  },
  {
@@ -1176,14 +1159,14 @@
   "title": "See everything that happened to an entity",
   "screen": "#/search?q=Claims%20Platform",
   "file": "see-an-entitys-history.png",
-  "do": "follow \"Claims Platform\"; tab \"History\""
+  "do": "tab \"History\""
  },
  {
   "page": "see-an-entitys-network",
   "title": "See an entity's network",
   "screen": "#/search?q=Claims%20Platform",
   "file": "see-an-entitys-network.png",
-  "do": "follow \"Claims Platform\"; tab \"Graph\""
+  "do": "tab \"Graph\""
  },
  {
   "page": "see-background-tasks",
@@ -1423,8 +1406,7 @@
   "page": "set-relationship-attributes",
   "title": "Set a relationship's attributes",
   "screen": "#/search?q=Claims%20Platform",
-  "file": "set-relationship-attributes.png",
-  "do": "follow \"Claims Platform\"; tab \"Relations\""
+  "file": "set-relationship-attributes.png"
  },
  {
   "page": "set-task-statuses",
@@ -1453,9 +1435,8 @@
  {
   "page": "set-up-a-delivery-source",
   "title": "Set up a delivery source",
-  "screen": "#/metamodel/{m}/import/deliveries",
-  "file": "set-up-a-delivery-source.png",
-  "do": "open \"+ Add a source\""
+  "screen": "#/metamodel/{m}/import",
+  "file": "set-up-a-delivery-source.png"
  },
  {
   "page": "set-up-a-discovery-project",
@@ -1569,8 +1550,7 @@
   "page": "take-data-out-with-the-guide",
   "title": "Take data out with the guide",
   "screen": "#/metamodel/{m}/import",
-  "file": "take-data-out-with-the-guide.png",
-  "do": "open \"Take data out\""
+  "file": "take-data-out-with-the-guide.png"
  },
  {
   "page": "track-performance-measures",
@@ -1599,7 +1579,7 @@
  {
   "page": "undo-a-load",
   "title": "Undo a load",
-  "screen": "#/metamodel/{m}/import/loads",
+  "screen": "#/metamodel/{m}/import",
   "file": "undo-a-load.png"
  },
  {
@@ -1618,8 +1598,7 @@
   "page": "unlock-an-administrator",
   "title": "Unlock an administrator",
   "screen": "#/admin/setup",
-  "file": "unlock-an-administrator.png",
-  "do": "pick \"A forgotten password or certificate\""
+  "file": "unlock-an-administrator.png"
  },
  {
   "page": "update-to-a-new-release",
@@ -1696,7 +1675,7 @@
  {
   "page": "watch-a-self-test",
   "title": "Watch a self-test as it runs",
-  "screen": "#/admin/self-test/watch",
+  "screen": "#/admin/self-test",
   "file": "watch-a-self-test.png"
  },
  {
