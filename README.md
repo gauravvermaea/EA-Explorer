@@ -35,9 +35,9 @@ documentation**, refreshed at every start (D550 to D552). On the command line, `
 **All the documentation, listed with what each covers: [docs/index.md](docs/index.md).** Backup and restore
 commands: [below](#backup-and-restore-from-the-command-line) and in [docs/operations.md](docs/operations.md#backup-and-restore-from-the-command-line-d227).
 
-**Status: version 14.10.1, Release 14.10 with what its full tests found put right ([notes](releases/14.10.1.md): plain error messages, every greyed button saying why, OCR as a config file setting, easier site pairing; the story and API scenario tests), on 14.10.0 (EA Explorer on AWS and Azure as native containers: `./eax-cloud` in the [deploy repository](https://github.com/gauravvermaea/EA-Explorer-Deploy), the deploy page's AWS and Azure tile, `eax test --url`), accepted 2 Dec 2026**
-(release notes: [releases/14.10.0.md](releases/14.10.0.md); earlier releases' notes are in [releases](releases)). Now:
-Release 15, started 2 Dec 2026: every picture taken again, every document checked and made more detailed (the How do I pages with worked developer examples, every report saying how to read it, installing and running with the deployment as it is now), the books (17, 18, 19 and 23), the printed guides and the website; Release 16 is part of it. Then the final publish (24), then the videos (20). The rest of the upgrade work (Release 22) is done in every release that builds new features. The releases in short are
+**Status: version 15.0.0, Release 15, the pictures and the documentation, accepted 2 Dec 2026 ([notes](releases/15.0.0.md): every picture taken again, each guide with its own version, How do I pages with what is on their screen and the developer pages worked through, every report saying how to read it, the deploy project in the install guide, a Features page)**
+(earlier releases' notes are in [releases](releases)). Next:
+the four books (the project types guide, the Architect's Bible, scenario planning and Monte Carlo, discovery), then the final publish (24), then the videos (20). The rest of the upgrade work (Release 22) is done in every release that builds new features. The releases in short are
 [below](#releases); every phase in detail: [docs/build-phases.md](docs/build-phases.md). Database design:
 [docs/database.md](docs/database.md). How it is built (for developers and AI agents):
 [docs/architecture.md](docs/architecture.md), [AGENTS.md](AGENTS.md); the high-level technical architecture (under 10 pages):
@@ -81,12 +81,12 @@ area by area: [docs/capabilities.md](docs/capabilities.md).
 | 14.10.1 | [14.10.1](releases/14.10.1.md) | What the full tests of 29 Nov to 1 Dec 2026 found, put right: plain error messages on top with a red pointer, every greyed button saying why, OCR as a config file setting, Send for approval saying it was sent, easier site pairing (`eax sync-demo`), the Setup page as the deploy page; the story, API scenario and OCR tests, the full test testing the site first with a line a step | accepted 2 Dec 2026 |
 | 21 | | Deploy in a Docker container or on distributed servers: done by 14.8 (the images, eax's container, the deploy repository); the rest dropped (D983) | closed 29 Nov 2026 |
 | 22 (rest) | | The rest of the upgrade work (tested on real data, the shortest stop, settings carried across, checks before, the DR pair, `eax update --from`, nightly self-tests): no release of its own, done in every release that builds new features (D1062) | in every release |
-| 15 | | Pictures, documents, books and the website, one release: every picture taken again (none skipped or blank), every document checked against the product, the How do I pages in detail with worked developer examples, every report saying how to read it, installing and running with the deployment as it is now, each guide with its own version; tagged once, at the end | in progress: started 2 Dec 2026 |
-| 16 | | Every printed guide and the website made again from the new pictures; every feature listed on the website; the website on GitHub Pages | in Release 15 (D1006) |
-| 17 | | Book: the project types guide | in Release 15 |
-| 18 | | Book: the Architect's Bible, in volumes | in Release 15 |
-| 19 | | Book: Scenario planning and Monte Carlo with your AI | in Release 15 |
-| 23 | | Book: Discovery with your AI | in Release 15 (D994) |
+| 15 | [15.0.0](releases/15.0.0.md) | The pictures and the documentation: every picture taken again (none skipped or blank), each guide with its own version, How do I pages with what is on their screen and the developer pages worked through in curl and Python, every report saying how to read it, the deploy project in the install guide, a Features page, the printed guides and the website made again | accepted 2 Dec 2026 |
+| 16 | [15.0.0](releases/15.0.0.md) | Every printed guide and the website made again from the new pictures; every feature listed on the website; the website ready for GitHub Pages | in 15.0.0 (D1006) |
+| 17 | | Book: the project types guide | next: the books |
+| 18 | | Book: the Architect's Bible, in volumes | next: the books |
+| 19 | | Book: Scenario planning and Monte Carlo with your AI | next: the books |
+| 23 | | Book: Discovery with your AI | next: the books |
 | 24 | | The final publish, to both repositories | planned: after Release 15 |
 | 20 | | Learning videos and the YouTube channel | planned: last |
 

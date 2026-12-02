@@ -169,6 +169,14 @@ The working rules, written once (AGENTS.md has them in full):
 
 ## What was just done
 
+2 Dec 2026, 16:00 (D1070): Release 15 content complete as 15.0.0. run-all printed the 26 guides and the website (its dev check's two failures fixed); the four books are written and listed as guides 27 to 33 (docs/manuals/new; the Bible in four parts with the screens in its chapters); `eax site pdfs` printed them. The owner pushes with documentation\push-in-batches.txt (from write-batches.ps1), then each PDF on its own, then tags v15.0.0. Left open: the rest of R15.4 (the full pass over the other documents in docs/; mcp.md done); Part 4 of the Bible has no screen pages of its own. Next: R24, the final publish; then Release 20, the videos.
+
+2 Dec 2026, 15:30 (D1069): Release 15 closing as 15.0.0. Everything is in documentation\ (git-ignored): the How do I pages
+("On this screen" from the help catalogue; nine developer pages worked through), the 154 report pages with
+eax/report_reading.py and the new tools\build_report_pages.py, the install and operations chapters from deploy/repo, the Features
+page, docs/mcp.md without the token, version 15.0.0 with migration 0133 and its notes. The owner runs
+documentation\run-all.ps1; the books are next.
+
 2 Dec 2026, 13:40: R15.1 built, not yet run (D1067): tools/guide_versions.py, build_manuals.py and build_website.py give
 each guide its own version (docs/manuals/versions.json); eax site pdfs prints only what changed, as EA-Explorer-<id>-v<n>.pdf,
 and ends with one git push per guide; the website keeps only the current release's folder. tests/test_r15_1_guide_versions.py.
@@ -307,7 +315,7 @@ code is as it was: the only repo change is `videos/` in .gitignore.
 
 ## Next
 
-In order (D1005, D1006, D1062): Release 15, pictures first, then the documents, the four books, the printed
+In order (D1005, D1006, D1062, D1069): the four books (R17, R18, R19, R23); then Release 15, pictures first, then the documents, the four books, the printed
 guides and the website on GitHub Pages (Release 16 merged into it); R24, the final publish to both repositories;
 Release 20, the videos, last: development closes after R20.9. The rest of Release 22 (R22.2 to R22.4, R22.6 to R22.9,
 R22.11, R22.13 to R22.17) is no release of its own (D1062): done in every release that builds new features.
