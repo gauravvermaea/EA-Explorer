@@ -110,7 +110,7 @@ def stamp(entry: dict) -> str:
 
 
 def file_name(gid: str, version: int) -> str:
-    """documents/EA-Explorer-09-architects-v3.pdf."""
+    """The PDF's file name for one version of a guide, for example EA-Explorer-09-architects-v3.pdf."""
     return f"EA-Explorer-{gid}-v{version}.pdf"
 
 

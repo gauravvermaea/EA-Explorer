@@ -96,7 +96,19 @@ def titles() -> dict[str, str]:
 
 
 def _read(p: Path) -> str:
-    return p.read_text(encoding="utf-8").replace("\r\n", "\n")
+    text = p.read_text(encoding="utf-8").replace("\r\n", "\n")
+    if "deploy/repo" in p.as_posix():   # the deploy project's own guides, read where they are (D1068): its placeholders
+        text = deploy_fill(text)
+    return text
+
+
+def deploy_fill(text: str) -> str:
+    """The deploy repository's placeholders filled as tools/deploy_repo.py fills them, so the printed guide reads the
+    deploy project's own text, never a copy of it (D1068)."""
+    spec = importlib.util.spec_from_file_location("deploy_repo", ROOT / "tools" / "deploy_repo.py")
+    mod = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(mod)
+    return mod.fill_page(text, W.version())
 
 
 def for_print(md: str, names: dict[str, str]) -> str:

@@ -70,9 +70,16 @@ def listed(folder: Path, pattern: str = "*.md") -> list[Path]:
     return sorted(folder.glob(pattern), key=lambda f: f.name)
 
 
+HERE = Path(__file__).resolve().parents[1]   # this copy of the code, whatever ROOT is set to
+
+
 def version() -> str:
-    """The release this copy of the site describes: services/api/version.toml."""
-    m = re.search(r'^version\s*=\s*"([^"]+)"', (ROOT / "services" / "api" / "version.toml").read_text(encoding="utf-8"), re.MULTILINE)
+    """The release this copy of the site describes: services/api/version.toml under ROOT, or, when a build of a
+    copied folder has none (the website tests build one), this copy of the code's own."""
+    toml = ROOT / "services" / "api" / "version.toml"
+    if not toml.is_file():
+        toml = HERE / "services" / "api" / "version.toml"
+    m = re.search(r'^version\s*=\s*"([^"]+)"', toml.read_text(encoding="utf-8"), re.MULTILINE) if toml.is_file() else None
     return m.group(1) if m else "dev"
 
 
@@ -141,7 +148,7 @@ GROUP_ORDER = ["Start here", "The practice", "Getting around", "Working with con
                "Data quality", "Versions and merging", "Industry models", "Bringing data in", "Taking data out",
                "Access for systems", "People and access", "Security", "Backups and recovery", "Running it",
                "Surveys and maturity", "AI", "Connectors", "Reading and reporting", "Running locally", "The code"]
-SECTIONS = [("index.html", "Home"), ("roles/index.html", "Your role"), ("concepts/index.html", "Concepts"),
+SECTIONS = [("index.html", "Home"), ("features.html", "Features"), ("roles/index.html", "Your role"), ("concepts/index.html", "Concepts"),
             ("how-do-i/index.html", "How do I"), ("faq.html", "Questions"), ("guides/index.html", "Guides"),
             ("printed-guides/index.html", "Printed guides"), ("reports/index.html", "Reports"),
             ("integrate/index.html", "Integrate"),
@@ -381,6 +388,7 @@ def collect() -> list[Page]:
                           meta.get("summary", ""), meta.get("roles", []), meta.get("group", "Other"), str(p.relative_to(ROOT)),
                           screens=[meta[k] for k in ("screen", "screen2") if meta.get(k)],
                           does=[meta.get(d, "") for k, d in (("screen", "do"), ("screen2", "do2")) if meta.get(k)]))
+    pages.append(features_page())
     pages.append(Page("faq.html", "Questions: how do I...?", "Every question with its quick steps, the guide to read and "
                       "its video. Choose your role, or type to find a question.", "faq.html", printable=False))
     pages.append(Page("how-do-i/index.html", "How do I", "One task on each page, step by step, ready to print or save as "
@@ -429,6 +437,26 @@ def collect() -> list[Page]:
                           f'<li><a href="{p.stem}.html">{html.escape(_title_of(p.read_text(encoding="utf-8"), p.stem)[0])}</a></li>'
                           for p in notes) + "</ul>"))
     return pages
+
+
+CAPABILITIES = ROOT / "docs" / "capabilities.md"
+NOTES = re.compile(r"\s*\((?=[^()]*\b(?:D\d{2,4}|R\d+(?:\.\d+)*|[Pp]hases? \d[\d.,/ ]*|owner|MOD-\d+|RPT-\d+|AI-\d+)\b)[^()]*\)")
+
+
+def features_page() -> Page:
+    """Every feature of EA Explorer, on one page (R16.3; owner, 22 Nov 2026, 12:25: "have a story to list all features in
+    the application in the webstie"; D863): made from docs/capabilities.md, the one list of what EA Explorer does, area
+    by area, so it stays in step with it. The release history at its top and the notes for builders are left out, and
+    its links to the repository's own documents become words."""
+    md = CAPABILITIES.read_text(encoding="utf-8").replace("\r\n", "\n") if CAPABILITIES.is_file() else ""
+    start = md.find("## The main screens")
+    md = md[start:] if start >= 0 else md
+    md = re.sub(r"\[([^\]]+)\]\((?!https?://)[^)]*\)", r"\1", md)   # its links to the repository's own documents
+    md = NOTES.sub("", md)
+    md = re.sub(r"^Built\s*\(\s*\):\s*$", "", md, flags=re.M)
+    return Page("features.html", "Features", md, "features.html",
+                "Everything EA Explorer does, area by area: the main screens, the metamodel and standards, diagrams, "
+                "reports, AI, governance, projects, documents, integration and operations.", source="docs/capabilities.md")
 
 
 def printed_guides() -> list[dict]:
