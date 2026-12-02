@@ -12,7 +12,7 @@ Tick an item (`[x]`) when it is done; remove it at the next tidy-up.
 
 - [ ] R16.1 built (D1063): rebuild the test runner and run `.\eax site shots` once the samples show in the lists; every picture taken on one build, the summary 0 skipped and 0 failed.
 - [x] R15.1 built (D1067): the guide versions; `eax site pdfs` prints only what changed and ends with one push per guide (D1064). `eax site build` now removes the older site/<version> folders (commit their deletion).
-- [ ] R15, R15.2 to R15.4: every document read against the product and made better (D1065): the How do I pages in detail and the developer cases worked through, every report saying how to read it, install and run with the deployment as it is now (R15.5).
+- [ ] R15, R15.2 to R15.4: every document read against the product and made better (D1065): the How do I pages in detail and the developer cases worked through, every report saying how to read it, install and run with the deployment as it is now (R15.5), with chapters for the deploy project; the deploy website links to the guides, never a copy (D1068).
 - [ ] R16.2 the printed guides, the books (R17, R18, R19, R23), R16.3 the Features page, R16.4 the website on GitHub Pages.
 - No tag or version for a part: one tag when the whole of Release 15 is accepted (D1066).
 

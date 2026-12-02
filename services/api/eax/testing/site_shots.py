@@ -86,7 +86,8 @@ def args(argv: list[str]) -> dict:
             out["missing"] = True
         elif a in ("--only", "--width", "--height", "--wait-samples") and i + 1 < len(argv):
             i += 1
-            out[a[2:].replace("-", "_")] = ({s.strip() for s in argv[i].split(",") if s.strip()} if a == "--only"
+            # names by commas or spaces: PowerShell passes an unquoted a,b as "a b" (2 Dec 2026)
+            out[a[2:].replace("-", "_")] = (set(re.split(r"[,\s]+", argv[i].strip())) - {""} if a == "--only"
                                             else int(argv[i]))
         else:
             raise SystemExit(f"Not understood: {a}. Usage: site_shots [--only PAGE,PAGE] [--missing] [--width N] "
@@ -98,6 +99,11 @@ def args(argv: list[str]) -> dict:
 def wanted(rows: list[dict], only: set[str], missing: bool, folder: Path) -> list[dict]:
     """The screens to take: those pages only, and with --missing those with no picture yet."""
     return [r for r in rows if (not only or r["page"] in only) and not (missing and (folder / r["file"]).is_file())]
+
+
+def unknown_pages(rows: list[dict], only: set[str]) -> set[str]:
+    """The names given with --only that are no How do I page (a typo, or several names read as one)."""
+    return set(only) - {r["page"] for r in rows}
 
 
 def fill(screen: str, ids: dict[str, str]) -> str | None:
@@ -224,7 +230,8 @@ def summary(taken: int, skipped: int, failed: int, earlier: int) -> str:
     """The last line: how many taken, skipped and failed, and how many listed pictures are from an earlier run."""
     line = f"{taken} picture(s) taken, {skipped} skipped, {failed} failed, in docs/site/shots."
     if earlier:
-        line += f" {earlier} picture(s) in the list are from an earlier run, not this build."
+        # a run with --only leaves the rest as they were: say so, without calling them another build's (2 Dec 2026)
+        line += f" {earlier} other picture(s) in the list were taken before this run."
     return line + (" Then: eax site build (the pages show them)." if not (skipped or failed) else
                    " Look at work/tests/site-shots.log, put right what it says, and run again.")
 
@@ -317,6 +324,11 @@ def main(argv: list[str]) -> int:
         print(f"No {listed}: run python tools/build_website.py first (eax site build).")
         return 1
     every = json.loads(listed.read_text(encoding="utf-8"))
+    unknown = unknown_pages(every, opts["only"])
+    if unknown:
+        print(f"No How do I page called {', '.join(sorted(unknown))}: nothing taken. The names are the pages' file names, "
+              "such as back-up-now; give several as --only \"a,b\".")
+        return 1
     rows = wanted(every, opts["only"], opts["missing"], folder)
     began = time.time()
     if not rows:

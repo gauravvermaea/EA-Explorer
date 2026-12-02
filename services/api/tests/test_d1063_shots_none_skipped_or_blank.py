@@ -89,7 +89,7 @@ def test_the_summary_counts_taken_skipped_and_failed():
 def test_a_clean_run_says_what_comes_next():
     line = S.summary(283, 0, 0, 0)
     assert "283 picture(s) taken, 0 skipped, 0 failed" in line and "eax site build" in line
-    assert "earlier run" not in line
+    assert "before this run" not in line
 
 
 def test_pictures_from_an_earlier_run_are_counted(tmp_path):
@@ -102,7 +102,8 @@ def test_pictures_from_an_earlier_run_are_counted(tmp_path):
     rows = [{"file": "old.png"}, {"file": "new.png"}, {"file": "gone.png"}]
     assert S.from_earlier(rows, tmp_path, since) == 2
     assert S.from_earlier([{"file": "new.png"}], tmp_path, since) == 0
-    assert "2 picture(s) in the list are from an earlier run" in S.summary(1, 0, 0, 2)
+    assert "2 other picture(s) in the list were taken before this run." in S.summary(1, 0, 0, 2)
+    assert "build" not in S.summary(1, 0, 0, 2).split("Then:")[0]
 
 
 def test_it_fails_unless_every_picture_asked_for_was_taken():
@@ -194,3 +195,18 @@ def test_settle_in_chromium(html, drawn):
     finally:
         browser.close()
         pw.stop()
+
+
+# --only as PowerShell passes it (2 Dec 2026: an unquoted a,b arrived as "a b", and the run said "Nothing to take")
+
+def test_only_takes_names_by_commas_or_spaces():
+    assert S.args(["--only", "read-the-documentation,see-whats-new"])["only"] == {"read-the-documentation", "see-whats-new"}
+    assert S.args(["--only", "read-the-documentation see-whats-new"])["only"] == {"read-the-documentation", "see-whats-new"}
+    assert S.args(["--only", " a , b "])["only"] == {"a", "b"}
+
+
+def test_a_name_that_is_no_page_is_said_not_passed_over():
+    rows = [{"page": "back-up-now"}, {"page": "see-whats-new"}]
+    assert S.unknown_pages(rows, {"back-up-now", "read-the-documentaton"}) == {"read-the-documentaton"}
+    assert S.unknown_pages(rows, {"back-up-now"}) == set() and S.unknown_pages(rows, set()) == set()
+    assert "No How do I page called" in SRC and "unknown = unknown_pages(every" in SRC

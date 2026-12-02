@@ -1,0 +1,149 @@
+{
+ "guides": {},
+ "site-guides": {
+  "add-a-person-and-give-roles": {
+   "version": 1,
+   "date": "2 Dec 2026",
+   "for": "14.10.1",
+   "fingerprint": "ebb526eadfd5e5fbde1563a8cbb429104067a175e41a9be027a22972accdd0ac"
+  },
+  "answer-key-questions": {
+   "version": 1,
+   "date": "2 Dec 2026",
+   "for": "14.10.1",
+   "fingerprint": "c25a8defdf81da66cc0fd87feb2a2b2e68da133fb71a35d63499720c6f86ab9b"
+  },
+  "change-a-metamodel": {
+   "version": 1,
+   "date": "2 Dec 2026",
+   "for": "14.10.1",
+   "fingerprint": "8e4ce84a465e807992d4de662444788f7309d39eceb311ad48a0e9bdb2687f00"
+  },
+  "change-content-and-commit": {
+   "version": 1,
+   "date": "2 Dec 2026",
+   "for": "14.10.1",
+   "fingerprint": "8c735e1bda57033171675e66e815002b5a4c010f3bc179afa5fff24f0cae1e37"
+  },
+  "check-health-and-alerts": {
+   "version": 1,
+   "date": "2 Dec 2026",
+   "for": "14.10.1",
+   "fingerprint": "f6bd942dc29f7e441e744ec96087e170cc9671438487445e5a8b20552ab78c10"
+  },
+  "create-a-model": {
+   "version": 1,
+   "date": "2 Dec 2026",
+   "for": "14.10.1",
+   "fingerprint": "aa9f18d69e92571e172bfc54417d32b4c9cdd0ce1f1a56b0e5e9f67004e1b693"
+  },
+  "error-codes": {
+   "version": 1,
+   "date": "2 Dec 2026",
+   "for": "14.10.1",
+   "fingerprint": "f10e900cb83cb31b9fc4a66d5660c563049496af544b4bb1649484c06c84de21"
+  },
+  "get-an-administrator-back-in": {
+   "version": 1,
+   "date": "2 Dec 2026",
+   "for": "14.10.1",
+   "fingerprint": "b9acd5b33f5d63d9df070c38ba77c734dc37f3f346a32f343f903707014d2e48"
+  },
+  "improve-data-quality": {
+   "version": 1,
+   "date": "2 Dec 2026",
+   "for": "14.10.1",
+   "fingerprint": "b5fbf17a23e76d5df14037b6f267ff4a91f71dcacf4fb618af6d9e98c72bfc78"
+  },
+  "merge-a-child-model-back": {
+   "version": 1,
+   "date": "2 Dec 2026",
+   "for": "14.10.1",
+   "fingerprint": "1edba676e1eb1adb8f14414d043458b4a8f1405690a18d40c0ca00499b2f4708"
+  },
+  "move-settings-between-sites": {
+   "version": 1,
+   "date": "2 Dec 2026",
+   "for": "14.10.1",
+   "fingerprint": "d76e36cd97db317a5994befbb8c131a9c1c457bf3febbb259093043f8af844b7"
+  },
+  "open-a-report-or-view": {
+   "version": 1,
+   "date": "2 Dec 2026",
+   "for": "14.10.1",
+   "fingerprint": "40e2b486652463133e87684043d1af5d0cd7f6cad01e189a939b7625eff62dff"
+  },
+  "publish-a-reference-model": {
+   "version": 1,
+   "date": "2 Dec 2026",
+   "for": "14.10.1",
+   "fingerprint": "5122aa7eedbed78493301ea8fb23abf3527ae3f612a9968fd3f5ab04aac99fa2"
+  },
+  "read-a-model-in-power-bi-or-excel": {
+   "version": 1,
+   "date": "2 Dec 2026",
+   "for": "14.10.1",
+   "fingerprint": "c076e8e123a3baeceaece79ced0736c9fa98f7e3fa3a08336a499dabfc969304"
+  },
+  "restore-a-backup": {
+   "version": 1,
+   "date": "2 Dec 2026",
+   "for": "14.10.1",
+   "fingerprint": "34d2199140d1f877b8b59e3e9586fbb8e02bb4e0b553ba0090d06a53388fdc00"
+  },
+  "rotate-passwords-and-keys": {
+   "version": 1,
+   "date": "2 Dec 2026",
+   "for": "14.10.1",
+   "fingerprint": "120a15fc3db6a7804faf73a5bb76a58c3182ea5f8a83e9fdbe4809a61777b1ad"
+  },
+  "run-a-survey": {
+   "version": 1,
+   "date": "2 Dec 2026",
+   "for": "14.10.1",
+   "fingerprint": "909e145794949edc119e8a6c5a7e6b7678d1def77fb905d20d5116f3b12b6c85"
+  },
+  "send-data-with-a-delivery": {
+   "version": 1,
+   "date": "2 Dec 2026",
+   "for": "14.10.1",
+   "fingerprint": "6667610c8193414b6c87ef0c925b2cf3b495a2110acdb743e9c28618be68fc5f"
+  },
+  "set-up-a-dr-site": {
+   "version": 1,
+   "date": "2 Dec 2026",
+   "for": "14.10.1",
+   "fingerprint": "ed09abc1ec457a204cf399b4d9fa2bfb4e056347ede32dff4a17c49998fd584e"
+  },
+  "start-an-architecture-project": {
+   "version": 1,
+   "date": "2 Dec 2026",
+   "for": "14.10.1",
+   "fingerprint": "bc188c672d3eebe4c2cca9a44cfdfeabedee1cc94413ef39709bb1e7a1cdf3ca"
+  },
+  "tag-and-compare": {
+   "version": 1,
+   "date": "2 Dec 2026",
+   "for": "14.10.1",
+   "fingerprint": "c167b7275bc351351aeba12b164232cd32faaaca74ef3ff3fbe1bcdaa55b6c68"
+  },
+  "take-and-check-a-backup": {
+   "version": 1,
+   "date": "2 Dec 2026",
+   "for": "14.10.1",
+   "fingerprint": "9c8118b1a5e0fdd2e5fe37248465c936832dfd7875a378e1896055f09219cd2d"
+  },
+  "test-security-and-performance": {
+   "version": 1,
+   "date": "2 Dec 2026",
+   "for": "14.10.1",
+   "fingerprint": "dc81277b58762a449567b334b2777677f97447ba86b8701be5f59d0a11892dcc"
+  },
+  "track-deliverables-and-sign-off": {
+   "version": 1,
+   "date": "2 Dec 2026",
+   "for": "14.10.1",
+   "fingerprint": "a412f4f2a58878a623a218914a4a0c7b3a058b50a783b5c5fd4d84c573949ca1"
+  }
+ }
+}

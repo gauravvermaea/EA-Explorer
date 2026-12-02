@@ -36,3 +36,6 @@ persist/
 
 # The videos (R20.10): scripts, their image, tests and the videos made, on this laptop only. Never commit.
 videos/
+
+# Release 15 pages written for review before they go into the repository (owner, 2 Dec 2026, 13:45). Never commit.
+documentation/

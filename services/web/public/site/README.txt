@@ -1,2 +1,2 @@
-The EA Explorer website: one folder for each release (made by tools/build_website.py); index.html opens
-the newest. To publish it, copy this whole folder, or one release's folder on its own.
+The EA Explorer website, made by tools/build_website.py: the folder of the current release (older ones are
+removed); index.html opens it. To publish it, copy this whole folder.

@@ -31,6 +31,8 @@ STORIES = _rows("build-phases.md", r"^\| (R1[56](?:\.\d+)?) \|")
     ("D1065", "they all need to have more details, especially with developer cases"),
     ("D1065", "report needs to have how it will be interpreted"),
     ("D1065", "install and run needs to have the deploy and the details you already have"),
+    ("D1068", "add chapters for the deploy project we have so that people can deploy as per it too"),
+    ("D1068", "linked not copied"),
 ])
 def test_each_decision_keeps_the_owners_words(did, words):
     assert words in DECISIONS[did]
@@ -57,3 +59,9 @@ def test_no_decision_number_is_used_twice():
     seen = [ln.split("|")[1].strip() for ln in (DOCS / "decisions.md").read_text(encoding="utf-8").splitlines()
             if re.match(r"^\| D10(6[3-5]) \|", ln)]
     assert sorted(seen) == ["D1063", "D1064", "D1065"]
+
+
+def test_the_deploy_website_links_the_guides_never_a_copy():
+    """D1068: R15.5 carries the deploy project's chapters, and the deploy website links to the guides."""
+    assert "D1068" in STORIES["R15.5"] and "never a copy" in STORIES["R15.5"]
+    assert "EA-Explorer-Deploy" in STORIES["R15.5"]
