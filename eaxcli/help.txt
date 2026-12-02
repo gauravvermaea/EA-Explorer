@@ -1071,9 +1071,9 @@ $ {eax} sync-sim sink --port 8080
 $ {eax} sync-sim source --key eaxp_... --replay work/sync-sim/received
 
 ### site [build|check|shots|pdfs] [--only PAGES] [--missing]
-> Makes the website and its pictures, and prints the 24 guides as PDFs.
-The website is a folder for each release, services/web/public/site/<version>: EA Explorer serves them at /site/
-(it opens the newest), and the folder can be copied anywhere and published as it is. Every How do I page names the screen it is done on; shots opens each of those screens
+> Makes the website and its pictures, and prints the guides as PDFs, each with its own version.
+The website is the folder of the current release, services/web/public/site/<version> (older ones are removed): EA
+Explorer serves it at /site/, and the folder can be copied anywhere and published as it is. Every How do I page names the screen it is done on; shots opens each of those screens
 on this installation, signed in as the first Super Admin (eaadmin unless set), and keeps a picture of it in docs/site/shots.
 It signs in and opens pages (and the tab or dialog a page names): nothing is saved. It is not part of the tests. Use it on a laptop or test
 installation with the demo data, then make the website again (shots does that itself).
@@ -1084,14 +1084,18 @@ installation with the demo data, then make the website again (shots does that it
             and project, 5 unless given). When one a picture needs is not loaded it says so and takes none; a page
             still loading is not kept (its old picture stays); it ends with how many were taken, skipped and failed,
             and fails unless every one was taken.
-  pdfs      the 24 printed guides as PDFs in documents/ (in git), then the website again with them under
+  pdfs      the printed guides as PDFs in documents/ (in git), then the website again with them under
             Printed guides (--only: those guides, by id, e.g. 01-overview). Run shots first: the PDFs use its pictures.
+            Each guide has its own version: only a guide whose content changed is printed, one version up, as
+            EA-Explorer-<id>-v<version>.pdf, and its older files are removed (--all prints every one again). It ends
+            with the git commands to push each guide on its own.
 $ {eax} site build
 $ {eax} site shots --missing
 $ {eax} site shots --wait-samples 30
 $ {eax} site shots --only back-up-now,add-an-entity
 $ {eax} site pdfs
 $ {eax} site pdfs --only 14-emergency
+$ {eax} site pdfs --all
 
 ### document [--console|--web]
 > Every command in full, with examples: in the console (page by page) or as a web page in your browser.

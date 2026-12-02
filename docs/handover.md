@@ -169,6 +169,11 @@ The working rules, written once (AGENTS.md has them in full):
 
 ## What was just done
 
+2 Dec 2026, 13:40: R15.1 built, not yet run (D1067): tools/guide_versions.py, build_manuals.py and build_website.py give
+each guide its own version (docs/manuals/versions.json); eax site pdfs prints only what changed, as EA-Explorer-<id>-v<n>.pdf,
+and ends with one git push per guide; the website keeps only the current release's folder. tests/test_r15_1_guide_versions.py.
+The next eax site build (shots run one at its end) writes the Guide pages' first versions and removes the older site folders.
+
 2 Dec 2026, 13:10: the dev check's three failures put right: two older tests still expected what D1046 and D1048 changed
 (AS-102 searches for the first administrator; each deliverable now waits for "Repository: ready", green too), and
 docs/api-scenarios.md made again from the code.

@@ -5,8 +5,10 @@
     eax site shots [--only P,P] [--missing] [--wait-samples MINUTES]
                                          the How do I pages' pictures taken from this installation's own screens,
                                          then the website made again
-    eax site pdfs [--only ID,ID]         the 24 printed guides (docs/manuals/manuals.json) as PDFs in documents/,
-                                         with the pictures shots took (D783); then the website made again, with them
+    eax site pdfs [--only ID,ID] [--all] the printed guides (docs/manuals/manuals.json) as PDFs in documents/,
+                                         with the pictures shots took (D783); then the website made again, with them.
+                                         Only a guide whose content changed is printed, one version up (R15.1);
+                                         --all prints every one again. Ends with the git commands, one guide each (D1064)
 
 The pictures are taken in the test runner (Chromium is there), signed in as the first Super Admin; it opens pages, and the
 tabs, links, cards and dialogs a page's do: line names, and never saves anything (D781). The PDFs are printed in the same
@@ -16,12 +18,13 @@ runner from the repository (tools/build_manuals.py). Neither is part of eax test
 from __future__ import annotations
 
 import importlib.util
+import json
 import sys
 from pathlib import Path
 
 from .core import EAX, ROOT, Failure, compose, say
 
-USAGE = f"Usage: {EAX} site build|check|shots|pdfs [--only PAGE,PAGE] [--missing] [--wait-samples MINUTES]"
+USAGE = f"Usage: {EAX} site build|check|shots|pdfs [--only PAGE,PAGE] [--missing] [--wait-samples MINUTES] [--all]"
 
 
 def _builder():
@@ -61,22 +64,38 @@ def pdfs_command(rest: list[str]) -> list[str]:
             "testrunner", "/repo/tools/build_manuals.py", "--out", "/repo/documents", *rest]
 
 
+def push_commands(site_version: str) -> list[str]:
+    """What to run once each printed guide has been looked at: one guide added, committed and pushed at a time (owner,
+    2 Dec 2026, 12:13: "when we push things to git especially the pdf's I want to do them one at a time"; D1064)."""
+    spec = importlib.util.spec_from_file_location("guide_versions", Path(ROOT) / "tools" / "guide_versions.py")
+    gv = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(gv)
+    printed = json.loads(gv.PRINTED.read_text(encoding="utf-8")) if gv.PRINTED.is_file() else []
+    if not printed:
+        return ["No guide was printed: each one's content is as it was (nothing to push)."]
+    return ([f"{len(printed)} guide(s) printed. Look at each in documents/, then push them one at a time:"]
+            + ["  " + c for c in gv.git_commands(printed, site_version)])
+
+
 def main(rest: list[str]) -> int:
     """eax site build|check|shots|pdfs."""
     what = rest[0] if rest else ""
     if what not in ("build", "check", "shots", "pdfs"):
         raise Failure(USAGE)
     if what == "pdfs":
-        bad = [a for a in rest[1:] if a.startswith("--") and a != "--only"]
+        bad = [a for a in rest[1:] if a.startswith("--") and a not in ("--only", "--all")]
         if bad:
             raise Failure(USAGE)
         compose(["--profile", "test", "build", "testrunner"])
         say("Printing the guides in the test runner (Chromium): a few minutes...")
         compose(pdfs_command(rest[1:]))
-        say("The guides are in documents/ (EA-Explorer-<nn>-<name>.pdf). Making the website again, with them...")
-        problems = _builder().build(write=True)
+        say("The guides are in documents/ (EA-Explorer-<nn>-<name>-v<version>.pdf). Making the website again, with them...")
+        builder = _builder()
+        problems = builder.build(write=True)
         for p in problems:
             say(f"  {p}", "red")
+        for line in push_commands(builder.version()):
+            say(line)
         return 1 if problems else 0
     if what != "check":
         gone = remove_old_copies(ROOT)

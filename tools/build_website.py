@@ -77,6 +77,19 @@ def version() -> str:
 
 
 OUT = SITE / version()
+
+
+def _guide_versions():
+    """tools/guide_versions.py: each guide's own version (R15.1, D830)."""
+    import importlib.util
+    spec = importlib.util.spec_from_file_location("guide_versions", Path(__file__).with_name("guide_versions.py"))
+    mod = importlib.util.module_from_spec(spec)
+    sys.modules["guide_versions"] = mod
+    spec.loader.exec_module(mod)
+    return mod
+
+
+GV = _guide_versions()
 WIKI = re.compile(r"\[\[([a-z0-9-]+)(?:\|([^\]]+))?\]\]")
 WIKI_MISSES: list[str] = []
 SHOTS = SRC / "shots"
@@ -309,6 +322,7 @@ class Page:
     extra_html: str = ""          # lists made by the builder (the role's tasks, a section's index)
     screens: list[str] = field(default_factory=list)   # a How do I page's screens: its pictures, in order
     does: list[str] = field(default_factory=list)      # what to open on each screen first (D781), "" for nothing
+    edition: dict = field(default_factory=dict)        # a Guide page's own version, date and EA Explorer version (R15.1)
 
 
 def _title_of(md: str, fallback: str) -> tuple[str, str]:
@@ -383,11 +397,15 @@ def collect() -> list[Page]:
         pages.append(Page(f"{folder}/index.html", name, intro, f"{folder}/index.html", printable=False))
     # Guides: a topic from start to end, its tasks linked to their How do I pages (owner, 18 Nov 2026, 14:12: "Each is
     # simple one task only", "and then other pages as discussed")
+    recorded = GV.load()["site-guides"]
     for p in listed(SRC / "guides"):
         meta, md = read(p)
         title, md = _title_of(md, p.stem)
+        # its own version (R15.1): one up when its words changed since it was last built
+        edition, _changed = GV.page_entry(recorded.get(p.stem), p.read_text(encoding="utf-8"), version())
         pages.append(Page(f"guides/{p.stem}.html", meta.get("title", title), md, "guides/index.html",
-                          meta.get("summary", ""), meta.get("roles", []), meta.get("group", "Other"), str(p.relative_to(ROOT))))
+                          meta.get("summary", ""), meta.get("roles", []), meta.get("group", "Other"), str(p.relative_to(ROOT)),
+                          edition=edition))
     pages.append(Page("guides/index.html", "Guides", "A topic from start to end: how its tasks fit together, each task "
                       "with its own How do I page.", "guides/index.html", printable=False))
     # Install and run: the setup guides
@@ -419,10 +437,16 @@ def printed_guides() -> list[dict]:
     if not MANUALS.is_file():
         return []
     out = []
+    data = GV.load()
     for g in json.loads(MANUALS.read_text(encoding="utf-8"))["manuals"]:
-        f = DOCUMENTS / f"EA-Explorer-{g['id']}.pdf"
+        # its file as it is now: EA-Explorer-<id>-v<n>.pdf, or the one from before versions (R15.1)
+        name = GV.current_file(g["id"], data, DOCUMENTS)
+        f = DOCUMENTS / (name or GV.file_name(g["id"], 1))
+        e = data["guides"].get(g["id"])
+        current = bool(e and name == GV.file_name(g["id"], e["version"]))
         out.append({"id": g["id"], "title": g["title"], "audience": g["audience"], "purpose": g["purpose"],
-                    "file": f.name, "bytes": f.stat().st_size if f.is_file() else 0})
+                    "file": f.name, "bytes": f.stat().st_size if f.is_file() else 0,
+                    "version": e["version"] if current else None, "date": e["date"] if current else ""})
     return out
 
 
@@ -432,6 +456,8 @@ def printed_guides_page() -> Page:
     rows = []
     for g in printed_guides():
         size = f"{g['bytes'] / 1048576:.1f} MB" if g["bytes"] else ""
+        if g.get("version"):
+            size = f"Version {g['version']}, {html.escape(g['date'])} · {size}"
         link = (f'<a class="download" href="../manuals/{html.escape(g["file"])}" download>Download the PDF</a> '
                 f'<span class="quiet small">{size}</span>' if g["bytes"] else
                 '<span class="quiet small">Not printed yet: <code>eax site pdfs</code></span>')
@@ -669,6 +695,7 @@ def render(page: Page, pages: list[Page], sources: dict[str, str]) -> str:
            if page.roles and page.out.startswith(("how-do-i/", "guides/", *(f"{r[0]}/" for r in READING))) else "")
     tools = ('<p class="page-tools"><button type="button" class="print">Print or save as PDF</button></p>'
              if page.printable else "")
+    edition = (f'<p class="edition quiet small">{html.escape(GV.stamp(page.edition))}</p>' if page.edition else "")
     asset = lambda name: _rel(page.out, f"assets/{name}")
     return f"""<!doctype html>
 <html lang="en-GB">
@@ -697,7 +724,7 @@ def render(page: Page, pages: list[Page], sources: dict[str, str]) -> str:
 <main id="main" class="page">
   <article>
     <h1>{html.escape(page.title)}</h1>
-    {who}{tools}
+    {edition}{who}{tools}
     {f'<p class="summary">{html.escape(page.summary)}</p>' if page.summary and not page.body_md.strip().startswith(page.summary[:30]) else ''}
     {_figures(page)}
     {toc}
@@ -874,6 +901,10 @@ def build(write: bool = True, made: dict | None = None) -> list[str]:
                 if not (old.is_dir() and _release_dir(old.name)) and old.name not in ("index.html", "README.txt", "sitemap.xml") \
                         and not re.fullmatch(r"google[0-9a-f]+\.html", old.name):
                     shutil.rmtree(old) if old.is_dir() else old.unlink()
+        if SITE.is_dir():   # only the newest release's copy is kept (R15.1): older copies are removed
+            for old in SITE.iterdir():
+                if old.is_dir() and _release_dir(old.name) and old.name != version():
+                    shutil.rmtree(old)
         if OUT.exists():
             shutil.rmtree(OUT)
         (OUT / "assets").mkdir(parents=True)
@@ -901,9 +932,12 @@ def build(write: bool = True, made: dict | None = None) -> list[str]:
         for proof in listed(SRC, "google*.html"):   # Google Search Console's own file proving the site is yours
             shutil.copyfile(proof, SITE / proof.name)
         point_old_copies(version())
+        data = GV.load()   # each Guide page's version, kept for the next build (R15.1)
+        data["site-guides"] = {p.out[len("guides/"):-len(".html")]: p.edition for p in pages if p.edition}
+        GV.save(data)
         (SITE / "README.txt").write_text(
-            "The EA Explorer website: one folder for each release (made by tools/build_website.py); index.html opens\n"
-            "the newest. To publish it, copy this whole folder, or one release's folder on its own.\n", encoding="utf-8")
+            "The EA Explorer website, made by tools/build_website.py: the folder of the current release (older ones are\n"
+            "removed); index.html opens it. To publish it, copy this whole folder.\n", encoding="utf-8")
     return problems
 
 

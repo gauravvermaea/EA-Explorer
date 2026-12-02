@@ -18,6 +18,11 @@ work/manuals/html. It is run by `eax site pdfs`, in the test runner (Chromium an
 Chromium prints the cover and the body separately (the body's pages are numbered in the footer, the cover is not), the
 body twice: the first time to find the page each chapter and section starts on, the second with those numbers in the
 table of contents. pypdf joins the cover and the body and adds the bookmarks. --html writes the HTML only (no browser).
+
+Each guide has its own version (R15.1, D830; tools/guide_versions.py): its content is fingerprinted, and only a guide
+whose content changed is printed again, one version up, as EA-Explorer-<id>-v<n>.pdf, its older files removed. The
+cover, every page's footer and About this guide say "Version 3, 2 Dec 2026, for EA Explorer 14.10.1", and About this
+guide lists the chapters that changed. A guide that did not change is left as it is (--all prints it again, same version).
 """
 
 from __future__ import annotations
@@ -60,6 +65,18 @@ def _website():
 
 
 W = _website()
+
+
+def _versions():
+    """tools/guide_versions.py (Python's own library only)."""
+    spec = importlib.util.spec_from_file_location("guide_versions", ROOT / "tools" / "guide_versions.py")
+    mod = importlib.util.module_from_spec(spec)
+    sys.modules["guide_versions"] = mod
+    spec.loader.exec_module(mod)
+    return mod
+
+
+V = _versions()
 
 
 # ---------------------------------------------------------------- the words: from the repository, made fit to print
@@ -240,8 +257,10 @@ def specs_listed() -> list[dict]:
 class Guide:
     """One printed guide: its chapters, each made of sections (title, Markdown, its picture)."""
 
-    def __init__(self, spec: dict, names: dict[str, str]):
+    def __init__(self, spec: dict, names: dict[str, str], entry: dict | None = None):
         self.spec, self.names = spec, names
+        # its version, date and the EA Explorer version (R15.1): set when it is printed; version 1 until then
+        self.entry = entry or {"version": 1, "date": V.today(), "for": W.version(), "changed": []}
         self.chapters: list[dict] = []
         self.howdoi = {p.stem: p for p in HOWDOI.glob("*.md")}
         self.problems: list[str] = []
@@ -326,8 +345,8 @@ is one job, step by step, with a picture of the screen it is done on. Words in <
 a menu, a tab or a button. A path such as <b>System Admin › Backups</b> means the menu, then the item in it.
 Commands are typed on the machine where EA Explorer runs: <code>eax</code> stands for <code>.\\eax</code> in
 Windows PowerShell and <code>./eax.sh</code> on Linux and macOS.</p>
-<h3>This edition</h3><p>EA Explorer {html.escape(W.version())}. The same content is on the EA Explorer website, inside the
-application under Documentation, where it is kept current.</p></section>''',
+<h3>This edition</h3><p>{html.escape(V.stamp(self.entry))}. {self.what_changed()} The same content is on the EA Explorer
+website and inside the application under Documentation, where it is kept current.</p></section>''',
                f'<section class="contents"><h1>Contents</h1><ol class="toc">{"".join(toc)}</ol></section>']
         for ci, ch in enumerate(self.chapters, 1):
             out.append(f'<section class="chapter"><h1><span class="mark">zzqm c{ci} zzqm</span>'
@@ -348,6 +367,15 @@ application under Documentation, where it is kept current.</p></section>''',
         # the markers are 1px and white: taking them out of the second printing moves nothing on the page
         return doc if markers else re.sub(r'<span class="mark">zzqm [^<]* zzqm</span>', "", doc)
 
+    def what_changed(self) -> str:
+        """About this guide's words on this version: the chapters that changed, or that it is the first."""
+        changed = [c for c in self.entry.get("changed", []) if c in {ch["title"] for ch in self.chapters}]
+        if self.entry["version"] == 1:
+            return "The first version of this guide."
+        if not changed:
+            return "Nothing in its chapters changed in this version."
+        return "Changed in this version: " + "; ".join(html.escape(c) for c in changed) + "."
+
     def cover_html(self) -> str:
         """The guide's cover page: its number of how many, title, audience, purpose and the version it is for."""
         s = self.spec
@@ -357,7 +385,7 @@ application under Documentation, where it is kept current.</p></section>''',
 <div class="band"><div class="brand">EA Explorer</div><div class="series">Guide {num} of {total}</div></div>
 <div class="titles"><h1>{html.escape(s["title"])}</h1><p class="for">For {html.escape(s["audience"])}</p>
 <p class="purpose">{html.escape(s["purpose"])}</p></div>
-<div class="foot"><div>EA Explorer {html.escape(W.version())}</div><div>An open-source enterprise architecture repository</div></div>
+<div class="foot"><div>{html.escape(V.stamp(self.entry))}</div><div>An open-source enterprise architecture repository</div></div>
 </section>''')
 
     @staticmethod
@@ -429,15 +457,16 @@ li { margin: 1mm 0; }
 """
 
 
-def footer(title: str) -> str:
-    """The footer of every body page: the guide's name, and the page number."""
+def footer(title: str, entry: dict | None = None) -> str:
+    """The footer of every body page: the guide's name, its version (R15.1), and the page number."""
+    version = f" · {html.escape(V.stamp(entry))}" if entry else ""
     return (f'<div style="font-size:8px;color:#5b6775;width:100%;padding:0 18mm;display:flex;justify-content:space-between;'
-            f'font-family:Arial,sans-serif"><span>EA Explorer · {html.escape(title)}</span>'
+            f'font-family:Arial,sans-serif"><span>EA Explorer · {html.escape(title)}{version}</span>'
             f'<span>Page <span class="pageNumber"></span> of <span class="totalPages"></span></span></div>')
 
 
 # ---------------------------------------------------------------- printing
-def print_guides(guides: list[Guide], out: Path) -> list[str]:
+def print_guides(guides: list[Guide], out: Path, on_printed=None) -> list[str]:
     """Each guide as a PDF in `out`: the cover and the body printed by Chromium, the body twice (the second time with
     the contents' page numbers), joined by pypdf with the bookmarks. Returns the files made."""
     from playwright.sync_api import sync_playwright
@@ -449,25 +478,25 @@ def print_guides(guides: list[Guide], out: Path) -> list[str]:
         browser = pw.chromium.launch()
         page = browser.new_page()
 
-        def pdf(html_text: str, name: str, numbered_title: str | None) -> Path:
+        def pdf(html_text: str, name: str, numbered_title: str | None, entry: dict | None = None) -> Path:
             src = work / f"{name}.html"
             src.write_text(html_text, encoding="utf-8")
             page.goto(src.resolve().as_uri(), wait_until="load")
             dest = work / f"{name}.pdf"
             opts = {"path": str(dest), "format": "A4", "print_background": True, "prefer_css_page_size": True}
             if numbered_title:
-                opts.update(display_header_footer=True, header_template="<span></span>", footer_template=footer(numbered_title))
+                opts.update(display_header_footer=True, header_template="<span></span>", footer_template=footer(numbered_title, entry))
             page.pdf(**opts)
             return dest
         for g in guides:
             gid, title = g.spec["id"], g.spec["title"]
             cover = pdf(g.cover_html(), f"{gid}-cover", None)
-            first = pdf(g.body_html(None), f"{gid}-body", title)
+            first = pdf(g.body_html(None), f"{gid}-body", title, g.entry)
             where: dict[str, int] = {}
             for i, pg in enumerate(PdfReader(str(first)).pages, 1):
                 for key in re.findall(r"zzqm\s*(c\d+(?:s\d+)?)\s*zzqm", (pg.extract_text() or "").replace("\n", " ")):
                     where.setdefault(key, i)
-            body = pdf(g.body_html(where, markers=False), f"{gid}-body", title)
+            body = pdf(g.body_html(where, markers=False), f"{gid}-body", title, g.entry)
             w = PdfWriter()
             for f in (cover, body):
                 for pg in PdfReader(str(f)).pages:
@@ -480,18 +509,22 @@ def print_guides(guides: list[Guide], out: Path) -> list[str]:
                 for si, sec in enumerate(ch["sections"], 1):
                     if f"c{ci}s{si}" in where:
                         w.add_outline_item(sec["title"], where[f"c{ci}s{si}"], parent=parent)
-            dest = out / f"EA-Explorer-{gid}.pdf"
+            dest = out / V.file_name(gid, g.entry["version"])
             with dest.open("wb") as fh:
                 w.write(fh)
+            gone = V.remove_older(out, gid, dest.name)   # only the newest is kept (R15.1)
             made.append(dest.name)
-            print(f"  {dest.name}: {len(w.pages)} pages", flush=True)
+            print(f"  {dest.name}: {len(w.pages)} pages, {V.stamp(g.entry)}"
+                  + (f"; removed {', '.join(gone)}" if gone else ""), flush=True)
+            if on_printed:
+                on_printed(g)
         browser.close()
     return made
 
 
 def main(argv: list[str]) -> int:
-    """Builds the guides asked for (all by default)."""
-    only, out, html_only = set(), ROOT / "documents", False
+    """Builds the guides asked for (all by default): those whose content changed, one version up (R15.1)."""
+    only, out, html_only, every = set(), ROOT / "documents", False, False
     i = 0
     while i < len(argv):
         if argv[i] == "--only" and i + 1 < len(argv):
@@ -502,8 +535,10 @@ def main(argv: list[str]) -> int:
             i += 1
         elif argv[i] == "--html":
             html_only = True
+        elif argv[i] == "--all":
+            every = True
         else:
-            print(f"Not understood: {argv[i]}. Usage: build_manuals.py [--only ID,ID] [--out FOLDER] [--html]")
+            print(f"Not understood: {argv[i]}. Usage: build_manuals.py [--only ID,ID] [--out FOLDER] [--html] [--all]")
             return 2
         i += 1
     specs = json.loads(MANIFEST.read_text(encoding="utf-8"))["manuals"]
@@ -521,21 +556,47 @@ def main(argv: list[str]) -> int:
             (out / f"{g.spec['id']}.html").write_text(g.body_html(None), encoding="utf-8")
         print(f"{len(guides)} guide(s) written as HTML in {out}.")
         return 0
-    made = print_guides(guides, out)
-    if not only:
-        (out / "README.md").write_text(readme(specs), encoding="utf-8")
-    print(f"{len(made)} guide(s) printed in {out}.")
+    data = V.load()
+    todo, printed = [], []
+    for g in guides:
+        fp, chapters = V.guide_fingerprints(g)
+        entry, changed = V.next_entry(data["guides"].get(g.spec["id"]), fp, chapters, W.version())
+        g.entry = entry
+        if changed or every or not (out / V.file_name(g.spec["id"], entry["version"])).is_file():
+            todo.append(g)
+        else:
+            print(f"  {g.spec['id']}: unchanged, {V.stamp(entry)}: not printed again")
+
+    def recorded(g: Guide) -> None:   # kept as each guide is printed, so a stop half way loses none of them
+        data["guides"][g.spec["id"]] = g.entry
+        V.save(data)
+        printed.append({"id": g.spec["id"], "title": g.spec["title"], "version": g.entry["version"],
+                        "file": V.file_name(g.spec["id"], g.entry["version"])})
+    made = print_guides(todo, out, recorded) if todo else []
+    (out / "README.md").write_text(readme(specs, data, out), encoding="utf-8")
+    V.PRINTED.parent.mkdir(parents=True, exist_ok=True)
+    V.PRINTED.write_text(json.dumps(printed, indent=1), encoding="utf-8")
+    print(f"{len(made)} guide(s) printed in {out}; {len(guides) - len(made)} unchanged.")
     return 0
 
 
-def readme(specs: list[dict]) -> str:
-    """documents/README.md: the guides, what each is for and who it is for."""
-    rows = "\n".join(f"| {s['id'].split('-')[0]} | [{s['title']}](EA-Explorer-{s['id']}.pdf) | {s['audience']} |" for s in specs)
+def readme(specs: list[dict], data: dict | None = None, folder: Path | None = None) -> str:
+    """documents/README.md: the guides, what each is for, who it is for, and its version and date (R15.1)."""
+    data = data if data is not None else V.load()
+    rows = []
+    for s in specs:
+        f = V.current_file(s["id"], data, folder)
+        e = data["guides"].get(s["id"])
+        name = f"[{s['title']}]({f})" if f else f"{s['title']} (not printed yet)"
+        when = f"{e['version']} | {e['date']}" if e and f == V.file_name(s["id"], e["version"]) else " | "
+        rows.append(f"| {s['id'].split('-')[0]} | {name} | {when} | {s['audience']} |")
+    rows = "\n".join(rows)
     return ("# EA Explorer: the printed guides\n\n"
-            f"The {len(specs)} guides of EA Explorer {W.version()} as PDF, to print and keep. Each has a cover, what it is for, who it is\n"
+            f"The {len(specs)} guides of EA Explorer as PDF, to print and keep. Each has a cover, what it is for, who it is\n"
             "for, and a table of contents. They are made from the documentation in this repository by `eax site pdfs`\n"
             "(tools/build_manuals.py); do not edit them here. The same guides are on the website under Printed guides, and in\n"
-            "EA Explorer under Documentation › Printed guides.\n\n| No. | Guide | For |\n|---|---|---|\n" + rows + "\n")
+            "EA Explorer under Documentation › Printed guides. Each guide has its own version: it goes up when the guide\n"
+            "changes, and only the newest is kept.\n\n| No. | Guide | Version | Date | For |\n|---|---|---|---|---|\n" + rows + "\n")
 
 
 if __name__ == "__main__":
