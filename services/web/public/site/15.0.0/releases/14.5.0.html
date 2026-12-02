@@ -1,0 +1,61 @@
+<!doctype html>
+<html lang="en-GB">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>EA Explorer 14.5.0: Release 14.5, the full tests made to pass · EA Explorer</title>
+<meta name="description" content="EA Explorer 14.5.0: Release 14.5, the full tests made to pass">
+<link rel="canonical" href="https://gauravvermaea.github.io/EA-Explorer/15.0.0/releases/14.5.0.html">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="EA Explorer">
+<meta property="og:title" content="EA Explorer 14.5.0: Release 14.5, the full tests made to pass · EA Explorer">
+<meta property="og:description" content="EA Explorer 14.5.0: Release 14.5, the full tests made to pass">
+<meta property="og:url" content="https://gauravvermaea.github.io/EA-Explorer/15.0.0/releases/14.5.0.html">
+<link rel="stylesheet" href="../assets/site.css">
+</head>
+<body data-root="../">
+<a class="skip" href="#main">Skip to the page</a>
+<header class="top">
+  <a class="brand" href="../index.html">EA Explorer</a>
+  <nav class="sections" aria-label="The site"><a href="../index.html">Home</a><a href="../features.html">Features</a><a href="../roles/index.html">Your role</a><a href="../concepts/index.html">Concepts</a><a href="../how-do-i/index.html">How do I</a><a href="../faq.html">Questions</a><a href="../guides/index.html">Guides</a><a href="../printed-guides/index.html">Printed guides</a><a href="../reports/index.html">Reports</a><a href="../integrate/index.html">Integrate</a><a href="../platform/index.html">Platform</a><a href="../install/index.html">Install and run</a><a href="../releases/index.html" class="here">Releases</a><a href="../videos.html">Videos</a><a href="../further-reading.html">Further reading</a></nav>
+  <form class="search" role="search" action="../search.html">
+    <input type="search" name="q" placeholder="Search the site" aria-label="Search the site">
+  </form>
+</header>
+<main id="main" class="page">
+  <article>
+    <h1>EA Explorer 14.5.0: Release 14.5, the full tests made to pass</h1>
+    <p class="page-tools"><button type="button" class="print">Print or save as PDF</button></p>
+    
+    
+    <nav class="toc" aria-label="On this page"><strong>On this page</strong><ul><li><a href="#what-the-tests-showed">What the tests showed</a></li><li><a href="#for-everyone">For everyone</a></li><li><a href="#for-system-administrators">For system administrators</a></li><li><a href="#testing">Testing</a></li><li><a href="#known-issues">Known issues</a></li><li><a href="#next">Next</a></li></ul></nav>
+    
+    <p>Release 14.5 (built 25 to 27 Nov 2026; <strong>accepted 27 Nov 2026</strong>, the owner: "ok lets accept this release"): every bug the full tests of 25 to 27 Nov found fixed, code coverage over 85%, and a DR drill that restores whatever is still starting. The DR drill passed after the fixes: <strong>10 minutes</strong> from shutting the installation down to the DR copy restored and signed in to, every model, element, relationship, project, document and person counted the same.</p>
+<p><strong>Before updating:</strong> take a backup (<code>.\eax backup before-14.5.0</code>). The update runs migrations 0124 (the dependencies report reads the element's domain) and 0125 (the version only). The api, web, ops, backup and test runner images change: <code>.\eax down</code> then <code>.\eax up</code> is enough (no data is changed), then <code>.\eax test smoke</code>. Reports imports every dashboard once more at its first start (a few minutes; later starts import only what changed). Refresh the browser (Ctrl+F5).</p>
+<h2 id="what-the-tests-showed">What the tests showed</h2>
+<ul><li><strong>Self-test</strong> (full test of 26 Nov, after a clean restart): 3,629 checks passed, 3 failed, all three fixed: the security gate (a Debian fix a cached build missed, D951), and DR-01 and a stall (both a browser frozen by the dependency matrix, D954).</li><li><strong>Code coverage:</strong> the API 87.3%, the screens 93.4%, the jobs 85.9% (the bar is 85%).</li><li><strong>Backup and restore:</strong> passed, nothing lost.</li><li><strong>DR drill</strong> (27 Nov): passed, 10 minutes to recover.</li><li><strong>Dev check, SonarQube:</strong> passed.</li></ul>
+<h2 id="for-everyone">For everyone</h2>
+<ul><li><strong>A project page opens at once</strong>: it read every element and relationship of the repository to find its goals' outcomes, 20 seconds and more each time (D949).</li><li><strong>The project report's CSV downloads</strong> (it failed with "s.map is not a function", D950).</li><li><strong>The dependency matrix (DR-02) opens with one row type and one column type</strong>, changed in its filters; with none chosen, an administrator's browser froze drawing every element against every other (D954).</li><li><strong>The dependencies report (DR-01) works again</strong>: it reads the element's domain (ArchiMate 4) (D939, D946).</li><li><strong>The API answers several requests at once</strong>: a page's calls no longer queue behind a slow one (D943).</li></ul>
+<h2 id="for-system-administrators">For system administrators</h2>
+<ul><li><strong>A restore swaps its databases in with no new session allowed</strong>: a service still starting (Reports, in a DR copy) could connect between closing the sessions and the rename, and the restore failed and was undone (D952).</li><li><strong>A clean rebuild builds without Docker's cache</strong>, so every Debian fix released since comes in (D951).</li><li><strong>Reports keeps its datasets as the code says</strong>: importing a dashboard now overwrites its datasets too (D946).</li><li><strong>The Logs page's file list is quick</strong>: each closed log file's size is read once (D948).</li><li>**<code>eax console</code>** has <em>Test this installation</em>: the smoke test, the full test, the full test with the risky suite and what failed again; its command prompt names them (D953).</li></ul>
+<h2 id="testing">Testing</h2>
+<ul><li><strong>A stall watchdog</strong>: 15 minutes with no check or log line records "stalled at &lt;step&gt;" and closes the test browsers so the run goes on; 15 more end the run cleanly (D942).</li><li><strong>Stop is seen at the next check</strong>, not only at the next log line (D945).</li><li><strong>A rerun of failed checks opens only the report dashboards it repeats</strong>: minutes, not 90 (D944).</li><li><strong>A failed browser step says what the database was busy with</strong> (D947).</li></ul>
+<h2 id="known-issues">Known issues</h2>
+<ul><li><strong>The full test on a laptop with little memory</strong> can run out of memory near its end (the last attack scan, Gitleaks over the git history): give Docker more memory, or run it overnight with nothing else open.</li><li><strong>Before Release 22</strong>, do not run <code>clean-restart</code>, <code>clean-run</code> or <code>cleanup --all</code> on a server: they delete every database without asking. Use <code>.\eax up</code> or <code>.\eax restart</code>.</li></ul>
+<h2 id="next">Next</h2>
+<p>Release 14.6 (the ArchiMate 4 word "domain" everywhere, in place of "layer"), Release 14.7 (Monte Carlo simulation, proposed and to be discussed first), then Release 22 (upgrading a running installation).</p>
+    
+  </article>
+</main>
+<footer class="foot">
+  <span>EA Explorer: free and open source (AGPL-3.0).</span>
+  <span class="site-build" data-version="15.0.0">Version 15.0.0</span>
+  <a href="https://www.youtube.com/@ea-explorer-os" target="_blank" rel="noopener">Videos on YouTube ↗</a>
+  <a href="https://gauravvermaea.github.io/EA-Explorer-Deploy/" target="_blank" rel="noopener">Install it: the deploy page ↗</a>
+  <a href="https://github.com/gauravvermaea/EA-Explorer" target="_blank" rel="noopener">The code on GitHub ↗</a>
+  <span class="printed-from">Printed from the EA Explorer website: releases/14.5.0.html</span>
+</footer>
+<script src="../assets/search-index.js"></script>
+<script src="../assets/site.js"></script>
+</body>
+</html>
