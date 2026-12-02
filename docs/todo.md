@@ -8,7 +8,14 @@ Tick an item (`[x]`) when it is done; remove it at the next tidy-up.
 - [ ] Publish it: `python tools/release.py freeze 14.10.1`, `.\eax site build`, then the git commands of `python tools/release.py commands 14.10.1` (the deploy repository too).
 - [ ] On it: `eax test backup-cases` (D1058), then the clean `eax test full` (with OCR); what fails is fixed in 14.10.x.
 
-## Release 15: pictures, documents, books and the website (started 2 Dec 2026; D1005, D1006, D1063 to D1065)
+## Release 15: closing as 15.0.0 (D1069)
+
+- [ ] Run `.\documentation\run-all.ps1` (copy in, freeze, site check, shots, pdfs, one dev check), then push `documentation\push-in-batches.txt` in order, then each guide on its own with the commands it printed.
+- The website publishes itself: .github/workflows/static.yml on every push to main (R16.4). documentation\github\site.yml is not needed.
+- [ ] Tag v15.0.0 once everything is pushed (D1066).
+- Next: the four books (R17, R18, R19, R23).
+
+### Before (kept for the record)
 
 - [ ] R16.1 built (D1063): rebuild the test runner and run `.\eax site shots` once the samples show in the lists; every picture taken on one build, the summary 0 skipped and 0 failed.
 - [x] R15.1 built (D1067): the guide versions; `eax site pdfs` prints only what changed and ends with one push per guide (D1064). `eax site build` now removes the older site/<version> folders (commit their deletion).

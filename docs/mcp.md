@@ -13,7 +13,7 @@ committed, and metamodel drafts and quality rules wait for a person's review.
 | --- | --- | --- |
 | Address | `http://localhost/mcp` or `https://localhost/mcp` (both through nginx) | `https://<EAX_HOSTNAME>/mcp` |
 | Transport | Streamable HTTP | Streamable HTTP |
-| Sign-in | `Authorization: Bearer P^55w0rd1234&` (EAX_MCP_DEV_TOKEN) or a Keycloak token | `Authorization: Bearer <Keycloak access token>` |
+| Sign-in | `Authorization: Bearer <token>`: a token of your own with the MCP area (Machine access), the laptop's development token (`EAX_MCP_DEV_TOKEN` in work\eaexplorer.env) or a Keycloak token | `Authorization: Bearer <Keycloak access token>` |
 
 Everything goes through nginx (D107). On a laptop the MCP server answers on both
 `http://localhost/mcp` (this computer only, no certificate needed) and `https://localhost/mcp`. For
@@ -32,7 +32,8 @@ The development token is accepted on laptops only.
 Claude Code:
 
 ```powershell
-claude mcp add --transport http eaexplorer http://localhost/mcp --header "Authorization: Bearer P^55w0rd1234&"
+$env:EAX_TOKEN = "<your token>"   # Machine access › New, with the MCP area
+claude mcp add --transport http eaexplorer http://localhost/mcp --header "Authorization: Bearer $env:EAX_TOKEN"
 ```
 
 Claude Desktop (`claude_desktop_config.json`; needs Node.js for `npx`):
@@ -43,7 +44,7 @@ Claude Desktop (`claude_desktop_config.json`; needs Node.js for `npx`):
     "eaexplorer": {
       "command": "npx",
       "args": ["-y", "mcp-remote", "http://localhost/mcp", "--header", "Authorization:${EAX_TOKEN}"],
-      "env": { "EAX_TOKEN": "Bearer P^55w0rd1234&" }
+      "env": { "EAX_TOKEN": "Bearer <your token>" }
     }
   }
 }
@@ -66,7 +67,7 @@ shell: run the command in PowerShell (not cmd), or set `EAX_MCP_DEV_TOKEN` in `w
 to a value with letters and digits only and restart the api container.
 
 MCP Inspector (to try the tools by hand): `npx @modelcontextprotocol/inspector`, then Transport
-*Streamable HTTP*, URL `http://localhost/mcp`, header `Authorization: Bearer P^55w0rd1234&`.
+*Streamable HTTP*, URL `http://localhost/mcp`, header `Authorization: Bearer <your token>`.
 
 ## Tools
 

@@ -291,6 +291,15 @@
     "sql/0131_selftest_story_suite.sql": "3860f7667d9bf9a0bf97a43b87f7b28c6a0ca49b5cee8aadc2708ffb47986663",
     "sql/0132_release_14_10_1.sql": "872fc5ae3d7de16ad6b2316f69b66a6ee90df8d4976be54acb460a4d503fe540"
    }
+  },
+  {
+   "version": "15.0.0",
+   "from": "14.10.1",
+   "head": "0133_release_15_0_0",
+   "files": {
+    "versions/0133_release_15_0_0.py": "878100da002d3a95e627b7ed95334cde23a9409ebdc148b2d305663da368e633",
+    "sql/0133_release_15_0_0.sql": "bb757fb20faf7f08112a07a7be0fb3e3c0424f7267dacc0cd9eee1b295fa4e44"
+   }
   }
  ]
 }

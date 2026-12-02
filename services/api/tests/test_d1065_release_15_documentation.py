@@ -41,7 +41,7 @@ def test_each_decision_keeps_the_owners_words(did, words):
 @pytest.mark.parametrize("rid", ["R15.2", "R15.3", "R15.4", "R15.5"])
 def test_the_new_stories_are_in_release_15(rid):
     status = STORIES[rid].rstrip().rstrip("|").rsplit("|", 1)[-1]
-    assert "Release 15" in status and "D1065" in STORIES[rid]
+    assert "15.0.0" in status and "D1065" in STORIES[rid]        # closed in 15.0.0 (D1069)
 
 
 def test_every_report_is_covered():
@@ -49,10 +49,9 @@ def test_every_report_is_covered():
     assert "154 pages" in STORIES["R15.3"] and "how to interpret it" in STORIES["R15.3"]
 
 
-def test_the_pictures_are_built_and_not_called_done():
+def test_the_pictures_are_in_15_0_0():
     status = STORIES["R16.1"].rstrip().rstrip("|").rsplit("|", 1)[-1]
-    assert "built 2 Dec 2026 (D1063)" in status and "not yet rebuilt or run" in status
-    assert "accepted" not in status
+    assert "in 15.0.0 (D1063)" in status
 
 
 def test_no_decision_number_is_used_twice():

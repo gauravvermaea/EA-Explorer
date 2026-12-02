@@ -1,7 +1,7 @@
 """The front pages kept current (owner, 2 Dec 2026, 12:36: "can you please also update homepage md file and other md
 files"; D1066). docs/index.md lists every document in docs/ and links nothing that is gone; README.md says Release 15
-is in progress and tagged once, at the end (12:37: "we will tag in the end"); AGENTS.md carries the rules of
-D1062 to D1066."""
+was tagged once, at the end (12:37: "we will tag in the end"), and is accepted as 15.0.0 (D1069); AGENTS.md carries
+the rules of D1062 to D1066."""
 
 from __future__ import annotations
 
@@ -30,17 +30,15 @@ def _row(release: str) -> str:
     return next(ln for ln in README.splitlines() if ln.startswith(f"| {release} |"))
 
 
-def test_the_readme_says_release_15_is_in_progress():
-    assert "in progress: started 2 Dec 2026" in _row("15")
-    assert "tagged once, at the end" in _row("15")
-    assert "Now:\r\nRelease 15, started 2 Dec 2026" in README or "Now:\nRelease 15, started 2 Dec 2026" in README
-
-
-def test_the_readme_no_longer_calls_the_merged_releases_planned():
-    for release in ("16", "17", "18", "19", "23"):
-        assert "in Release 15" in _row(release), release
+def test_the_readme_says_release_15_is_accepted_and_the_books_are_next():
+    """Release 15 closed on 2 Dec 2026 (D1069): the four books are what is left of it."""
+    assert "accepted 2 Dec 2026" in _row("15") and "releases/15.0.0.md" in _row("15")
+    assert "in 15.0.0" in _row("16")
+    for release in ("17", "18", "19", "23"):
+        assert "next: the books" in _row(release), release
     assert "D1062" in _row("22 (rest)")
     assert "after Release 15" in _row("24")
+    assert "Next:\nthe four books" in README.replace("\r\n", "\n")
 
 
 def test_agents_carries_the_new_rules():

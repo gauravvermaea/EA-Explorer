@@ -74,8 +74,7 @@ def test_the_order_names_no_release_22_to_come():
     assert "D1062" in order
     assert "Release 15" in order
     next_part = _read("handover.md").split("## Next", 1)[1].split("##", 1)[0]
-    first = next_part.split(":", 1)[1].strip()
-    assert first.startswith("Release 15"), first[:60]
+    assert "D1062" in next_part                                   # Release 15 closed since (D1069): the books are next
     assert "the rest of Release 22, upgrades" not in next_part
 
 
