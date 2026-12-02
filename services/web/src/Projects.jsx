@@ -3376,7 +3376,7 @@ function SignoffTab({ p }) {
         </tbody>
       </table>
       {rec && <RecordDialog p={p} r={rec} onClose={() => setRec(null)} />}
-      {link && <SignoffLink p={p} r={link} onClose={() => setLink(null)} />}
+      {link && <SignoffLink p={p} r={link} onClose={() => setLink(null)} sent />}   {/* just sent: says so, as Phases does (D1049) */}
     </div>
   );
 }

@@ -523,8 +523,8 @@ and IT Admins.
           database checks, security, then
           every page and every journey in a headless browser, the job queue, the reports, the backup checks, the attack
           test below where it may run (a laptop, or EAX_ATTACK_ALLOWED=yes; --no-attack or --ci leaves it out, an hour
-          or two more), then the SonarQube scan (eax test sonar; --no-sonar leaves it out), the site mirror and every
-          safe eax command (below). Then what stops, copies or installs the site (D1041): the backup and restore test
+          or two more), then the SonarQube scan (eax test sonar; --no-sonar leaves it out), the site mirror, every
+          safe eax command and the OCR suite (below). Then what stops, copies or installs the site (D1041): the backup and restore test
           below (it asks nothing; --ci leaves it out), the backup cases, the DR drill (R9.10; --no-dr leaves it out), the
           release and upgrade tests (below). The DR drill: dr/eax-drill
           on this installation into the folders beside it (<folder>-drill-dr and <folder>-drill-temp), the smoke test
@@ -597,7 +597,8 @@ and IT Admins.
           project; it does not touch others'
           (about 20 to 40 minutes). Runs in eax test full after backup-restore. The report:
           work/tests/backup-cases-<time>/report.md. The command line only.
-  ocr     the OCR suite (D1044), on its own, never in eax test full; it asks nothing and switches nothing: the config
+  ocr     the OCR suite (D1044); in eax test full after every safe eax command, before the backups (D1057; --no-ocr
+          leaves it out); it asks nothing and switches nothing: the config
           file's EAX_DOCUMENTS_OCR is the setting after the start, every document type in Documents reads scanned pages
           as it says, on: the documents already there asked at the start (off: nothing waits), the start-up list's OCR
           line, a later packs run leaves a change made on the screen alone, the OCR window parks and puts back the

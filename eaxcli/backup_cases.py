@@ -428,7 +428,7 @@ def run(c: Cases) -> dict:
         code, out = c.run(["schedule", "add", sname, "--once", at, "--", "app-backup", f"{prefix}-cmd", "--models", m1])
         ok, why = _ok(code, out)
         c.rec("C12", f"eax schedule add ... --once {at} -- app-backup ...", ok, why)
-        found, began = _wait_run(c, f"{prefix}-cmd") if ok else (None, False)
+        found, began = _wait_run(c, f"{prefix}-cmd", lambda: schedule_started(sname)) if ok else (None, False)
         c.run(["schedule", "remove", sname])
         c.rec("C12", "the scheduled command ran and its backup finished", True if found else WARN if ok else False,
               (found or {}).get("name")
@@ -474,20 +474,38 @@ def run(c: Cases) -> dict:
     return st
 
 
-def _wait_run(c: Cases, tag: str) -> tuple[dict | None, bool]:
+def _wait_run(c: Cases, tag: str, begun=None) -> tuple[dict | None, bool]:
     """The application backup with this tag once it has finished, and whether it started: it has SCHEDULE_WAIT seconds
-    to start (a run with the tag, of any status) and then FINISH_WAIT to finish (run of 1 Dec 2026: the scheduled backup
-    of everything was given five minutes in all and took longer, D1038). (None, started) when it did not finish."""
+    to start (a run with the tag, of any status, or begun() true) and then FINISH_WAIT to finish (run of 1 Dec 2026: the
+    scheduled backup of everything was given five minutes in all and took longer, D1038). begun: for eax app-backup run
+    by a schedule, whose backup is listed only once it is written (D1058: it started on time, was not seen for 15
+    minutes, and arrived after the clean-up). (None, started) when it did not finish."""
     started, end = False, c.clock() + SCHEDULE_WAIT
     while c.clock() < end:
         runs = c.helper("runs", {"prefix": tag}).get("runs") or []
         done = [r for r in runs if r.get("status") in ("ok", "partial")]
         if done:
             return done[0], True
-        if runs and not started:                     # it started: now it has FINISH_WAIT to finish
+        if not started and (runs or _began(begun)):  # it started: now it has FINISH_WAIT to finish
             started, end = True, c.clock() + FINISH_WAIT
         c.sleep(10)
     return None, started
+
+
+def _began(begun) -> bool:
+    try:
+        return bool(begun and begun())
+    except Exception:  # noqa: BLE001 - not known: not started
+        return False
+
+
+def schedule_started(name: str, root: Path = ROOT) -> bool:
+    """The scheduler has started this schedule's command (its last run recorded; persist/schedules.json, D559)."""
+    from . import schedules as S
+    try:
+        return bool((S.find(name, root).get("last") or {}).get("run"))
+    except (FileNotFoundError, OSError, ValueError):
+        return False
 
 
 def report(c: Cases) -> dict:

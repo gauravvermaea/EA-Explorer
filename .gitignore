@@ -33,3 +33,6 @@ Thumbs.db
 
 # Settings that survive resets (D558): schedules, the banner, safety backups. Never commit.
 persist/
+
+# The videos (R20.10): scripts, their image, tests and the videos made, on this laptop only. Never commit.
+videos/

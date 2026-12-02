@@ -727,8 +727,9 @@ def dispatch(command: str, rest: list[str], wait_all: bool) -> None:
             no_upgrade = "--no-upgrade" in rest       # the upgrade test (R22.12, D982); left out inside a DR copy
             no_commands = "--no-commands" in rest     # every safe eax command (R9.14), last (D992); its pipelines are tested on their own
             no_mirror = "--no-mirror" in rest         # the site mirror both ways with the simulator (owner, 29 Nov 2026, 11:52)
+            no_ocr = "--no-ocr" in rest               # the OCR suite (owner, 1 Dec 2026, 20:00: "add ocr to full test", D1057)
             rest = [a for a in rest if a not in ("--no-dev-check", "--no-sonar", "--no-dr", "--no-release", "--no-upgrade",
-                                                 "--no-commands", "--no-mirror")]
+                                                 "--no-commands", "--no-mirror", "--no-ocr")]
             # a self-test already running (one a schedule started, run 7: the 08:00 smoke test): waited for, never
             # run beside it; building the runner again would end it, and two runs share the test data (D1016)
             stack.wait_for_self_test(say)
@@ -760,6 +761,9 @@ def dispatch(command: str, rest: list[str], wait_all: bool) -> None:
                 if not no_commands and not part:  # every safe eax command run for real (R9.14; owner, 29 Nov 2026, D992)
                     from . import command_tests
                     steps.append(full_step("every safe eax command", lambda: command_tests.run([])))
+                if not no_ocr and not part:       # the OCR suite on the site as it runs, nothing switched (D1044, D1057)
+                    from . import ocr_test
+                    steps.append(full_step("OCR test", lambda: ocr_test.main([])))
                 if not part:
                     steps.append(full_step("backup and restore test", lambda: backup_restore.main([])))
                     # then every model, project and scheduled backup case (D971)

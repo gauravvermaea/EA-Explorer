@@ -183,7 +183,7 @@ export function Cards({ s, onOpen }) {
           {s.sonar ? <Rows rows={[["to fix", s.sonar.to_fix], ["issues", s.sonar.issues], ["security hotspots", s.sonar.hotspots],
             ["accepted in writing", s.sonar.accepted], ...Object.entries(s.sonar.by_severity || {}).map(([k, v]) => [`severity ${k.toLowerCase()}`, v])]} />
             : <p className="small">{steps.sonar.why}</p>}</section>)}
-      {/* the later parts, a card each (D1042): backup cases, site mirror, commands, release, upgrade */}
+      {/* the later parts, a card each (D1042): backup cases, site mirror, commands, OCR, release, upgrade */}
       {(s.more || []).map((m) => {
         const c = m.counts || {}, ok = steps[m.kind] ? steps[m.kind].passed : m.passed;
         return (<section key={m.kind} className="full-card"><h3>{m.title} {m.skipped ? <span className="quiet small">skipped</span>

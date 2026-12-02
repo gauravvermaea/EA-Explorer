@@ -3,6 +3,11 @@
 Open items that are not part of a build phase yet, or are waiting on a test or a decision.
 Tick an item (`[x]`) when it is done; remove it at the next tidy-up.
 
+## The story's narrated video (D1059, D1060)
+
+- [ ] Delete services/api/tests/test_d1060_story_film.py: the tests of the --film option, taken out (D1060).
+- [ ] `.\videos\eax-videos\film-story.ps1` (25 to 45 minutes), then `.\videos\make-story.ps1`: the video is videos\out\story.mp4.
+
 ## Tonight, after the work of 30 Nov 2026 (D1018 to D1022)
 
 - [ ] D1030: after a clean rebuild, eax test failed 6: the 24 checks of run 6 again (the story, the API scenarios, Setup, OCR).
@@ -41,6 +46,12 @@ Release 22 accepted as 14.9.0 (D989), the first published release since 14.5.0 (
 - [ ] `.\eax sync-demo out` and `.\eax sync-demo in` (docs/sync-demo.md; manual 02-18 to 02-20), then `.\eax sync-demo clean`.
 - [ ] The manual tests: manual-tests\manual-tests.xlsx, or on the Self-test page (12 areas, 151 steps; site pairing's new 02-21 to 02-24: Copy, Open and the tabs, a model made later, uncommitted changes with DR; 11-21 to 11-28: plain errors on top with a red pointer, models and projects from scratch, the library and derived, a greyed button saying why, a page's message on top).
 - [ ] Then the release, 14.10.0 (14.9.0 is not tagged on its own, D996): `python tools/release.py check 14.10.0`, then `python tools/release.py commands 14.10.0`. Was: `python tools/release.py commands 14.9.0` (both repositories, the deploy repository tagged v14.9.0 too); Publish images (Actions); the 11 packages made public once; `.\eax test release --published`; the basic install double-clicked on Windows and run on Linux (it now fetches the deploy repository at v14.9.0).
+
+## After every 14.10 fix passes (owner, 1 Dec 2026, 18:18: "after everything is fixed"; D1053)
+
+- [ ] The story test makes its project and waits for its repository in Documents before part 1, not in the middle of
+  part 7 (D1048, D1052): the wait in a setup step of its own, the story itself straight through, as the narrated video
+  will (R20.10).
 
 ## Release 14.10: AWS and Azure, accepted in 14.10.0 (D995, D996)
 

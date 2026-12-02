@@ -169,6 +169,16 @@ The working rules, written once (AGENTS.md has them in full):
 
 ## What was just done
 
+1 Dec 2026, evening (D1052): the story's wait for its repository no longer trips the stall watch.
+
+1 Dec 2026, evening (D1050): the plan's statuses tidied: R14 and Release 22's open stories, In progress and Next.
+
+1 Dec 2026, evening (D1049): Send for approval on the Sign-off tab says "Sent for approval", as Phases does.
+
+1 Dec 2026, evening (D1048): the story waits for the project's repository to be built before adding its document.
+
+1 Dec 2026, afternoon (D1047): OCR switched on records the document count at once and stops asking when switched off.
+
 1 Dec 2026, afternoon (D1046): run 9 (failed 6 again): settings read fresh after a save (two API workers),
 the story's failures always recorded in a repeat, part 7 waits for its document, AS-02 and AS-102 corrected.
 
@@ -268,22 +278,22 @@ EAX-AREA-NNN, each with meaning, cause and what to do; eax/errors.py reads it):
 
 ## In progress
 
-Release 8 (D792). Built: `eax test sonar` (eaxcli/sonar.py; eax/testing/sonar.py in the test runner; sonarqube and
-sonar-scanner in docker-compose.yml's test profile; sonar-project.properties; eax/testing/sonar_accepted.json;
-tests/test_r8_sonar.py). Sonar and the other test containers are removed in normal running (D793). `eax dev check`
-runs ruff and pytest in the test runner when they are not installed (D794); it is all green (19 Nov, 16:48), after the
-baseline repair (D795) and two website-builder fixes (D798 file order, D799 the PDFs). Next: the owner runs
-`eax clean-restart --wait-all`, `eax test full` (the baseline) and `eax test sonar`;
-the AI reads work/tests/sonar-<time>/issues.json and fixes everything in one pass, a test before and after for each
-fix; then every test and the scan again. Still to discuss before their turn: R8.1 coverage, R8.2 attacks, R8.3 Jenkins.
-R9.3 (MCP reads every document and printed guide, to everyone, D796, D797) waits for one answer: how the documents
-reach the API (built into its image, or read from the website the web container serves).
+Release 14.10: testing only, nothing new built until it all passes (D990). The full test of 30 Nov to 1 Dec 2026 and
+its fixes (D1029 to D1049) are written; the owner reruns what failed: `eax test story` (after a restart for D1049's
+screen), `eax test backup-cases`, `eax test ocr`. One question open: whether Add a document waits by itself while a
+project's repository is built (D1048). Then 14.10 is accepted.
+
+Release 20.10 started early at the owner's word (2 Dec 2026): the story's narrated video. Everything for the videos is
+in videos/ (git-ignored, D1059): make-pilot.ps1 (the 30-second pilot, made and liked), eax-videos\film-story.ps1 (the
+story filmed once by a frozen copy of the story test, D1060) and make-story.ps1 (the narrated video). EA Explorer's
+code is as it was: the only repo change is `videos/` in .gitignore.
 
 ## Next
 
-Release 8 (every SonarQube issue fixed, 90% coverage of our own code, automated attack testing, Jenkins tested end to end),
-one question at a time before it is built; then Release 9 (videos) and Release 10 (scenario planning and game
-theory, D788). Small items: docs/todo.md › Later: carried out of Release 7.
+In order (D983, D989, D1005, D1006): the rest of Release 22, upgrades (R22.2 to R22.4, R22.6 to R22.9, R22.11,
+R22.13 to R22.17; its exit rule R22.10); Release 15, pictures first, then the documents, the four books, the printed
+guides and the website on GitHub Pages (Release 16 merged into it); R24, the final publish to both repositories;
+Release 20, the videos, last: development closes after R20.9.
 
 ## Open questions
 

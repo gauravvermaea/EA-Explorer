@@ -426,10 +426,18 @@ def set_auto_ocr(on: bool) -> int:
     return len(types)
 
 
-def ocr_existing(limit: int | None = None) -> int:
-    """Asks Documents to read every document already there (switching OCR on); returns how many were asked."""
+def document_count() -> int:
+    """How many documents Documents holds (one short call)."""
+    return int(_json("GET", "/documents/?page_size=1").get("count") or 0)
+
+
+def ocr_existing(limit: int | None = None, keep_going=None) -> int:
+    """Asks Documents to read every document already there (switching OCR on); returns how many were asked. keep_going,
+    asked before each page of documents: False stops (OCR switched off meanwhile, D1047)."""
     asked, page = 0, 1
     while True:
+        if keep_going is not None and not keep_going():
+            return asked
         r = _json("GET", f"/documents/?page_size={PAGE}&page={page}")
         for d in r.get("results", []):
             _first_path("POST", OCR_SUBMIT_PATHS, d["id"], {})

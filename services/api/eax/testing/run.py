@@ -504,7 +504,11 @@ def story_tests(r: Run, ids: dict[str, str], ticket: str) -> dict[str, int]:
                 store.set_fixture_ids(conn, r.id, ids)
     r.log(f"the story: {story.TITLE}, {len(story.PARTS)} parts, the people taking turns in one browser")
     dog = getattr(r, "dog", None)
-    counts = story.run(ids, ticket, r.dir, r.recorder(story.SUITE), r.log, touch=(dog.touch if dog is not None else lambda: None))
+    # the story may wait up to STORY_WAIT for its project's repository (D1048): the stall limit is that much longer while
+    # it runs (run 14: the browser was closed after 15 minutes of that wait, D1052)
+    import contextlib
+    with dog.allow(STORY_WAIT) if dog is not None else contextlib.nullcontext():
+        counts = story.run(ids, ticket, r.dir, r.recorder(story.SUITE), r.log, touch=(dog.touch if dog is not None else lambda: None))
     r.counts.update({f"story {k}": v for k, v in counts.items()})
     return counts
 
@@ -1363,6 +1367,7 @@ def _close_access(engine, run_id: int, by: str, repo=None) -> None:
         conn.execute(text("UPDATE tests.test_runs SET browser = jsonb_build_object('done', true) WHERE id = :id"), {"id": run_id})
 
 
+STORY_WAIT = 30 * 60              # seconds the story may wait for its project's repository (story.REPO_READY, D1052)
 WHOLE_AGAIN = ("story",)          # suites a repeat plays again whole: any failure in them is recorded (D1046)
 SUITE_NAMES = {"smoke": "Smoke", "api": "API", "api-scenario": "API scenarios", "ui": "Pages and journeys", "story": "The story", "db": "Database", "jobs": "Jobs", "mcp": "MCP", "security": "Security", "reports": "Reports",
                "performance": "Performance", "attack": "Attack", "backup": "Backups", "restore": "Restore",

@@ -80,22 +80,24 @@ def again(state: dict) -> dict:
     from .. import documents_ocr as docr
     from .. import settings as S
     with _engine().connect() as conn:
-        progress = docr._read(conn)
-        if progress.get("apply_pending"):
-            return {"skipped": "this start has not applied the config file yet (Documents not answering, or the packs not "
-                               "started): looked at again after it has"}
-        # Documents is never touched here: its calls are taken down instead of made, and the database rolled back
+        # the transaction is opened before anything is read: SQLAlchemy 2 begins one on the first statement, and begin()
+        # after that fails (D1056: "This connection has already initialized a SQLAlchemy Transaction()")
+        tx = conn.begin()
         touched: list[str] = []
         saved = (docr.mayan.set_auto_ocr, docr.mayan.ocr_existing, docr.clear)
-        docr.mayan.set_auto_ocr = lambda on: touched.append(f"automatic OCR {'on' if on else 'off'}") or 0
-        docr.mayan.ocr_existing = lambda limit=None: touched.append("the documents there asked to be read") or 0
-        docr.clear = lambda: touched.append("the OCR jobs cleared") or 0
-        tx = conn.begin()
         try:
-            before = bool(S.values(conn).get("documents_ocr"))
+            progress = docr._read(conn)
+            if progress.get("apply_pending"):
+                return {"skipped": "this start has not applied the config file yet (Documents not answering, or the packs "
+                                   "not started): looked at again after it has"}
+            # Documents is never touched here: its calls are taken down instead of made, and the database rolled back
+            docr.mayan.set_auto_ocr = lambda on: touched.append(f"automatic OCR {'on' if on else 'off'}") or 0
+            docr.mayan.ocr_existing = lambda limit=None, **kw: touched.append("the documents there asked to be read") or 0
+            docr.clear = lambda: touched.append("the OCR jobs cleared") or 0
+            before = bool(S.values(conn, fresh=True).get("documents_ocr"))
             opposite = {docr.ENV: "off" if before else "on", "EAX_DEPLOYMENT": "server"}
             said = docr.apply_at_start(conn, opposite)
-            after = bool(S.values(conn).get("documents_ocr"))
+            after = bool(S.values(conn, fresh=True).get("documents_ocr"))
         finally:
             tx.rollback()
             docr.mayan.set_auto_ocr, docr.mayan.ocr_existing, docr.clear = saved

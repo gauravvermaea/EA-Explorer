@@ -51,3 +51,45 @@ def test_a_partial_backup_counts_as_finished():
 
 def test_the_waits():
     assert B.SCHEDULE_WAIT == 300 and B.FINISH_WAIT >= 30 * 60
+
+
+# ---------------------------------------------------------------- D1058: a scheduled eax app-backup is seen as started
+def test_a_scheduled_command_whose_backup_is_listed_only_when_written_is_waited_for():
+    # backup cases of 1 Dec 2026, 21:08: the command started at 18:50, its backup was listed only at 19:05 and came
+    # after the clean-up ("backups left: runs"); the scheduler's record says it started, so it is waited for
+    c = Fake([(15 * 60, "ok")])
+    found, began = B._wait_run(c, "t", lambda: True)
+    assert found == {"name": "r1", "status": "ok"} and began and c.t >= 15 * 60
+
+
+def test_without_the_record_the_same_command_is_given_up_after_five_minutes():
+    c = Fake([(15 * 60, "ok")])
+    assert B._wait_run(c, "t", lambda: False) == (None, False) and c.t < 15 * 60
+
+
+def test_a_record_that_cannot_be_read_counts_as_not_started():
+    def broken():
+        raise OSError("no file")
+    c = Fake([])
+    assert B._wait_run(c, "t", broken) == (None, False)
+
+
+def _schedules(tmp_path, monkeypatch, items):
+    import json
+    monkeypatch.delenv("EAX_PERSIST_DIR", raising=False)
+    (tmp_path / "persist").mkdir()
+    (tmp_path / "persist" / "schedules.json").write_text(json.dumps({"version": 1, "schedules": items}), encoding="utf-8")
+
+
+def test_schedule_started_reads_the_schedulers_record(tmp_path, monkeypatch):
+    _schedules(tmp_path, monkeypatch, [{"id": "a1", "name": "brc-x-schedule", "last": {"run": "r9", "state": "started"}},
+                                       {"id": "b2", "name": "other", "last": {}}])
+    assert B.schedule_started("brc-x-schedule", tmp_path) is True
+    assert B.schedule_started("other", tmp_path) is False
+    assert B.schedule_started("missing", tmp_path) is False
+
+
+def test_the_c12_wait_uses_the_schedulers_record():
+    src = (ROOT / "eaxcli/backup_cases.py").read_text(encoding="utf-8")
+    assert '_wait_run(c, f"{prefix}-cmd", lambda: schedule_started(sname))' in src
+    assert src.index("lambda: schedule_started(sname)") < src.index('c.run(["schedule", "remove", sname])')

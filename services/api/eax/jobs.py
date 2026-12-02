@@ -523,17 +523,27 @@ def documents_ocr(on: bool) -> None:
     again) or off (every type, then every OCR job, waiting or held for the window, cleared), when it is changed (D903)."""
     from . import documents_ocr as docr
     from . import mayan
+    from . import settings as S
     try:
         types = mayan.set_auto_ocr(bool(on))
-        with get_engine().begin() as conn:
-            if on:
-                n = mayan.ocr_existing()
-                docr.started(conn, n)
-                log.info("documents OCR: on for %s document type(s); %s document(s) asked to be read", types, n)
-            else:
+        if on:
+            # how many documents there are, shown at once (run 10, AS-107: asking a laptop's documents one by one took
+            # longer than three minutes, and the status had no count until the last was asked); then asked, each page
+            # in no transaction, stopping when OCR is switched off meanwhile (D1047)
+            total = mayan.document_count()
+            with get_engine().begin() as conn:
+                docr.started(conn, total)
+
+            def still_on() -> bool:
+                with get_engine().connect() as c:
+                    return bool(S.values(c, fresh=True).get("documents_ocr"))
+            n = mayan.ocr_existing(keep_going=still_on)
+            log.info("documents OCR: on for %s document type(s); %s of %s document(s) asked to be read", types, n, total)
+        else:
+            with get_engine().begin() as conn:
                 n = docr.clear()
                 docr.stopped(conn, n)
-                log.info("documents OCR: off for %s document type(s); %s OCR job(s) cleared", types, n)
+            log.info("documents OCR: off for %s document type(s); %s OCR job(s) cleared", types, n)
     except Exception as exc:  # noqa: BLE001 - applied again at the next start
         log.warning("documents OCR: not applied (%s); applied at the next start", exc)
 

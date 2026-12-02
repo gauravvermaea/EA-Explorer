@@ -39,7 +39,8 @@ def test_changing_it_applies_it_in_the_background():
     assert 'if "documents_ocr" in clean:' in src and "documents_ocr.defer(on=bool(clean[\"documents_ocr\"]))" in src
     jobs = _src(API / "eax" / "jobs.py")
     assert '@app.task(name="eax.documents_ocr", queue="default", queueing_lock="documents_ocr", lock="documents_ocr")' in jobs
-    assert "n = mayan.ocr_existing()" in jobs and "docr.started(conn, n)" in jobs      # on: the documents already there too
+    assert "total = mayan.document_count()" in jobs and "docr.started(conn, total)" in jobs   # on: the count shown at once (D1047)
+    assert "n = mayan.ocr_existing(keep_going=still_on)" in jobs                                # then the documents asked
     assert "n = docr.clear()" in jobs and "docr.stopped(conn, n)" in jobs             # off: every job, held ones too
     assert '@app.task(name="eax.documents_ocr_tick"' in jobs and jobs.index('@app.periodic(cron="* * * * *")\n@app.task(name="eax.documents_ocr_tick"') > 0
     assert '"eax.documents_ocr": "Switch Documents\' OCR on or off"' in _src(API / "eax" / "jobqueue.py")   # its name in words

@@ -177,12 +177,36 @@ def test_the_helper_unreachable_fails_and_stops(tmp_path):
     assert o.results == [{"case": "O1", "name": "O1 what the start did, read", "ok": False, "detail": "api did not start"}]
 
 
-def test_it_is_a_command_of_its_own_never_in_the_full_test():
+def test_it_is_a_command_of_its_own_and_a_step_of_the_full_test():
     main = (REPO / "eaxcli/main.py").read_text(encoding="utf-8")
     assert 'rest[:1] == ["ocr"]' in main and "ocr_test.main(rest[1:])" in main
     full = main.split('last = "full" in rest and "--ci" not in rest', 1)[1].split("elif command ==", 1)[0]
-    assert "ocr" not in full.replace("preflight", "")
-    assert "  ocr     the OCR suite (D1044)" in (REPO / "eaxcli/help.txt").read_text(encoding="utf-8")
+    # D1057 (owner, 1 Dec 2026, 20:00: "add ocr to full test"): after every safe eax command, before the backups
+    assert full.count('full_step("OCR test", lambda: ocr_test.main([]))') == 1
+    assert full.index('full_step("every safe eax command"') < full.index('full_step("OCR test"') < full.index('full_step("backup and restore test"')
+    assert 'if not no_ocr and not part:' in full and '"--no-ocr" in rest' in full and '"--no-mirror", "--no-ocr")]' in full
+    assert "--restart" not in full.split('full_step("OCR test"', 1)[1].split("\n", 1)[0]   # never restarts the site there
+    assert "  ocr     the OCR suite (D1044); in eax test full after every safe eax command" in (REPO / "eaxcli/help.txt").read_text(encoding="utf-8")
+
+
+def test_the_full_summary_has_an_ocr_card_and_a_line(tmp_path):
+    import json
+
+    from eaxcli import fullreport as F
+    assert ("ocr", "OCR test", "ocr-", "OCR") in F.MORE and F.KINDS["OCR test"] == "ocr"
+    d = tmp_path / "ocr-20261201T200000Z"
+    d.mkdir()
+    (d / "report.json").write_text(json.dumps({"passed": False, "results": [
+        {"case": "O1", "name": "O1 the setting", "ok": True}, {"case": "O5", "name": "O5 a later packs run", "ok": False},
+        {"case": "O8", "name": "O8 a page read", "ok": "warn"}]}), encoding="utf-8")
+    m = F.part_summary(d, "ocr", "OCR")
+    assert m["counts"] == {"passed": 1, "failed": 1, "warning": 1, "skipped": 0} and m["failures"] == ["O5 a later packs run"]
+    assert F.failed_of({"more": [m]}, "ocr", {}) == (1, 3)    # a warning counts in the total, never as failed
+
+
+def test_a_full_summary_without_the_ocr_step_has_no_ocr_line():
+    from eaxcli import fullreport as F
+    assert F.failed_of({"more": []}, "ocr", {}) is None
 
 
 def test_the_helper_has_its_commands_and_its_page():
@@ -191,3 +215,116 @@ def test_the_helper_has_its_commands_and_its_page():
         assert f'"{c}": {c}' in src
     assert (REPO / "services/api/eax/testing/ocr_page.png").stat().st_size > 1000
     assert "tx.rollback()" in src and "docr.mayan.set_auto_ocr = lambda" in src   # again: Documents never touched
+
+
+# ---------------------------------------------------------------- D1055: the wrappers send eax test ocr to the Python CLI
+def _ps1_python_route():
+    line = next(x for x in (REPO / "eax.ps1").read_text(encoding="utf-8").splitlines()
+                if x.startswith("if (($Command -in @(\"init\"") and '"site-mirror"' in x)
+    return line.split('($Command -eq "test" -and', 1)[1]
+
+
+def _sh_route(args):
+    import shutil
+    import subprocess
+    bash = shutil.which("bash")
+    if not bash:
+        pytest.skip("no bash here")
+    line = next(x for x in (REPO / "eax.sh").read_text(encoding="utf-8").splitlines()
+                if x.startswith('if [ "$CMD" = "test" ]; then case'))
+    script = 'CMD=test; set -- ' + " ".join(args) + "; " + line.replace('exec "$BASH" ./eaxpy.sh "$@"', "echo python")
+    return subprocess.run([bash, "-c", script], capture_output=True, text=True, timeout=10).stdout.strip()
+
+
+def test_eax_ps1_sends_test_ocr_to_the_python_cli():
+    route = _ps1_python_route()
+    assert '$RestArgs[0] -eq "ocr"' in route
+
+
+def test_eax_ps1_still_sends_the_self_test_and_the_story_to_ops():
+    route = _ps1_python_route()
+    assert '"story"' not in route and '-eq "test"' not in route   # plain eax test and eax test story stay in ops
+
+
+def test_eax_sh_sends_test_ocr_to_the_python_cli():
+    assert _sh_route(["test", "ocr"]) == "python"
+    assert _sh_route(["test", "ocr", "--restart"]) == "python"
+
+
+def test_eax_sh_still_sends_the_self_test_and_the_story_to_ops():
+    assert _sh_route(["test"]) == ""
+    assert _sh_route(["test", "story"]) == ""
+    assert _sh_route(["test", "--only", "ocrx"]) == ""
+
+
+# ---------------------------------------------------------------- D1056: O5's helper opens its transaction first
+class _Conn:
+    """A connection that behaves as SQLAlchemy 2's does: the first statement begins a transaction, and begin() after
+    that fails (what O5 hit on the owner's run)."""
+    def __init__(self):
+        self.begun = False
+        self.rolled_back = 0
+
+    def __enter__(self):
+        return self
+
+    def __exit__(self, *a):
+        return False
+
+    def ran(self):
+        self.begun = True
+
+    def begin(self):
+        if self.begun:
+            raise RuntimeError("This connection has already initialized a SQLAlchemy Transaction()")
+        self.begun = True
+        conn = self
+
+        class _Tx:
+            def rollback(self):
+                conn.rolled_back += 1
+                conn.begun = False
+        return _Tx()
+
+
+@pytest.fixture
+def again(monkeypatch):
+    from eax.testing import ocr_check as oc
+    conn = _Conn()
+    st = {"progress": {}, "ocr": True}
+    monkeypatch.setattr(oc, "_engine", lambda: type("E", (), {"connect": lambda self: conn})())
+
+    def read(c):
+        c.ran()
+        return dict(st["progress"])
+
+    def values(c=None, fresh=False):
+        c.ran()
+        return {"documents_ocr": st["ocr"]}
+    monkeypatch.setattr(docr, "_read", read)
+    monkeypatch.setattr(S, "values", values)
+    monkeypatch.setattr(docr, "apply_at_start", lambda c, env: c.ran() or "left alone")
+    return oc, conn, st
+
+
+def test_again_reads_inside_its_own_transaction_and_rolls_it_back(again):
+    oc, conn, _ = again
+    real = (docr.mayan.set_auto_ocr, docr.mayan.ocr_existing, docr.clear)
+    out = oc.again({})
+    assert out == {"before": True, "after": True, "said": "left alone", "touched": []}
+    assert conn.rolled_back == 1
+    assert (docr.mayan.set_auto_ocr, docr.mayan.ocr_existing, docr.clear) == real   # Documents' calls put back
+
+
+def test_again_skipped_while_the_start_is_pending_still_rolls_back(again):
+    oc, conn, st = again
+    st["progress"] = {"apply_pending": True}
+    out = oc.again({})
+    assert "skipped" in out and conn.rolled_back == 1
+
+
+def test_a_connection_that_already_ran_a_statement_cannot_begin():
+    conn = _Conn()
+    conn.ran()
+    with pytest.raises(RuntimeError):
+        conn.begin()   # the fake behaves as the real one, so the tests above would catch the old order

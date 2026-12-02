@@ -8,7 +8,7 @@ from pathlib import Path
 
 REPO = Path(__file__).resolve().parents[3]
 ORDER = ['full_step("dev check"', 'stack.interactive([*ops, "test"]', 'full_step("SonarQube scan"',
-         'full_step("site mirror test"', 'full_step("every safe eax command"', 'full_step("backup and restore test"',
+         'full_step("site mirror test"', 'full_step("every safe eax command"', 'full_step("OCR test"', 'full_step("backup and restore test"',
          'full_step("backup and restore cases"', 'full_step("DR drill"', 'full_step("release test"',
          'full_step("upgrade test"', "full_summary(steps, began)"]
 
@@ -28,12 +28,12 @@ def test_each_step_is_there_once_with_its_option():
     body = _body()
     for w in ORDER[2:-1]:
         assert body.count(w) == 1, w
-    for flag in ("no_sonar", "no_mirror", "no_commands", "no_dr", "no_release", "no_upgrade"):
+    for flag in ("no_sonar", "no_mirror", "no_commands", "no_ocr", "no_dr", "no_release", "no_upgrade"):
         assert f"if not {flag} and not part:" in body, flag
 
 
 def test_the_help_says_the_new_order():
     help_ = (REPO / "eaxcli/help.txt").read_text(encoding="utf-8")
-    assert "then the SonarQube scan (eax test sonar; --no-sonar leaves it out), the site mirror and every" in help_
+    assert "then the SonarQube scan (eax test sonar; --no-sonar leaves it out), the site mirror, every" in help_
     assert "After it, eax test full runs every safe eax command" not in help_
     assert "In eax test full after the upgrade test" not in help_

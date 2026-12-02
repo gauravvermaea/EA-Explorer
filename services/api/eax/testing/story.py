@@ -104,8 +104,11 @@ def _person(user: str, role_name: str) -> list[dict]:
 
 
 def _doc(file: str, new_class: bool) -> list[dict]:
-    """A deliverable added to phase A, its file uploaded (the Add a document pop-up)."""
-    out = [look("#/projects/{sp}/phases?phase=A", "Architecture Vision")]
+    """A deliverable added to phase A, its file uploaded (the Add a document pop-up), once the project's repository is
+    built: before, Documents has no folder for it and the pop-up says "not built yet in Documents: try again in a minute"
+    (run 12, `eax test story`, 1 Dec 2026: the repository took about 20 minutes on a laptop, D1048)."""
+    out = [look("#/projects/{sp}/phases?phase=A", expect_sel=REPO_READY, reload=True, timeout=1800000),
+           look("#/projects/{sp}/phases?phase=A", "Architecture Vision")]
     if new_class:
         out += [{"click": "⬆ Add a document", "opens": DIALOG},
                 {"select": "Document class", "option": "＋ A new class", "within": DIALOG},
@@ -125,6 +128,9 @@ def _doc(file: str, new_class: bool) -> list[dict]:
             {"expect_not": "Your version", "timeout": 600000},
             {"expect": CLASS, "timeout": 120000}]
     return out
+
+
+REPO_READY = 'span.small:has-text("Repository:") .rag.green'   # the project's header: Repository: ready (Projects.jsx)
 
 
 def _state(file: str, colour: str) -> str:
@@ -296,6 +302,9 @@ PARTS: list[dict] = [
           *_person("{user:history-viewer}", "Stakeholder"),
           *_person("{user:report-viewer}", "Stakeholder"),
           {"choose": "{user:history-viewer}", "checked": True},
+          # the approver alone: the project's maker (the run's Super Admin) signed off too, so an approval needed 2 of 2
+          # and part 7's stayed open (run 15, D1054)
+          {"choose": "{user:super-admin}", "checked": False, "optional": True},
           {"click": "Save", "exact": True, "wait": 2000},
           {"expect": "Who signs off"},
           {"expect": "{user:history-viewer}"}),
@@ -953,9 +962,15 @@ def run(ids: dict[str, str], ticket: str, folder: Path, record: Callable[..., No
                 counts["passed"] += 1
                 record(name, "passed", f"{len(part['scenes'])} scenes, as "
                        + ", ".join(dict.fromkeys(CAST[sc["who"]] for sc in part["scenes"])), ms, browser=version)
-        path = page.video.path() if page.video else None
-        ctx.close()
-        browser.close()
+        try:
+            path = page.video.path() if page.video else None
+        except Exception:  # noqa: BLE001 - the browser closed by the stall watch: no video, the run goes on (D1052)
+            path = None
+        for close in (ctx.close, browser.close):
+            try:
+                close()
+            except Exception:  # noqa: BLE001 - already closed (the stall watch, D942): the results are still kept
+                pass
         if path:
             try:
                 Path(path).rename(out / "story.webm")
