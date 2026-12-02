@@ -169,6 +169,11 @@ The working rules, written once (AGENTS.md has them in full):
 
 ## What was just done
 
+2 Dec 2026, 12:30: Release 15 started. R16.1 built, not yet rebuilt or run (D1063): eax site shots waits for the samples
+or takes none, never keeps a page still loading, ends with taken, skipped and failed. Added R15.2 to R15.4 (D1065): How do
+I pages in detail with developer cases, every report saying how to read it, documentation better everywhere. PDFs pushed one
+at a time (D1064). Release 15 is tagged once, at the end (D1066). README, AGENTS.md and docs/index.md brought up to date.
+
 2 Dec 2026, 12:11 (D1062): the rest of Release 22 is no release of its own; its upgrade stories are done in every release
 that builds new features. Next is Release 15.
 

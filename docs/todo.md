@@ -8,6 +8,14 @@ Tick an item (`[x]`) when it is done; remove it at the next tidy-up.
 - [ ] Publish it: `python tools/release.py freeze 14.10.1`, `.\eax site build`, then the git commands of `python tools/release.py commands 14.10.1` (the deploy repository too).
 - [ ] On it: `eax test backup-cases` (D1058), then the clean `eax test full` (with OCR); what fails is fixed in 14.10.x.
 
+## Release 15: pictures, documents, books and the website (started 2 Dec 2026; D1005, D1006, D1063 to D1065)
+
+- [ ] R16.1 built (D1063): rebuild the test runner and run `.\eax site shots` once the samples show in the lists; every picture taken on one build, the summary 0 skipped and 0 failed.
+- [ ] R15.1: the guide versions, before any PDF is made again; each guide pushed on its own (D1064).
+- [ ] R15, R15.2 to R15.4: every document read against the product and made better (D1065): the How do I pages in detail and the developer cases worked through, every report saying how to read it, install and run with the deployment as it is now (R15.5).
+- [ ] R16.2 the printed guides, the books (R17, R18, R19, R23), R16.3 the Features page, R16.4 the website on GitHub Pages.
+- No tag or version for a part: one tag when the whole of Release 15 is accepted (D1066).
+
 ## The story's narrated video (D1059, D1060)
 
 - [ ] Delete services/api/tests/test_d1060_story_film.py: the tests of the --film option, taken out (D1060).

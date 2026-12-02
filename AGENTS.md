@@ -65,6 +65,19 @@ draw.io, nginx, React screens. How it is built: [docs/architecture.md](docs/arch
   certificate mode guides) are written then. Still kept current as work goes on: the working records (decisions,
   build-phases, handover, session log, todo), the release notes, `eaxcli/help.txt`, and the on-screen help catalogue
   (the build fails when a screen has no help). The rule below applies again in Release 16.
+  **Ended 2 Dec 2026: Release 15 started (D1063), with Release 16 inside it (D1006)**: the documentation for users is now
+  the work. Every page to the bar of R15.2 to R15.4 (D1065): a How do I page says what you see at each step, what
+  happens after and what can go wrong, and a developer page has its worked example in full (the request and the answer,
+  curl and Python, sign-in, permission, errors, paging); every report and view page says how to interpret it, written for
+  that report; installing and running carry the deployment as it is now (R15.5).
+- **Each printed guide is pushed on its own (owner, 2 Dec 2026, 12:13; D1064)**: when guides are made again, give the
+  owner one git add, commit and push per guide, after he has looked at it; never one commit for every PDF.
+- **Release 15 is tagged once, at the end (owner, 2 Dec 2026, 12:37: "In R15 we will not make seperate tags and publish
+  them seperately we will tag in the end"; D1066)**: its parts are committed and pushed to main as they are done, but no
+  version, tag or GitHub release is made for a part; one version and one tag when the whole release is accepted.
+- **The upgrade work goes with every release that builds new features (owner, 2 Dec 2026, 12:11; D1062)**: the rest of
+  Release 22 is no release of its own; such a release tests its migrations on data, carries settings across and passes
+  the upgrade from the release before with its rollback (R22.10).
 - **The printed guides and the website move together (owner, 21 Nov 2026, 16:53: "When u make new pdf etc, ensure
   website is also updated"; D833)**: whenever a PDF, a printed guide or any page it is made from is made or changed,
   the website is built again in the same change (`tools/build_manuals.py`, then `tools/build_website.py`), so its

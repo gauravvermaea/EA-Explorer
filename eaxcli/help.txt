@@ -1080,11 +1080,15 @@ installation with the demo data, then make the website again (shots does that it
   build     the website made again from docs/site, docs/guides and releases.
   check     the same in memory: what is wrong (a link to nowhere, a page with no screen); nothing written.
   shots     the pictures taken (--only: those pages, by file name; --missing: only those not taken yet; --width and
-            --height: the browser window, 1280 by 800 unless given).
+            --height: the browser window, 1280 by 800 unless given; --wait-samples: minutes to wait for the demo model
+            and project, 5 unless given). When one a picture needs is not loaded it says so and takes none; a page
+            still loading is not kept (its old picture stays); it ends with how many were taken, skipped and failed,
+            and fails unless every one was taken.
   pdfs      the 24 printed guides as PDFs in documents/ (in git), then the website again with them under
             Printed guides (--only: those guides, by id, e.g. 01-overview). Run shots first: the PDFs use its pictures.
 $ {eax} site build
 $ {eax} site shots --missing
+$ {eax} site shots --wait-samples 30
 $ {eax} site shots --only back-up-now,add-an-entity
 $ {eax} site pdfs
 $ {eax} site pdfs --only 14-emergency

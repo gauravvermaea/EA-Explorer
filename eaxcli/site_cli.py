@@ -2,7 +2,7 @@
 
     eax site build                       the website made again from docs/site, docs/guides and releases
     eax site check                       the same in memory: what is wrong, nothing written
-    eax site shots [--only P,P] [--missing]
+    eax site shots [--only P,P] [--missing] [--wait-samples MINUTES]
                                          the How do I pages' pictures taken from this installation's own screens,
                                          then the website made again
     eax site pdfs [--only ID,ID]         the 24 printed guides (docs/manuals/manuals.json) as PDFs in documents/,
@@ -21,7 +21,7 @@ from pathlib import Path
 
 from .core import EAX, ROOT, Failure, compose, say
 
-USAGE = f"Usage: {EAX} site build|check|shots|pdfs [--only PAGE,PAGE] [--missing]"
+USAGE = f"Usage: {EAX} site build|check|shots|pdfs [--only PAGE,PAGE] [--missing] [--wait-samples MINUTES]"
 
 
 def _builder():
@@ -82,20 +82,26 @@ def main(rest: list[str]) -> int:
         gone = remove_old_copies(ROOT)
         if gone:
             say(f"Deleted {len(gone)} old How do I page(s) that are now Guides: {', '.join(gone)}")
+    shots_failed = False
     if what == "shots":
-        bad = [a for a in rest[1:] if a.startswith("--") and a not in ("--only", "--missing", "--width", "--height")]
+        bad = [a for a in rest[1:] if a.startswith("--") and a not in ("--only", "--missing", "--width", "--height", "--wait-samples")]
         if bad:
             raise Failure(USAGE)
         say("Building the website first (the list of screens), then the test runner if it changed...")
         _builder().build(write=True)
         compose(["--profile", "test", "build", "testrunner"])
         say("Taking the pictures as the first Super Admin: pages are only opened, nothing is changed.")
-        compose(shots_command(rest[1:]))
+        # not every picture taken is the picture taker's own answer, said in its summary, not a broken docker compose
+        # (R16.1): no diagnostics, the website made again with the pictures there are, and eax ends with 1
+        if compose(shots_command(rest[1:]), no_throw=True) != 0:
+            shots_failed = True
+            say("Not every picture was taken: the summary above says why (work/tests/site-shots.log). "
+                "The website is made again with the pictures there are.", "red")
     builder = _builder()
     problems = builder.build(write=what != "check")
     for p in problems:
         say(f"  {p}", "red")
-    if problems:
+    if problems or shots_failed:
         return 1
     say("The website: no problems." if what == "check" else
         "The website is made in services/web/public/site/<version> (open /site/ after eax up; copy the folder to publish it).")

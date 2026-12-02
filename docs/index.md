@@ -23,9 +23,46 @@ the `eax` commands (backups and restores included) and the phase table. Videos: 
 | [Release 3: the security review](security-r3.md) | R3.12: what was checked in everything Release 3 adds, what was found and fixed, what is left open and why |
 | [Data discovery and ingestion](discovery.md) | The Release 3 epic: OData feeds read, pushes taken and documents read by AI become deliveries to review; only what changed; matches to confirm |
 | [Smaller images: the proposal](footprint-proposal.md) | R3.6: per image, how much smaller it could get and what would be lost; for the owner to decide before anything is built |
+| [Setting up an environment](setting-up.md) | The config file for a laptop, a server or the cloud, and the commands for each kind |
+| [Deploying EA Explorer](deployment.md) | The deployment kinds, guided or from the command line |
+| [Where each database lives](databases.md) | Each database's own setting: the shared PostgreSQL or a server of its own (R2.50) |
+| [Passwords, keys and certificates](secrets.md) | How the services' passwords and keys are kept and changed, and when a person is needed (Release 6) |
+| [Disaster recovery](backup-disaster-recovery.md) | The DR pack and the DR tool: EA Explorer built again on another machine |
+| [Restore drill, once a month](backup-drill-monthly.md) | Proving the newest backup restores, without touching the installation people use |
+| [Restore drill onto a new machine](backup-drill-new-machine.md) | Bringing EA Explorer back on another machine from a backup, by hand, step by step |
+| [Updating to a new release](phase-36-updates.md) | How an installation is offered and takes a new release, and how it is rolled back |
+| [Releasing EA Explorer](release-process.md) | How a version goes from main to the installations, what the owner runs, which versions are supported |
+| [Site pairing, shown live](sync-demo.md) | `eax sync-demo`: the other site of a pairing played on this computer, both ways |
+| [EA Explorer's own estate](estate.md) | The containers and how they connect, drawn from docker-compose.yml |
 | [Licences](licences.md) | The open-source components EA Explorer uses and their licences |
 | [CI](../ci/README.md) | The checks and tests run on every change |
 | [Sample files](../deploy/samples/README.md) | The sample files that come with the deployment |
+
+## Using it
+
+| Document | What it covers |
+| --- | --- |
+| [Functional description](functional-description.md) | What EA Explorer does, area by area, and where in the code each part lives |
+| [Finding your way](navigation.md) | The menu bar, actions, right-click and Find |
+| [The demo project](demo.md) | One project and model holding every kind of content, for a demonstration |
+| [Import formats](import-formats.md) | The formats other systems write to send data to EA Explorer |
+| [Industry packs](industry-packs.md) | Each industry reference model's own files, downloaded from the library |
+| [Customer journey maps](customer-journeys.md) | A project's customer journeys, beside the Business Model Canvas |
+| [A presentation deck with your own AI](presentation-deck.md) | The content for a project's deck, through MCP, talked through with your AI |
+| [Logo and branding](branding.md) | An organisation's logo, name and themes on EA Explorer's screens |
+| [On-screen help](help-catalogue.md) | The help catalogue behind every page, tab, field and button |
+| [MCP capabilities](mcp-capabilities.md) | The MCP tools added in phases 26 and 27, each with what it serves |
+
+## Testing it
+
+| Document | What it covers |
+| --- | --- |
+| [End-to-end tests](end-to-end-tests.md) | The story and the API scenarios: what they do and where to see how they went |
+| [The story](story.md) | Northwind Insurance modernises claims: the story test, scene by scene (generated) |
+| [API scenarios](api-scenarios.md) | Each screen's work as the API calls it makes, run without a browser (generated) |
+| [Checks done by hand](manual-tests.md) | What the automated tests cannot do, with the steps |
+| [Release 14.5: the screens no journey used](release-14.5-journeys.md) | The journeys added so every screen's real work is tested |
+| [Release 14.7: the Monte Carlo test cases](release-14.7-test-cases.md) | The test cases written before Monte Carlo was built |
 
 ## How it is built
 
@@ -38,6 +75,11 @@ the `eax` commands (backups and restores included) and the phase table. Videos: 
 | [Decision log](decisions.md) | Every decision with its date and reason (D1 onwards) |
 | [To do](todo.md) | Open items and ideas not yet in a phase |
 | [For AI coding agents](../AGENTS.md) | The rules for anyone (or any agent) changing the code |
+| [Handover](handover.md) | The state of the work, for whoever picks it up next; updated every session |
+| [Session log](session-log.md) | The running notes of a working session |
+| [Release 14.7: Monte Carlo simulation](release-14.7-monte-carlo.md) | How the simulation was decided and what it does |
+| [Release 21: several addresses](release-21-addresses.md) | A planning note: one installation reached at several addresses (dropped, D983) |
+| [R2.0: the menu](r2-0-menu.md) | The menu-driven interface with nine areas and the "/" search |
 
 ## Requirements and plan
 
@@ -95,5 +137,20 @@ Every phase in detail, with versions and the planned ones: [build-phases.md](bui
 | 15.2 | [The library: organisation and project libraries with pages, a separate service](phase-15.2.md) | built (D346 to D351) |
 | 16.3 | [Guided wizards: data quality, compliance review, migration plan, collect and load data, first-run setup](phase-16.3.md) | built, waiting for the owner's test |
 | 15.3 | [Business architecture artifacts: canvases as views of the model, with gaps](phase-15.3.md) | design session half done |
+| 19, 20 | [Merging a child into its parent](phase-19-20.md) | built |
+| 21 | [Dedupe within a model](phase-21.md) | built |
+| 24 | [KPI trends, the OData feed and the report designer](phase-24.md) | built |
+| 25 | [Machine access: tokens, API keys, webhooks](phase-25.md) | built |
+| 26, 27 | [MCP: your own AI reading, analysing and building](phase-26-27.md) | built |
+| 27.1 | [Scenario planning with AI](phase-27.1.md) | built |
+| 34 | [Published import formats and deliveries; a model from a metamodel workbook](phase-34.md) | built |
+| 35 | [Operations insight and housekeeping](phase-35.md) | built |
+| 36 | [Deployment](phase-36.md) | built |
+| 36.1 | [Test automation: the self-test](phase-36.1.md) | built |
+| 36.3 | [Scaling out](phase-36.3.md) | built |
+| 38.1 | [Surveys](phase-38.1.md) | built |
+| 39 | [Industry reference models](phase-39.md) | built |
+| 40 | [EA capability maturity](phase-40.md) | built |
+| iterations | [ADM iteration types on projects](phase-iterations.md) | built |
 | story | [Load balancing: servers go up and down with the load](story-load-balancing.md) (production deployment, phase 36) | later |
 | story | [Real-time mirrors of PostgreSQL and the other servers](story-real-time-mirrors.md) (production deployment, phase 36) | later |

@@ -30,6 +30,15 @@ page's `do:` line names, and only these four things:
                          card's page, as a tab does.
 
 After the picture the dialog is closed with Escape, so nothing is left open for the next page.
+
+Release 15 (R16.1, D1063): every picture taken again, none skipped or blank.
+  - Before the first picture it waits for the demo model and the demo project (up to --wait-samples minutes, 5 unless
+    set) and, when one a picture needs is still not there, says so plainly and takes none: no half set of pictures.
+  - A picture of a page still loading is never kept: a screen that has not drawn after its wait (the main panel, and
+    every frame on it, still saying "Loading...", "LOADING" or the like) is counted as failed, and the picture it had
+    before is left alone. 22 Nov 2026: call-the-rest-api and try-the-api-in-the-browser showed only "LOADING".
+  - It ends with how many were taken, skipped and failed, and how many pictures in the list are from an earlier run;
+    it exits 1 unless every picture asked for was taken.
 """
 
 from __future__ import annotations
@@ -67,18 +76,21 @@ def without_last_brackets(name: str) -> str:
     return name[:i]
 
 def args(argv: list[str]) -> dict:
-    """--only a,b (those pages), --missing (only pictures not taken yet), --width and --height (the window)."""
-    out = {"only": set(), "missing": False, "width": 1280, "height": 800}
+    """--only a,b (those pages), --missing (only pictures not taken yet), --width and --height (the window),
+    --wait-samples N (minutes to wait for the demo model and project, R16.1)."""
+    out = {"only": set(), "missing": False, "width": 1280, "height": 800, "wait_samples": 5}
     i = 0
     while i < len(argv):
         a = argv[i]
         if a == "--missing":
             out["missing"] = True
-        elif a in ("--only", "--width", "--height") and i + 1 < len(argv):
+        elif a in ("--only", "--width", "--height", "--wait-samples") and i + 1 < len(argv):
             i += 1
-            out[a[2:]] = {s.strip() for s in argv[i].split(",") if s.strip()} if a == "--only" else int(argv[i])
+            out[a[2:].replace("-", "_")] = ({s.strip() for s in argv[i].split(",") if s.strip()} if a == "--only"
+                                            else int(argv[i]))
         else:
-            raise SystemExit(f"Not understood: {a}. Usage: site_shots [--only PAGE,PAGE] [--missing] [--width N] [--height N]")
+            raise SystemExit(f"Not understood: {a}. Usage: site_shots [--only PAGE,PAGE] [--missing] [--width N] "
+                             "[--height N] [--wait-samples MINUTES]")
         i += 1
     return out
 
@@ -138,19 +150,93 @@ def same_words(verb: str, words: str, label: str) -> bool:
     return verb in ("pick", "follow") and words.startswith(label)
 
 
+# a line that only says the screen is still getting there, wherever it is on the page or in a frame on it (R16.1): a
+# working word with "..." after it ("Loading...", "Loading ...", "Reading the model…"), or "Loading" / "Please wait"
+# alone, in any case ("LOADING", 22 Nov 2026). Stricter than WORKING, as it reads every line, not only a few kinds.
+STILL_LOADING = re.compile(r"^(?:(?:loading|reading|comparing|looking|working out|asking|running|saving|starting|"
+                           r"building|fetching|checking|measuring|preparing|opening)\b.*(?:\.\.\.|…)|loading|please wait)$",
+                           re.IGNORECASE)
+
+
+def still_loading(lines: list[str]) -> str:
+    """The first line that says the screen is still loading, or "" when none does (R16.1)."""
+    for line in lines:
+        t = " ".join((line or "").split())
+        if t and STILL_LOADING.match(t):
+            return t
+    return ""
+
+
+def page_lines(page) -> list[str]:
+    """Every line of words shown in the main panel (the whole page when it has none) and in every frame on it."""
+    out: list[str] = []
+    for frame in page.frames:
+        try:
+            text = frame.evaluate("() => { const r = document.querySelector('main') || document.body;"
+                                  " return r ? (r.innerText || '') : ''; }")
+        except Exception:  # noqa: BLE001 - a frame being replaced: read it on the next look
+            continue
+        out += [t for t in (text or "").splitlines() if t.strip()][:200]
+    return out
+
+
 def settle(page, seconds: int = 25) -> bool:
-    """Waits until the main panel has drawn: no line in it still says it is working. True when it settled."""
+    """Waits until the main panel has drawn: nothing marked loading in it still says it is working, and no line on the
+    page or in a frame on it still says it is loading (R16.1). True when it settled."""
     for _ in range(seconds * 2):
         try:
+            # an element the screen marks as loading, by its words; any other line only when it says it is still
+            # loading (R16.1: a job's "Running" in a table is drawn content, not a page still working)
             busy = page.eval_on_selector_all(
-                "main p, main div.loading, main h1, main td",
-                "els => els.slice(0, 40).map(e => (e.textContent || '').trim()).filter(Boolean)")
+                "main div.loading", "els => els.slice(0, 40).map(e => (e.textContent || '').trim()).filter(Boolean)")
         except Exception:  # noqa: BLE001 - the page is still being replaced: wait and look again
             busy = ["Loading"]
-        if not any(WORKING.match(t) for t in busy):
+        if not any(WORKING.match(t) for t in busy) and not still_loading(page_lines(page)):
             return True
         page.wait_for_timeout(500)
     return False
+
+
+def samples_needed(rows: list[dict]) -> set[str]:
+    """Which of the demo model and project the pictures asked for need ({m} and {p} in their screens)."""
+    need = set()
+    for r in rows:
+        screen = r.get("screen") or ""
+        if "{m}" in screen:
+            need.add("model")
+        if "{p}" in screen:
+            need.add("project")
+    return need
+
+
+def samples_missing(need: set[str], ids: dict[str, str]) -> str:
+    """The plain words for a demo model or project the pictures need and could not find, or "" (R16.1)."""
+    names = {"model": f"the demo model {MODEL!r}", "project": f"the demo project {PROJECT!r}"}
+    gone = [names[k] for k in ("model", "project") if k in need and not ids.get(k)]
+    if not gone:
+        return ""
+    return ("Not loaded: " + " and ".join(gone) + ". No pictures were taken, so none is left half done. The sample "
+            "data is loaded in the background after eax up (it can take up to an hour): wait until it shows in the "
+            "lists, then run eax site shots again (or give it longer: --wait-samples 30).")
+
+
+def summary(taken: int, skipped: int, failed: int, earlier: int) -> str:
+    """The last line: how many taken, skipped and failed, and how many listed pictures are from an earlier run."""
+    line = f"{taken} picture(s) taken, {skipped} skipped, {failed} failed, in docs/site/shots."
+    if earlier:
+        line += f" {earlier} picture(s) in the list are from an earlier run, not this build."
+    return line + (" Then: eax site build (the pages show them)." if not (skipped or failed) else
+                   " Look at work/tests/site-shots.log, put right what it says, and run again.")
+
+
+def from_earlier(rows: list[dict], folder: Path, since: float) -> int:
+    """How many pictures in the list are missing or older than this run (taken on another build)."""
+    n = 0
+    for r in rows:
+        f = folder / r["file"]
+        if not f.is_file() or f.stat().st_mtime < since:
+            n += 1
+    return n
 
 
 def do_actions(page, line: str, say) -> None:
@@ -207,15 +293,32 @@ def id_from(links: list[list[str]], name: str, kind: str) -> str:
     return ""
 
 
+def find_sample(page, base: str, routes: tuple[str, ...], name: str, kind: str) -> str:
+    """The demo model's or project's id, from the lists a person opens; "" when it is in none of them yet."""
+    for route in routes:
+        page.goto(f"{base}/{route}", wait_until="domcontentloaded", timeout=60000)
+        for _wait in range(5):   # a list can show "Loading..." for a while
+            page.wait_for_timeout(3000)
+            # a tile's or row's bold name, else all its words (a tile also holds its kind mark and "merges into")
+            links = page.eval_on_selector_all(
+                "a", "els => els.map(e => [(e.querySelector('b') || e).textContent, e.getAttribute('href')])")
+            ident = id_from(links, name, kind)
+            if ident:
+                return ident
+    return ""
+
+
 def main(argv: list[str]) -> int:
-    """Takes the pictures; returns 1 when the sign-in or every picture failed."""
+    """Takes the pictures; returns 1 unless every picture asked for was taken (R16.1)."""
     opts = args(argv)
     folder = SRC / "shots"
     listed = folder / "screens.json"
     if not listed.is_file():
         print(f"No {listed}: run python tools/build_website.py first (eax site build).")
         return 1
-    rows = wanted(json.loads(listed.read_text(encoding="utf-8")), opts["only"], opts["missing"], folder)
+    every = json.loads(listed.read_text(encoding="utf-8"))
+    rows = wanted(every, opts["only"], opts["missing"], folder)
+    began = time.time()
     if not rows:
         print("Nothing to take: every picture asked for is there.")
         return 0
@@ -233,7 +336,7 @@ def main(argv: list[str]) -> int:
     def say(line: str) -> None:
         print(line, flush=True)
         log.write(line + "\n")
-    taken, failed = 0, 0
+    taken, skipped, failed = 0, 0, 0
     with sync_playwright() as pw:
         browser = pw.chromium.launch(args=[f"--host-resolver-rules=MAP {host} {proxy}, MAP *.{host} {proxy}", "--disable-dev-shm-usage"])
         ctx = browser.new_context(ignore_https_errors=True, viewport={"width": opts["width"], "height": opts["height"]},
@@ -265,25 +368,29 @@ def main(argv: list[str]) -> int:
         ids: dict[str, str] = {}
         lists = {"model": ("#/work?tab=models", "#/metamodel", "#/model-admin/list"),
                  "project": ("#/work?tab=projects", "#/project-admin/list")}
+        need = samples_needed(rows)
+        deadline = time.time() + 60 * max(0, opts["wait_samples"])
         for kind, name in (("model", MODEL), ("project", PROJECT)):
-            for route in lists[kind]:
-                page.goto(f"{base}/{route}", wait_until="domcontentloaded", timeout=60000)
-                for _wait in range(5):   # a list can show "Loading..." for a while
-                    page.wait_for_timeout(3000)
-                    # a tile's or row's bold name, else all its words (a tile also holds its kind mark and "merges into")
-                    links = page.eval_on_selector_all(
-                        "a", "els => els.map(e => [(e.querySelector('b') || e).textContent, e.getAttribute('href')])")
-                    ids[kind] = id_from(links, name, kind)
-                    if ids[kind]:
-                        break
-                if ids[kind]:
+            if kind not in need:
+                continue
+            while True:
+                ids[kind] = find_sample(page, base, lists[kind], name, kind)
+                if ids[kind] or time.time() >= deadline:
                     break
-            say(f"The {kind} {name}: " + (ids[kind] or "not found (its pages are left out)"))
+                say(f"Waiting for the {kind} {name} to be loaded...")
+                page.wait_for_timeout(15000)
+            say(f"The {kind} {name}: " + (ids[kind] or "not found"))
+        missing = samples_missing(need, ids)
+        if missing:
+            say(missing)
+            browser.close()
+            log.close()
+            return 1
         for r in rows:
             address = fill(r["screen"], ids)
             if address is None:
                 say(f"  skipped {r['file']}: {r['screen']} needs the demo {'model' if '{m}' in r['screen'] else 'project'}")
-                failed += 1
+                skipped += 1
                 continue
             t0 = time.time()
             try:
@@ -294,9 +401,11 @@ def main(argv: list[str]) -> int:
                 pass
             # the screen has to have drawn: waiting for the network to go quiet is not enough on a screen that polls
             # (the heartbeat every 20 seconds), which gave four pictures of "Loading..." on 18 Nov 2026 (D781)
-            drawn = settle(page)
-            if not drawn:
-                say(f"    {r['file']}: still loading after 25s; the picture may show it")
+            if not settle(page):
+                failed += 1
+                say(f"  failed {r['file']}: still loading after 25s ({still_loading(page_lines(page)) or 'busy'}); "
+                    "the picture is not kept (R16.1)")
+                continue
             page.wait_for_timeout(800)
             if r.get("do"):
                 try:
@@ -305,22 +414,26 @@ def main(argv: list[str]) -> int:
                     say(f"  failed {r['file']}: {exc}")
                     failed += 1
                     continue
-            try:
-                page.screenshot(path=str(folder / r["file"]), full_page=False)
-                taken += 1
-                say(f"  {r['file']}  {address}{'  ' + r['do'] if r.get('do') else ''}  ({time.time() - t0:.1f}s)")
-            except Exception as exc:  # noqa: BLE001
+            if not settle(page, 10):   # what the do: line opened has to have drawn too (R16.1)
                 failed += 1
-                say(f"  failed {r['file']}: {str(exc).splitlines()[0]}")
+                say(f"  failed {r['file']}: still loading after what it opened; the picture is not kept (R16.1)")
+            else:
+                try:
+                    page.screenshot(path=str(folder / r["file"]), full_page=False)
+                    taken += 1
+                    say(f"  {r['file']}  {address}{'  ' + r['do'] if r.get('do') else ''}  ({time.time() - t0:.1f}s)")
+                except Exception as exc:  # noqa: BLE001
+                    failed += 1
+                    say(f"  failed {r['file']}: {str(exc).splitlines()[0]}")
             if r.get("do"):
                 try:   # close a dialog that was opened, so nothing is left over for the next page
                     page.keyboard.press("Escape")
                 except Exception:  # noqa: BLE001
                     pass
         browser.close()
-    say(f"{taken} picture(s) taken, {failed} not, in docs/site/shots. Then: eax site build (the pages show them).")
+    say(summary(taken, skipped, failed, from_earlier(every, folder, began)))
     log.close()
-    return 0 if taken else 1
+    return 0 if taken == len(rows) else 1
 
 
 if __name__ == "__main__":
