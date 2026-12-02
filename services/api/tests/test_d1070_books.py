@@ -42,10 +42,11 @@ def test_every_book_is_a_printed_guide_made_from_its_own_source():
 
 
 def test_the_bibles_screens_are_in_its_chapters():
-    """Parts 1 to 3 of the Bible carry How do I pages (screens with pictures) inside their chapters, and each exists."""
+    """Every part of the Bible carries How do I pages (screens with pictures) inside its chapters, and each exists."""
     g = guides()
     pages = {p.stem for p in (REPO / "docs/site/how-do-i").glob("*.md")}
-    for gid in ("30-architects-bible-1-project", "31-architects-bible-2-model", "32-architects-bible-3-library-and-ai"):
+    for gid in ("30-architects-bible-1-project", "31-architects-bible-2-model", "32-architects-bible-3-library-and-ai",
+                "33-architects-bible-4-worked-examples"):
         shown = [n for ch in g[gid]["chapters"] for s in ch["sources"] if s.startswith("howdoi:pages=")
                  for n in s.split("=", 1)[1].split(",")]
         assert len(shown) >= 10, gid

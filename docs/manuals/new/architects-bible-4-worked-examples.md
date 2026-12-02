@@ -6,7 +6,7 @@ new: written for the printed guides (R18, owner, 2 Dec 2026)
 
 ## About the worked examples
 
-The first three parts taught the work chapter by chapter. This part puts it together. Each example is a sample shipped with the laptop installation, so you can open it and follow along; the samples' names start with their project type. Where this part names a screen, the screen's own page, with its picture, follows the stage that uses it.
+The first three parts taught the work chapter by chapter. This part puts it together. Each example is a sample shipped with the laptop installation, so you can open it and follow along; the samples' names start with their project type. After each stage come the screens it uses, each with its picture, its steps and every field and button on it.
 
 1. **Fynbos Mutual's digital transformation**, in full: a group insurer selling direct and through partners. The Digital transformation project type on the existing Fynbos Mutual models.
 2. **Ridgeview City Council's citizen services**, where it differs: an invented local government using the Government Reference Model in Phase B.
@@ -34,10 +34,18 @@ The chief executive wants to sell personal policies directly to customers online
 
 **What good looks like at this point:** a project whose Home shows Phase A in progress, a primary working model (the target), and a stakeholder list that is the template's plus the people the template could not know.
 
+### The screens
+
+Start a project from a template; add models to a project; make a child model; set the project's scope; give people roles on a project; choose the ADM cycle; tailor the ADM steps.
+
 ## Fynbos Mutual: the charter and plan
 
 6. **The charter.** The question above; the sponsor; the scope; constraints (the policy administration system's support contract ends in 18 months); outcomes: the share of new personal policies sold digitally, and the time from quote to policy issued, each with its measure and owner. The sponsor approves it.
 7. **The project plan.** Each phase with a start and end; milestones (vision approved, architecture definition approved, roadmap approved); the RACI by phase; approval gates at the end of A and of F; a status report every two weeks.
+
+### The screens
+
+Write the project charter; approve a project charter; add a calendar event; add a task; make a tracking sheet.
 
 ## Fynbos Mutual: stakeholders and the vision (Preliminary and Phase A)
 
@@ -50,6 +58,10 @@ The chief executive wants to sell personal policies directly to customers online
 
 **What good looks like:** every stakeholder's concern linked to a key question, every key question to a view.
 
+### The screens
+
+Add a stakeholder; map stakeholders; add key questions; add a principle to a project; fill in the business model canvas; add a document from a template; approve a deliverable.
+
 ## Fynbos Mutual: the business (Phase B)
 
 14. **The customer journey** *Buy a policy*: stages from search to policy issued; pain points (details typed twice, days waiting for underwriting, no status while waiting); the feeling curve dipping at underwriting.
@@ -58,15 +70,27 @@ The chief executive wants to sell personal policies directly to customers online
 17. **The business capability assessment** survey sent to the business unit heads: maturity today and needed, importance, for 40 capabilities. Results recorded on the capabilities in both models; the heat map shows *Digital sales*, *Automated underwriting* and *Customer self-service* as the largest gaps.
 18. **A decision.** Whether brokers use the same digital sales platform as customers: logged as an ADR, the options considered with their pros and cons, decided as one platform with two front ends, accepted by the architecture board.
 
+### The screens
+
+Map a customer journey; see the business view; compare two models; copy a model from the library; design a survey; send a survey; read survey results; colour a view as a heat map; log a governance record; accept a record as the board.
+
 ## Fynbos Mutual: data and applications (Phase C)
 
 19. **Data.** *Customer* and *Policy* given owners and a system of record; the principle *customer data is captured once* applied: the broker portal's own customer store is to be retired.
 20. **Applications**, in the target model as private changes: add a *Digital Sales Platform* and a *Rules-based Underwriting* service; change the broker portal to use the platform; retire the quotation tool. Reviewed in the Application Cooperation view, then committed with messages citing the ADR.
 21. **Impact first.** Before committing the quotation tool's retirement, its impact view shows two reports depending on it; they are moved first.
 
+### The screens
+
+Add an entity; add a relationship; edit entities in the grid; open a standard view; see the impact of a change; commit your changes; review someone else's changes.
+
 ## Fynbos Mutual: technology (Phase D)
 
 22. The platform's hosting and integrations recorded; the technology lifecycle report shows one database version reaching end of support inside the two years; it is added to the plan.
+
+### The screens
+
+Load data from Excel; open a standard report.
 
 ## Fynbos Mutual: options and the plan (Phases E and F)
 
@@ -75,16 +99,28 @@ The chief executive wants to sell personal policies directly to customers online
 25. **Transitions.** Year 1: digital sales and underwriting automation. Year 2: customer portal, data consolidation, broker change.
 26. **Confidence.** A Monte Carlo roadmap study, with ranges from the delivery leads and the vendor's work packages grouped (medium), gives the board the year-2 date at 80% confidence, with data consolidation driving most of the uncertainty.
 
+### The screens
+
+Make a gap analysis; make a work package from a gap; compare business scenarios; make a migration plan; plan a migration from gaps.
+
 ## Fynbos Mutual: governance and sign-off (Phase G)
 
 27. **Compliance review** of the vendor's design against the principles and standards: one standard (an authentication method) not met; a **dispensation** for six months, with its owner and end date.
 28. **The project report and deck** for the board: the vision, the gaps, the plan and its confidence, the decisions and the one dispensation. The board signs off the architecture definition and the roadmap.
+
+### The screens
+
+Run a compliance review; log a governance record; record a sign-off; see the project report; write a report with AI.
 
 ## Fynbos Mutual: change and finishing (Phase H)
 
 29. **As each transition goes live**, its model is merged into Fynbos Mutual, so the current state stays true; the model is tagged at each merge.
 30. **The dispensation's end** arrives: its owner and the board are told; the vendor has fixed the method; it is closed.
 31. **Finish › merge** when the target is reached. The project's charter, decisions, dispensation, reports and studies remain the record of why Fynbos Mutual's architecture is as it is.
+
+### The screens
+
+Send a child for merge; review a merge request; tag a model; finish a project.
 
 ## What made Fynbos Mutual work
 
@@ -107,6 +143,10 @@ Ridgeview City Council is an invented local government. Its sample is a TOGAF pr
 
 What stays the same: the charter, stakeholders and concerns, the ADM, the gaps and plan, governance and finishing all work as in Fynbos Mutual.
 
+### The screens
+
+Use an industry pack; run a gap analysis between models; make a model of common elements; add a calendar event.
+
 ## Karoo Re: where it differs
 
 Karoo Re is a reinsurer, its model made from the ArchiMate 4 template. Its sample is a **Risk and security architecture** project; it differs from Fynbos Mutual in that the question is not what to build but what is at risk and how it is protected, and every phase has a risk and security task.
@@ -126,3 +166,7 @@ Karoo Re is a reinsurer, its model made from the ArchiMate 4 template. Its sampl
 **The risk register** is the governance log's risk records read with the risks in the project's models; risks in the models not yet in the log are listed and logged in one step, worst residual risk first. The sample has two risks with controls, logged. A **Monte Carlo risk study** on the register adds up the year's possible losses, before and after the controls, using the organisation's risk scale.
 
 **How it ends** is different too: the board signs off the residual risk in Phase G, then the target (the architecture with the controls in place) is merged into the current state.
+
+### The screens
+
+Log a governance record; read the governance log; run a compliance review; record a sign-off.
