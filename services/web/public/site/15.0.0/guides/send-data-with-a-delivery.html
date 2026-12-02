@@ -25,10 +25,10 @@
 <main id="main" class="page">
   <article>
     <h1>Send data with a delivery</h1>
-    <p class="edition quiet small">Version 1, 2 Dec 2026, for EA Explorer 14.10.1</p><p class="who">For: Developers</p><p class="page-tools"><button type="button" class="print">Print or save as PDF</button></p>
+    <p class="edition quiet small">Version 2, 2 Dec 2026, for EA Explorer 15.0.0</p><p class="who">For: Developers</p><p class="page-tools"><button type="button" class="print">Print or save as PDF</button></p>
     <p class="summary">Your system writes the published Excel or CSV format; EA Explorer previews it for a Committer to accept.</p>
     
-    <nav class="toc" aria-label="On this page"><strong>On this page</strong><ul><li><a href="#why-do-this">Why do this</a></li><li><a href="#the-ways-to-do-it">The ways to do it</a></li><li><a href="#each-task-one-page">Each task, one page</a></li><li><a href="#related">Related</a></li></ul></nav>
+    <nav class="toc" aria-label="On this page"><strong>On this page</strong><ul><li><a href="#why-do-this">Why do this</a></li><li><a href="#the-ways-to-do-it">The ways to do it</a></li><li><a href="#check-it-worked">Check it worked</a></li><li><a href="#if-something-goes-wrong">If something goes wrong</a></li><li><a href="#an-example">An example</a></li><li><a href="#each-task-one-page">Each task, one page</a></li><li><a href="#related">Related</a></li></ul></nav>
     
     <h2 id="why-do-this">Why do this</h2>
 <p>Deliveries are how other systems feed EA Explorer without direct access: a file in an agreed shape, reviewed before it counts. See <a href="../concepts/bringing-data-in-and-out.html">Data in and out: integration</a>.</p>
@@ -41,6 +41,12 @@
 <pre class="code"><code>curl -H &quot;Authorization: Bearer &lt;token&gt;&quot; -F file=@cmdb.zip https://&lt;your EA Explorer address&gt;/api/v1/import-sources/&lt;source id&gt;/deliveries</code></pre>
 <ul><li><strong>An upload</strong> on the Deliveries tab.</li></ul>
 <ol><li>It waits for review: a Committer accepts or declines it.</li></ol>
+<h2 id="check-it-worked">Check it worked</h2>
+<p>The delivery shows as accepted, and its load is listed under Loads; the new content is in the model.</p>
+<h2 id="if-something-goes-wrong">If something goes wrong</h2>
+<ul><li><strong>Problem rows</strong>: the preview lists them with the reason; fix the file and send it again, or accept without them.</li><li><strong>The wrong file was accepted</strong>: undo the load.</li></ul>
+<h2 id="an-example">An example</h2>
+<p>Protea Insurance's service management tool drops an export of the application list in the delivery folder each night. Each morning a Committer opens the delivery: 3 changed, 1 new, no problems; she accepts it in a minute.</p>
 <h2 id="each-task-one-page">Each task, one page</h2>
 <ol><li><a href="../how-do-i/download-an-empty-template.html">Download an empty template</a></li><li><a href="../how-do-i/fill-in-a-delivery-template.html">Fill in a delivery template</a></li><li><a href="../how-do-i/drop-a-file-in-the-import-folder.html">Drop a file in the import folder</a></li><li><a href="../how-do-i/set-up-a-delivery-source.html">Set up a delivery source</a></li><li><a href="../how-do-i/accept-a-delivery.html">Accept a delivery</a></li><li><a href="../how-do-i/decline-a-delivery.html">Decline a delivery</a></li></ol>
 <h2 id="related">Related</h2>

@@ -28,12 +28,16 @@
     <p class="who">For: Platform developers</p><p class="page-tools"><button type="button" class="print">Print or save as PDF</button></p>
     <p class="summary">How the database changes with each release: migrations, the version, and the rules that keep upgrades safe.</p>
     
-    <nav class="toc" aria-label="On this page"><strong>On this page</strong><ul><li><a href="#why-it-is-strict">Why it is strict</a></li><li><a href="#how">How</a></li><li><a href="#read-next">Read next</a></li></ul></nav>
+    <nav class="toc" aria-label="On this page"><strong>On this page</strong><ul><li><a href="#why-it-is-strict">Why it is strict</a></li><li><a href="#how">How</a></li><li><a href="#if-something-goes-wrong">If something goes wrong</a></li><li><a href="#a-worked-example">A worked example</a></li><li><a href="#read-next">Read next</a></li></ul></nav>
     
     <h2 id="why-it-is-strict">Why it is strict</h2>
 <p>Installations upgrade one release at a time from whatever they run, unattended. Every database change must apply cleanly on top of every earlier one, keep the data, and be recorded, or an upgrade fails on someone's server.</p>
 <h2 id="how">How</h2>
 <ul><li>Changes are <strong>Alembic migrations</strong> in <code>services/api/migrations/versions</code>, numbered in order; big SQL sits in <code>migrations/sql</code> beside its wrapper. A test checks every SQL migration is run and the chain is unbroken.</li><li><strong>No logic in the database</strong>: tables, columns, indexes and rows only. Triggers that stamp who and when and keep history are the long-standing exceptions.</li><li><strong>The version</strong>: <code>services/api/version.toml</code> holds it; a release's last migration writes it to <code>core.schema_versions</code>; the API warns when the two differ.</li><li>A new migration usually needs <code>.\eax clean-run</code> on your machine to start from scratch, or <code>.\eax up</code> to upgrade.</li></ul>
+<h2 id="if-something-goes-wrong">If something goes wrong</h2>
+<ul><li><strong>The chain is broken</strong>: two migrations name the same parent; renumber yours after the latest.</li><li><strong>An upgrade fails on old data</strong>: the migration assumed clean data; handle the old values in it.</li></ul>
+<h2 id="a-worked-example">A worked example</h2>
+<p>A feature needs a new column on a table. The developer adds the next numbered Alembic migration, which adds the column with a default so existing rows keep working, and a test that the chain still runs from the first migration. On a laptop <code>.\eax up</code> applies it; an installation one release behind applies it during its update.</p>
 <h2 id="read-next">Read next</h2>
 <ul><li><a href="../platform/release-it.html">Release it</a></li></ul>
     

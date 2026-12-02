@@ -28,7 +28,7 @@
     <p class="who">For: Developers</p><p class="page-tools"><button type="button" class="print">Print or save as PDF</button></p>
     <p class="summary">Send records over REST from any language; the Python kit shows the call with pandas.</p>
     
-    <nav class="toc" aria-label="On this page"><strong>On this page</strong><ul><li><a href="#why-push">Why push</a></li><li><a href="#the-call">The call</a></li><li><a href="#signing-in">Signing in</a></li><li><a href="#the-python-kit">The Python kit</a></li><li><a href="#read-next">Read next</a></li></ul></nav>
+    <nav class="toc" aria-label="On this page"><strong>On this page</strong><ul><li><a href="#why-push">Why push</a></li><li><a href="#the-call">The call</a></li><li><a href="#signing-in">Signing in</a></li><li><a href="#the-python-kit">The Python kit</a></li><li><a href="#if-something-goes-wrong">If something goes wrong</a></li><li><a href="#a-worked-example">A worked example</a></li><li><a href="#read-next">Read next</a></li></ul></nav>
     
     <h2 id="why-push">Why push</h2>
 <p>When your connector can make an HTTP call, pushing is the most direct way in: no files, no folders, an answer at once. What you push still arrives as a delivery for review.</p>
@@ -44,6 +44,15 @@ Content-Type: application/json
 <p>The model's service account, or anyone who may load into the model, with any of: a personal token or a service account's API key as <code>Authorization: Bearer ...</code>; a user name and password as HTTP Basic; a client certificate on the machine-access port (9443). See <a href="../integrate/authentication-for-integrations.html">Signing in as a system</a>.</p>
 <h2 id="the-python-kit">The Python kit</h2>
 <p>The push source's panel has <strong>Push with Python</strong> and <strong>Download the Python kit</strong>: <code>push_to_eax.py</code> (reads the CSV files in a folder with pandas and sends them in one call; <code>push_dataframe(url, df, username, password)</code> sends one DataFrame), <code>requirements.txt</code>, a <code>README.md</code> with the command for this source, and sample CSVs for every type with a relationship column the metamodel allows. The script has no checks on purpose: it shows the call for you to build on. See <a href="../how-do-i/push-data-with-python.html">Push data with Python</a>.</p>
+<h2 id="if-something-goes-wrong">If something goes wrong</h2>
+<ul><li><strong>401 or 403</strong>: the key is wrong, or its account may not load into the model.</li><li><strong>A set is not mapped</strong>: map it on the source's panel first.</li><li><strong>Relationships not made</strong>: send the related sets in the same call.</li></ul>
+<h2 id="a-worked-example">A worked example</h2>
+<pre class="code"><code>import requests
+url = &quot;https://ea.example.com/api/v1/import-sources/&lt;source&gt;/push&quot;
+body = {&quot;applications&quot;: [{&quot;name&quot;: &quot;Claims portal&quot;, &quot;lifecycle_status&quot;: &quot;Live&quot;}]}
+r = requests.post(url, json=body, headers={&quot;Authorization&quot;: f&quot;Bearer {API_KEY}&quot;}, timeout=60)
+print(r.status_code, r.json())</code></pre>
+<p>A 2xx answer means the records were taken and a delivery made; it waits for review on the model's Deliveries.</p>
 <h2 id="read-next">Read next</h2>
 <ul><li><a href="../integrate/build-a-connector.html">Build a connector</a></li></ul>
     

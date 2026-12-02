@@ -28,7 +28,7 @@
     <p class="who">For: Platform developers</p><p class="page-tools"><button type="button" class="print">Print or save as PDF</button></p>
     <p class="summary">Where each kind of change goes: API reads and writes, permissions, MCP tools, screens, help, the command line.</p>
     
-    <nav class="toc" aria-label="On this page"><strong>On this page</strong><ul><li><a href="#the-api-services-api-eax">The API (services/api/eax)</a></li><li><a href="#the-screens-services-web-src">The screens (services/web/src)</a></li><li><a href="#the-command-line-eaxcli">The command line (eaxcli)</a></li><li><a href="#read-next">Read next</a></li></ul></nav>
+    <nav class="toc" aria-label="On this page"><strong>On this page</strong><ul><li><a href="#the-api-services-api-eax">The API (services/api/eax)</a></li><li><a href="#the-screens-services-web-src">The screens (services/web/src)</a></li><li><a href="#the-command-line-eaxcli">The command line (eaxcli)</a></li><li><a href="#if-something-goes-wrong">If something goes wrong</a></li><li><a href="#a-worked-example">A worked example</a></li><li><a href="#read-next">Read next</a></li></ul></nav>
     
     <h2 id="the-api-services-api-eax">The API (<code>services/api/eax</code>)</h2>
 <p>Flask with flask-smorest; gunicorn serves it, Procrastinate runs background jobs, uvicorn serves MCP. The main files:</p>
@@ -37,6 +37,10 @@
 <p>React 18 and Vite, no router library: the hash is the route (<code>#/metamodel/&lt;model&gt;/&lt;tab&gt;</code>), parsed in <code>App.jsx</code>. <code>auth.js</code> signs in with keycloak-js; <code>apiFetch</code> adds the token. <code>menu.js</code> is the menu; <code>help/catalogue.json</code> is the F1 help for every page, tab, pop-up and button; one <code>styles.css</code>.</p>
 <h2 id="the-command-line-eaxcli">The command line (<code>eaxcli</code>)</h2>
 <p><code>main.py</code> dispatches every <code>eax</code> command; <code>help.txt</code> is the one source of the help (eax.ps1, eax.sh and eaxpy print it). New commands go in all three launchers' lists.</p>
+<h2 id="if-something-goes-wrong">If something goes wrong</h2>
+<ul><li><strong>You cannot find where something is done</strong>: search the help catalogue for the screen's words, then the code for its API path.</li></ul>
+<h2 id="a-worked-example">A worked example</h2>
+<p>To find how the <strong>Tags</strong> tab works: the hash route <code>#/metamodel/&lt;model&gt;/tags</code> leads to the screen in <code>services/web/src</code>; its calls go to <code>/api/v1/models/&lt;model&gt;/tags</code>; the blueprint in <code>eax/api/</code> calls the function that writes the tag; the MCP tool for tagging wraps the same function. One path, from screen to database.</p>
 <h2 id="read-next">Read next</h2>
 <ul><li><a href="../platform/make-a-change.html">Make a change</a></li></ul>
     

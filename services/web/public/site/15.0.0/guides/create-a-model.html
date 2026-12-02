@@ -25,10 +25,10 @@
 <main id="main" class="page">
   <article>
     <h1>Create a model</h1>
-    <p class="edition quiet small">Version 1, 2 Dec 2026, for EA Explorer 14.10.1</p><p class="who">For: Model Admin, Industry model makers</p><p class="page-tools"><button type="button" class="print">Print or save as PDF</button></p>
+    <p class="edition quiet small">Version 2, 2 Dec 2026, for EA Explorer 15.0.0</p><p class="who">For: Model Admin, Industry model makers</p><p class="page-tools"><button type="button" class="print">Print or save as PDF</button></p>
     <p class="summary">A new model: blank on a metamodel, a copy of another, a child that merges back, or started from a library model.</p>
     
-    <nav class="toc" aria-label="On this page"><strong>On this page</strong><ul><li><a href="#why-do-this">Why do this</a></li><li><a href="#the-ways-to-do-it">The ways to do it</a></li><li><a href="#check-it-worked">Check it worked</a></li><li><a href="#each-task-one-page">Each task, one page</a></li><li><a href="#related">Related</a></li></ul></nav>
+    <nav class="toc" aria-label="On this page"><strong>On this page</strong><ul><li><a href="#why-do-this">Why do this</a></li><li><a href="#the-ways-to-do-it">The ways to do it</a></li><li><a href="#check-it-worked">Check it worked</a></li><li><a href="#if-something-goes-wrong">If something goes wrong</a></li><li><a href="#an-example">An example</a></li><li><a href="#each-task-one-page">Each task, one page</a></li><li><a href="#related">Related</a></li></ul></nav>
     
     <h2 id="why-do-this">Why do this</h2>
 <p>There are several ways to start a model: blank, from the library, as a child, as a separate copy, from a workbook, or by splitting one. Which is right depends on whether you want to start fresh, reuse a reference, or keep a link to an original. See <a href="../concepts/models.html">Models: what they are and how they relate</a>.</p>
@@ -40,6 +40,10 @@
 <ol><li>Open <strong>Model Admin › Wizards</strong>, then choose:<ul><li><strong>New model</strong>: blank, on the metamodel you choose (ArchiMate 4, TOGAF 10, an industry's, or your own).</li><li><strong>Copy a model from the library</strong>: start from a reference or template model.</li><li><strong>Copy with the parent-child link</strong>: a child; its work merges back, and the parent's metamodel changes flow down.</li><li><strong>Copy without the link</strong>: a separate copy, with or without the data.</li></ul></li><li>Give it a name and say who looks after it. Every wizard asks before it changes anything.</li><li>Open the new model and give people their roles on its <strong>People</strong> tab.</li></ol>
 <h2 id="check-it-worked">Check it worked</h2>
 <p>The model is listed on Model Admin › Models and in Model hierarchy, under its parent if it has one.</p>
+<h2 id="if-something-goes-wrong">If something goes wrong</h2>
+<ul><li><strong>The wrong metamodel was chosen</strong>: a new model is quicker than changing it; delete the empty one.</li><li><strong>A separate copy was made where a child was wanted</strong>: it cannot be linked afterwards; make a child and move the work.</li></ul>
+<h2 id="an-example">An example</h2>
+<p>The claims team at Protea Insurance needs a place to work on next year's target without touching the live model. A Model Admin uses <strong>Copy with the parent-child link</strong> on Protea Insurance and names it <em>Protea Claims 2027 target</em>. The team gets Architect on its People tab. When the target is agreed, it is sent for merge into the parent.</p>
 <h2 id="each-task-one-page">Each task, one page</h2>
 <ol><li><a href="../how-do-i/make-a-blank-model.html">Make a blank model</a></li><li><a href="../how-do-i/copy-a-model-from-the-library.html">Copy a model from the library</a></li><li><a href="../how-do-i/make-a-child-model.html">Make a child model</a></li><li><a href="../how-do-i/make-a-separate-copy.html">Make a separate copy of a model</a></li><li><a href="../how-do-i/make-a-model-from-a-metamodel-workbook.html">Make a model from a metamodel workbook</a></li><li><a href="../how-do-i/split-part-of-a-model.html">Split part of a model into a new model</a></li><li><a href="../how-do-i/give-people-roles-on-a-model.html">Give people roles on a model</a></li></ol>
 <h2 id="related">Related</h2>

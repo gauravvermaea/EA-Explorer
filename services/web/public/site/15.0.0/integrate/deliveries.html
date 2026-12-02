@@ -28,7 +28,7 @@
     <p class="who">For: Developers, Model Admin</p><p class="page-tools"><button type="button" class="print">Print or save as PDF</button></p>
     <p class="summary">A source drops a file in a folder; EA Explorer picks it up, checks it and waits for a person to accept it.</p>
     
-    <nav class="toc" aria-label="On this page"><strong>On this page</strong><ul><li><a href="#why-a-folder">Why a folder</a></li><li><a href="#how-it-works">How it works</a></li><li><a href="#tips">Tips</a></li><li><a href="#read-next">Read next</a></li></ul></nav>
+    <nav class="toc" aria-label="On this page"><strong>On this page</strong><ul><li><a href="#why-a-folder">Why a folder</a></li><li><a href="#how-it-works">How it works</a></li><li><a href="#tips">Tips</a></li><li><a href="#if-something-goes-wrong">If something goes wrong</a></li><li><a href="#a-worked-example">A worked example</a></li><li><a href="#read-next">Read next</a></li></ul></nav>
     
     <h2 id="why-a-folder">Why a folder</h2>
 <p>The simplest integration needs no API at all: the source writes a file into a folder on a schedule. Most systems can export a file; most integration tools can copy one. EA Explorer watches the folder.</p>
@@ -37,6 +37,10 @@
 <p>From the machine, <code>eax import</code> lists and works with deliveries waiting in the import folder.</p>
 <h2 id="tips">Tips</h2>
 <ul><li>Write the file under a temporary name and rename it when complete, so a half-written file is never read.</li><li>One file per source per run; send the full set the source is the authority for.</li><li>Problem rows do not stop the rest; they can be corrected on screen (<a href="../how-do-i/correct-a-row-that-failed-to-load.html">Correct a row that failed to load</a>).</li></ul>
+<h2 id="if-something-goes-wrong">If something goes wrong</h2>
+<ul><li><strong>A half-written file was read</strong>: write under a temporary name and rename when complete.</li><li><strong>The file is ignored</strong>: it is not in a published format, or not in the source's folder; the source's log says which.</li></ul>
+<h2 id="a-worked-example">A worked example</h2>
+<p>The HR system at Fynbos Mutual exports organisation units and roles each Friday as an Excel file in the published format. Its integration job writes <code>hr-units.tmp</code>, renames it to <code>hr-units.xlsx</code> when complete, and EA Explorer picks it up. On Monday a Committer opens the delivery: two units renamed, one new, one no longer delivered (a team disbanded). She accepts the changes and retires the disbanded unit herself.</p>
 <h2 id="read-next">Read next</h2>
 <ul><li><a href="../integrate/push-sources.html">Push sources and the Python kit</a></li></ul>
     

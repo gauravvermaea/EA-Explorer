@@ -28,7 +28,7 @@
     <p class="who">For: Developers, Practising architects</p><p class="page-tools"><button type="button" class="print">Print or save as PDF</button></p>
     <p class="summary">Every model as live tables any OData client reads: the addresses, signing in, and what each table holds.</p>
     
-    <nav class="toc" aria-label="On this page"><strong>On this page</strong><ul><li><a href="#why-odata">Why OData</a></li><li><a href="#the-addresses">The addresses</a></li><li><a href="#signing-in">Signing in</a></li><li><a href="#read-next">Read next</a></li></ul></nav>
+    <nav class="toc" aria-label="On this page"><strong>On this page</strong><ul><li><a href="#why-odata">Why OData</a></li><li><a href="#the-addresses">The addresses</a></li><li><a href="#signing-in">Signing in</a></li><li><a href="#if-something-goes-wrong">If something goes wrong</a></li><li><a href="#a-worked-example">A worked example</a></li><li><a href="#read-next">Read next</a></li></ul></nav>
     
     <h2 id="why-odata">Why OData</h2>
 <p>OData is an open standard for publishing tables over HTTP. Power BI, Excel and many reporting and integration tools read it with no code, so publishing the model as OData puts the architecture wherever your organisation already reports, always current.</p>
@@ -37,6 +37,11 @@
 <p>The model's <strong>Reports › OData</strong> tab shows its own address to copy.</p>
 <h2 id="signing-in">Signing in</h2>
 <p>HTTP Basic with your user name and password, or your user name and a personal token as the password (the way for single sign-on users). A service account's API key works for unattended refreshes. What you may read is what your roles allow: the feed shows only models and rows you could see on the screens.</p>
+<h2 id="if-something-goes-wrong">If something goes wrong</h2>
+<ul><li><strong>401</strong>: wrong user name or token; single sign-on users need a personal token, not their password.</li><li><strong>A table is empty</strong>: your roles do not let you read that model's rows.</li></ul>
+<h2 id="a-worked-example">A worked example</h2>
+<pre class="code"><code>curl -u analyst:$TOKEN &quot;https://ea.example.com/api/v1/odata/models/&lt;model&gt;/ApplicationComponent?\$top=2&quot;</code></pre>
+<p>answers a page of JSON with two applications and an <code>@odata.nextLink</code> to the next page. In Excel the same address goes into <strong>Data › Get Data › OData feed</strong>, with the user name and the personal token as the password.</p>
 <h2 id="read-next">Read next</h2>
 <ul><li><a href="../integrate/build-reports-on-odata.html">Build your own reports on the feeds</a></li><li><a href="../how-do-i/read-a-model-in-power-bi.html">Read a model in Power BI</a></li></ul>
     

@@ -28,7 +28,7 @@
     <p class="who">For: Developers, System Admin</p><p class="page-tools"><button type="button" class="print">Print or save as PDF</button></p>
     <p class="summary">EA Explorer tells your system the moment something happens, signed so you know it is genuine.</p>
     
-    <nav class="toc" aria-label="On this page"><strong>On this page</strong><ul><li><a href="#why-webhooks">Why webhooks</a></li><li><a href="#what-you-receive">What you receive</a></li><li><a href="#setting-one-up">Setting one up</a></li><li><a href="#read-next">Read next</a></li></ul></nav>
+    <nav class="toc" aria-label="On this page"><strong>On this page</strong><ul><li><a href="#why-webhooks">Why webhooks</a></li><li><a href="#what-you-receive">What you receive</a></li><li><a href="#setting-one-up">Setting one up</a></li><li><a href="#if-something-goes-wrong">If something goes wrong</a></li><li><a href="#a-worked-example">A worked example</a></li><li><a href="#read-next">Read next</a></li></ul></nav>
     
     <h2 id="why-webhooks">Why webhooks</h2>
 <p>Polling an API to see whether anything changed is slow and wasteful. A webhook turns it round: EA Explorer calls your address when something happens (a notification in a category you choose), so your system can react at once: open a ticket, post to a channel, start a job.</p>
@@ -38,6 +38,14 @@
 <p>Check the signature with the shared secret before trusting the body. A receiver that fails is retried with back-off, up to eight times over about two hours, and every delivery is logged.</p>
 <h2 id="setting-one-up">Setting one up</h2>
 <p>System Admins add the address, the categories and the shared secret on <strong>System Admin › System settings › Webhooks</strong>. See <a href="../how-do-i/receive-webhooks.html">Receive webhooks</a>.</p>
+<h2 id="if-something-goes-wrong">If something goes wrong</h2>
+<ul><li><strong>Deliveries retried</strong>: the receiver answered an error or took too long; answer 2xx at once.</li><li><strong>Signature never matches</strong>: the body was changed (parsed and re-serialised) before checking; check the raw bytes.</li></ul>
+<h2 id="a-worked-example">A worked example</h2>
+<pre class="code"><code>import hmac, hashlib
+def is_genuine(body: bytes, signature: str, secret: str) -&gt; bool:
+    expected = &quot;sha256=&quot; + hmac.new(secret.encode(), body, hashlib.sha256).hexdigest()
+    return hmac.compare_digest(expected, signature)</code></pre>
+<p>The receiver checks <code>X-EAX-Signature</code> with this before reading the body, answers 2xx at once, and does its work afterwards.</p>
 <h2 id="read-next">Read next</h2>
 <ul><li><a href="../integrate/overview.html">Integrating with EA Explorer: the map</a></li></ul>
     

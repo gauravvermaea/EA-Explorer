@@ -28,7 +28,7 @@
     <p class="who">For: Developers, Model Admin</p><p class="page-tools"><button type="button" class="print">Print or save as PDF</button></p>
     <p class="summary">The Excel and CSV formats every way in uses: columns, matching, relationships, and what a delivery never does.</p>
     
-    <nav class="toc" aria-label="On this page"><strong>On this page</strong><ul><li><a href="#why-published-formats">Why published formats</a></li><li><a href="#excel">Excel</a></li><li><a href="#csv">CSV</a></li><li><a href="#getting-the-exact-shape-for-a-model">Getting the exact shape for a model</a></li><li><a href="#read-next">Read next</a></li></ul></nav>
+    <nav class="toc" aria-label="On this page"><strong>On this page</strong><ul><li><a href="#why-published-formats">Why published formats</a></li><li><a href="#excel">Excel</a></li><li><a href="#csv">CSV</a></li><li><a href="#getting-the-exact-shape-for-a-model">Getting the exact shape for a model</a></li><li><a href="#if-something-goes-wrong">If something goes wrong</a></li><li><a href="#a-worked-example">A worked example</a></li><li><a href="#read-next">Read next</a></li></ul></nav>
     
     <h2 id="why-published-formats">Why published formats</h2>
 <p>A format that is written down and kept stable lets anyone build a connector without talking to the EA Explorer team, and lets EA Explorer change inside without breaking them. The formats are the same for a person's upload, a folder delivery and a push.</p>
@@ -43,6 +43,10 @@ applications.csv,entities,ApplicationComponent,Application Component
 relationships.csv,relationships,,</code></pre>
 <h2 id="getting-the-exact-shape-for-a-model">Getting the exact shape for a model</h2>
 <p>The model's <strong>Import and export</strong>, choose the types, tick <strong>Empty template</strong> (<a href="../how-do-i/download-an-empty-template.html">Download an empty template</a>). Or from code: <code>POST /api/v1/models/&lt;model&gt;/sheets</code> with <code>{&quot;types&quot;: [...], &quot;format&quot;: &quot;xlsx&quot; or &quot;zip&quot;, &quot;blank&quot;: true}</code>.</p>
+<h2 id="if-something-goes-wrong">If something goes wrong</h2>
+<ul><li><strong>A column is ignored</strong>: row 2 holds the field code EA Explorer reads; do not change it.</li><li><strong>Dates rejected</strong>: write them as <code>YYYY-MM-DD</code>.</li><li><strong>A relationship refused</strong>: the metamodel does not allow it between those types; the problem row says so.</li></ul>
+<h2 id="a-worked-example">A worked example</h2>
+<p>A team wants to load 50 business capabilities with their parent and owner. The architect downloads the empty template for Capability, fills <code>name</code>, <code>parent</code> (by name) and <code>owner</code> from row 3, and uploads it. The preview shows 50 new rows and one problem: a parent spelled differently. She corrects it on screen and loads.</p>
 <h2 id="read-next">Read next</h2>
 <ul><li><a href="../integrate/deliveries.html">Deliveries: the folder way in</a></li></ul>
     

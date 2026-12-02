@@ -6,9 +6,9 @@
    "title": "Overview: capabilities and roles",
    "audience": "Everyone: sponsors, architects, administrators and developers",
    "purpose": "What EA Explorer is, what it does, how it follows the TOGAF Standard, and who does what in it: the kinds of people who use it, the roles they hold and what each role may do. Read it first; every other guide builds on it.",
-   "file": "EA-Explorer-01-overview-v1.pdf",
-   "bytes": 1065460,
-   "version": 1,
+   "file": "EA-Explorer-01-overview-v2.pdf",
+   "bytes": 1085518,
+   "version": 2,
    "date": "2 Dec 2026"
   },
   {
@@ -16,9 +16,9 @@
    "title": "System architecture and platform developer guide",
    "audience": "Platform developers who change EA Explorer itself, and architects who review how it is built",
    "purpose": "How EA Explorer is built (its containers, services, databases and code layout) and how a developer gets the code, runs it, changes it, tests it and releases it.",
-   "file": "EA-Explorer-02-architecture-and-platform-developer-v1.pdf",
-   "bytes": 529016,
-   "version": 1,
+   "file": "EA-Explorer-02-architecture-and-platform-developer-v2.pdf",
+   "bytes": 547863,
+   "version": 2,
    "date": "2 Dec 2026"
   },
   {
@@ -36,9 +36,9 @@
    "title": "System administrator guide",
    "audience": "Super Admins, IT Admins and User Admins",
    "purpose": "Running the installation: people and their roles, security, settings, branding, machine access and the system's own configuration, with a step-by-step How do I for every task.",
-   "file": "EA-Explorer-04-system-admin-v1.pdf",
-   "bytes": 4456017,
-   "version": 1,
+   "file": "EA-Explorer-04-system-admin-v2.pdf",
+   "bytes": 4460232,
+   "version": 2,
    "date": "2 Dec 2026"
   },
   {
@@ -46,9 +46,9 @@
    "title": "Day-to-day operations guide",
    "audience": "IT Admins and Super Admins who keep EA Explorer running",
    "purpose": "The everyday work of keeping EA Explorer healthy: starting and stopping, health and alerts, logs, backups, the job queue, the command centre and schedules, with a step-by-step How do I for each task.",
-   "file": "EA-Explorer-05-day-to-day-operations-v1.pdf",
-   "bytes": 2653797,
-   "version": 1,
+   "file": "EA-Explorer-05-day-to-day-operations-v2.pdf",
+   "bytes": 2654129,
+   "version": 2,
    "date": "2 Dec 2026"
   },
   {
@@ -66,9 +66,9 @@
    "title": "Administrator guide for models",
    "audience": "Model Admins",
    "purpose": "Looking after models: creating them, their metamodels, who may work on them, versions, tags and merging, data quality, and the model wizards, with a step-by-step How do I for each task.",
-   "file": "EA-Explorer-07-model-admin-v1.pdf",
-   "bytes": 6748864,
-   "version": 1,
+   "file": "EA-Explorer-07-model-admin-v2.pdf",
+   "bytes": 6769284,
+   "version": 2,
    "date": "2 Dec 2026"
   },
   {
@@ -76,9 +76,9 @@
    "title": "Administrator guide for projects",
    "audience": "Project Admins",
    "purpose": "Setting up and running architecture projects: kinds of projects, templates and bases, the ADM cycle, charters, people, governance, deliverables and sign-off, surveys and maturity, with a step-by-step How do I for each task.",
-   "file": "EA-Explorer-08-project-admin-v1.pdf",
-   "bytes": 10258570,
-   "version": 1,
+   "file": "EA-Explorer-08-project-admin-v2.pdf",
+   "bytes": 10273141,
+   "version": 2,
    "date": "2 Dec 2026"
   },
   {
@@ -86,9 +86,9 @@
    "title": "Architects' guide",
    "audience": "Practising architects",
    "purpose": "The everyday work of an architect in EA Explorer: finding and changing content, committing it, views and reports, bringing data in and taking it out, stakeholders and key questions, and working in projects, with a step-by-step How do I for each task.",
-   "file": "EA-Explorer-09-architects-v1.pdf",
-   "bytes": 13089994,
-   "version": 1,
+   "file": "EA-Explorer-09-architects-v2.pdf",
+   "bytes": 13105810,
+   "version": 2,
    "date": "2 Dec 2026"
   },
   {
@@ -96,9 +96,9 @@
    "title": "Industry expert guide: making an industry model",
    "audience": "Industry modellers who build reference models for an industry",
    "purpose": "How to make an industry model: the metamodel, building it in Excel, the industry packs, and publishing it as a reference model in the library, with a step-by-step How do I for each task.",
-   "file": "EA-Explorer-10-industry-expert-v1.pdf",
-   "bytes": 1451972,
-   "version": 1,
+   "file": "EA-Explorer-10-industry-expert-v2.pdf",
+   "bytes": 1459801,
+   "version": 2,
    "date": "2 Dec 2026"
   },
   {
@@ -106,9 +106,9 @@
    "title": "Developer guide: connectors and integrations",
    "audience": "Developers who write ETLs, scripts, connectors and reports against EA Explorer",
    "purpose": "Everything a developer can build against EA Explorer, with examples: authentication, the REST API, push sources and the Python kit, deliveries, OData feeds and sources, webhooks, import formats and MCP.",
-   "file": "EA-Explorer-11-developer-v1.pdf",
-   "bytes": 1679851,
-   "version": 1,
+   "file": "EA-Explorer-11-developer-v2.pdf",
+   "bytes": 1719018,
+   "version": 2,
    "date": "2 Dec 2026"
   },
   {
@@ -116,9 +116,9 @@
    "title": "Disaster recovery guide",
    "audience": "Super Admins and IT Admins responsible for recovery",
    "purpose": "Getting EA Explorer back after a failure: backups or DR and which to use, the DR pack, rebuilding on another machine, the restores from one model to everything, and what to do first in a catastrophe.",
-   "file": "EA-Explorer-12-disaster-recovery-v1.pdf",
-   "bytes": 1346705,
-   "version": 1,
+   "file": "EA-Explorer-12-disaster-recovery-v2.pdf",
+   "bytes": 1348355,
+   "version": 2,
    "date": "2 Dec 2026"
   },
   {
@@ -126,9 +126,9 @@
    "title": "Site pairing for hot-standby DR",
    "audience": "Super Admins setting up a second site",
    "purpose": "Pairing two EA Explorer sites so that a DR site is kept read only and up to date with the primary (hot standby), ready to take over; and content sync between sites. Pairing is one way: the DR site takes over with Stop and take over, it does not take changes at the same time as the primary.",
-   "file": "EA-Explorer-13-site-pairing-v1.pdf",
-   "bytes": 710177,
-   "version": 1,
+   "file": "EA-Explorer-13-site-pairing-v2.pdf",
+   "bytes": 709978,
+   "version": 2,
    "date": "2 Dec 2026"
   },
   {
@@ -136,9 +136,9 @@
    "title": "Emergency guide",
    "audience": "Super Admins and IT Admins, when something urgent has gone wrong",
    "purpose": "What to do when you cannot get in or a secret must change now: resetting an administrator's password, unlocking, removing a lost authenticator, break-glass sign-in, and rotating passwords, keys and certificates.",
-   "file": "EA-Explorer-14-emergency-v1.pdf",
-   "bytes": 1618907,
-   "version": 1,
+   "file": "EA-Explorer-14-emergency-v2.pdf",
+   "bytes": 1622684,
+   "version": 2,
    "date": "2 Dec 2026"
   },
   {
@@ -166,9 +166,9 @@
    "title": "An example project, end to end",
    "audience": "Architects and Project Admins learning EA Explorer",
    "purpose": "One architecture project followed from start to finish in EA Explorer, using the sample project Protea Claims Transformation 2028 that comes with the demo data: setting it up, the charter, stakeholders and key questions, the ADM phases, gaps and the migration plan, deliverables and sign-off, and finishing.",
-   "file": "EA-Explorer-17-example-project-v1.pdf",
-   "bytes": 4084109,
-   "version": 1,
+   "file": "EA-Explorer-17-example-project-v2.pdf",
+   "bytes": 4085168,
+   "version": 2,
    "date": "2 Dec 2026"
   },
   {
@@ -186,9 +186,9 @@
    "title": "Guide to testing backup and DR",
    "audience": "Super Admins and IT Admins proving that backups and DR work",
    "purpose": "Proving that backups restore and that DR works, both by hand and with the commands: checking a backup, the restore drill, the monthly drill, the new-machine drill and eax-drill.",
-   "file": "EA-Explorer-19-testing-backup-and-dr-v1.pdf",
-   "bytes": 495924,
-   "version": 1,
+   "file": "EA-Explorer-19-testing-backup-and-dr-v2.pdf",
+   "bytes": 497126,
+   "version": 2,
    "date": "2 Dec 2026"
   },
   {
@@ -206,9 +206,9 @@
    "title": "Troubleshooting guide for administrators",
    "audience": "IT Admins and Super Admins finding out what is wrong",
    "purpose": "Finding out what is wrong and putting it right: status, logs and diagnostics, health and alerts, failing checks, containers, jobs and the database, and every error code with what to do.",
-   "file": "EA-Explorer-21-troubleshooting-v1.pdf",
-   "bytes": 1718931,
-   "version": 1,
+   "file": "EA-Explorer-21-troubleshooting-v2.pdf",
+   "bytes": 1721847,
+   "version": 2,
    "date": "2 Dec 2026"
   },
   {
@@ -216,9 +216,9 @@
    "title": "AI and MCP user guide",
    "audience": "Everyone who works with EA Explorer through an AI assistant",
    "purpose": "Working with EA Explorer through your AI assistant: connecting it, what it can do for each kind of user, and the MCP server and its tools.",
-   "file": "EA-Explorer-22-ai-and-mcp-v1.pdf",
-   "bytes": 1745107,
-   "version": 1,
+   "file": "EA-Explorer-22-ai-and-mcp-v2.pdf",
+   "bytes": 1747652,
+   "version": 2,
    "date": "2 Dec 2026"
   },
   {
@@ -226,9 +226,9 @@
    "title": "Setting up Keycloak with your directory or identity provider",
    "audience": "Super Admins and User Admins connecting sign-in to the organisation's directory",
    "purpose": "Signing people in with the organisation's own accounts: Keycloak with Active Directory or LDAP, Microsoft Entra ID, Google, or any other OpenID Connect or SAML provider; and mapping directory groups to EA Explorer's roles.",
-   "file": "EA-Explorer-23-keycloak-identity-v1.pdf",
-   "bytes": 999224,
-   "version": 1,
+   "file": "EA-Explorer-23-keycloak-identity-v2.pdf",
+   "bytes": 999899,
+   "version": 2,
    "date": "2 Dec 2026"
   },
   {
@@ -326,9 +326,9 @@
    "title": "The Architect's Bible, Part 4: Worked examples",
    "audience": "Practising architects learning the whole of the work",
    "purpose": "Three sample projects followed through EA Explorer: Fynbos Mutual's digital transformation from the first click to sign-off, then Ridgeview City Council with the Government Reference Model and Karoo Re's risk and security architecture where they differ.",
-   "file": "EA-Explorer-33-architects-bible-4-worked-examples-v1.pdf",
-   "bytes": 205326,
-   "version": 1,
+   "file": "EA-Explorer-33-architects-bible-4-worked-examples-v2.pdf",
+   "bytes": 8155540,
+   "version": 2,
    "date": "2 Dec 2026"
   }
  ]

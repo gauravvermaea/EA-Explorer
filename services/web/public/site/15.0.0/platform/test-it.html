@@ -28,7 +28,7 @@
     <p class="who">For: Platform developers</p><p class="page-tools"><button type="button" class="print">Print or save as PDF</button></p>
     <p class="summary">The checks before a change, the Python and SQL tests, the self-test, and the rule that every fix has a test.</p>
     
-    <nav class="toc" aria-label="On this page"><strong>On this page</strong><ul><li><a href="#why-so-much-testing">Why so much testing</a></li><li><a href="#the-layers">The layers</a></li><li><a href="#the-rule">The rule</a></li><li><a href="#read-next">Read next</a></li></ul></nav>
+    <nav class="toc" aria-label="On this page"><strong>On this page</strong><ul><li><a href="#why-so-much-testing">Why so much testing</a></li><li><a href="#the-layers">The layers</a></li><li><a href="#the-rule">The rule</a></li><li><a href="#if-something-goes-wrong">If something goes wrong</a></li><li><a href="#a-worked-example">A worked example</a></li><li><a href="#read-next">Read next</a></li></ul></nav>
     
     <h2 id="why-so-much-testing">Why so much testing</h2>
 <p>EA Explorer holds an organisation's record and runs unattended on many machines. A bug that reaches an installation is expensive to find and fix there. Tests catch it on your machine instead, and a test for every fix stops the same bug coming back.</p>
@@ -36,6 +36,10 @@
 <div class="table"><table><thead><tr><th>Layer</th><th>Command</th><th>What it checks</th></tr></thead><tbody><tr><td>Before anything</td><td><code>.\eax dev check</code> (<code>--quick</code>, <code>--web</code>)</td><td>Lint, the Python tests, the documents' cross-checks, the help is ASCII; <code>--web</code> builds the screens</td></tr><tr><td>Python tests</td><td><code>pytest</code> in <code>services/api</code></td><td>Units and contracts, no database needed</td></tr><tr><td>Database checks</td><td><code>tests/sql/phaseN_checks.sql</code></td><td>Run in a transaction that is rolled back</td></tr><tr><td>The self-test</td><td><code>.\eax test smoke</code> / <code>full</code></td><td>The running installation: every role signs in, every page opens, the journeys, security, backups</td></tr></tbody></table></div>
 <h2 id="the-rule">The rule</h2>
 <p>Every fix comes with a test that fails without the fix and passes with it. Write the test first, watch it fail, then fix.</p>
+<h2 id="if-something-goes-wrong">If something goes wrong</h2>
+<ul><li><strong>A test fails only on the server</strong>: it depends on the database; add a database check or a self-test journey.</li></ul>
+<h2 id="a-worked-example">A worked example</h2>
+<p>A bug: a tag name with a slash breaks Compare. The developer writes a test that tags a model <em>2027/Q1</em> and compares it; it fails. The fix escapes the name; the test passes; <code>.\eax dev check --quick</code> is green.</p>
 <h2 id="read-next">Read next</h2>
 <ul><li><a href="../platform/make-a-change.html">Make a change</a></li><li><a href="../how-do-i/run-the-self-test.html">Run the self-test</a></li></ul>
     

@@ -28,7 +28,7 @@
     <p class="who">For: Developers, Practising architects, Executives</p><p class="page-tools"><button type="button" class="print">Print or save as PDF</button></p>
     <p class="summary">Dashboards in your organisation&#x27;s own tools, on the live model: the approach, joining tables, refreshing.</p>
     
-    <nav class="toc" aria-label="On this page"><strong>On this page</strong><ul><li><a href="#why-your-own-reports">Why your own reports</a></li><li><a href="#the-approach">The approach</a></li><li><a href="#ideas-that-work-well">Ideas that work well</a></li><li><a href="#read-next">Read next</a></li></ul></nav>
+    <nav class="toc" aria-label="On this page"><strong>On this page</strong><ul><li><a href="#why-your-own-reports">Why your own reports</a></li><li><a href="#the-approach">The approach</a></li><li><a href="#ideas-that-work-well">Ideas that work well</a></li><li><a href="#if-something-goes-wrong">If something goes wrong</a></li><li><a href="#a-worked-example">A worked example</a></li><li><a href="#read-next">Read next</a></li></ul></nav>
     
     <h2 id="why-your-own-reports">Why your own reports</h2>
 <p>EA Explorer has 154 ready-made reports and dashboards and a report designer. Your organisation may still want the architecture in the tools it already uses, beside finance, risk or service data: a board pack in Power BI, a capability heat map in Excel, a portfolio view in your data warehouse.</p>
@@ -36,6 +36,10 @@
 <ol><li>Read the model's OData feed in your tool (<a href="../integrate/odata-feeds.html">OData feeds EA Explorer publishes</a>).</li><li>Load the entity tables you need and the relationships table; join by the entity ids.</li><li>Build measures on attributes (cost, lifecycle dates, maturity) and filter by type, tag or level.</li><li>Set the refresh with a service account's key, so it does not depend on one person.</li><li>Publish in your tool as usual; EA Explorer's roles still decide what the feed shows.</li></ol>
 <h2 id="ideas-that-work-well">Ideas that work well</h2>
 <ul><li>Applications by lifecycle status and end-of-support date, coloured by risk.</li><li>Capabilities with the cost of the applications that serve them.</li><li>Projects from the governance feed: decisions waiting, dispensations expiring.</li><li>KPIs over time, from the KPI history.</li></ul>
+<h2 id="if-something-goes-wrong">If something goes wrong</h2>
+<ul><li><strong>Totals double count</strong>: an application serving two capabilities is counted in both; decide whether to split its cost.</li><li><strong>The refresh fails</strong>: the key expired or lost its role; see <a href="../integrate/authentication-for-integrations.html">Signing in as a system</a>.</li></ul>
+<h2 id="a-worked-example">A worked example</h2>
+<p>The board wants application cost by capability in its Power BI pack. The analyst loads Application Component, Capability and the relationships table from the model's feed, joins applications to capabilities through the serving relationships, sums <em>Annual Cost</em> per capability, and colours a matrix by the capability's importance. The refresh runs nightly with a service account's key. When the architects commit new costs, the pack shows them the next morning.</p>
 <h2 id="read-next">Read next</h2>
 <ul><li><a href="../concepts/views-and-reports.html">Views, reports and KPIs</a></li></ul>
     

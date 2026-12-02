@@ -28,7 +28,7 @@
     <p class="who">For: Developers, Model Admin</p><p class="page-tools"><button type="button" class="print">Print or save as PDF</button></p>
     <p class="summary">Point EA Explorer at a feed your organisation already publishes; it reads it on a schedule and proposes the changes.</p>
     
-    <nav class="toc" aria-label="On this page"><strong>On this page</strong><ul><li><a href="#why">Why</a></li><li><a href="#setting-one-up">Setting one up</a></li><li><a href="#signing-in-to-the-source">Signing in to the source</a></li><li><a href="#reaching-it">Reaching it</a></li><li><a href="#read-next">Read next</a></li></ul></nav>
+    <nav class="toc" aria-label="On this page"><strong>On this page</strong><ul><li><a href="#why">Why</a></li><li><a href="#setting-one-up">Setting one up</a></li><li><a href="#signing-in-to-the-source">Signing in to the source</a></li><li><a href="#reaching-it">Reaching it</a></li><li><a href="#if-something-goes-wrong">If something goes wrong</a></li><li><a href="#a-worked-example">A worked example</a></li><li><a href="#read-next">Read next</a></li></ul></nav>
     
     <h2 id="why">Why</h2>
 <p>If a source already publishes OData (many configuration and service management tools do), no connector code is needed: EA Explorer reads the feed's service document or one entity set as JSON, following its pages, and maps the fields to the model.</p>
@@ -39,6 +39,10 @@
 <p>Give the <strong>name</strong> of a setting in the config file, <code>EAX_SOURCE_</code> and a name (for example <code>EAX_SOURCE_INVENTORY=Bearer ...</code>); its value is sent as the Authorization header. Secrets are never stored in the database, and no other setting can be sent.</p>
 <h2 id="reaching-it">Reaching it</h2>
 <p>Addresses on the installation's own network, the machine itself, or a private or link-local network are refused unless IT lists the host in <code>EAX_DISCOVERY_ALLOWED_HOSTS</code> (comma-separated). A configuration database inside your network is read once it is listed. This stops a source being used to reach things it should not.</p>
+<h2 id="if-something-goes-wrong">If something goes wrong</h2>
+<ul><li><strong>Refused: the address is on a private network</strong>: IT must list the host in <code>EAX_DISCOVERY_ALLOWED_HOSTS</code>.</li><li><strong>401 from the source</strong>: the setting's value is wrong or expired; IT changes it in the config file.</li></ul>
+<h2 id="a-worked-example">A worked example</h2>
+<p>Protea Insurance's service management tool publishes an OData feed at an address inside the network. IT adds its host to <code>EAX_DISCOVERY_ALLOWED_HOSTS</code> and its token as <code>EAX_SOURCE_SERVICEDESK=Bearer ...</code> in the config file. The Model Admin adds an OData source with the feed's address and the setting's name <em>SERVICEDESK</em>, presses <strong>Look</strong>, maps <em>Applications</em> to Application Component and <em>Owner</em> to the owner attribute, saves, and sets it to run daily.</p>
 <h2 id="read-next">Read next</h2>
 <ul><li><a href="../integrate/odata-feeds.html">OData feeds EA Explorer publishes</a></li></ul>
     

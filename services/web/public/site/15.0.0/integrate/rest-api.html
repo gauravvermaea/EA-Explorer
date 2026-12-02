@@ -28,7 +28,7 @@
     <p class="who">For: Developers</p><p class="page-tools"><button type="button" class="print">Print or save as PDF</button></p>
     <p class="summary">Everything the screens do, over HTTP: where it is described, how to sign in, and the conventions.</p>
     
-    <nav class="toc" aria-label="On this page"><strong>On this page</strong><ul><li><a href="#why-use-it">Why use it</a></li><li><a href="#where-it-is-described">Where it is described</a></li><li><a href="#conventions">Conventions</a></li><li><a href="#signing-in">Signing in</a></li><li><a href="#read-next">Read next</a></li></ul></nav>
+    <nav class="toc" aria-label="On this page"><strong>On this page</strong><ul><li><a href="#why-use-it">Why use it</a></li><li><a href="#where-it-is-described">Where it is described</a></li><li><a href="#conventions">Conventions</a></li><li><a href="#signing-in">Signing in</a></li><li><a href="#if-something-goes-wrong">If something goes wrong</a></li><li><a href="#a-worked-example">A worked example</a></li><li><a href="#read-next">Read next</a></li></ul></nav>
     
     <h2 id="why-use-it">Why use it</h2>
 <p>The REST API is the complete interface: every screen in EA Explorer is built on it, so anything a person can do, a script can do (within the caller's roles). Use it when the formats and feeds are not enough: reading in detail, writing with full control, automating admin tasks.</p>
@@ -38,6 +38,13 @@
 <ul><li>Everything is under <code>/api/v1/</code>; ids are uuids.</li><li>Writes to a model become uncommitted changes unless the caller may commit; a dry run is offered where a change is big.</li><li>Errors answer a status and a message saying what was wrong and what to do.</li><li>Long work (copies, loads, backups) answers a job id; follow it under <code>/api/v1/jobs</code>.</li></ul>
 <h2 id="signing-in">Signing in</h2>
 <p>A Keycloak access token, a personal token or a service account's API key, as <code>Authorization: Bearer ...</code>; or a client certificate on port 9443. See <a href="../integrate/authentication-for-integrations.html">Signing in as a system</a>.</p>
+<h2 id="if-something-goes-wrong">If something goes wrong</h2>
+<ul><li><strong>401</strong>: no token, or an expired one.</li><li><strong>403</strong>: signed in, but your roles do not allow it.</li><li><strong>409</strong>: a clash with a change committed since; read again and retry.</li><li><strong>A long call answers a job id</strong>: follow it under <code>/api/v1/jobs</code>.</li></ul>
+<h2 id="a-worked-example">A worked example</h2>
+<p>List the models you can read, then one model's application components:</p>
+<pre class="code"><code>curl -H &quot;Authorization: Bearer $TOKEN&quot; https://ea.example.com/api/v1/models
+curl -H &quot;Authorization: Bearer $TOKEN&quot; &quot;https://ea.example.com/api/v1/models/&lt;model&gt;/entities?type=ApplicationComponent&quot;</code></pre>
+<p>Each answer is JSON; a list is paged. The How do I page <em>Call the REST API</em> has the same in Python, with paging and errors.</p>
 <h2 id="read-next">Read next</h2>
 <ul><li><a href="../how-do-i/call-the-rest-api.html">Call the REST API</a></li></ul>
     

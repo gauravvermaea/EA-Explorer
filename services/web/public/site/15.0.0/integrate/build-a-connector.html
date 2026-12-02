@@ -28,7 +28,7 @@
     <p class="who">For: Developers</p><p class="page-tools"><button type="button" class="print">Print or save as PDF</button></p>
     <p class="summary">The pattern for a connector from any source system: read, map, write a published format or push, schedule, watch.</p>
     
-    <nav class="toc" aria-label="On this page"><strong>On this page</strong><ul><li><a href="#what-a-connector-is-here">What a connector is here</a></li><li><a href="#the-pattern">The pattern</a></li><li><a href="#make-it-safe-to-run-again">Make it safe to run again</a></li><li><a href="#examples">Examples</a></li><li><a href="#read-next">Read next</a></li></ul></nav>
+    <nav class="toc" aria-label="On this page"><strong>On this page</strong><ul><li><a href="#what-a-connector-is-here">What a connector is here</a></li><li><a href="#the-pattern">The pattern</a></li><li><a href="#make-it-safe-to-run-again">Make it safe to run again</a></li><li><a href="#examples">Examples</a></li><li><a href="#if-something-goes-wrong">If something goes wrong</a></li><li><a href="#a-worked-example">A worked example</a></li><li><a href="#read-next">Read next</a></li></ul></nav>
     
     <h2 id="what-a-connector-is-here">What a connector is here</h2>
 <p>A connector is a small program (or a job in your integration platform) that reads a source system and hands EA Explorer what it found in a published shape. EA Explorer does the rest: matching, checking against the metamodel, showing the changes for review, loading. Your connector does not need to know EA Explorer's database or ids.</p>
@@ -38,6 +38,10 @@
 <p>Deliveries are matched by type and name, so sending the same data twice changes nothing; only real differences are shown. Send the whole set the source is the authority for each time rather than a list of changes: missing rows are shown as "no longer delivered" for a person to decide, never deleted.</p>
 <h2 id="examples">Examples</h2>
 <div class="table"><table><thead><tr><th>Source</th><th>Types</th><th>Usual way</th></tr></thead><tbody><tr><td>Configuration database</td><td>Node, System Software, Device</td><td>OData source, or a nightly CSV into the folder</td></tr><tr><td>Service management tool</td><td>Application Component, Application Service</td><td>Push from Python</td></tr><tr><td>HR system</td><td>Business Actor, Business Role</td><td>Nightly export in the Excel format</td></tr><tr><td>Finance</td><td>cost attributes on applications</td><td>CSV of name and cost</td></tr><tr><td>Cloud accounts</td><td>Node, Technology Service</td><td>Push from a script using the cloud's own CLI</td></tr></tbody></table></div>
+<h2 id="if-something-goes-wrong">If something goes wrong</h2>
+<ul><li><strong>Problem rows every night</strong>: a value does not fit the metamodel (a pick list value, a date format); fix the mapping.</li><li><strong>Everything shows as new</strong>: the names changed at the source; confirm the near-name matches once.</li><li><strong>Nothing arrives</strong>: check the job ran, then the source's log on the model's Discovery tab.</li></ul>
+<h2 id="a-worked-example">A worked example</h2>
+<p>The configuration database at Protea Insurance is the authority for servers. The connector is a 40-line Python script: it reads the database's server view, writes one row per server with <code>name</code>, <code>operating_system</code>, <code>lifecycle_status</code> and a <code>hosts</code> relationship to the application by name, and pushes them to the model's push source with the service account's key at 02:00 each night. The first run's delivery has 310 servers; the next night's, 4 changes. A webhook posts to the infrastructure channel when the delivery is accepted.</p>
 <h2 id="read-next">Read next</h2>
 <ul><li><a href="../integrate/push-sources.html">Push sources and the Python kit</a></li><li><a href="../integrate/authentication-for-integrations.html">Signing in as a system</a></li></ul>
     

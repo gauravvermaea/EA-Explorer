@@ -1,43 +1,38 @@
 {
  "guides": {
   "01-overview": {
-   "version": 1,
+   "version": 2,
    "date": "2 Dec 2026",
    "for": "15.0.0",
-   "fingerprint": "fb8628f7eb75bd17ebf0f109ef630cc87569082b85c7369f97a396c2194766e2",
+   "fingerprint": "14dc56d61df2d49a84d254d6ded30d62412eb1011ea05125e3c8489a7ca5feef",
    "chapters": {
-    "What EA Explorer is": "421172e81d6e73a9b2ac06c4c79a6931b89b35091f718e8ee9b6ccc29ca69510",
-    "EA Explorer and the TOGAF Standard": "cf641750b0ff9045da5d24d630702be693fa27f6d7b8cc314bc1044a83bc9d56",
-    "What it can do": "d873e2e257bbc3472b85242773f6709a87ce729d1a04eb36867670b13405e4c6",
-    "Roles: who does what": "5c0fd8bd3fb07d3daa80054d15300ac7cf8289cbba204bea7abab850979a3ac5",
+    "What EA Explorer is": "63c1a86060a7af2839ae3666c6454a09f6b3c80776c295da77fdb2e73fd8f209",
+    "EA Explorer and the TOGAF Standard": "284ae7d01bacb6015349a20f1dd0e4f5a64c60c15c9df85ec51f795a2ff7f495",
+    "What it can do": "c5277b156572a1da30d6099b2fa9bc2ef7637f7b339968caf29157bc73054b42",
+    "Roles: who does what": "c554e3ef5f2b53cd8b4587035c86ad8cbfeb778c04357389060c3245b18bfbeb",
     "Finding your way": "7275408104cdc456e2e0d8c97b60832e957a7222fa571c4dcd4b74ccd98172ed"
    },
    "changed": [
     "What EA Explorer is",
     "EA Explorer and the TOGAF Standard",
     "What it can do",
-    "Roles: who does what",
-    "Finding your way"
+    "Roles: who does what"
    ]
   },
   "02-architecture-and-platform-developer": {
-   "version": 1,
+   "version": 2,
    "date": "2 Dec 2026",
    "for": "15.0.0",
-   "fingerprint": "f5560ed90aaa94abd3f484423d8015ef1923744c5324d11b04ea504f5b605068",
+   "fingerprint": "4378b350012c22c84a158fc6de28f839dbfc7eea28d0426a29db3a3ec15c5035",
    "chapters": {
     "Your role": "39c28f8af25b6eff869d2f768c7f8b8f3e4c1cba5dec33d3647e8315385504ec",
     "How EA Explorer is built": "6a93ba84c84c145b5e302b16362c812cadbcc1f330fa9c18dd315eb70b9ab5c6",
     "The repository database": "b16088d5b95d888f7df1c4a92e8f72d9d5aa9212e797eab2befce08b3e6ee96a",
-    "Working on the platform": "5454d4af83da0fd2000cc588c08b89a9f9f91a9e11ffc9c1f8aaeb75da73239a",
+    "Working on the platform": "c65a4d8ba5ac459825adb084d5b11a256b4f5b54c73f80093928d9db7a26244c",
     "Contributing and releasing": "d7c4cf6ca69d2b98d7448365f9104c54086e646f8ec7846f6cb0822c0422226e"
    },
    "changed": [
-    "Your role",
-    "How EA Explorer is built",
-    "The repository database",
-    "Working on the platform",
-    "Contributing and releasing"
+    "Working on the platform"
    ]
   },
   "03-install": {
@@ -67,43 +62,38 @@
    ]
   },
   "04-system-admin": {
-   "version": 1,
+   "version": 2,
    "date": "2 Dec 2026",
    "for": "15.0.0",
-   "fingerprint": "3d381ab68bb6bdc13304d58393f5a85fa400b5c79098dd2d6cda7cef0cff35d4",
+   "fingerprint": "3515f0ac7e3a91c2f4b8fc26fec196ac484ad5392aab64a437a28d59fafd2557",
    "chapters": {
-    "Your role": "41d318c784ba5198fa4eb66fd473e25049584601753527c7487a55e97aa0704b",
-    "People and access": "52b98afe493e66faa66df5898d014f89e5a697c01aed3ec8cb3309a92dc7df89",
+    "Your role": "9cf67d58730c9c027ee3f350e8d8b01f8f31e7d2937d06bda113ab8f4d0d8a19",
+    "People and access": "9a7f549df004a0e8387554ee56f7edeb59d9140c42e51e1677b1f27be26ad271",
     "Security": "715a9e43f06a13275b352a7effbfe1240521afd6618ce945d89bb972d01d9f3e",
     "Access for systems": "8d325b1aaefb4e979ec06f3e4ee6ea85810775662c4789174656b6e6650f7cab",
-    "Settings and configuration": "85ee571e2dd6979cb1ef59b7aeed0302d82a76caae82766b20d1899c392e3093"
+    "Settings and configuration": "4bfaa9e4d3da69a20646b3d3ff987766ea56bde8f411aec012847c546208b210"
    },
    "changed": [
     "Your role",
     "People and access",
-    "Security",
-    "Access for systems",
     "Settings and configuration"
    ]
   },
   "05-day-to-day-operations": {
-   "version": 1,
+   "version": 2,
    "date": "2 Dec 2026",
    "for": "15.0.0",
-   "fingerprint": "858ce749ca0c2bc9f03cfe2044f599243b6535b3b9f4b8ad807f269f354fbd70",
+   "fingerprint": "55360ef71632bee7ec58f909866d93b2411d080804fc6af66e0b20c1fe269cc6",
    "chapters": {
     "Everyday commands": "95571d633aab58b1883be62625e8d916dea062f10fd8583f1779cf4567ee58c3",
-    "Health and alerts": "11d0df68d3d46aa31b3f5c94fa5858288af1dae126c4ef87962a3006799d5881",
-    "Backups": "3f8b9a650ad06adbb243438782acb7d664d6518b2f4f825c126a931a91f25856",
+    "Health and alerts": "370d5aeb363c91fac60a990520fa432cb29da9656ad36ced6318fbd45ebf6e72",
+    "Backups": "596e0afc942afe9f0b7be5552e72fdab8c4a27309653f8db9ac6425366d05f76",
     "Jobs, commands and schedules": "751cc0e7d54529de64b180344fa364665f018a7323c877e92984f74610b10c43",
     "Backups, DR and upgrades with the deploy project": "ae8001e38da2b0c32ab3c9c96061c917bb810dbfe6e9efd6e7c7a5d0e6ab0e75"
    },
    "changed": [
-    "Everyday commands",
     "Health and alerts",
-    "Backups",
-    "Jobs, commands and schedules",
-    "Backups, DR and upgrades with the deploy project"
+    "Backups"
    ]
   },
   "06-tuning-and-optimisation": {
@@ -125,16 +115,16 @@
    ]
   },
   "07-model-admin": {
-   "version": 1,
+   "version": 2,
    "date": "2 Dec 2026",
    "for": "15.0.0",
-   "fingerprint": "9246c872b6009f480dcb974d6c6fe3a7d8f486d7ceec08b2f310a4493ff279f9",
+   "fingerprint": "195339a1ac18522c1af5ed486283a40185dcec622cf1e5e3b0a810cdbacc0f74",
    "chapters": {
-    "Your role": "f0d7b3b07c8342ff7f6810019fc06a84471f3b095c19888c3f1ab3b6ecadf139",
-    "Creating models": "3bc9f586fc2c35454843e6dcfa5784b3e8b191e1884e5bde556448d1a568057d",
-    "Metamodels": "fa5eed1d74ad92d809693d9e80b645bcb97e28ae5ed0ea7dec977780375c9fe9",
-    "Versions, tags and merging": "34821d96dbc776acdb8f6235966e1d04f9b18476b7168aded84976e3633e39f4",
-    "Data quality": "f7b2de0e8de8bea133cb3658a926de5acdedc4a5c186186be9ac7adddc303958"
+    "Your role": "ddbe60157977287328d82abf4e3a6a27f3c3e8b84a2ee671bb4cd8ef2c73dd1d",
+    "Creating models": "057726d28aceff5501897687eaf02041236045ca938c561f0f29110709ed83c0",
+    "Metamodels": "ba94f80f91dcc2d40ca5cd64481481cabfcfe4ea109df83e1ff428eacceb448e",
+    "Versions, tags and merging": "fda3e7b1becf81e626881c009387e8914cc16a96a092e1f4caf6912e66de3dcd",
+    "Data quality": "c43d2bc0d18fbc8389f7cb9fca7fe54984c286edd46977904fc35271ebf225ee"
    },
    "changed": [
     "Your role",
@@ -145,16 +135,16 @@
    ]
   },
   "08-project-admin": {
-   "version": 1,
+   "version": 2,
    "date": "2 Dec 2026",
    "for": "15.0.0",
-   "fingerprint": "b8ddb3b29ae48fc91338465077eb391497f77c6d574d84146b490a60a0a1c9ec",
+   "fingerprint": "ae092a330d709d4c090455606a15972c9a124224b63c517b11c0ad4918151027",
    "chapters": {
-    "Your role": "7bc7c1f7820898ba631e5f3df080f39ed51c65d4417630d38cfe35c1d923b7ae",
-    "Starting a project": "095fcd3b3fdb2993e171722267bc99068556034c223242304ea1115b1bd46cf7",
-    "The ADM and its steps": "1a07a452a8285d93d6bcacbdb46291361bb1a44c2ef25f9b0d933560c19f7855",
-    "Governance and sign-off": "93438c095976b7eb0a81b3f12de45277e4e7a29eddfaba4afb1d4a553b0003ad",
-    "Surveys and maturity": "5f5d2f8dfec563541989f9cb2755ecfde3e1fd490c2fad01ea183ce40315434f"
+    "Your role": "7d6fc404f42719210972df5ac0d7f4ef5bee3af89785c69f0a9aebc34a159f37",
+    "Starting a project": "c86771da790260cd1fac5361180ea0064f5ed93c62dae28e5ccd66afd318ee03",
+    "The ADM and its steps": "ba67fd961727236c36c237bb0eb84a9e96b98c0d3f9ec8cf4b7969feae9b9e72",
+    "Governance and sign-off": "58858aac1ab99298e0a4d918ff632c16ccc9ff5547d9f3aa9355f4e42863bb94",
+    "Surveys and maturity": "17e989161b9581f476d81713566057fc3c528cee23c523d2a9e20b9f77f9acc2"
    },
    "changed": [
     "Your role",
@@ -165,16 +155,16 @@
    ]
   },
   "09-architects": {
-   "version": 1,
+   "version": 2,
    "date": "2 Dec 2026",
    "for": "15.0.0",
-   "fingerprint": "3e071dae152b3778136420fcd79d08ce7fc825e28fe221dd1fc57ca946db701b",
+   "fingerprint": "0a673ace431cc4156163e8cb434ac89b6d618cd0e34f5e119e9379b1b5b65e6b",
    "chapters": {
-    "Your role": "5c47beb223d6b4dd4d165e05bd33b53dee940cd550170d140c09e62db713ee33",
-    "Working with content": "544c60d02fa72f0564f9a4eae13ab428ef3e8da74a3d8f0af77e77126c263a85",
-    "Views and reports": "17014f901a5b36a3728ebee70ab8ca8a1930efde6d2332d93b284df16fdf94e6",
-    "Bringing data in and taking it out": "bae4b8e3a19bafeed088f78811a1d15187d353c48d45814c82904f260e560258",
-    "Stakeholders and key questions": "9f2c2a4bd37d22f6a0c8d1e15b800761fbdc0d1afdb5b970ffdd9f15c45aef55",
+    "Your role": "aa1f9a800353e154cadfa434d5172b6fa0cdc71e52d9493b83607a35c37dfeaa",
+    "Working with content": "09a5a8297226438bd426d5a7768f2a2f0f650175765e4763f336fde1c454c07d",
+    "Views and reports": "27e2af1610e171ffad3a65585590c95eafeefa6bc1055a49e0d11abff539cf4a",
+    "Bringing data in and taking it out": "c9636188aa4f89faea611f11a84161257a2ed9024c730a1e6443cff0719d9d4e",
+    "Stakeholders and key questions": "06e1da90f827472cffcdedbf958dd95fa3b779ff7b6ff30eb104ddd3952f3491",
     "Working in projects": "a0e2bb9bd6762b0fe3657f57baa4ff76b4cebbd1366b98f85cc5e6077d8f8960"
    },
    "changed": [
@@ -182,40 +172,38 @@
     "Working with content",
     "Views and reports",
     "Bringing data in and taking it out",
-    "Stakeholders and key questions",
-    "Working in projects"
+    "Stakeholders and key questions"
    ]
   },
   "10-industry-expert": {
-   "version": 1,
+   "version": 2,
    "date": "2 Dec 2026",
    "for": "15.0.0",
-   "fingerprint": "026c7769bc41d2ba5a21d82ee3a6a8a872fd77667b185fdaa86ce1ce122871aa",
+   "fingerprint": "a6ad19db88e94cfff9435e5585d95aed676b8e4fbc803199cc9f273ff3683255",
    "chapters": {
-    "Your role": "fc55cc45e054cdfd0783882ca30b090e2e5c41221b6f518ea7f16aeab0e052a7",
+    "Your role": "b48cfcd9084627fa7dfcb1b1efd0c2821025273c86afd53c4ee48305e646b2f2",
     "The industry packs": "eb2b0b7cab443f47b3ef3de79b3d5ad5cf3442ef7bd0a7a44b18b2d530f8441d",
-    "Building the metamodel": "a428bf2f1be727d0a1fe9c435d0282643fa44da7faab3743a65221e15a5993c6",
-    "Making and publishing the model": "12cb35a6c32471116f5cb73380f1412c1814cf85a071e0ec0cb608347262d112"
+    "Building the metamodel": "b7339c3544bc2440dec4246c6097ef23c81f686360870f1464df7feb836fd709",
+    "Making and publishing the model": "88fe1cab3a82f5ed8a5044be0a664e32b27ce43d110536c3315321a6839f86e9"
    },
    "changed": [
     "Your role",
-    "The industry packs",
     "Building the metamodel",
     "Making and publishing the model"
    ]
   },
   "11-developer": {
-   "version": 1,
+   "version": 2,
    "date": "2 Dec 2026",
    "for": "15.0.0",
-   "fingerprint": "5b46cd13d5a3fc6eae5bd7cd0dde35be756eefbbd16d5f8da7fa56537b40f7e8",
+   "fingerprint": "9a6c845dd5bda878f9bb31a105700918d177016d97e9f9895a4aa50e96c4f0f9",
    "chapters": {
-    "Your role": "f315de230189bba300f1721ad5edf2bc8908fb3a0dc6003ea33fd9286abe5aeb",
-    "Signing in from a program": "b99532354d41f3e31b1a9d6f0fea37fb96b0eaed8e5f285a8b8f15e6d173ffad",
-    "The REST API": "0cd06ee1a2a59b9ad5df7aecbb3518fb1464ebbfa96deaec8e62a78092b2422c",
-    "Building a connector": "e3c1519363188f07187d3d5b12a30f8a722f3a3d97c50343e7968feb3c61bfe0",
-    "OData": "8b96207b5c0cd064066e6de9fad819a118645096afac4ee2a9fd9656003eefd6",
-    "Webhooks and MCP": "aa5ab869aaa0774b0d2113e8bbbf8f8b2259860e52cbc2db20b11cc7dd99617d"
+    "Your role": "a49d0c75674d7df4342b4044a9035c93de69493aeff7f2f77c9f30f89c9cd71c",
+    "Signing in from a program": "3ec318a869cf5330341d5ae243eac81f0942da95dbb8427808427e863ad9f6e8",
+    "The REST API": "85c3df2b780ff3a9db36cc5975eaea8d62de0427da4da296ea9c3ba31e2542f3",
+    "Building a connector": "7f35b3c439fec8483a851e013d2e16c68b5c0b72d2a1ab75d0e167079400e2ff",
+    "OData": "59865a8e6774bf3a2d45f08b41d260a8cccfea710d0eaefeb0fed439918592a8",
+    "Webhooks and MCP": "3a240fe64383b63e52211285ddeafb7b13b4c600c502c15e06198dbf76fc0f7d"
    },
    "changed": [
     "Your role",
@@ -227,55 +215,49 @@
    ]
   },
   "12-disaster-recovery": {
-   "version": 1,
+   "version": 2,
    "date": "2 Dec 2026",
    "for": "15.0.0",
-   "fingerprint": "5ba33bfd872fa7df02991b441eb77479710198b0482cda54bb5ae5c0744c1437",
+   "fingerprint": "05e1d115f54d5ed02f32961dd7c7b5908c47d9080eae9cfe469c81317202d30d",
    "chapters": {
-    "Backups and recovery": "9e5b4724d75e49d547ca5ead83d055454c81aff37cf528be2afb7429503f9249",
+    "Backups and recovery": "efcf7457d083e40879235e6611c185c7faf66325a26cdd77670fa52b63c6c5bb",
     "A catastrophic failure": "0df802f0bf2bb73c3456e8be6c236e1c8201482ded064e71917d12a2a9fbc445",
     "The DR pack and the DR tool": "6848db36c48ae14ef6cf8bae4a9df0225a1c5a0395d3c0f501e1c558adb3b51d",
     "Rebuilding from a backup": "def08f78193ac7397ffece84433003cfbc319345ec92bcc09c96dc2e09041dc1",
-    "Restores": "b2d0752d07a6249d717ffbcf5e1cb0a804d469f19b1fce65f7575ce6329878cb"
+    "Restores": "c834796696195f1a77eb15b976fedeb8b968e93be4a3780d97f9697e635fe54e"
    },
    "changed": [
     "Backups and recovery",
-    "A catastrophic failure",
-    "The DR pack and the DR tool",
-    "Rebuilding from a backup",
     "Restores"
    ]
   },
   "13-site-pairing": {
-   "version": 1,
+   "version": 2,
    "date": "2 Dec 2026",
    "for": "15.0.0",
-   "fingerprint": "f1d13ff732a18804843659a2c0374b6c07580997a1e7d132640c6fec97890b47",
+   "fingerprint": "81dbf8b5d3defd5930692abbee7d77b993907ad4e16c0ddf5e5213bc1b2ff9c6",
    "chapters": {
-    "Pairings and DR sites": "4f9c7212581cf73d843de10ee6a9305f80878351397e12b0b9efd87cc790e22e",
+    "Pairings and DR sites": "d8eb1ce47c27b2aae157fe46f8e64dfa39d8c1fb0da777f03eeeb548d6c5d949",
     "Pairing two sites": "648aafa22b328a80f71b30e65a5fcb60063cfde9ca07e53e48d4f8e31942dcee",
     "Switching to the DR site and back": "a19c306875d443dbc47849f29432faa48076c864d6665e7fae5a67ee94f7fb5f"
    },
    "changed": [
-    "Pairings and DR sites",
-    "Pairing two sites",
-    "Switching to the DR site and back"
+    "Pairings and DR sites"
    ]
   },
   "14-emergency": {
-   "version": 1,
+   "version": 2,
    "date": "2 Dec 2026",
    "for": "15.0.0",
-   "fingerprint": "69999019b2ad8af2669d3aeef928f1f3e075fd52f78a647c33228f1c5fd23ecb",
+   "fingerprint": "279c0dcfb616e17da4af71e2f0b70bf6eb016b4d83ca46a20383b6fd1c033e2c",
    "chapters": {
-    "I cannot get in": "7ea56ca6405111e6de7f90185c1742b4a2b4602e8b502d88c192286a75850e34",
-    "Rotating passwords, keys and certificates": "b46d6845dbf0033ae1b45215d364d32a9265ec4fa09f225289b0f91a1ffc2ec5",
+    "I cannot get in": "48b099416b0168e6e0c17aa150fb835e2f2b5eaa81478fa3c16c75815accca51",
+    "Rotating passwords, keys and certificates": "66c38e8d7f92783dfd4acec020a27210d8e102b62677912444890fc3094725ac",
     "Restarting": "17cab73218f5bb2709e3e6aaa7c89b986ac6c9807b1a3dbab103167b8fd734f2"
    },
    "changed": [
     "I cannot get in",
-    "Rotating passwords, keys and certificates",
-    "Restarting"
+    "Rotating passwords, keys and certificates"
    ]
   },
   "15-eax-commands": {
@@ -309,13 +291,13 @@
    ]
   },
   "17-example-project": {
-   "version": 1,
+   "version": 2,
    "date": "2 Dec 2026",
    "for": "15.0.0",
-   "fingerprint": "28bf4570a3264d350b427c30607eca37e7f30da2a8af7733d7314f59adbfbabb",
+   "fingerprint": "d6a7143b90393f08e934e49aa3de7b081195d2f9b21384e0854ef4d187e97500",
    "chapters": {
     "The sample data": "ec0e637537b4c67c8a623c34f460ffbc609508f08bc715fa3a9363e512e839fa",
-    "Start the project": "ea21862afaf511bece6b72480e3c6e6197649211c95d921ace139af09852505a",
+    "Start the project": "ca860209fec181c2b47bb34fba91f90d4ba890de753c8da56cf253685bb221f3",
     "Set its scope": "5a68897045b3a2a18f14aa7e7abb267000d8d5e4b11bce0410d81c66542cb489",
     "Know its stakeholders": "7853d58eb52a965aa7f9f107189141b78bad5613e6280c895a7e003cde92b5b8",
     "Work through the ADM": "c843612eef19bc7600a4f7ae5457f5830a4fab12c85b1fff94b546999743b78d",
@@ -324,14 +306,7 @@
     "Finish the project": "b02d17c7d4ee1d89bb3ab1f120ab97ca2b43e457ba26a5ddc56a9d91a91c544d"
    },
    "changed": [
-    "The sample data",
-    "Start the project",
-    "Set its scope",
-    "Know its stakeholders",
-    "Work through the ADM",
-    "Gaps and the migration plan",
-    "Answer, sign off and report",
-    "Finish the project"
+    "Start the project"
    ]
   },
   "18-testing-the-installation": {
@@ -351,21 +326,18 @@
    ]
   },
   "19-testing-backup-and-dr": {
-   "version": 1,
+   "version": 2,
    "date": "2 Dec 2026",
    "for": "15.0.0",
-   "fingerprint": "478e5f073504582ceb70df0e2256d4656632199c72e1d8c8ca247c3ae6d04410",
+   "fingerprint": "cd8c5468ad0e477ab33cadfc4357df17cbdb4c0071abff8ee819dded8bd4021e",
    "chapters": {
-    "Checking backups": "2bbaa5a53bf81ffaea54b0dca4924bf63268dd9bc9e3a7b63c8c244722937ee4",
+    "Checking backups": "fa8949dc6bd2eb68a08e0279d9727154d7b463659bb3a01b9bf544b171726da8",
     "The monthly drill, by hand": "d6048d4044bcc7346af2aa4ba2720d18a60f6730847cfe05bd95be79870a1fb4",
     "The new-machine drill, by hand": "a0ca6c587f3a4603f135fd04589390e51af969dbf247f350ef408736667e0b08",
     "The drills with the commands": "d8d1e4ff887f4bd950d44ad8e218a67472508184c583046b1807ed8d176ffeb3"
    },
    "changed": [
-    "Checking backups",
-    "The monthly drill, by hand",
-    "The new-machine drill, by hand",
-    "The drills with the commands"
+    "Checking backups"
    ]
   },
   "20-upgrade": {
@@ -387,61 +359,51 @@
    ]
   },
   "21-troubleshooting": {
-   "version": 1,
+   "version": 2,
    "date": "2 Dec 2026",
    "for": "15.0.0",
-   "fingerprint": "532b19a54f8b0f0c558679b7b39aa24fc7d643c2e7aceac22a883213194525fe",
+   "fingerprint": "c14d0ba8781c9cfa7701fcdfbc0bbe592ce51464f4baf6cf4897e7d23eaf54e1",
    "chapters": {
     "Finding problems from the machine": "5c09337e251e7e653614e1793be91a8d2e2213c0565d7dbb9e156a346f443658",
     "The work folder and the logs": "d875e4da951a320e8bff660a8370d18e0fcdb0051a5fe7b0c58ef08eb3dae6ea",
-    "Health, alerts and failing checks": "981453cfad8f5c692b13934b14f2bccbf7a2f040e4c1e5af71ef6d5bced4c23e",
+    "Health, alerts and failing checks": "a7aca487da431d0258d076a3db3b552d3dd131526b1c18653533aff5ee2f9d5b",
     "Containers, jobs and the database": "d95d10df1c4cc6639b7f9fa580a666202789d81b37d79907f35cddc78dffb845",
-    "When it is the platform": "a3fb3ab17d652815e9d7d0f5a774fa7511128d8d1c4ffe90f5ece788d80df713",
+    "When it is the platform": "086992b657b57a7e1c3542524e6c9857c4c2b6550b7f9fc8d646c044c3a486d8",
     "Error codes": "f43f0cf936aa0134dc59eab435bd22781ad9542d85cec18afa5578d95e1ea315"
    },
    "changed": [
-    "Finding problems from the machine",
-    "The work folder and the logs",
     "Health, alerts and failing checks",
-    "Containers, jobs and the database",
-    "When it is the platform",
-    "Error codes"
+    "When it is the platform"
    ]
   },
   "22-ai-and-mcp": {
-   "version": 1,
+   "version": 2,
    "date": "2 Dec 2026",
    "for": "15.0.0",
-   "fingerprint": "a4594b9b80f9ee745a72f91d4f053f7912e93ba8e2ecfcb58e593fd8bef6d91e",
+   "fingerprint": "8c41cf5fae978f70a538402ec45927937df0fba6f4af2da7a440c6cf3a5b2614",
    "chapters": {
-    "AI in EA Explorer": "42ad6e2f3770cd07f031973d4acf0feaf9d033253c79d06eaf9f48d7194f15f3",
+    "AI in EA Explorer": "1eff8865ee8a823a5cf2ef8b7976ddd4ce969c8f8bdb41bff7643463f21d092a",
     "Connecting your AI assistant": "7db6274e7006439e5816ef2f9762e9ceb124723b6e7b9c60f028a5a735241b1b",
     "What it can do": "50b0a7dea50f0b7bca2ef5695abf3ea9e5e11b403610872a6d7cade098b532af",
     "The MCP server and its tools": "3b464e9ba1a5f46bda85a60b4fdccdb67c896db41a07e94e73fdc593df852336"
    },
    "changed": [
-    "AI in EA Explorer",
-    "Connecting your AI assistant",
-    "What it can do",
-    "The MCP server and its tools"
+    "AI in EA Explorer"
    ]
   },
   "23-keycloak-identity": {
-   "version": 1,
+   "version": 2,
    "date": "2 Dec 2026",
    "for": "15.0.0",
-   "fingerprint": "5db800c7a2301625197c328f812474239c7940d93d4d54550718d24f94d7cba4",
+   "fingerprint": "5b555fd74b97e64081dc1504c25cd0980a5fc3fec9c221a55d319cc8e826fa0b",
    "chapters": {
-    "Roles and access": "a12eb8872ccb18bb9b1f4c8ca89669b0458a182cdef4398a939862afe950e102",
+    "Roles and access": "402e544c9c0b4f61b0ad6717e5678bd7a1f590dcfaf5eebf7aab164ac639f1bd",
     "Active Directory or LDAP": "b5c34a519a6f6fc8b8604fb05d550f788c550838bc79d32128c338952b2f5b4e",
     "Entra ID, Google and other providers": "6615aec772fb31f85abb22d43fff2eab98a9018e499a89537ebb4857abfa6ec7",
     "Mapping groups to roles": "30c4ad88a6be02a007a2bdad6292d883e32e0a21f089943686ec7fac550239c7"
    },
    "changed": [
-    "Roles and access",
-    "Active Directory or LDAP",
-    "Entra ID, Google and other providers",
-    "Mapping groups to roles"
+    "Roles and access"
    ]
   },
   "24-security": {
@@ -767,29 +729,28 @@
    ]
   },
   "33-architects-bible-4-worked-examples": {
-   "version": 1,
+   "version": 2,
    "date": "2 Dec 2026",
    "for": "15.0.0",
-   "fingerprint": "91e4f06daf85b9a7cd46c555bd7f01969e85568d11ee5e6b45ccf130a99ea817",
+   "fingerprint": "c8c13cea83347fcd434cedbfb148c06acc811a42dd8ae172e30707f9dec6f498",
    "chapters": {
-    "About the worked examples": "af1ded3445853a99e0985c8e9ddf73266ec584549705a9fb96a19ce9603dba4b",
+    "About the worked examples": "2d6b42af809ca1932705fde56937236f080a1982b63d5d9a6189945b59c03a03",
     "Fynbos Mutual: the question": "493cf912b4f733a4391b7add87b7224a1f87fc0f31891c0a3c1c5d908cb2c7f4",
-    "Fynbos Mutual: setting up": "fe4b1fe8598264dd7db22e7b7e7402001077e3bee44fc7a043428a3ff5dd2b5e",
-    "Fynbos Mutual: the charter and plan": "67989373e5a39de67e777596fc0ab54f1ae2c4cab463e2140f9343510b9ab82b",
-    "Fynbos Mutual: stakeholders and the vision (Preliminary and Phase A)": "ca6bc296af17586e0e320c5b38babfb65c67515f6240f9da8bc1bd90713e5541",
-    "Fynbos Mutual: the business (Phase B)": "364bbccd316c95a839cfd91477e13422f2c436633e767f2ee491b208136882bd",
-    "Fynbos Mutual: data and applications (Phase C)": "02c2e80065a732d78ba0e94bc47507e8b1de680a0ae0a5c6d7056972fca360e1",
-    "Fynbos Mutual: technology (Phase D)": "ec333e8644bee74c16562de8cbdc8629f14b47d6a4e2746dde5af00c07a743ec",
-    "Fynbos Mutual: options and the plan (Phases E and F)": "990dc74bec141be6b98fd93f0107f79ecab5a96d0ffe94ebb5f75bc805663d0f",
-    "Fynbos Mutual: governance and sign-off (Phase G)": "6cc26db6932e3133b34786568bf9f9bb80abcfc88b0d2f8764ff88a3bb5ee487",
-    "Fynbos Mutual: change and finishing (Phase H)": "23191699e5f6e51889c49d99d9a0bbb47d09f10d8ea3420a1fe12977146f16bf",
+    "Fynbos Mutual: setting up": "04577cfbe36fba609e62bfe63525c9e80815722b084f05675f90be3075ae468f",
+    "Fynbos Mutual: the charter and plan": "8e138ac54ece00b23f3beee6c8812bf6ff5a9b43f5a9c6518c6919de0139e756",
+    "Fynbos Mutual: stakeholders and the vision (Preliminary and Phase A)": "55aa0b1243a6f4acc123f9c3b93a3622cacf2ef1473f5caf15f22e4b037f8f46",
+    "Fynbos Mutual: the business (Phase B)": "90e821c11a703c0d983962322e95fa6abb213c80cccb1d922792febfce9222a5",
+    "Fynbos Mutual: data and applications (Phase C)": "4c201fb6aefae0ce123dfcc6424086f55dd76435ffc8a4cbe243830fd6d6dd43",
+    "Fynbos Mutual: technology (Phase D)": "9d7911d24e6e4ca4385c0080387d010dd036eb6be43c1bc0c0406b6b522496e2",
+    "Fynbos Mutual: options and the plan (Phases E and F)": "d0157f09ad262409c7fbc9a2852e8aa552dae8cc6e6cd273d47a6f0777a68793",
+    "Fynbos Mutual: governance and sign-off (Phase G)": "ad404629257ef0d084b218fa41797ff9d079721358a0c45df95fc8e7089907e1",
+    "Fynbos Mutual: change and finishing (Phase H)": "42f14bb326c8c574618449de22f0ec7a2088aba9ee9ef3e7379cfd29d04dc5a4",
     "What made Fynbos Mutual work": "2c8212b981c75f98c276ee4ba647a9e031f15ddf15f13214586b7b2ba7cffecc",
-    "Ridgeview City Council: where it differs": "e3755af9d5a67222119e991fe038a09d3c6dd153a97fd6126ba51e0123b95eef",
-    "Karoo Re: where it differs": "d373fee9dde7b9a7760e26d4040bcde43c15478d302014730a3a61e45dbaf926"
+    "Ridgeview City Council: where it differs": "6f5b34f54ecb766785c9e51aea0b374f7e6bccf9b6e35fe50b050bcd30f58789",
+    "Karoo Re: where it differs": "62ed1d9a2a95fbbe65de1d62405c1bf4c59baf86e6ffe0dcbf5a9990b08a4162"
    },
    "changed": [
     "About the worked examples",
-    "Fynbos Mutual: the question",
     "Fynbos Mutual: setting up",
     "Fynbos Mutual: the charter and plan",
     "Fynbos Mutual: stakeholders and the vision (Preliminary and Phase A)",
@@ -799,7 +760,6 @@
     "Fynbos Mutual: options and the plan (Phases E and F)",
     "Fynbos Mutual: governance and sign-off (Phase G)",
     "Fynbos Mutual: change and finishing (Phase H)",
-    "What made Fynbos Mutual work",
     "Ridgeview City Council: where it differs",
     "Karoo Re: where it differs"
    ]
@@ -807,40 +767,40 @@
  },
  "site-guides": {
   "add-a-person-and-give-roles": {
-   "version": 1,
+   "version": 2,
    "date": "2 Dec 2026",
-   "for": "14.10.1",
-   "fingerprint": "ebb526eadfd5e5fbde1563a8cbb429104067a175e41a9be027a22972accdd0ac"
+   "for": "15.0.0",
+   "fingerprint": "b72e731b41ec0139ceeda838dfb23a38a4a0fe4b14896c472a144b39af84ead1"
   },
   "answer-key-questions": {
-   "version": 1,
+   "version": 2,
    "date": "2 Dec 2026",
-   "for": "14.10.1",
-   "fingerprint": "c25a8defdf81da66cc0fd87feb2a2b2e68da133fb71a35d63499720c6f86ab9b"
+   "for": "15.0.0",
+   "fingerprint": "d60e54d6a0208178cd14d5a10300f520447173a06bbc7646d600d50ecb35b625"
   },
   "change-a-metamodel": {
-   "version": 1,
+   "version": 2,
    "date": "2 Dec 2026",
-   "for": "14.10.1",
-   "fingerprint": "8e4ce84a465e807992d4de662444788f7309d39eceb311ad48a0e9bdb2687f00"
+   "for": "15.0.0",
+   "fingerprint": "273f95c201f26628bfc3139707c7b13974660c8ffc17b7ad0376f99940774f8e"
   },
   "change-content-and-commit": {
-   "version": 1,
+   "version": 2,
    "date": "2 Dec 2026",
-   "for": "14.10.1",
-   "fingerprint": "8c735e1bda57033171675e66e815002b5a4c010f3bc179afa5fff24f0cae1e37"
+   "for": "15.0.0",
+   "fingerprint": "d02072a518be3c9696d65aa4c323e630f4740d2faf032f7a4abebfad118bfcb9"
   },
   "check-health-and-alerts": {
-   "version": 1,
+   "version": 2,
    "date": "2 Dec 2026",
-   "for": "14.10.1",
-   "fingerprint": "f6bd942dc29f7e441e744ec96087e170cc9671438487445e5a8b20552ab78c10"
+   "for": "15.0.0",
+   "fingerprint": "dcd818ee083df5ab48208b71269b08fbcb3d7fa5b5e98df0bbffca0b93bba20f"
   },
   "create-a-model": {
-   "version": 1,
+   "version": 2,
    "date": "2 Dec 2026",
-   "for": "14.10.1",
-   "fingerprint": "aa9f18d69e92571e172bfc54417d32b4c9cdd0ce1f1a56b0e5e9f67004e1b693"
+   "for": "15.0.0",
+   "fingerprint": "e03c830160bcc2518f23bf316f72384d60cf37a32420d3c00690c8eb28d4d94c"
   },
   "error-codes": {
    "version": 1,
@@ -849,94 +809,94 @@
    "fingerprint": "f10e900cb83cb31b9fc4a66d5660c563049496af544b4bb1649484c06c84de21"
   },
   "get-an-administrator-back-in": {
-   "version": 1,
+   "version": 2,
    "date": "2 Dec 2026",
-   "for": "14.10.1",
-   "fingerprint": "b9acd5b33f5d63d9df070c38ba77c734dc37f3f346a32f343f903707014d2e48"
+   "for": "15.0.0",
+   "fingerprint": "dfb2eaec1a00319f5e7996b580941e304354d1585c415874e650991bab29b88a"
   },
   "improve-data-quality": {
-   "version": 1,
+   "version": 2,
    "date": "2 Dec 2026",
-   "for": "14.10.1",
-   "fingerprint": "b5fbf17a23e76d5df14037b6f267ff4a91f71dcacf4fb618af6d9e98c72bfc78"
+   "for": "15.0.0",
+   "fingerprint": "b6175612d025b1224a268fb1582bcf559939b85316657a8314bc6c3e8940a561"
   },
   "merge-a-child-model-back": {
-   "version": 1,
+   "version": 2,
    "date": "2 Dec 2026",
-   "for": "14.10.1",
-   "fingerprint": "1edba676e1eb1adb8f14414d043458b4a8f1405690a18d40c0ca00499b2f4708"
+   "for": "15.0.0",
+   "fingerprint": "1935346675a9b33c3dd70d852b18ec134185606a5a42288d880642a76b9192e4"
   },
   "move-settings-between-sites": {
-   "version": 1,
+   "version": 2,
    "date": "2 Dec 2026",
-   "for": "14.10.1",
-   "fingerprint": "d76e36cd97db317a5994befbb8c131a9c1c457bf3febbb259093043f8af844b7"
+   "for": "15.0.0",
+   "fingerprint": "ddfa48bb067d783adde737de5cf2d4142403a2de9eb514a768254b07751b867b"
   },
   "open-a-report-or-view": {
-   "version": 1,
+   "version": 2,
    "date": "2 Dec 2026",
-   "for": "14.10.1",
-   "fingerprint": "40e2b486652463133e87684043d1af5d0cd7f6cad01e189a939b7625eff62dff"
+   "for": "15.0.0",
+   "fingerprint": "957b2066514d0ccd4c7312eac251a3a835f99a6115b09f2b17b431e54405918a"
   },
   "publish-a-reference-model": {
-   "version": 1,
+   "version": 2,
    "date": "2 Dec 2026",
-   "for": "14.10.1",
-   "fingerprint": "5122aa7eedbed78493301ea8fb23abf3527ae3f612a9968fd3f5ab04aac99fa2"
+   "for": "15.0.0",
+   "fingerprint": "ca2b3c02a712cccb47f842ff8efa8b5129e11724024529b0de7fe9d6d095f768"
   },
   "read-a-model-in-power-bi-or-excel": {
-   "version": 1,
+   "version": 2,
    "date": "2 Dec 2026",
-   "for": "14.10.1",
-   "fingerprint": "c076e8e123a3baeceaece79ced0736c9fa98f7e3fa3a08336a499dabfc969304"
+   "for": "15.0.0",
+   "fingerprint": "c5f18badc78ac8f82862a6140cadf4951342e3d8b1dd3e8e3c968e0c6666ed40"
   },
   "restore-a-backup": {
-   "version": 1,
+   "version": 2,
    "date": "2 Dec 2026",
-   "for": "14.10.1",
-   "fingerprint": "34d2199140d1f877b8b59e3e9586fbb8e02bb4e0b553ba0090d06a53388fdc00"
+   "for": "15.0.0",
+   "fingerprint": "e5e5fe421d220abe6f32bb2f3c93e225bf6c6fca400806b69ed734fc1d842e71"
   },
   "rotate-passwords-and-keys": {
-   "version": 1,
+   "version": 2,
    "date": "2 Dec 2026",
-   "for": "14.10.1",
-   "fingerprint": "120a15fc3db6a7804faf73a5bb76a58c3182ea5f8a83e9fdbe4809a61777b1ad"
+   "for": "15.0.0",
+   "fingerprint": "c4b141a099b901b5bad82f89ca19f3d5b3980000c97c60cf2be6605c20813b26"
   },
   "run-a-survey": {
-   "version": 1,
+   "version": 2,
    "date": "2 Dec 2026",
-   "for": "14.10.1",
-   "fingerprint": "909e145794949edc119e8a6c5a7e6b7678d1def77fb905d20d5116f3b12b6c85"
+   "for": "15.0.0",
+   "fingerprint": "6e50b66828d4de518e02887f69801327413dc4de17bf7e206dcd7e98c30c61a9"
   },
   "send-data-with-a-delivery": {
-   "version": 1,
+   "version": 2,
    "date": "2 Dec 2026",
-   "for": "14.10.1",
-   "fingerprint": "6667610c8193414b6c87ef0c925b2cf3b495a2110acdb743e9c28618be68fc5f"
+   "for": "15.0.0",
+   "fingerprint": "ef79b430b542c78f4d2ff2317a7f8ec984e128a98df64e992d0a03245761b090"
   },
   "set-up-a-dr-site": {
-   "version": 1,
+   "version": 2,
    "date": "2 Dec 2026",
-   "for": "14.10.1",
-   "fingerprint": "ed09abc1ec457a204cf399b4d9fa2bfb4e056347ede32dff4a17c49998fd584e"
+   "for": "15.0.0",
+   "fingerprint": "762b179fd61c0c06c308cbf509ba6c779dbd412f4e8e34d34559f2910204a227"
   },
   "start-an-architecture-project": {
-   "version": 1,
+   "version": 2,
    "date": "2 Dec 2026",
-   "for": "14.10.1",
-   "fingerprint": "bc188c672d3eebe4c2cca9a44cfdfeabedee1cc94413ef39709bb1e7a1cdf3ca"
+   "for": "15.0.0",
+   "fingerprint": "e47150483179694c0f6b4435245e51ebf748af18ddd79bc78ff237b4210aa0d0"
   },
   "tag-and-compare": {
-   "version": 1,
+   "version": 2,
    "date": "2 Dec 2026",
-   "for": "14.10.1",
-   "fingerprint": "c167b7275bc351351aeba12b164232cd32faaaca74ef3ff3fbe1bcdaa55b6c68"
+   "for": "15.0.0",
+   "fingerprint": "d4076c9e0f2da7afe227c22ac9e147b0b35e5d0aa9fc897164ead0d8f673e54d"
   },
   "take-and-check-a-backup": {
-   "version": 1,
+   "version": 2,
    "date": "2 Dec 2026",
-   "for": "14.10.1",
-   "fingerprint": "9c8118b1a5e0fdd2e5fe37248465c936832dfd7875a378e1896055f09219cd2d"
+   "for": "15.0.0",
+   "fingerprint": "a2f2d185cbf0233c56048c6535dc3b247c56215d8047c44033400b736eb81d3c"
   },
   "test-security-and-performance": {
    "version": 1,
@@ -945,10 +905,10 @@
    "fingerprint": "dc81277b58762a449567b334b2777677f97447ba86b8701be5f59d0a11892dcc"
   },
   "track-deliverables-and-sign-off": {
-   "version": 1,
+   "version": 2,
    "date": "2 Dec 2026",
-   "for": "14.10.1",
-   "fingerprint": "a412f4f2a58878a623a218914a4a0c7b3a058b50a783b5c5fd4d84c573949ca1"
+   "for": "15.0.0",
+   "fingerprint": "cdb02ca8483b72dc5690c79a56df2779a74e75db89253da6b798fcbfa4b8ebb4"
   }
  }
 }

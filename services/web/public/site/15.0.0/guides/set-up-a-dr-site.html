@@ -25,14 +25,14 @@
 <main id="main" class="page">
   <article>
     <h1>Set up a DR site</h1>
-    <p class="edition quiet small">Version 1, 2 Dec 2026, for EA Explorer 14.10.1</p><p class="who">For: System Admin</p><p class="page-tools"><button type="button" class="print">Print or save as PDF</button></p>
+    <p class="edition quiet small">Version 2, 2 Dec 2026, for EA Explorer 15.0.0</p><p class="who">For: System Admin</p><p class="page-tools"><button type="button" class="print">Print or save as PDF</button></p>
     <p class="summary">A second EA Explorer kept up to date with this one, read only, ready to take over.</p>
     
-    <nav class="toc" aria-label="On this page"><strong>On this page</strong><ul><li><a href="#why-do-this">Why do this</a></li><li><a href="#the-ways-to-do-it">The ways to do it</a></li><li><a href="#check-it-worked">Check it worked</a></li><li><a href="#if-the-primary-is-lost">If the primary is lost</a></li><li><a href="#each-task-one-page">Each task, one page</a></li><li><a href="#related">Related</a></li></ul></nav>
+    <nav class="toc" aria-label="On this page"><strong>On this page</strong><ul><li><a href="#why-do-this">Why do this</a></li><li><a href="#the-ways-to-do-it">The ways to do it</a></li><li><a href="#check-it-worked">Check it worked</a></li><li><a href="#if-the-primary-is-lost">If the primary is lost</a></li><li><a href="#an-example">An example</a></li><li><a href="#each-task-one-page">Each task, one page</a></li><li><a href="#related">Related</a></li></ul></nav>
     
     <h2 id="why-do-this">Why do this</h2>
 <p>A disaster recovery site is kept up to date from the main one and can take over if the main site is lost. See <a href="../concepts/backups-and-recovery.html">Backups, restores and disaster recovery</a>.</p>
-<p>Recovery is planned before it is needed: what to protect, how often, how to check it, and how far back each kind of restore reaches. EA Explorer takes a backup of now before any restore, so a restore can itself be undone.</p>
+<p>Backups protect against losing data; a DR site protects against losing the machine, the room or the data centre. A second site kept up to date can take over in minutes instead of the hours a rebuild from backups takes.</p>
 <p><strong>In TOGAF terms:</strong> Outside the method: this protects the Architecture Repository itself, the record every ADM phase relies on. See <a href="../concepts/ea-explorer-and-togaf.html">EA Explorer and the TOGAF Standard</a>.</p>
 <p><strong>The goal:</strong> A second site is ready to take over.</p>
 <blockquote class="before"><p><strong>Before you start</strong> You need the Super Admin role on both sites, and a second installation of the same release (see Install and run: A server).</p></blockquote>
@@ -42,6 +42,8 @@
 <p>Both sites show the pairing as paired; the batches list what was sent and committed.</p>
 <h2 id="if-the-primary-is-lost">If the primary is lost</h2>
 <p>On the DR site: the DR pairing, <strong>Stop and take over</strong>. Then point the name people open at the DR site.</p>
+<h2 id="an-example">An example</h2>
+<p>Protea Insurance pairs its production installation with a second site in another data centre for DR. The receiving site makes a pairing key; the sending site pairs with it; full replication keeps the DR site read only and up to date. In the annual drill IT stops the pairing, takes over on the DR site, checks a model and a project, and switches back.</p>
 <h2 id="each-task-one-page">Each task, one page</h2>
 <ol><li><a href="../how-do-i/make-a-pairing-key.html">Make a pairing key</a></li><li><a href="../how-do-i/pair-two-sites.html">Pair two sites</a></li><li><a href="../how-do-i/accept-a-pairing.html">Accept a pairing on the receiving site</a></li><li><a href="../how-do-i/run-a-restore-drill.html">Run a restore drill</a></li><li><a href="../how-do-i/switch-to-the-dr-site.html">Switch to the DR site</a></li></ol>
 <h2 id="related">Related</h2>

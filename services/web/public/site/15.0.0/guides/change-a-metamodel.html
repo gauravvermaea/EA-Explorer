@@ -25,10 +25,10 @@
 <main id="main" class="page">
   <article>
     <h1>Change a model&#x27;s metamodel</h1>
-    <p class="edition quiet small">Version 1, 2 Dec 2026, for EA Explorer 14.10.1</p><p class="who">For: Model Admin, Industry model makers</p><p class="page-tools"><button type="button" class="print">Print or save as PDF</button></p>
+    <p class="edition quiet small">Version 2, 2 Dec 2026, for EA Explorer 15.0.0</p><p class="who">For: Model Admin, Industry model makers</p><p class="page-tools"><button type="button" class="print">Print or save as PDF</button></p>
     <p class="summary">Add or change entity types, attributes, pick lists, allowed relationships and rules, reviewed before they are published.</p>
     
-    <nav class="toc" aria-label="On this page"><strong>On this page</strong><ul><li><a href="#why-do-this">Why do this</a></li><li><a href="#the-ways-to-do-it">The ways to do it</a></li><li><a href="#check-it-worked">Check it worked</a></li><li><a href="#each-task-one-page">Each task, one page</a></li><li><a href="#related">Related</a></li></ul></nav>
+    <nav class="toc" aria-label="On this page"><strong>On this page</strong><ul><li><a href="#why-do-this">Why do this</a></li><li><a href="#the-ways-to-do-it">The ways to do it</a></li><li><a href="#check-it-worked">Check it worked</a></li><li><a href="#if-something-goes-wrong">If something goes wrong</a></li><li><a href="#an-example">An example</a></li><li><a href="#each-task-one-page">Each task, one page</a></li><li><a href="#related">Related</a></li></ul></nav>
     
     <h2 id="why-do-this">Why do this</h2>
 <p>Changing a metamodel changes what everyone can record and what reports can rely on, so it is done through drafts, review and versions. See <a href="../concepts/metamodels.html">Metamodels: the shape of a model</a>.</p>
@@ -41,6 +41,10 @@
 <p>To take a whole set of types from another model: Model Admin › Wizards, <strong>Extend from another model</strong>.</p>
 <h2 id="check-it-worked">Check it worked</h2>
 <p>The Metamodel tab shows the new version; data entry and the import sheets offer the new types and attributes.</p>
+<h2 id="if-something-goes-wrong">If something goes wrong</h2>
+<ul><li><strong>The draft is rejected</strong>: read the reviewers' comments on it, change it and send it again.</li><li><strong>Existing content no longer fits</strong> a stricter rule: the Failing checks tab lists it; fix it or relax the rule.</li><li><strong>A child did not get the change</strong>: push it down from the parent; each child accepts it.</li></ul>
+<h2 id="an-example">An example</h2>
+<p>Protea Insurance needs to record which applications hold personal information. The Model Admin adds a yes-or-no attribute <em>Personal Information</em> to Application Component in a metamodel draft; the data protection officer comments, the draft is approved and published as a new version, and pushed down to the claims child model. The grid now has the column, and a quality rule asks for it to be filled.</p>
 <h2 id="each-task-one-page">Each task, one page</h2>
 <ol><li><a href="../how-do-i/start-a-metamodel-draft.html">Start a metamodel draft</a></li><li><a href="../how-do-i/add-an-entity-type.html">Add an entity type</a></li><li><a href="../how-do-i/add-an-attribute.html">Add an attribute to a type</a></li><li><a href="../how-do-i/allow-a-relationship.html">Allow a relationship between two types</a></li><li><a href="../how-do-i/review-a-metamodel-draft.html">Review a metamodel draft</a></li><li><a href="../how-do-i/push-changes-to-a-child.html">Push changes to a child</a></li><li><a href="../how-do-i/download-a-metamodel.html">Download a metamodel</a></li></ol>
 <h2 id="related">Related</h2>

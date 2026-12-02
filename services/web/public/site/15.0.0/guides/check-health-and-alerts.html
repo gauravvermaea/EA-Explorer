@@ -25,10 +25,10 @@
 <main id="main" class="page">
   <article>
     <h1>Check the health and alerts</h1>
-    <p class="edition quiet small">Version 1, 2 Dec 2026, for EA Explorer 14.10.1</p><p class="who">For: System Admin</p><p class="page-tools"><button type="button" class="print">Print or save as PDF</button></p>
+    <p class="edition quiet small">Version 2, 2 Dec 2026, for EA Explorer 15.0.0</p><p class="who">For: System Admin</p><p class="page-tools"><button type="button" class="print">Print or save as PDF</button></p>
     <p class="summary">See whether every part of EA Explorer is up, what is wrong, and who is told.</p>
     
-    <nav class="toc" aria-label="On this page"><strong>On this page</strong><ul><li><a href="#why-do-this">Why do this</a></li><li><a href="#the-ways-to-do-it">The ways to do it</a></li><li><a href="#if-something-goes-wrong">If something goes wrong</a></li><li><a href="#each-task-one-page">Each task, one page</a></li><li><a href="#related">Related</a></li></ul></nav>
+    <nav class="toc" aria-label="On this page"><strong>On this page</strong><ul><li><a href="#why-do-this">Why do this</a></li><li><a href="#the-ways-to-do-it">The ways to do it</a></li><li><a href="#if-something-goes-wrong">If something goes wrong</a></li><li><a href="#check-it-worked">Check it worked</a></li><li><a href="#an-example">An example</a></li><li><a href="#each-task-one-page">Each task, one page</a></li><li><a href="#related">Related</a></li></ul></nav>
     
     <h2 id="why-do-this">Why do this</h2>
 <p>A repository people rely on must be available. Health, alerts and logs together tell you what is wrong and where; this guide shows how they fit. See <a href="../concepts/running-the-installation.html">Running the installation</a>.</p>
@@ -42,6 +42,10 @@
 <p>Every problem has an error code (<code>EAX-AREA-NNN</code>): on Health, on Alerts, in error messages and in <code>eax status</code>. The <a href="../guides/error-codes.html">Error codes</a> guide says what each means and what to do.</p>
 <h2 id="if-something-goes-wrong">If something goes wrong</h2>
 <ul><li><strong>A service keeps restarting</strong>: System Admin › Running › Containers, the service, its log.</li><li><strong>Everything is down</strong>: on the machine, <code>eax status</code>, then <code>eax restart</code>.</li></ul>
+<h2 id="check-it-worked">Check it worked</h2>
+<p>The dot in the top bar is green; Health shows every part up; Alerts has no open alert that is not acknowledged.</p>
+<h2 id="an-example">An example</h2>
+<p>On Monday the dot is amber. Health shows Reports amber with an error code; the code's page says the reporting service is slow after an update and to restart its container. Containers › reports › Restart; two minutes later Health is green, and the alert raised on Saturday closes by itself.</p>
 <h2 id="each-task-one-page">Each task, one page</h2>
 <ol><li><a href="../how-do-i/see-the-health-of-every-part.html">See the health of every part</a></li><li><a href="../how-do-i/set-up-alerts.html">Set up alerts</a></li><li><a href="../how-do-i/acknowledge-an-alert.html">Acknowledge an alert</a></li><li><a href="../how-do-i/silence-a-check.html">Silence a check during planned work</a></li><li><a href="../how-do-i/see-the-containers.html">See the containers</a></li><li><a href="../how-do-i/read-the-logs.html">Read the logs</a></li><li><a href="../how-do-i/find-what-an-error-code-means.html">Find what an error code means</a></li><li><a href="../how-do-i/see-every-problem-from-the-machine.html">See every problem from the machine</a></li></ol>
 <h2 id="related">Related</h2>
