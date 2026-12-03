@@ -169,6 +169,8 @@ The working rules, written once (AGENTS.md has them in full):
 
 ## What was just done
 
+3 Dec 2026, 09:30 (D1085): **GitHub for Lite built** (R27.14; code and tests, not run). A Lite project goes to its own GitHub repository as small JSON files (services/api/eax/project_git.py, api/lite_git.py, services/web/src/LiteGit.jsx; tests test_d1085_lite_git.py). The owner's steps to try it: a release candidate 16.0.0-rc.2 (tag, deploy repo, the tray app attached), then on Lite a project's About tab, Back up and restore, GitHub. Still open: R27.12 (Lite's documentation). 11:45 (D1086): Lite is Windows only for now: its guide shows Windows commands only, ./eax.sh init lite refuses.
+
 3 Dec 2026, 07:45 (D1084): **Lite built except its documentation** (R27.1 to R27.13 but R27.12; code and tests, not run). The owner's steps when he wants to try it: push; build the tray app (.\lite\tray\build-tray.ps1) and attach lite\dist\EA Explorer Lite.exe to the release as EA-Explorer-Lite.exe; on a machine without the full EA Explorer running, `.\eax init lite` then `.\eax up --wait-all` (or the deploy page's Lite install). R27.8 done as one process each for library and views, not folded into the API (D1084).
 
 3 Dec 2026, 07:15 (D1083): Lite's open items settled: nobody signs in to Mayan (R27.4 closed); Docker Desktop found, linked or downloaded from docker.com by the installer; Lite and full not run together; backup from the tray to a chosen folder, last 10 kept (R27.13). Building on: R27.6 frozen screens and R27.7 the theme in the profile.
