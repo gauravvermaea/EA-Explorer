@@ -53,6 +53,7 @@ import { TemplateBrowserDialog } from "./TemplateBrowser";
 import { ProjectBackupPanel, ProjectCompare, ProjectGaps, ProjectReports, RestoreProjectFile, ViewsByPhase } from "./ProjectTabs";
 import PageNav from "./PageNav";
 import { PROJECT_WIZARDS, wizardAsked } from "./wizardLists";
+import { liteOk, NOT_IN_LITE } from "./lite";
 
 const ROLE_NAMES = { "project-admin": "Project Admin", "lead-architect": "Lead Architect", architect: "Architect",
   "model-admin": "Model Admin", "model-sub-admin": "Model Sub Admin", stakeholder: "Stakeholder" };
@@ -2578,7 +2579,7 @@ function RepoTable({ p, codes, phase, compact = false }) {
       {dlg?.k === "accept" && <AcceptDialog p={p} d={dlg.d} onClose={close} />}
       {dlg?.k === "in" && <CheckInDialog p={p} d={dlg.d} onClose={close} />}
       {dlg?.k === "history" && <DocHistory p={p} d={dlg.d} onClose={close} />}
-      {dlg?.k === "signlink" && <SignoffLink p={p} r={dlg.r} onClose={close} sent />}
+      {dlg?.k === "signlink" && liteOk("project.sign-off-link") && <SignoffLink p={p} r={dlg.r} onClose={close} sent />}
       {dlg?.k === "link" && <LinkDialog p={p} d={dlg.d} item={dlg.item} onClose={(m) => { close(); if (m) setMsg(m); }} />}
       {dlg?.k === "repotags" && <RepoTagsDialog p={p} onClose={close} onMsg={setMsg} />}
     </div>
@@ -3370,7 +3371,8 @@ function SignoffTab({ p }) {
                 {x.comment && <span className="quiet">: {x.comment}</span>}</div>)}</td>
               <td>{r.mine && <><button className="primary" onClick={() => decide(r, "approved")}>Approve</button> <button onClick={() => decide(r, "rejected")}>Reject</button></>}
                 {mayRecord(r) && <div><button className="linkish small" onClick={() => setRec(r)}>Record a decision with evidence…</button></div>}
-                {r.state === "open" && <div><button className="linkish small" onClick={() => setLink(r)}>🔗 Link for an email</button></div>}</td>
+                {r.state === "open" && <div><button className="linkish small" disabled={!liteOk("project.sign-off-link")}
+                  title={liteOk("project.sign-off-link") ? undefined : NOT_IN_LITE} onClick={() => setLink(r)}>🔗 Link for an email</button></div>}</td>
             </tr>
           ))}
         </tbody>

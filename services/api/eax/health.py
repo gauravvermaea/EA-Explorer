@@ -121,7 +121,10 @@ def check_jobs() -> dict:
 
 
 def check_keycloak() -> dict:
-    """Whether sign-in (Keycloak) answers with its realm."""
+    """Whether sign-in (Keycloak) answers with its realm (EA Explorer Lite has none: off, D1078)."""
+    if get_settings().deployment == "lite":
+        return _result("Sign-in", "Keycloak", "off", "not used: EA Explorer Lite signs its one person in by itself",
+                       time.perf_counter())
     realm = get_settings().realm
     return _http("Sign-in", "Keycloak", "keycloak", 8080, f"/auth/realms/{realm}/.well-known/openid-configuration",
                  ok=lambda s, b: s == 200 and b"issuer" in b,

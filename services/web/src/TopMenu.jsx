@@ -4,6 +4,7 @@
 import { useEffect, useRef, useState } from "react";
 import { apiFetch, currentUser, roleName, roles } from "./auth";
 import { menuAreaOf, menuEntries, menuTree, runMenuAction, visible } from "./menu";
+import { NOT_IN_LITE } from "./lite";
 
 function follow(it, close) {
   close();
@@ -43,6 +44,14 @@ function useDynamic(kind, open) {
 function Item({ it, close, depth }) {
   const [open, setOpen] = useState(false);
   const rows = useDynamic(it.dynamic, open);
+  if (it.frozen) {           // EA Explorer Lite: in its place, greyed, saying why (D1078)
+    return (
+      <li role="none">
+        <a role="menuitem" href="#" className="tm-item frozen" tabIndex={-1} aria-disabled="true" title={NOT_IN_LITE}
+          onClick={(e) => e.preventDefault()}>{it.label} <span className="quiet small">({NOT_IN_LITE})</span></a>
+      </li>
+    );
+  }
   const kids = it.dynamic
     ? [...(rows || []).slice(0, 15), ...(rows && rows.length > 15 ? [{ label: `All ${rows.length}…`, href: it.href }] : []),
       ...(rows && !rows.length ? [{ label: "None yet: open the list", href: it.href }] : []), ...(rows ? [] : [{ label: "Loading…" }])]

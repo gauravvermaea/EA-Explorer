@@ -38,6 +38,13 @@ PARTS = [  # key, name, what it is, its check, its containers (in start order)
     ("personal", "Personal data", "each person's notifications, requests, settings (in the API, D677)", hc.check_personal, ["api"]),
 ]
 CORE = ["db", "setup", "proxy", "web", "keycloak", "api"]     # the first tier: started before anyone can sign in
+CORE_LITE = [c for c in CORE if c != "keycloak"]               # EA Explorer Lite runs no Keycloak (D1078)
+
+
+def core() -> list[str]:
+    """The first tier of this installation: without Keycloak on EA Explorer Lite."""
+    import os
+    return CORE_LITE if os.environ.get("EAX_DEPLOYMENT", "laptop") == "lite" else CORE
 
 _lock = threading.Lock()
 _kept: dict = {"at": 0.0, "data": None}
@@ -172,7 +179,7 @@ def status(conn, fresh: bool = False) -> dict:
     data = {"parts": parts, "containers": [
         {"key": c.get("key") or c.get("service"), "service": c.get("service"), "state": c.get("state"),
          "status": c.get("status"), "startup": container_state(c),
-         "tier": "first" if c.get("service") in CORE else "after"} for c in (containers or [])],
+         "tier": "first" if c.get("service") in core() else "after"} for c in (containers or [])],
             "helper": containers is not None, "api_started": STARTED, "checked_at": now,
             "code_version": (got or {}).get("code_version") or None}
     with _lock:

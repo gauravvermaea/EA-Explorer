@@ -3,6 +3,7 @@
 // organisation) is taken as invited. Month, week and day views; download as .ics, or subscribe with a private link.
 import { useEffect, useMemo, useState } from "react";
 import { apiDownload, apiFetch } from "./auth";
+import { liteOk, NOT_IN_LITE } from "./lite";
 import { refreshAll, useApi } from "./ModelViews";
 import { Modal } from "./ModelOps";
 
@@ -57,7 +58,8 @@ export function CalendarView({ cal, title }) {
         </div>
         {data?.may_add && <button className="primary" onClick={() => setEdit({ starts_on: iso(day), repeat: "none", minutes: 60 })}>＋ Event</button>}
         <button onClick={() => apiDownload(`/api/v1/calendars/${cal}/ics`, `${data?.name || "calendar"}.ics`).catch((e) => setMsg({ ok: false, text: e.message }))}>⬇ .ics</button>
-        <button onClick={() => setSub(true)}>🔗 Subscribe…</button>
+        <button disabled={!liteOk("calendar.subscribe")} title={liteOk("calendar.subscribe") ? undefined : NOT_IN_LITE}
+          onClick={() => setSub(true)}>🔗 Subscribe…</button>
       </div>
       {msg.text && <p className={`status ${msg.ok ? "ok" : "bad"}`}>{msg.text}</p>}
       {!data ? <p className="quiet">Loading...</p> : view === "month" ? (

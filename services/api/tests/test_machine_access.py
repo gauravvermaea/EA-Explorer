@@ -176,7 +176,7 @@ def test_the_proxy_asks_for_certificates_on_its_own_port_only():
         if "proxy_set_header X-Forwarded-For" in block:
             assert 'X-EAX-Client-Cert "";' in block, block[:40]
     compose = yaml.safe_load((REPO / "docker-compose.yml").read_text())
-    assert "${EAX_MTLS_PORT:-9443}:9443" in compose["services"]["proxy"]["ports"]
+    assert "${EAX_MTLS_BIND:-0.0.0.0}:${EAX_MTLS_PORT:-9443}:9443" in compose["services"]["proxy"]["ports"]   # Lite: 127.0.0.1
     assert compose["services"]["proxy"]["environment"]["EAX_MTLS_PORT"] == "${EAX_MTLS_PORT:-9443}"
     for env in ("eaexplorer.laptop.env", "eaexplorer.server.env"):
         assert "EAX_MTLS_PORT=9443" in (REPO / "deploy" / "templates" / env).read_text()

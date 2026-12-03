@@ -30,6 +30,7 @@ import { WebhooksPanel } from "./Notifications";
 import { config } from "./config";
 import { ADMIN_GROUPS, ADMIN_PAGES, adminPage, adminSub } from "./adminNav";
 import PageNav from "./PageNav";
+import { LITE } from "./lite";
 import { appSettings, fmtDate, fmtDateTime, fmtMoney, fmtNumber, setAppSettings } from "./fmt";
 
 const Users = lazy(() => import("./Users"));
@@ -280,6 +281,8 @@ const ADDRESS = {
   mcp: () => window.location.origin + "/mcp",
   change_log: () => window.location.origin + "/#/change-log",
 };
+// EA Explorer Lite (D1083): nobody signs in to Mayan's or Keycloak's own screens there, so neither is linked
+if (LITE) { delete ADDRESS.documents; delete ADDRESS.keycloak; }
 // the MCP address is for language model clients, not a browser: it links to the MCP page (how to connect), with a copy button
 const PAGE_OF = { mcp: "#/mcp" };
 

@@ -3,6 +3,9 @@
 Sign-in: through Keycloak (OIDC). Users are created on first sign-in and their Superset role
 follows their Keycloak realm roles (AUTH_ROLES_MAPPING, re-checked at every sign-in).
 Break-glass: set EAX_SUPERSET_AUTH=db in eaexplorer.env to sign in with the local admin.
+EA Explorer Lite (D1078): EAX_SUPERSET_AUTH=remote: no Keycloak and no sign-in; the front door names Lite's one person in
+the X-EAX-Remote-User header on reports.<host> only (it is never passed on from a browser), and Superset signs them in as
+an Admin.
 
 Superset 6.1.0 (R4.7, D680), with Flask-AppBuilder 5: every setting here was checked against it (6.1's config.py
 and UPDATING.md for 5.0, 6.0 and 6.1): none of the removed or renamed settings is used, the charts are its current
@@ -14,8 +17,9 @@ from urllib.parse import quote
 
 from flask import g, redirect, request
 from flask_appbuilder import expose
-from flask_appbuilder.security.manager import AUTH_DB, AUTH_OAUTH
-from flask_appbuilder.security.views import AuthOAuthView
+from flask_appbuilder.security.manager import AUTH_DB, AUTH_OAUTH, AUTH_REMOTE_USER
+from flask_appbuilder.security.views import AuthOAuthView, AuthRemoteUserView
+from flask_login import current_user
 from flask_appbuilder.utils.base import get_safe_redirect
 from superset.security import SupersetSecurityManager
 
@@ -57,9 +61,11 @@ FILTER_STATE_CACHE_CONFIG = {**_db_cache, "CACHE_KEY_PREFIX": "superset_filter_"
 EXPLORE_FORM_DATA_CACHE_CONFIG = {**_db_cache, "CACHE_KEY_PREFIX": "superset_explore_", "CACHE_DEFAULT_TIMEOUT": 86400}
 
 # ---- Sign-in through Keycloak
-AUTH_TYPE = AUTH_DB if env("EAX_SUPERSET_AUTH") == "db" else AUTH_OAUTH
+LITE = env("EAX_SUPERSET_AUTH") == "remote"      # EA Explorer Lite (D1078)
+AUTH_TYPE = AUTH_DB if env("EAX_SUPERSET_AUTH") == "db" else AUTH_REMOTE_USER if LITE else AUTH_OAUTH
 AUTH_USER_REGISTRATION = True
-AUTH_USER_REGISTRATION_ROLE = "Gamma"
+AUTH_USER_REGISTRATION_ROLE = "Admin" if LITE else "Gamma"   # Lite's one person is its Super Admin
+AUTH_REMOTE_USER_ENV_VAR = "HTTP_X_EAX_REMOTE_USER"         # set by the front door on Lite only
 AUTH_ROLES_SYNC_AT_LOGIN = True
 READER = "EA Explorer reports"   # may read the report datasets, for the models they have (eax_reports_init.py, D138)
 AUTH_ROLES_MAPPING = {
@@ -108,10 +114,26 @@ class EaxOAuthView(AuthOAuthView):
         return super().login(provider)
 
 
+class EaxRemoteUserView(AuthRemoteUserView):
+    """EA Explorer Lite's sign-in (D1078): the person the front door names, signed in at once; every report link in EA
+    Explorer is /login/keycloak?next=..., so /login/<anything> is taken too and the person goes where `next` points (a
+    path on this site only)."""
+
+    @expose("/login/")
+    @expose("/login/<provider>")
+    def login(self, provider=None):
+        wanted = request.args.get("next", "")
+        answer = super().login()
+        if wanted and current_user is not None and current_user.is_authenticated:
+            return redirect(get_safe_redirect(wanted))
+        return answer
+
+
 class KeycloakSecurityManager(SupersetSecurityManager):
-    """Reads the user and their realm roles from Keycloak's userinfo endpoint."""
+    """Reads the user and their realm roles from Keycloak's userinfo endpoint (on Lite: the front door's header)."""
 
     authoauthview = EaxOAuthView
+    authremoteuserview = EaxRemoteUserView
 
     def oauth_user_info(self, provider, response=None):
         if provider != "keycloak":   # Flask-AppBuilder's own (in 5.x oauth_user_info is only set when not overridden)

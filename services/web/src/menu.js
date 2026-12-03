@@ -14,6 +14,7 @@ import { openHelp } from "./help/help";
 import { serviceOn } from "./fmt";
 import { MODEL_WIZARDS, PROJECT_WIZARDS, SYSTEM_WIZARDS } from "./wizardLists";
 import { adminMenu } from "./adminNav";
+import { frozenHref } from "./lite";
 
 // ---------------------------------------------------------------- who may use what
 const anyModelAdmin = () => (myInfo()?.models || []).some((m) => (m.permissions || []).includes("model.lock"));
@@ -255,6 +256,10 @@ export function visible(items) {
     if (!it) continue;
     if (it.part && !partOn(it.part)) continue;
     if (it.ok && !it.ok()) continue;
+    if (it.frozen || frozenHref(it.href)) {   // EA Explorer Lite: shown in its place, greyed, never opened (D1078)
+      out.push({ ...it, frozen: true, items: undefined, dynamic: undefined, action: undefined });
+      continue;
+    }
     if (it.items) {
       const kids = visible(it.items);
       if (!kids.length && !it.href && !it.dynamic) continue;

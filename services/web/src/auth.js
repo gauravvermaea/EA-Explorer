@@ -2,6 +2,8 @@
 // Roles are given in Keycloak; the API maps them to EA Explorer's eight roles (phase 3.1) and
 // /api/v1/me says which the signed-in person has, what they allow and which models are theirs.
 // When Keycloak is down, the break-glass account signs in through the API instead (D80).
+// EA Explorer Lite (D1078): one person on their own desktop, on localhost only, with no Keycloak and no sign-in: the
+// screens take the token of Lite's one person from /api/v1/lite/session at start.
 import { errorText, fields as errorFields } from "./errorText.js";
 import Keycloak from "keycloak-js";
 import { config } from "./config";
@@ -26,7 +28,9 @@ const ST = (() => {
   return ticket && role ? { ticket, role, token: null, username: "" } : null;
 })();
 export function isSelfTest() { return !!(ST && ST.token); }
-function fixedToken() { return breakGlass?.token || ST?.token || null; }
+let lite = null;            // { token, username, name } on EA Explorer Lite (D1078)
+export const isLite = () => config.deployment === "lite";
+function fixedToken() { return breakGlass?.token || ST?.token || lite?.token || null; }
 
 function loadBreakGlass() {
   try {
@@ -49,6 +53,17 @@ export async function initAuth() {
       try { me = await apiFetch("/api/v1/me", { cache: "no-store" }); } catch (err) { console.warn("Could not read /api/v1/me", err); }
       return true;
     }
+  }
+  if (isLite()) {                       // EA Explorer Lite: no Keycloak, no sign-in (D1078)
+    try {
+      const r = await fetch("/api/v1/lite/session", { cache: "no-store" });
+      const b = await r.json().catch(() => ({}));
+      if (r.ok && b.token) lite = { token: b.token, username: b.username, name: b.name };
+    } catch (err) { console.warn("EA Explorer Lite's session could not be read", err); }
+    if (lite) {
+      try { me = await apiFetch("/api/v1/me", { cache: "no-store" }); } catch (err) { console.warn("Could not read /api/v1/me", err); }
+    }
+    return signedIn();
   }
   breakGlass = loadBreakGlass();
   if (!breakGlass) {
@@ -91,6 +106,7 @@ export async function breakGlassSignIn(password) {
 }
 
 export function signOut() {
+  if (lite) return;                     // nothing to sign out of on EA Explorer Lite (D1078)
   try { sessionStorage.removeItem("eax.signInCheck"); } catch { /* nothing kept */ }   // the next sign-in checks again (D215)
   if (breakGlass) {
     breakGlass = null;
@@ -106,6 +122,7 @@ export function signOut() {
 export function currentUser() {
   if (breakGlass) return { name: "Break-glass account", preferred_username: "break-glass" };
   if (ST?.token) return { name: `Self-test (${ST.role})`, preferred_username: ST.username };
+  if (lite) return { name: lite.name || "You (EA Explorer Lite)", preferred_username: lite.username };
   return keycloak.tokenParsed || {};
 }
 

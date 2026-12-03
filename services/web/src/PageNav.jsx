@@ -3,6 +3,7 @@
 import { useEffect } from "react";
 import ActionsMenu from "./ActionsMenu";
 import { clearCurrentNav, readLastTabs, saveLastTab, setCurrentNav } from "./navActions";
+import { frozenHref, NOT_IN_LITE } from "./lite";
 
 // tabs: [[key, label, count?]]; groups: [[key, label, icon, [tab keys]]].
 // href(k): the tab's link; active: the tab shown; crumbs: [{ label, href }] before the group; subLabel: the sub-tab shown.
@@ -27,8 +28,9 @@ export default function PageNav({ page, tabs, groups, active, href, crumbs = [],
   const last = readLastTabs(page);
   const groupHref = (g) => href(g.tabs.some((t) => t[0] === last[g.k]) ? last[g.k] : g.tabs[0][0]);
   const label = (t) => <>{t[1]}{Number(t[2]) ? <span className="nav-count"> ({t[2]})</span> : null}</>;
-  const tabLink = (t) => (
-    <a key={t[0]} role="tab" aria-selected={tab && tab[0] === t[0]} href={href(t[0])}
+  const tabLink = (t) => (frozenHref(href(t[0]))   // EA Explorer Lite: in its place, greyed, saying why (D1078)
+    ? <span key={t[0]} role="tab" aria-disabled="true" className="tab frozen" title={NOT_IN_LITE}>{label(t)}</span>
+    : <a key={t[0]} role="tab" aria-selected={tab && tab[0] === t[0]} href={href(t[0])}
       className={tab && tab[0] === t[0] ? "tab on" : "tab"}>{label(t)}</a>
   );
   const actions = <ActionsMenu page={page} tab={tab ? tab[0] : ""} ctx={ctx} />;

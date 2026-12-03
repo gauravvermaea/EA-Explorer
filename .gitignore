@@ -39,3 +39,8 @@ videos/
 
 # Release 15 pages written for review before they go into the repository (owner, 2 Dec 2026, 13:45). Never commit.
 documentation/
+
+# EA Explorer Lite's tray app as built (lite/tray/build-tray.ps1): attached to the release, never committed (R27.9)
+lite/dist/
+lite/build/
+lite/.venv-tray/

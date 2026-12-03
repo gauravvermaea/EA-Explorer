@@ -20,6 +20,7 @@
 import { useEffect, useState } from "react";
 import { can, myInfo, roles } from "./auth";
 import { readLastTabs, saveLastTab } from "./navActions";
+import { frozenHref } from "./lite";
 
 const any = () => true;
 const ops = () => can("system.operate");
@@ -104,6 +105,7 @@ export function adminMenu(extra = {}) {
       label: p.label,
       href: p.href ? p.href() : `#/admin/${p.key}`,
       ok: p.menu || p.ok,
+      frozen: frozenHref(`#/admin/${p.key}`),   // EA Explorer Lite (D1078)
       ...(extra[p.key] ? { items: extra[p.key]() }
         : p.subs ? { items: p.subs.map(([k, l]) => ({ label: l, href: `#/admin/${p.key}/${k}` })) } : {}),
     })),

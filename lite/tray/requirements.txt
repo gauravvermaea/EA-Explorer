@@ -1,0 +1,4 @@
+# EA Explorer Lite's tray app (R27.9): the tray icon and its image; PyInstaller only to build the executable
+pystray==0.19.5
+Pillow==11.0.0
+pyinstaller==6.11.1

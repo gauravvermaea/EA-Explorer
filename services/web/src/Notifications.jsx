@@ -7,6 +7,7 @@ import { fmtDateTime } from "./fmt";
 import { Modal } from "./ModelOps";
 import { refreshAll, useApi } from "./ModelViews";
 import { runTask } from "./tasks";
+import { liteOk, NOT_IN_LITE } from "./lite";
 
 const CATEGORY = { commit: "Commits", metamodel: "Metamodel", request: "Requests", model: "Model events", system: "System", task: "Background tasks" };
 const ICON = { commit: "✔", metamodel: "⬇", request: "✉", model: "◆", system: "⚠", task: "⏱" };
@@ -517,6 +518,7 @@ export function WebhooksPanel() {
   const [err, setErr] = useState("");
   const [log, setLog] = useState(null);
   if (!can("system.operate")) return null;
+  if (!liteOk("webhooks")) return <div className="merge-step frozen" aria-disabled="true"><h3>Webhooks</h3><p className="quiet">{NOT_IN_LITE}</p></div>;   // D1078
   if (error) return <div className="merge-step"><h3>Webhooks</h3><p className="status bad">{error}</p></div>;
   if (!data) return null;
   async function call(fn) {

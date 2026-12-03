@@ -60,6 +60,7 @@ import { AdminBanner } from "./AdminBanner";
 import { ContainerAlertBanner } from "./Hosts";
 import HelpPanel from "./help/HelpPanel";
 import DocumentationPage from "./Documentation";
+import { frozenHref, NOT_IN_LITE } from "./lite";
 import { BrandMark, loadBranding, useLookFromRoute } from "./branding";
 
 function useHashRoute() {
@@ -194,6 +195,7 @@ export default function App() {
         {signedIn && <CustomDialogs />}
         {testRunShown && testExempt && !route.startsWith("#/admin/self-test") ? <TestOnlyPage />
           : partOff(route) ? <PartOff part={partOff(route)} />
+          : frozenHref(route) ? <NotInLite />
           : route.startsWith("#/search") ? <SearchPage key={route} route={route} />
           : route.startsWith("#/work") ? <ArchitectureWork />
           : route.startsWith("#/repository") ? <ArchitectureRepositoryPage />
@@ -241,6 +243,18 @@ function partOff(route) {
   if (route.startsWith("#/reference-library") && !partOn("references")) return "references";
   if (route.startsWith("#/enterprise-library") && !partOn("projects")) return "projects";
   return "";
+}
+
+// EA Explorer Lite (D1078): a page Lite does not offer, opened by its address
+function NotInLite() {
+  return (
+    <div className="page">
+      <h1>{NOT_IN_LITE}</h1>
+      <p>EA Explorer Lite is for one person on their own desktop, so this page is not offered here. Everything else works
+        as in the full EA Explorer, and a model or project moves to a full installation as a package.</p>
+      <p><a href="#/">Start page</a></p>
+    </div>
+  );
 }
 
 function PartOff({ part }) {

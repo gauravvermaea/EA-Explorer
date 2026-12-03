@@ -4,7 +4,7 @@ Every release of EA Explorer in short, newest last, each linked to its notes; ev
 decisions: [build-phases.md](../docs/build-phases.md). What it does today, area by area:
 [capabilities.md](../docs/capabilities.md).
 
-**Now: version 15.0.0, accepted 2 Dec 2026.** Next: the videos (Release 16), then the final publish (Release 17). The
+**Now: version 15.0.0, accepted 2 Dec 2026.** Next: EA Explorer Lite (Release 16), the videos (Release 17), more industry packs (Release 18), the full and final testing (Release 18.5), then the final publish (Release 19). The
 releases are numbered in the order they are built, with no gaps (D1075); the rest of the upgrade work is done in every
 release that builds new features (D1062).
 
@@ -38,8 +38,11 @@ release that builds new features (D1062).
 | 14.10 | [14.10.0](14.10.0.md) | EA Explorer on AWS and Azure as native containers (ECS on Fargate, Azure Container Apps), no VMs: the managed database and file storage, your domain with the cloud's certificate, backups, tests and upgrades from your command line (`./eax-cloud`, the deploy page's AWS and Azure tile); `eax test --url`; Monte Carlo's pictures in colour | accepted 29 Nov 2026 |
 | 14.10.1 | [14.10.1](14.10.1.md) | What the full tests of 29 Nov to 1 Dec 2026 found, put right: plain error messages on top with a red pointer, every greyed button saying why, OCR as a config file setting, Send for approval saying it was sent, easier site pairing (`eax sync-demo`), the Setup page as the deploy page; the story, API scenario and OCR tests, the full test testing the site first with a line a step | accepted 2 Dec 2026 |
 | 15 | [15.0.0](15.0.0.md) | The pictures and the documentation: every picture taken again (none skipped or blank), each guide with its own version, How do I pages with what is on their screen and the developer pages worked through in curl and Python, every report saying how to read it, the deploy project in the install guide, a Features page, the printed guides and the website made again | accepted 2 Dec 2026 |
-| 16 | | The videos: an instructional video for each How do I page and the stories, made with one command, uploaded to the YouTube channel and linked from the website (was Release 20) | next |
-| 17 | | The final publish, to both repositories (was Release 24) | planned: after Release 16 |
+| 16 | | EA Explorer Lite: one person on a desktop, one admin user, Mayan, Superset and one database server kept, the heavy parts trimmed, started and stopped from a system tray app, with a Lite deployment of its own in the deploy repository (D1078 to D1084) | next: being built; release candidate [16.0.0-rc.1](16.0.0-rc.1.md) to try it as a user would |
+| 17 | | The videos: an instructional video for each How do I page and the stories, made with one command, uploaded to the YouTube channel and linked from the website (was Release 20, then 16; made now, while Lite is built, D1081) | being made: after Release 16 |
+| 18 | | More industry packs: mining, electricity, oil and gas, public sector, logistics, finance and HR (D1076) | planned: after Release 17 |
+| 18.5 | | The full and final testing: a clean restart and every test of the whole product, what they find put right, before the final publish (D1077, D1081) | planned: after Release 18 |
+| 19 | | The final publish, to both repositories (was Release 24, then 17, then 18, then 20) | planned: after Release 18.5 |
 
 Not releases of their own: Release 21 (deploying in a container or on distributed servers) was done by 14.8 and the
 rest dropped (D983); the rest of the upgrade work (once Release 22) is done in every release that builds new features

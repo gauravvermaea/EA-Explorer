@@ -9,6 +9,11 @@ When Keycloak is down, the break-glass account (D80) signs in through the API in
 (api/break_glass.py) and gets a short-lived token signed by the API itself, with the Super Admin
 role. Every call it makes is audited.
 
+EA Explorer Lite (Release 16, D1078): one person on their own desktop, reached on localhost only, with no Keycloak and
+no sign-in. The screens ask api/lite_session.py for a token signed by the API itself (issuer eaexplorer-lite), which
+signs that person in as the installation's one user, with the Super Admin role. It is given only when the deployment is
+lite; on any other deployment such a token is refused.
+
 Machine access (phase 25, D366): a token or API key (eaxt_..., eaxk_...) or a trusted client certificate signs a call in
 as its owner, limited to the credential's areas (eax/machine_access.py). Every route that uses current_user() or
 require_auth() takes them, the OData feed and reports included; the MCP server checks them the same way.
@@ -32,6 +37,7 @@ from .config import get_settings
 
 BREAK_GLASS_ISSUER = "eaexplorer-break-glass"
 BREAK_GLASS_USER = "break-glass"
+LITE_ISSUER = "eaexplorer-lite"          # EA Explorer Lite's own sign-in (D1078)
 # A break-glass session does not expire (D100): it lasts until the person signs out or the break-glass
 # password is changed (the signing key comes from the password, so changing it ends every session).
 
@@ -86,11 +92,49 @@ def make_break_glass_token() -> str:
                       key, algorithm="HS256")
 
 
+def lite_user() -> str:
+    """The one person of a Lite installation: EAX_LITE_USER, else the first admin's name (eaadmin)."""
+    import os
+    return (os.environ.get("EAX_LITE_USER") or os.environ.get("EAX_FIRST_ADMIN_USER") or "eaadmin").strip().lower()
+
+
+def is_lite() -> bool:
+    """Whether this installation is EA Explorer Lite (EAX_DEPLOYMENT=lite, D1078)."""
+    return get_settings().deployment == "lite"
+
+
+def lite_key() -> bytes | None:
+    """The key Lite's tokens are signed with: derived from the break-glass password (made at random when Lite was
+    installed), with its own prefix so a Lite token is never a break-glass token. None when there is no such password
+    or the installation is not Lite."""
+    secret = get_settings().break_glass_password
+    if not secret or not is_lite():
+        return None
+    return hashlib.sha256(b"eaexplorer-lite:" + secret.encode()).digest()
+
+
+def make_lite_token() -> str:
+    """A signed token for Lite's one person (D1078), refused when the installation is not Lite."""
+    key = lite_key()
+    if not key:
+        raise RuntimeError("not an EA Explorer Lite installation")
+    now = int(time.time())
+    who = lite_user()
+    return jwt.encode({"iss": LITE_ISSUER, "aud": get_settings().api_audience, "sub": who, "preferred_username": who,
+                       "name": "You (EA Explorer Lite)", "iat": now, "eax_lite": True}, key, algorithm="HS256")
+
+
 def decode_token(token: str, *, key=None) -> dict:
     """Checks a bearer token and returns its claims: a break-glass token (HS256) by the break-glass key, any other by
     Keycloak's published keys, the audience and the issuer."""
     settings = get_settings()
     if jwt.get_unverified_header(token).get("alg") == "HS256":
+        if jwt.decode(token, options={"verify_signature": False}).get("iss") == LITE_ISSUER:
+            lk = lite_key()
+            if not lk:
+                raise jwt.InvalidTokenError("not an EA Explorer Lite installation")
+            return jwt.decode(token, lk, algorithms=["HS256"], audience=settings.api_audience,
+                              issuer=LITE_ISSUER, options={"require": ["iat", "iss"]})
         bg = break_glass_key()
         if not bg:
             raise jwt.InvalidTokenError("break-glass sign-in is not set up")
@@ -116,6 +160,8 @@ def user_from_claims(claims: dict, mapping: dict[str, set[str]] | None = None) -
     if claims.get("eax_break_glass") and claims.get("iss") == BREAK_GLASS_ISSUER:
         return User(username=BREAK_GLASS_USER, name="Break-glass account", roles=[permissions.SUPER_ADMIN],
                     break_glass=True)
+    if claims.get("eax_lite") and claims.get("iss") == LITE_ISSUER:          # Lite's one person (D1078)
+        return User(username=lite_user(), name="You (EA Explorer Lite)", roles=[permissions.SUPER_ADMIN])
     kc_roles = sorted(claims.get("realm_access", {}).get("roles", []))
     # directory groups (Active Directory through Keycloak's LDAP federation, or Entra ID group claims; phase 36, D503):
     # the "groups" claim, each group mapped like a role under the key "group:<name>"

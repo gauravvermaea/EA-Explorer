@@ -39,7 +39,8 @@ OURS = ("api", "web", "backup", "library", "views", "ops", "drawio", "superset",
 COPY = ["eaxcli", "dr", "eax.sh", "eax.ps1", "eax.cmd", "eaxpy.py", "eaxpy.sh", "eaxpy.ps1", "eaxpy.cmd",
         "eax-deploy.sh", "eax-deploy.ps1", "eax-deploy.cmd", "services/api/version.toml",
         "library/templates/togaf/.gitignore", "library/templates/togaf/README.md", "library/templates/own/README.md",
-        "manual-tests"]                                  # the manual test pack: Self-test > Manual tests (owner, 29 Nov 2026)
+        "manual-tests",                                  # the manual test pack: Self-test > Manual tests (owner, 29 Nov 2026)
+        "lite"]                                          # EA Explorer Lite's tray app and how it is built (R27.9, D1078)
 # never copied, even when git has them: The Open Group's TOGAF templates (their licence forbids redistributing them)
 NEVER = re.compile(r"(?:^library/templates/togaf/(?!\.gitignore$|README\.md$))|(?:\.(?:docx|xlsx|pptx|pdf)$)", re.IGNORECASE)
 DEPLOY_SKIP = ("deploy/release/", "deploy/eax/", "deploy/repo/")   # how images are made, and the deploy repo's own pages

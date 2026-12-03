@@ -340,6 +340,7 @@ function CONSOLE_TASKS() {
 // the front page: a tile for each kind of work; a tile with several wizards asks which first
 const TILES = [
   { id: "basic", guides: ["laptop", "new-machine"], title: "Basic install", tag: "Start here", blurb: "EA Explorer on this computer, no questions: everything installed and started, the passwords shown and your browser opened. Tests run only when you start them (System admin > Self-test).", tabs: ["basic"] },
+  { id: "lite", guides: ["lite"], title: "EA Explorer Lite", tag: "One person", blurb: "EA Explorer on your own desktop for one person: this computer only, no sign-in, lighter (8 GB of memory), with an icon in the system tray to open it, start and stop it, and back it up to a folder of your choice. Windows.", tabs: ["lite"] },
   { id: "advanced", guides: ["deploy.md", "server", "remote", "new-machine", "external-db", "certificates", "security"], title: "Advanced install", blurb: "A server for a team, this machine or a remote one over SSH: the folders, HTTPS, the database, the add-ons, Jenkins, eax in its container.", tabs: ["new"] },
   { id: "guides", guides: ["deploy.md", "passwords.md", "backups-and-dr.md", "cloud.md", "jenkins.md", "testing.md"], title: "Setup guides", blurb: "Every job step by step, your values filled into each command: a laptop, a server, backups, restores, a DR site, switching to DR and back, upgrades, moving machines, security, a forgotten password or certificate, your own database, real certificates, Jenkins, database checks.", tabs: ["guides"] },
   { id: "backup", guides: ["backups", "restores", "backups-and-dr.md"], title: "Backup and restore", blurb: "Back up the whole installation, every model and project, or one; check it; copy it off the machine. Or restore from a backup.", tabs: ["backup", "restore"] },
@@ -356,6 +357,7 @@ const TILES = [
 const WHERE = ["where", "from_os", "server_os", "ssh_host", "ssh_user", "ssh_port", "ssh_key", "folder"];
 const TABS = [
   { group: "Install", id: "basic", title: "Basic install", quick: true, steps: [], make: null },
+  { group: "Install", id: "lite", title: "EA Explorer Lite", quick: true, page: () => renderLite(), steps: [], make: null },
   { group: "Read", id: "books", title: "Books and guides", quick: true, page: () => renderBooks(), steps: [], make: null },
   { group: "Read", id: "guides", title: "Setup guides", quick: true, page: () => renderGuides(), steps: [], make: null },
   { group: "Install", id: "new", title: "New deployment", lead: "A new installation: the script checks the machine, installs what is missing, gets the deploy repository, makes the settings and the folders, pulls the images, starts EA Explorer and Jenkins, and gives you the passwords.",
@@ -611,16 +613,41 @@ function renderQuick() {
   bindCrumbs();
 }
 
+// EA Explorer Lite (Release 16, R27.11; D1078, D1083): one person on their own desktop, Windows, one file to run
+function renderLite() {
+  $("#main").innerHTML = `${crumbs()}<div class="card"><h2>EA Explorer Lite: one person, on your own desktop</h2>
+    <p class="lead">For an independent consultant or a lone architect: EA Explorer on this computer only, with no sign-in,
+    lighter than the full EA Explorer (8 GB of memory is enough), and an icon in the system tray to open it, start and stop
+    it, and back it up to a folder you choose (a OneDrive, Google Drive or Dropbox folder takes the backups off this
+    computer). Models, projects, views, the library, reports and your own AI all work as in the full EA Explorer; what Lite
+    does not offer (people and access, other sites, disaster recovery, the self-test) is shown greyed out.</p>${guidesLine("lite")}
+    ${fieldHtml("version")}
+    <div class="nav"><button class="primary" id="dl_lite">Download for Windows (${esc(pickedVersion())})</button></div>
+    <p class="small" id="dl_said"></p>
+    <ul class="check"><li>Double-click <code>ea-explorer-lite.cmd</code>. A window shows each step. If Windows says it protected your PC,
+      press <b>More info</b>, then <b>Run anyway</b> (the file is not signed).</li>
+      <li>Docker Desktop: found and started, or installed from Docker's own installer if it is missing (Windows asks for an
+      administrator's yes, and may ask to restart: run the file again after). Docker Desktop is free for individuals and small
+      organisations; larger ones need Docker's own subscription.</li>
+      <li>EA Explorer Lite goes in <code>%USERPROFILE%\\EA-Explorer-Lite</code>; its tray app is in the Start menu and starts when you sign in.</li>
+      <li>EA Explorer Lite and the full EA Explorer are not run on one computer at the same time.</li></ul>
+    <p class="small">Needs Windows 10 or 11, 8 GB of memory and 20 GB of free disk. A model or project moves to a full
+    EA Explorer as a package whenever you need a team.</p></div>`;
+  $("#dl_lite").onclick = () => basicDownload("cmd", "lite");
+  $("#main").querySelectorAll("[data-k]").forEach((el) => el.addEventListener("change", () => { A[el.dataset.k] = el.value; render(); }));
+  bindCrumbs();
+}
+
 // the basic install of a release (D986): its own file from the deploy repository at its tag, so an older release gets
 // its own script; this page's copy when GitHub cannot be reached and it is this page's release
 const RAW = DEPLOY_REPO.replace("https://github.com/", "https://raw.githubusercontent.com/");
-const basicUrl = (v, kind) => `${RAW}/v${v}/downloads/ea-explorer-basic.${kind}`;
-async function basicDownload(kind) {
-  const v = pickedVersion(), name = `ea-explorer-basic.${kind}`, said = $("#dl_said");
+const basicUrl = (v, kind, which = "basic") => `${RAW}/v${v}/downloads/ea-explorer-${which}.${kind}`;
+async function basicDownload(kind, which = "basic") {
+  const v = pickedVersion(), name = `ea-explorer-${which}.${kind}`, said = $("#dl_said");
   let text = "";
-  if (!IN_APP) { try { const res = await fetch(basicUrl(v, kind)); if (res.ok) text = await res.text(); } catch (e) { text = ""; } }
+  if (!IN_APP) { try { const res = await fetch(basicUrl(v, kind, which)); if (res.ok) text = await res.text(); } catch (e) { text = ""; } }
   if (!text && v === VERSION) { try { const res = await fetch(`downloads/${name}`); if (res.ok) text = await res.text(); } catch (e) { text = ""; } }
-  if (!text) { if (said) said.textContent = `The ${v} basic install could not be fetched from the deploy repository just now: try again, or pick ${VERSION}.`; return; }
+  if (!text) { if (said) said.textContent = `The ${v} ${which === "lite" ? "Lite" : "basic"} install could not be fetched from the deploy repository just now: try again, or pick ${VERSION}.`; return; }
   // a release's script takes that release's files (older scripts took the newest)
   text = text.replace(/archive\/refs\/heads\/main\.(tar\.gz|zip)/g, (m, ext) => `archive/refs/tags/v${v}.${ext}`);
   download(name, text);

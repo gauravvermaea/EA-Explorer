@@ -1,0 +1,37 @@
+# EA Explorer Lite (Release 16, D1078): one person on their own desktop, on localhost only, no sign-in.
+# Used together with docker-compose.yml:  .\eax.ps1 up  (EAX_DEPLOYMENT=lite, made by .\eax.ps1 init lite)
+# What differs from a laptop: no Keycloak (the screens and Superset sign the one person in by themselves, D1078);
+# Documents with its own accounts and one web worker; every published port bound to 127.0.0.1 (eaexplorer.lite.env).
+services:
+  keycloak:
+    # not started: Lite has no sign-in (its profile is never asked for)
+    profiles: ["keycloak"]
+  dms:
+    # without Keycloak: Mayan's own accounts (EAX_MAYAN_AUTH_BACKEND in eaexplorer.lite.env), and it no longer waits
+    # for Keycloak to start
+    depends_on: !override
+      db:
+        condition: service_healthy
+      dms-broker:
+        condition: service_healthy
+    environment:
+      MAYAN_AUTHENTICATION_BACKEND_ARGUMENTS: "{}"
+      MAYAN_GUNICORN_WORKERS: "1"
+      MAYAN_WORKER_A_CONCURRENCY: "1"
+      MAYAN_WORKER_B_CONCURRENCY: "1"
+      MAYAN_WORKER_C_CONCURRENCY: "1"
+      MAYAN_WORKER_D_CONCURRENCY: "1"
+      MAYAN_WORKER_E_CONCURRENCY: "1"
+    deploy:
+      resources:
+        limits: { memory: 2g }
+  api:
+    deploy:
+      resources:
+        limits: { memory: 2g }
+  reports:
+    environment:
+      SERVER_WORKER_AMOUNT: "1"
+    deploy:
+      resources:
+        limits: { memory: 1536m }

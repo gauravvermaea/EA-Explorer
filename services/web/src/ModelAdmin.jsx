@@ -21,6 +21,7 @@ import { fmtDateTime, byText } from "./fmt";
 import { MergeRequestsTab, SendForMergeWizard } from "./MergeBack";
 import PageNav from "./PageNav";
 import { MODEL_WIZARDS, wizardAsked } from "./wizardLists";
+import { liteOk, liteWhy } from "./lite";
 
 const go = (path) => { window.location.hash = path; };
 const post = (path, body) => apiFetch(path, { method: "POST", body: JSON.stringify(body || {}) });
@@ -280,7 +281,8 @@ function Wizards({ m, only = null, onDone = null }) {
         ok: curator && library && !isTop(m) && ["published", "withdrawn"].includes(m.library_state), why: !library ? "Only library models" : needsRole(["library-admin"]) },
     ]],
     ["People and family", [
-      { k: "hand", title: "Hand over", text: "New Model Admins in, old ones out (it keeps at least one), and the owner", ok: admin, why: adminWhy },
+      { k: "hand", title: "Hand over", text: "New Model Admins in, old ones out (it keeps at least one), and the owner",
+        ok: admin && liteOk("model.hand-over"), why: liteWhy("model.hand-over", adminWhy) },   // frozen on Lite (D1078)
       { k: "family", title: "Detach or reparent", text: parent ? `Break the link to ${parent.name}, or make it derive from another model` : "Make it derive from a project model (it then merges back into it)",
         ok: admin && project, why: !project ? "Only project models have parents" : adminWhy },
     ]],

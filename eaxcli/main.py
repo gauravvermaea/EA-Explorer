@@ -408,6 +408,10 @@ def auth_mode(rest: list[str], kind_: str, ask=input, tty: bool | None = None) -
     from . import persist as P
     if "--certificate" in rest and "--password" in rest:
         raise Failure("--certificate or --password, not both.")
+    if kind_ == "lite":                     # EA Explorer Lite: passwords only (owner, 3 Dec 2026; D1078)
+        if "--certificate" in rest:
+            raise Failure("EA Explorer Lite uses passwords only: leave out --certificate.")
+        return "password", "Lite uses passwords only"
     if "--certificate" in rest or "--password" in rest:
         return ("certificate" if "--certificate" in rest else "password"), "given"
     kept = P.read_json(P.folder() / "auth.json", {})[0].get("mode")
@@ -424,8 +428,10 @@ def auth_mode(rest: list[str], kind_: str, ask=input, tty: bool | None = None) -
 
 
 def init(rest: list[str]) -> None:
-    """eax init [laptop|server] [--certificate|--password] [--hostname NAME]: the config file from the laptop or server template. A server
-    gets strong random passwords made here (R6-C1); a laptop keeps the template's (laptop users carry on as before)."""
+    """eax init [laptop|server|lite] [--certificate|--password] [--hostname NAME]: the config file from the laptop, server or
+    Lite template. A server and Lite get strong random passwords made here (R6-C1, D1078); a laptop keeps the template's
+    (laptop users carry on as before). Lite is one person on their own desktop: localhost only, no name or base folder
+    asked, passwords only."""
     import re
 
     from . import persist as P
@@ -452,7 +458,7 @@ def init(rest: list[str]) -> None:
     # the name people open it at (D765): --hostname, else asked on a server when someone is at the keyboard
     from . import hostname as H
     given = rest[rest.index("--hostname") + 1] if "--hostname" in rest and rest.index("--hostname") + 1 < len(rest) else ""
-    if not given and kind_ != "laptop" and sys.stdin.isatty() and not os.environ.get("EAX_NONINTERACTIVE"):
+    if not given and kind_ not in ("laptop", "lite") and sys.stdin.isatty() and not os.environ.get("EAX_NONINTERACTIVE"):
         given = input("The name people will open EA Explorer at (e.g. ea.example.org; Enter to set it later with eax hostname set): ").strip()
     if given:
         text = re.sub(r"^EAX_HOSTNAME=.*$", f"EAX_HOSTNAME={H.valid(given)}", text, flags=re.MULTILINE)
@@ -471,7 +477,10 @@ def init(rest: list[str]) -> None:
         pass
     say(f"Created {ENV_REL} ({kind_}) from deploy/templates/eaexplorer.{kind_}.env; the services sign in with "
         f"{'certificates' if mode == 'certificate' else 'passwords'} ({how}; {EAX} init --certificate or --password to choose).")
-    if kind_ != "laptop":
+    if kind_ == "lite":
+        say(f"{made} passwords and keys were made, strong and random, and are never shown: EA Explorer Lite asks for no "
+            f"sign-in. Start it with {EAX} up, then open https://localhost/.")
+    elif kind_ != "laptop":
         say(f"{made} passwords and keys were made, strong and random; {EAX} secrets shows them by name, never their values.")
         _ask_base_folder()
     else:

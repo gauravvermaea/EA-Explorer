@@ -178,6 +178,8 @@ def create_app(testing: bool = False) -> Flask:
         blp as selftest_session_blp,  # the self-test's browser sign-in (D529)
     )
     api.register_blueprint(selftest_session_blp)
+    from .api.lite_session import blp as lite_session_blp   # EA Explorer Lite's sign-in (D1078)
+    api.register_blueprint(lite_session_blp)
     # remote instances (R2.2): the list on the personal data service, the SSH session on the main API
     from .api.remote_instances import blp as remote_ssh_blp
     api.register_blueprint(remote_ssh_blp)

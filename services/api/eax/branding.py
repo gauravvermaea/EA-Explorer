@@ -17,6 +17,7 @@ offer the standard look in each person's menu (#/my-profile?look=standard) and a
 from __future__ import annotations
 
 import json
+import os
 import re
 from pathlib import Path
 from typing import Any
@@ -139,6 +140,10 @@ def get_choice(conn) -> dict:
     out = dict(DEFAULT)
     if isinstance(v, dict):
         out.update({k: v[k] for k in DEFAULT if k in v})
+    # EA Explorer Lite (D1078; owner, 3 Dec 2026, 06:34: "Allow the user in profile to select the theme in lite mode"):
+    # branding is frozen there, so its one person always picks their own look on My profile, from the themes offered
+    if os.environ.get("EAX_DEPLOYMENT", "laptop") == "lite":
+        out["personal"] = True
     return out
 
 

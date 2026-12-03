@@ -3053,3 +3053,7 @@ label.check.inline { display: inline-flex; margin-right: 8px; }
 .bad-field > input, .bad-field > select, .bad-field > textarea { outline: 2px solid #b42318; outline-offset: 2px; border-radius: 4px; }
 .bad-field { color: #b42318; }
 .bad-field > .ed-pointer { display: block; margin-top: 2px; }
+
+/* EA Explorer Lite (D1078): what Lite does not offer stays in its place, greyed */
+.frozen, .tm-item.frozen, .tab.frozen { opacity: 0.45; cursor: not-allowed; }
+.tab.frozen:hover, .tm-item.frozen:hover { text-decoration: none; }
