@@ -212,7 +212,7 @@ def test_a_guides_values_fill_its_commands_and_an_optional_one_takes_its_option_
     for g in S.listing():
         assert all(p["key"] in S.PARAMS for p in g["params"]), g["id"]
         for s in g["steps"]:
-            assert not s["command"] or (s["windows"] and s["unix"]), (g["id"], s["title"])
+            assert not s["command"] or (s["windows"] and (s["unix"] or g["windows_only"])), (g["id"], s["title"])
 
 
 def test_the_console_never_runs_a_step_still_missing_a_value_or_a_dr_tool():

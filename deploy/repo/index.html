@@ -538,7 +538,7 @@ function renderGuides() {
     bindCrumbs();
     return;
   }
-  const values = stored(G_VALUES, {}), os = stored(G_OS, /Windows/i.test(navigator.userAgent || "") ? "windows" : "unix");
+  const values = stored(G_VALUES, {}), os = g.windows_only ? "windows" : stored(G_OS, /Windows/i.test(navigator.userAgent || "") ? "windows" : "unix");
   const optional = g.params.filter((p) => p.optional).map((p) => p.key);
   const commandOf = (st) => gfill(os === "windows" ? st.windows : st.unix, values, optional, true);
   const commands = g.steps.filter((st) => st.command).map(commandOf);
@@ -551,9 +551,9 @@ function renderGuides() {
     ${g.params.length ? `<h3>Your values</h3><div class="values">${g.params.map((p) => `<div class="field"><label for="g_${esc(p.key)}">${esc(p.label)}${p.optional ? " (may be left out)" : ""}</label>
       <input type="text" id="g_${esc(p.key)}" data-gk="${esc(p.key)}" value="${esc(values[p.key] || "")}" placeholder="${esc(p.example)}"></div>`).join("")}</div>
       ${missing.length ? `<p class="small">Still to give: ${esc(missing.map((p) => p.label.toLowerCase()).join(", "))}. Until then the commands show where each goes.</p>` : ""}` : ""}
-    <div class="field"><label>Commands for</label><div class="choices">
+    ${g.windows_only ? `<p class="small">Windows only for now (PowerShell).</p>` : `<div class="field"><label>Commands for</label><div class="choices">
       <label><input type="radio" name="g_os" value="windows" ${os === "windows" ? "checked" : ""}>Windows (PowerShell)</label>
-      <label><input type="radio" name="g_os" value="unix" ${os === "unix" ? "checked" : ""}>Linux or macOS</label></div></div>
+      <label><input type="radio" name="g_os" value="unix" ${os === "unix" ? "checked" : ""}>Linux or macOS</label></div></div>`}
     <div class="nav"><button class="secondary" id="g_all" ${commands.length ? "" : "disabled title=\"This guide has no commands\""}>Copy every command</button>
       <button class="secondary" id="g_dl">Download this guide</button><span class="small" id="g_said"></span></div>
     <ol class="guide-steps">${g.steps.map((st, i) => `<li><b>${esc(st.title)}</b><p>${marked(gfill(st.say, values))}</p>

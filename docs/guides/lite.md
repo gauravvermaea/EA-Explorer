@@ -1,6 +1,6 @@
 # EA Explorer Lite
 
-EA Explorer for one person on their own Windows desktop: this computer only, no sign-in, a tray icon (D1078).
+EA Explorer for one person on their own Windows desktop: this computer only, no sign-in, a tray icon (D1078); Windows only for now (D1086).
 
 On screen: System Admin > Tools > Setup > Setup guides > EA Explorer Lite (the deploy page, the same as the deploy repository's: https://gauravvermaea.github.io/EA-Explorer-Deploy/), where you fill in your values and get every command ready to copy. On the machine: `eax setup lite`. In Jenkins: the `setup` pipeline with `lite`.
 
@@ -20,12 +20,6 @@ Windows (PowerShell):
 .\eax init lite
 ```
 
-Linux or macOS:
-
-```
-./eax.sh init lite
-```
-
 ### 3. Start
 
 The core first, then the rest; https://localhost/ opens with no sign-in.
@@ -34,12 +28,6 @@ Windows (PowerShell):
 
 ```
 .\eax up --wait-all
-```
-
-Linux or macOS:
-
-```
-./eax.sh up --wait-all
 ```
 
 ### 4. Trust the certificate
@@ -52,12 +40,6 @@ Windows (PowerShell):
 .\eax trust
 ```
 
-Linux or macOS:
-
-```
-./eax.sh trust
-```
-
 ### 5. Back it up
 
 From the tray icon: Backup folder… (a OneDrive, Google Drive or Dropbox folder takes it off this computer), then Daily backup (the last 10 kept). Or now:
@@ -66,10 +48,4 @@ Windows (PowerShell):
 
 ```
 .\eax backup
-```
-
-Linux or macOS:
-
-```
-./eax.sh backup
 ```

@@ -900,6 +900,8 @@ case "$CMD" in check|up|start-later|debug|status|logs|down|backup|backups|footpr
 
 case "$CMD" in
   init)
+    # EA Explorer Lite runs on Windows only for now (owner, 3 Dec 2026: "Lite runs on windows only for now"; D1086)
+    for a in "$@"; do [ "$a" = "lite" ] && { err "EA Explorer Lite runs on Windows only for now: on Linux or macOS, ./eax.sh init laptop (EA Explorer for one machine)."; exit 1; }; done
     # R6-C1 (D743): --certificate or --password, asked when neither is given; one Python program for every form (D500)
     exec "$BASH" ./eaxpy.sh "$@" ;;
   check)

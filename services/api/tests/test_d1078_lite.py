@@ -260,3 +260,15 @@ def test_the_deploy_page_has_a_lite_tile_and_guide():
     assert (REPO / "docs" / "guides" / "lite.md").read_text(encoding="utf-8").replace("\r\n", "\n") == S.markdown("lite")
     assert '"lite"]' in (REPO / "tools" / "deploy_repo.py").read_text(encoding="utf-8")   # the tray app's source goes too
     assert "lite/dist/" in (REPO / ".gitignore").read_text(encoding="utf-8")
+
+
+# ---------------------------------------------------------------- D1086 Lite on Windows only for now
+
+def test_lite_is_windows_only_for_now():
+    sys.path.insert(0, str(REPO))
+    from eaxcli import setup as S
+    lite = next(g for g in S.listing() if g["id"] == "lite")
+    assert lite["windows_only"] and all(not st["unix"] for st in lite["steps"])
+    assert "Linux or macOS" not in S.markdown("lite") and "Linux or macOS" in S.markdown("laptop")
+    assert "EA Explorer Lite runs on Windows only for now" in (REPO / "eax.sh").read_text(encoding="utf-8")
+    assert 'g.windows_only ? "windows"' in (REPO / "deploy" / "repo" / "index.html").read_text(encoding="utf-8")

@@ -31,7 +31,8 @@ GUIDES: list[dict] = [
                ("Trust the certificate", "The browser stops warning about the laptop's own certificate.", "trust", ""),
                ("Check it", "The smoke test: every role signs in, every area answers.", "test smoke", ""),
                ("Sign in", "https://localhost: the logins are printed by eax logins.", "logins", "")]},
-    {"id": "lite", "title": "EA Explorer Lite", "for": "EA Explorer for one person on their own Windows desktop: this computer only, no sign-in, a tray icon (D1078)",
+    {"id": "lite", "title": "EA Explorer Lite", "for": "EA Explorer for one person on their own Windows desktop: this computer only, no sign-in, a tray icon (D1078); Windows only for now (D1086)",
+     "windows_only": True,
      "steps": [("The Lite install", "On the deploy page, EA Explorer Lite: download ea-explorer-lite.cmd and double-click it. It finds Docker Desktop (or installs it from Docker's own installer), makes Lite's settings, gets the images, starts EA Explorer Lite, puts its tray app in the Start menu and opens the browser.", "", ""),
                ("Or by hand", "Docker Desktop running (Docker Compose 2.24.4 or later); Lite's settings: every password strong and random, never shown.", "init lite", "config"),
                ("Start", "The core first, then the rest; https://localhost/ opens with no sign-in.", "up --wait-all", "running"),
@@ -204,7 +205,9 @@ def markdown(gid: str) -> str:
     lines += ["## Steps", ""]
     for i, (title, said, command, _chk) in enumerate(g["steps"], 1):
         lines += [f"### {i}. {title}", "", _PLACE.sub(lambda m: f"`{m.group(0)}`", said), ""]
-        if command:
+        if command and g.get("windows_only"):          # EA Explorer Lite: Windows only for now (D1086)
+            lines += ["Windows (PowerShell):", "", "```", windows(command), "```", ""]
+        elif command:
             lines += ["Windows (PowerShell):", "", "```", windows(command), "```", "", "Linux or macOS:", "", "```",
                       unix(command), "```", ""]
     return "\n".join(lines).rstrip() + "\n"
@@ -238,10 +241,11 @@ CHANGES_EVERYTHING = ("restore ", "update", "rollback", "clean-", "cleanup")
 def listing() -> list[dict]:
     """The guides with their steps and the values they need, for the Setup page and Jenkins (pure)."""
     return [{"id": g["id"], "title": g["title"], "for": g["for"], "doc": f"docs/guides/{g['id']}.md",
+             "windows_only": bool(g.get("windows_only")),
              "params": [{"key": k, "label": PARAMS[k][0], "example": PARAMS[k][1], "optional": k in OPTIONAL}
                         for k in params_of(g)],
              "steps": [{"title": t, "say": s, "command": c, "check": k,
-                        "windows": windows(c) if c else "", "unix": unix(c) if c else ""} for t, s, c, k in g["steps"]]}
+                        "windows": windows(c) if c else "", "unix": unix(c) if c and not g.get("windows_only") else ""} for t, s, c, k in g["steps"]]}
             for g in GUIDES]
 
 
