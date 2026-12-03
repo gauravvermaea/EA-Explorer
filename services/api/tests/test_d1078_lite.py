@@ -289,3 +289,10 @@ def test_the_installers_powershell_has_no_variable_before_a_colon():
         s = (REPO / "deploy" / "repo" / "downloads" / name).read_text(encoding="utf-8")
         bad = [m.group(0) for m in re.finditer(r"\$(\w+):(?!:)", s) if m.group(1).lower() not in ("env", "global", "script", "using")]
         assert not bad, (name, bad)
+
+
+def test_the_start_waits_for_keycloak_only_where_there_is_one():
+    """D1092: Lite has no Keycloak, so the core's wait needs the API alone (it waited the whole 15 minutes)."""
+    ps = (REPO / "eax.ps1").read_text(encoding="utf-8")
+    assert "function Wait-Core([int]$Minutes = 15, [int]$Want = 2)" in ps and "$rows.Count -ge $Want" in ps
+    assert 'Wait-Core -Want $(if ($t.First -contains "keycloak") { 2 } else { 1 })' in ps

@@ -343,8 +343,9 @@ function Write-DockerMiss($err) {
     Write-Log "  Windows could not start docker just now ($($err.Exception.Message.Split([Environment]::NewLine)[0])); trying again." "Yellow"
     Write-Log "  If this keeps happening the laptop is short of memory: close other programs, or let Windows grow its paging file (System > About > Advanced system settings > Performance > Virtual memory)." "Yellow"
 }
-# waits until the API (every copy) and Keycloak say healthy; shows each change; false when one stopped or it took too long
-function Wait-Core([int]$Minutes = 15) {
+# waits until the API (every copy) and Keycloak say healthy; shows each change; false when one stopped or it took too long.
+# $Want: how many must answer; 1 where there is no Keycloak (EA Explorer Lite, D1092), which waited the whole 15 minutes
+function Wait-Core([int]$Minutes = 15, [int]$Want = 2) {
     $until = (Get-Date).AddMinutes($Minutes)
     $last = ""
     while ((Get-Date) -lt $until) {
@@ -356,7 +357,7 @@ function Wait-Core([int]$Minutes = 15) {
         $ErrorActionPreference = $old
         $now = ($rows | ForEach-Object { $p = $_ -split "\|"; "$($p[0]): $(if ($p[2]) { $p[2] } else { $p[1] })" }) -join ", "
         if ($now -and $now -ne $last) { Write-Log "  $now"; $last = $now }
-        if ($rows.Count -ge 2 -and -not ($rows | Where-Object { ($_ -split "\|")[2] -ne "healthy" })) { return $true }
+        if ($rows.Count -ge $Want -and -not ($rows | Where-Object { ($_ -split "\|")[2] -ne "healthy" })) { return $true }
         if ($rows | Where-Object { ($_ -split "\|")[1] -in @("exited", "dead") }) {
             Write-Log "A core container stopped; see .\eax logs api (or keycloak)." "Red"
             return $false
@@ -420,7 +421,7 @@ function Invoke-Up([string[]]$Names, [switch]$NoThrow) {
     if ($code -ne 0) { return $code }
     Write-Log "Waiting for the API and sign-in to be ready (the database upgrade and the built-in models come first)..."
     $started = Get-Date
-    $ready = Wait-Core
+    $ready = Wait-Core -Want $(if ($t.First -contains "keycloak") { 2 } else { 1 })
     if ($WaitAll) {          # --wait-all: the rest now, in this window, and wait until everything is up
         Invoke-Later
         Wait-All
