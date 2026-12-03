@@ -1,4 +1,4 @@
-# What EA Explorer does today (version 15.0.0)
+# What EA Explorer does today (version 16.0.0)
 
 One page for anyone weighing EA Explorer up: what is **built and in the box today**, area by area, and what is still
 **planned**, with its build phase. "Planned" adds to what is already there; it does not mean an area is missing.
@@ -6,7 +6,7 @@ Every phase in detail: [build-phases.md](build-phases.md). Decisions: [decisions
 
 | Area | Today |
 | --- | --- |
-| Cost and licence | Free and open source (AGPL-3.0); no charge per user, per object or per module. Self-hosted: one laptop, one server or your cloud |
+| Cost and licence | Free and open source (AGPL-3.0); no charge per user, per object or per module. Self-hosted: one laptop, one server or your cloud; EA Explorer Lite for one person on their own Windows desktop, with no sign-in (16.0.0) |
 | Metamodel and standards | ArchiMate 4 and the TOGAF 10 content metamodel built in; your own metamodels, edited, versioned, reviewed and pushed down to the models that use them |
 | Diagrams and visual analysis | Over a dozen kinds of picture drawn from the repository itself, so they are never out of date; each can be saved as a drawn view |
 | Reports and BI | 154 ready-made reports and dashboards and 58 viewpoints (each as diagram, catalogue, heat map, matrix and relationship list), roadmaps, value stream maps, gap, comparison and common analysis, quality dashboards; Apache Superset for your own |

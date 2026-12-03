@@ -300,6 +300,15 @@
     "versions/0133_release_15_0_0.py": "878100da002d3a95e627b7ed95334cde23a9409ebdc148b2d305663da368e633",
     "sql/0133_release_15_0_0.sql": "bb757fb20faf7f08112a07a7be0fb3e3c0424f7267dacc0cd9eee1b295fa4e44"
    }
+  },
+  {
+   "version": "16.0.0",
+   "from": "15.0.0",
+   "head": "0134_release_16_0_0",
+   "files": {
+    "versions/0134_release_16_0_0.py": "1949602b41d3a23633192d52bbc27d86d9b92ee7bde592a7cee8de9c3a6881df",
+    "sql/0134_release_16_0_0.sql": "9a3db7c1fe3c9ba4a7abe5eac30633ea1da48e964eaaa9043ad2083f483766c7"
+   }
   }
  ]
 }
