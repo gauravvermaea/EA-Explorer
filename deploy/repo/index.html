@@ -613,7 +613,24 @@ function renderQuick() {
   bindCrumbs();
 }
 
-// EA Explorer Lite (Release 16, R27.11; D1078, D1083): one person on their own desktop, Windows, one file to run
+// EA Explorer Lite (Release 16, R27.11; D1078, D1083): one person on their own desktop, Windows, one file to run.
+// Lite came in 16.0.0: only releases from then on are offered, and this page's own release when it is newer than every
+// published one (a release candidate being tried, D1088), whose install comes from this page and the deploy repository's main.
+const LITE_FROM = "16.0.0";
+const isCandidate = (v) => v === VERSION && !RELEASES.includes(v) && vcmp(v, RELEASES[0] || "0.0.0") > 0;
+function liteVersions() {
+  const out = RELEASES.filter((v) => vcmp(v, LITE_FROM) >= 0);
+  if (!out.includes(VERSION) && vcmp(VERSION, out[0] || "0.0.0") > 0 && vcmp(VERSION, LITE_FROM) >= 0) out.unshift(VERSION);
+  return out;
+}
+const liteVersion = () => (liteVersions().includes(A.lite_version) ? A.lite_version : liteVersions()[0]);
+function liteVersionHtml() {
+  const vs = liteVersions();
+  return `<div class="field"><label>Which release</label><div class="choices">${vs.map((v, i) =>
+    `<label><input type="radio" name="lite_version" value="${esc(v)}" data-lv="1" ${v === liteVersion() ? "checked" : ""}>${esc(v)}${
+      isCandidate(v) ? " (release candidate, to try)" : i === 0 ? " (the newest)" : ""}</label>`).join("")}</div>
+    <div class="hint">Lite came in ${LITE_FROM}: only releases from then on have it.</div></div>`;
+}
 function renderLite() {
   $("#main").innerHTML = `${crumbs()}<div class="card"><h2>EA Explorer Lite: one person, on your own desktop</h2>
     <p class="lead">For an independent consultant or a lone architect: EA Explorer on this computer only, with no sign-in,
@@ -621,8 +638,8 @@ function renderLite() {
     it, and back it up to a folder you choose (a OneDrive, Google Drive or Dropbox folder takes the backups off this
     computer). Models, projects, views, the library, reports and your own AI all work as in the full EA Explorer; what Lite
     does not offer (people and access, other sites, disaster recovery, the self-test) is shown greyed out.</p>${guidesLine("lite")}
-    ${fieldHtml("version")}
-    <div class="nav"><button class="primary" id="dl_lite">Download for Windows (${esc(pickedVersion())})</button></div>
+    ${liteVersionHtml()}
+    <div class="nav"><button class="primary" id="dl_lite">Download for Windows (${esc(liteVersion())})</button></div>
     <p class="small" id="dl_said"></p>
     <ul class="check"><li>Double-click <code>ea-explorer-lite.cmd</code>. A window shows each step. If Windows says it protected your PC,
       press <b>More info</b>, then <b>Run anyway</b> (the file is not signed).</li>
@@ -633,8 +650,8 @@ function renderLite() {
       <li>EA Explorer Lite and the full EA Explorer are not run on one computer at the same time.</li></ul>
     <p class="small">Needs Windows 10 or 11, 8 GB of memory and 20 GB of free disk. A model or project moves to a full
     EA Explorer as a package whenever you need a team.</p></div>`;
-  $("#dl_lite").onclick = () => basicDownload("cmd", "lite");
-  $("#main").querySelectorAll("[data-k]").forEach((el) => el.addEventListener("change", () => { A[el.dataset.k] = el.value; render(); }));
+  $("#dl_lite").onclick = () => basicDownload("cmd", "lite", liteVersion());
+  $("#main").querySelectorAll("[data-lv]").forEach((el) => el.addEventListener("change", () => { A.lite_version = el.value; render(); }));
   bindCrumbs();
 }
 
@@ -642,14 +659,15 @@ function renderLite() {
 // its own script; this page's copy when GitHub cannot be reached and it is this page's release
 const RAW = DEPLOY_REPO.replace("https://github.com/", "https://raw.githubusercontent.com/");
 const basicUrl = (v, kind, which = "basic") => `${RAW}/v${v}/downloads/ea-explorer-${which}.${kind}`;
-async function basicDownload(kind, which = "basic") {
-  const v = pickedVersion(), name = `ea-explorer-${which}.${kind}`, said = $("#dl_said");
+async function basicDownload(kind, which = "basic", version = "") {
+  const v = version || pickedVersion(), name = `ea-explorer-${which}.${kind}`, said = $("#dl_said");
+  const candidate = isCandidate(v);       // not published yet: this page's copy, which takes the deploy repository's main (D1088)
   let text = "";
-  if (!IN_APP) { try { const res = await fetch(basicUrl(v, kind, which)); if (res.ok) text = await res.text(); } catch (e) { text = ""; } }
+  if (!IN_APP && !candidate) { try { const res = await fetch(basicUrl(v, kind, which)); if (res.ok) text = await res.text(); } catch (e) { text = ""; } }
   if (!text && v === VERSION) { try { const res = await fetch(`downloads/${name}`); if (res.ok) text = await res.text(); } catch (e) { text = ""; } }
   if (!text) { if (said) said.textContent = `The ${v} ${which === "lite" ? "Lite" : "basic"} install could not be fetched from the deploy repository just now: try again, or pick ${VERSION}.`; return; }
-  // a release's script takes that release's files (older scripts took the newest)
-  text = text.replace(/archive\/refs\/heads\/main\.(tar\.gz|zip)/g, (m, ext) => `archive/refs/tags/v${v}.${ext}`);
+  // a release's script takes that release's files (older scripts took the newest); a release candidate keeps main
+  if (!candidate) text = text.replace(/archive\/refs\/heads\/main\.(tar\.gz|zip)/g, (m, ext) => `archive/refs/tags/v${v}.${ext}`);
   download(name, text);
   if (said) said.textContent = `Downloaded ${name} for EA Explorer ${v}.`;
 }

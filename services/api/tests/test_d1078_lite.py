@@ -272,3 +272,12 @@ def test_lite_is_windows_only_for_now():
     assert "Linux or macOS" not in S.markdown("lite") and "Linux or macOS" in S.markdown("laptop")
     assert "EA Explorer Lite runs on Windows only for now" in (REPO / "eax.sh").read_text(encoding="utf-8")
     assert 'g.windows_only ? "windows"' in (REPO / "deploy" / "repo" / "index.html").read_text(encoding="utf-8")
+
+
+def test_the_lite_tile_offers_lite_releases_and_a_release_candidate():
+    """D1088: Lite came in 16.0.0; the page's own release is offered while it is newer than every published one."""
+    page = (REPO / "deploy" / "repo" / "index.html").read_text(encoding="utf-8")
+    assert 'const LITE_FROM = "16.0.0";' in page and "${liteVersionHtml()}" in page
+    assert 'basicDownload("cmd", "lite", liteVersion())' in page
+    assert "if (!candidate) text = text.replace(" in page          # a release candidate keeps the deploy repository's main
+    assert "if (!IN_APP && !candidate)" in page
