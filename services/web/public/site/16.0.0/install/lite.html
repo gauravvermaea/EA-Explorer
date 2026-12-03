@@ -1,0 +1,68 @@
+<!doctype html>
+<html lang="en-GB">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>EA Explorer Lite · EA Explorer</title>
+<meta name="description" content="EA Explorer Lite">
+<link rel="canonical" href="https://gauravvermaea.github.io/EA-Explorer/16.0.0/install/lite.html">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="EA Explorer">
+<meta property="og:title" content="EA Explorer Lite · EA Explorer">
+<meta property="og:description" content="EA Explorer Lite">
+<meta property="og:url" content="https://gauravvermaea.github.io/EA-Explorer/16.0.0/install/lite.html">
+<link rel="stylesheet" href="../assets/site.css">
+</head>
+<body data-root="../">
+<a class="skip" href="#main">Skip to the page</a>
+<header class="top">
+  <a class="brand" href="../index.html">EA Explorer</a>
+  <nav class="sections" aria-label="The site"><a href="../index.html">Home</a><a href="../features.html">Features</a><a href="../roles/index.html">Your role</a><a href="../concepts/index.html">Concepts</a><a href="../how-do-i/index.html">How do I</a><a href="../faq.html">Questions</a><a href="../guides/index.html">Guides</a><a href="../printed-guides/index.html">Printed guides</a><a href="../reports/index.html">Reports</a><a href="../integrate/index.html">Integrate</a><a href="../platform/index.html">Platform</a><a href="../install/index.html" class="here">Install and run</a><a href="../releases/index.html">Releases</a><a href="../videos.html">Videos</a><a href="../further-reading.html">Further reading</a></nav>
+  <form class="search" role="search" action="../search.html">
+    <input type="search" name="q" placeholder="Search the site" aria-label="Search the site">
+  </form>
+</header>
+<main id="main" class="page">
+  <article>
+    <h1>EA Explorer Lite</h1>
+    <p class="page-tools"><button type="button" class="print">Print or save as PDF</button></p>
+    
+    
+    
+    
+    <p>EA Explorer for one person on their own Windows desktop: this computer only, no sign-in, a tray icon (D1078); Windows only for now (D1086).</p>
+<p>On screen: System Admin &gt; Tools &gt; Setup &gt; Setup guides &gt; EA Explorer Lite (the deploy page, the same as the deploy repository's: https://gauravvermaea.github.io/EA-Explorer-Deploy/), where you fill in your values and get every command ready to copy. On the machine: <code>eax setup lite</code>. In Jenkins: the <code>setup</code> pipeline with <code>lite</code>.</p>
+<h2 id="steps">Steps</h2>
+<h3 id="1-the-lite-install">1. The Lite install</h3>
+<p>On the deploy page, EA Explorer Lite: download ea-explorer-lite.cmd and double-click it. It finds Docker Desktop (or installs it from Docker's own installer), makes Lite's settings, gets the images, starts EA Explorer Lite, puts its tray app in the Start menu and opens the browser.</p>
+<h3 id="2-or-by-hand">2. Or by hand</h3>
+<p>Docker Desktop running (Docker Compose 2.24.4 or later); Lite's settings: every password strong and random, never shown.</p>
+<p>Windows (PowerShell):</p>
+<pre class="code"><code>.\eax init lite</code></pre>
+<h3 id="3-start">3. Start</h3>
+<p>The core first, then the rest; https://localhost/ opens with no sign-in.</p>
+<p>Windows (PowerShell):</p>
+<pre class="code"><code>.\eax up --wait-all</code></pre>
+<h3 id="4-trust-the-certificate">4. Trust the certificate</h3>
+<p>The browser stops warning about Lite's own certificate.</p>
+<p>Windows (PowerShell):</p>
+<pre class="code"><code>.\eax trust</code></pre>
+<h3 id="5-back-it-up">5. Back it up</h3>
+<p>From the tray icon: Backup folder… (a OneDrive, Google Drive or Dropbox folder takes it off this computer), then Daily backup (the last 10 kept). Or now:</p>
+<p>Windows (PowerShell):</p>
+<pre class="code"><code>.\eax backup</code></pre>
+    
+  </article>
+</main>
+<footer class="foot">
+  <span>EA Explorer: free and open source (AGPL-3.0).</span>
+  <span class="site-build" data-version="16.0.0">Version 16.0.0</span>
+  <a href="https://www.youtube.com/@ea-explorer-os" target="_blank" rel="noopener">Videos on YouTube ↗</a>
+  <a href="https://gauravvermaea.github.io/EA-Explorer-Deploy/" target="_blank" rel="noopener">Install it: the deploy page ↗</a>
+  <a href="https://github.com/gauravvermaea/EA-Explorer" target="_blank" rel="noopener">The code on GitHub ↗</a>
+  <span class="printed-from">Printed from the EA Explorer website: install/lite.html</span>
+</footer>
+<script src="../assets/search-index.js"></script>
+<script src="../assets/site.js"></script>
+</body>
+</html>

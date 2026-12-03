@@ -1,0 +1,81 @@
+<!doctype html>
+<html lang="en-GB">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Connect your AI assistant · EA Explorer</title>
+<meta name="description" content="Your own AI app talks to EA Explorer through MCP, as you, with your permissions: on a server, on a laptop, and from Claude Code.">
+<link rel="canonical" href="https://gauravvermaea.github.io/EA-Explorer/16.0.0/how-do-i/connect-your-ai-assistant.html">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="EA Explorer">
+<meta property="og:title" content="Connect your AI assistant · EA Explorer">
+<meta property="og:description" content="Your own AI app talks to EA Explorer through MCP, as you, with your permissions: on a server, on a laptop, and from Claude Code.">
+<meta property="og:url" content="https://gauravvermaea.github.io/EA-Explorer/16.0.0/how-do-i/connect-your-ai-assistant.html">
+<link rel="stylesheet" href="../assets/site.css">
+</head>
+<body data-root="../">
+<a class="skip" href="#main">Skip to the page</a>
+<header class="top">
+  <a class="brand" href="../index.html">EA Explorer</a>
+  <nav class="sections" aria-label="The site"><a href="../index.html">Home</a><a href="../features.html">Features</a><a href="../roles/index.html">Your role</a><a href="../concepts/index.html">Concepts</a><a href="../how-do-i/index.html" class="here">How do I</a><a href="../faq.html">Questions</a><a href="../guides/index.html">Guides</a><a href="../printed-guides/index.html">Printed guides</a><a href="../reports/index.html">Reports</a><a href="../integrate/index.html">Integrate</a><a href="../platform/index.html">Platform</a><a href="../install/index.html">Install and run</a><a href="../releases/index.html">Releases</a><a href="../videos.html">Videos</a><a href="../further-reading.html">Further reading</a></nav>
+  <form class="search" role="search" action="../search.html">
+    <input type="search" name="q" placeholder="Search the site" aria-label="Search the site">
+  </form>
+</header>
+<main id="main" class="page">
+  <article>
+    <h1>Connect your AI assistant</h1>
+    <p class="who">For: Practising architects, Developers</p><p class="page-tools"><button type="button" class="print">Print or save as PDF</button></p>
+    <p class="summary">Your own AI app talks to EA Explorer through MCP, as you, with your permissions: on a server, on a laptop, and from Claude Code.</p>
+    <figure class="shot"><img src="../shots/connect-your-ai-assistant.png" alt="The screen: Connect your AI assistant" loading="lazy"><figcaption>The screen: <code>#/mcp</code></figcaption></figure>
+    <nav class="toc" aria-label="On this page"><strong>On this page</strong><ul><li><a href="#why-do-this">Why do this</a></li><li><a href="#which-way-to-connect">Which way to connect</a></li><li><a href="#steps">Steps</a></li><li><a href="#worked-example-claude-code">Worked example: Claude Code</a></li><li><a href="#worked-example-claude-desktop">Worked example: Claude Desktop</a></li><li><a href="#what-happens-after">What happens after</a></li><li><a href="#if-something-goes-wrong">If something goes wrong</a></li><li><a href="#related">Related</a></li></ul></nav>
+    
+    <h2 id="why-do-this">Why do this</h2>
+<p>EA Explorer has no AI of its own: it lets the assistant you already use connect through the Model Context Protocol (MCP) and work with your rights, no more. Once connected you can ask it to explore a model, compare two, find gaps, draft entities or a metamodel change, and it does the searching and cross-checking while you decide. See <a href="../concepts/ai-in-ea-explorer.html">AI in EA Explorer</a>.</p>
+<p>Every tool that would change something first answers with a preview and asks for your yes, and the model is tagged before the change, so anything an assistant did can be undone. Every call it makes is kept in your AI activity.</p>
+<p><strong>In TOGAF terms:</strong> Outside the standard's method, but in service of it: AI speeds up gathering content (phases B to D), analysis (E) and reporting to stakeholders, with people reviewing every change. See <a href="../concepts/ea-explorer-and-togaf.html">EA Explorer and the TOGAF Standard</a>.</p>
+<p><strong>The goal:</strong> Your own AI assistant works on the repository as you, and you can see everything it did.</p>
+<blockquote class="before"><p><strong>Before you start</strong> MCP is switched on in your installation (System Admin › Settings › System settings), and your AI app can use MCP connectors. On a laptop, a token of your own with the <strong>MCP</strong> area (see <a href="../how-do-i/get-a-token-or-api-key.html">Get a token or an API key</a>).</p></blockquote>
+<h2 id="which-way-to-connect">Which way to connect</h2>
+<div class="table"><table><thead><tr><th>Where EA Explorer runs</th><th>Your AI app</th><th>How</th></tr></thead><tbody><tr><td>A server with a public <code>https://</code> address</td><td>Claude (web or desktop) or another app with remote connectors</td><td>Add <code>https://&lt;your EA Explorer address&gt;/mcp</code> as a connector; sign in through the browser</td></tr><tr><td>A laptop or a server inside your network</td><td>Claude Code</td><td><code>claude mcp add</code>, with your token</td></tr><tr><td>A laptop or a server inside your network</td><td>Claude Desktop</td><td>Its config file, with <code>mcp-remote</code> and your token</td></tr></tbody></table></div>
+<p>A remote connector is called from the AI provider's servers, not your computer, so it cannot reach <code>localhost</code> or an address only your network knows. Use Claude Code or the config file for those.</p>
+<h2 id="steps">Steps</h2>
+<ol><li>Open <strong>AI (MCP) › Connect your AI assistant</strong> and copy the address shown.</li><li>On a server with a public address: add it as a connector in your AI app, and sign in to EA Explorer when the browser asks.</li><li>Otherwise: make a token with the <strong>MCP</strong> area (and read-write only if the assistant should change things), then add it as below.</li><li>Ask something simple: <em>list the models I can see</em>.</li><li>Open <strong>AI (MCP) › My AI activity</strong>: the call is there.</li></ol>
+<h2 id="worked-example-claude-code">Worked example: Claude Code</h2>
+<p>In PowerShell (not cmd, which mistakes some signs in a token), with your token in an environment variable:</p>
+<pre class="code"><code>$env:EAX_TOKEN = &quot;eaxt_your_secret&quot;
+claude mcp add --transport http eaexplorer https://ea.example.com/mcp --header &quot;Authorization: Bearer $env:EAX_TOKEN&quot;</code></pre>
+<h2 id="worked-example-claude-desktop">Worked example: Claude Desktop</h2>
+<p>Claude Desktop needs Node.js (for <code>npx</code>). Open <strong>Settings › Developer › Edit Config</strong> (on Windows the file is <code>%APPDATA%\Claude\claude_desktop_config.json</code>) and add:</p>
+<pre class="code"><code>{
+  &quot;mcpServers&quot;: {
+    &quot;eaexplorer&quot;: {
+      &quot;command&quot;: &quot;npx&quot;,
+      &quot;args&quot;: [&quot;-y&quot;, &quot;mcp-remote&quot;, &quot;https://ea.example.com/mcp&quot;, &quot;--header&quot;, &quot;Authorization:${EAX_TOKEN}&quot;],
+      &quot;env&quot;: { &quot;EAX_TOKEN&quot;: &quot;Bearer eaxt_your_secret&quot; }
+    }
+  }
+}</code></pre>
+<p>Save, quit Claude Desktop completely (from the system tray too) and start it again: <strong>eaexplorer</strong> appears among its tools. The token sits in <code>env</code> so that no sign in it is changed on the way.</p>
+<p>On a laptop with its own certificate, Node does not read the Windows certificate store: trust the certificate once with <code>.\eax trust</code>, then <code>setx NODE_EXTRA_CA_CERTS &quot;&lt;EA-Enterpise&gt;\work\data\tls\ca.crt&quot;</code> and open a new window.</p>
+<h2 id="what-happens-after">What happens after</h2>
+<ul><li>It reads only what you may read and changes only what you may change. A token with the MCP area read only gets the reading tools only.</li><li>A change is shown first, done only after your yes, and the model is tagged before it.</li><li><strong>AI (MCP) › My AI activity</strong> lists every call; <strong>AI (MCP) › What it can do</strong> lists every tool, as tiles.</li><li>Answers carry links back to the models and entities they talk about.</li></ul>
+<h2 id="if-something-goes-wrong">If something goes wrong</h2>
+<div class="table"><table><thead><tr><th>What you see</th><th>Why</th><th>What to do</th></tr></thead><tbody><tr><td>The connector cannot reach the address</td><td>A remote connector cannot reach <code>localhost</code> or an inside address</td><td>Use Claude Code or the config file</td></tr><tr><td><code>401</code></td><td>The token is wrong, revoked or expired</td><td>Make a new one</td></tr><tr><td><code>403</code> "… has no access to MCP."</td><td>The token has no MCP area</td><td>Make a token with the MCP area</td></tr><tr><td>A certificate error from Node</td><td>Node does not trust the laptop's certificate</td><td><code>NODE_EXTRA_CA_CERTS</code>, as above</td></tr><tr><td>No tools appear in Claude Desktop</td><td>It was not restarted completely</td><td>Quit it from the system tray and start it again</td></tr></tbody></table></div>
+<h2 id="related">Related</h2>
+<ul><li><a href="../how-do-i/explore-a-model-with-ai.html">Explore a model with AI</a></li><li><a href="../how-do-i/get-a-token-or-api-key.html">Get a token or an API key</a></li></ul>
+    
+  </article>
+</main>
+<footer class="foot">
+  <span>EA Explorer: free and open source (AGPL-3.0).</span>
+  <span class="site-build" data-version="16.0.0">Version 16.0.0</span>
+  <a href="https://www.youtube.com/@ea-explorer-os" target="_blank" rel="noopener">Videos on YouTube ↗</a>
+  <a href="https://gauravvermaea.github.io/EA-Explorer-Deploy/" target="_blank" rel="noopener">Install it: the deploy page ↗</a>
+  <a href="https://github.com/gauravvermaea/EA-Explorer" target="_blank" rel="noopener">The code on GitHub ↗</a>
+  <span class="printed-from">Printed from the EA Explorer website: how-do-i/connect-your-ai-assistant.html</span>
+</footer>
+<script src="../assets/search-index.js"></script>
+<script src="../assets/site.js"></script>
+</body>
+</html>
