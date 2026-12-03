@@ -15,6 +15,8 @@ import { NewGapDialog } from "./Versions";
 import { projectPhaseEnabled } from "./iterations";
 import { MoveProjectToArchiveDialog } from "./Archive";
 import { GitPicker, GitPushDialog } from "./GitPlace";
+import { LITE } from "./lite";
+import { GetProjectFromGit, ProjectGitPanel } from "./LiteGit";
 
 const shortPhase = (ph) => ph.name.replace(/^Phase /, "").replace(" Architecture", "").replace(" (repository-wide)", "");
 
@@ -331,6 +333,7 @@ export function ProjectBackupPanel({ p }) {
       {archiving && <MoveProjectToArchiveDialog p={p} superAdmin={superAdmin} onClose={() => setArchiving(false)} />}
       {gitFile && <GitPushDialog Modal={Modal} title={`Put ${gitFile} on git`} source={{ source: "project-backup", project: p.id, file: gitFile }}
         onClose={() => setGitFile("")} />}
+      {LITE && <ProjectGitPanel p={p} />}
     </div>
   );
 }
@@ -379,6 +382,7 @@ export function RestoreDialog({ p, b, over = false, onClose }) {
 
 // a project backup file from this installation or another, restored as a new project (Project admin › Wizards)
 export function RestoreProjectFile({ onClose }) {
+  const [fromGit, setFromGit] = useState(false);   // EA Explorer Lite: a project from its GitHub repository (D1085)
   const [file, setFile] = useState(null);
   const [name, setName] = useState("");
   const [busy, setBusy] = useState(false);
@@ -392,6 +396,7 @@ export function RestoreProjectFile({ onClose }) {
       if (r?.project) window.location.hash = `#/projects/${r.project}`;
     } catch (e) { setErr(e.message); setBusy(false); }
   }
+  if (fromGit) return <GetProjectFromGit onClose={onClose} />;
   return (
     <Modal title="Restore a project from a backup file" onClose={onClose}
       actions={<><button onClick={onClose}>Cancel</button><button className="primary" disabled={busy || !file} title={(busy) ? "Wait: it is still working." : (!file) ? "Choose a file first." : ""} onClick={run}>{busy ? "Restoring…" : "Restore"}</button></>}>
@@ -402,6 +407,7 @@ export function RestoreProjectFile({ onClose }) {
         {!file && <details className="git-from"><summary>Or take it from a git repository</summary>
           <GitPicker suffix=".eaxproject.zip" onFile={(f) => setFile(f)} /></details>}
         {file && <p className="small">Chosen: <b>{file.name}</b></p>}
+        {LITE && !file && <p className="small"><button className="linkish" onClick={() => setFromGit(true)}>Or get a project from its GitHub repository…</button></p>}
         <Field label="Name" hint="(optional)"><input value={name} onChange={(e) => setName(e.target.value)} /></Field>
         {err && <p className="status bad">{err}</p>}
       </div>
