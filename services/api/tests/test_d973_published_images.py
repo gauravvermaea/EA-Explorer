@@ -39,7 +39,7 @@ def test_the_eleven_images_are_published_and_only_ours():
         assert f'target "{name}"' in BAKE and f'tags("{name}")' in BAKE
     for upstream in ("postgres", "keycloak", "valkey", "mayan", "nginx"):
         assert f'target "{upstream}"' not in BAKE                     # used as their makers publish them
-    assert 'variable "PLATFORMS" { default = "linux/amd64,linux/arm64" }' in BAKE
+    assert 'variable "PLATFORMS" { default = "linux/amd64" }' in BAKE and "linux/arm64" not in BAKE   # no ARM (D1091)
 
 
 def test_the_workflow_publishes_to_both_registries_when_a_release_is_tagged():

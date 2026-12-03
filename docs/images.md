@@ -1,7 +1,7 @@
 # The images: what is ours and what we changed
 
 EA Explorer runs as a set of containers. Eleven of the images are **ours**: we build them, and we publish them for every
-release to Docker Hub and to GitHub's registry, for Intel/AMD and ARM machines (D973). Every other image is used
+release to Docker Hub and to GitHub's registry, for Intel/AMD machines (D973; no ARM since 16.0.0, D1091). Every other image is used
 **exactly as its maker publishes it**, at the version pinned in the compose file; for those we only add settings files,
 mounted when the container starts. This page says which is which, and exactly what we change.
 

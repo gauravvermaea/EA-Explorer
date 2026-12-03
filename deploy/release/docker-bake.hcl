@@ -1,5 +1,5 @@
 # The images EA Explorer publishes (Release 14.8.1, D973; eax, D976): built by `docker buildx bake` from the published workflow
-# (.github/workflows/publish-images.yml) when a release is tagged, for Intel/AMD and ARM, and pushed to Docker Hub and
+# (.github/workflows/publish-images.yml) when a release is tagged, for Intel/AMD only (no ARM: D1091), and pushed to Docker Hub and
 # GitHub's registry. Only our own images are here; PostgreSQL, Valkey, nginx, Keycloak, Mayan, k6 and SonarQube are used
 # as their makers publish them (docs/images.md says which version of each, and what we change in ours).
 #
@@ -17,7 +17,7 @@ variable "MINOR" { default = "" }                 # 14.8 for 14.8.0: a tag that 
 variable "LATEST" { default = "false" }           # "true": also tag latest (a release, not a test build)
 variable "HUB" { default = "eaexplorer/" }        # Docker Hub: <HUB><image>, e.g. eaexplorer/api or gauravvermaea/eaexplorer-api
 variable "GHCR" { default = "" }                  # GitHub's registry, e.g. ghcr.io/gauravvermaea/eaexplorer- ("" leaves it out)
-variable "PLATFORMS" { default = "linux/amd64,linux/arm64" }
+variable "PLATFORMS" { default = "linux/amd64" }   # Intel/AMD only (owner, 3 Dec 2026: "no we do not want ARM"; D1091)
 
 function "tags" {
   params = [name]
