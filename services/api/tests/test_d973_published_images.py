@@ -85,3 +85,15 @@ def test_the_page_names_every_upstream_and_what_we_change():
         assert f"`{default}`" in PAGE, f"docs/images.md does not name {default} (docker-compose.yml)"
     for words in ("our plugin", "the database drivers", "our plugins", "the test data", "exactly as its maker publishes it"):
         assert words in PAGE
+
+
+def test_the_eleven_can_be_published_for_intel_and_amd_alone():
+    """D1087: Run workflow with "intel" builds the same eleven, tagged the same, for linux/amd64 only (no ARM emulation)."""
+    group = re.search(r'group "intel" \{\s*targets = \[([^\]]*)\]', BAKE).group(1)
+    assert re.findall(r'"([\w-]+)"', group) == [f"{n}-intel" for n in OURS]
+    for name in OURS:
+        block = re.search(rf'target "{name}-intel" \{{([^}}]*)\}}', BAKE).group(1)
+        assert f'inherits  = ["{name}"]' in block and 'platforms = ["linux/amd64"]' in block
+    for base in ("api", "library", "testrunner"):                    # their bases built for Intel/AMD too
+        assert f'base = "target:{base}-base-intel"' in BAKE and f'target "{base}-base-intel"' in BAKE
+    assert "${INPUT_IMAGES//,/ }" in FLOW                             # the workflow passes "intel" to bake as it is

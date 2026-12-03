@@ -10,6 +10,7 @@
 #
 #   docker buildx bake -f deploy/release/docker-bake.hcl                     # build every image here (no push)
 #   VERSION=14.8.0 MINOR=14.8 docker buildx bake -f deploy/release/docker-bake.hcl --push
+#   docker buildx bake -f deploy/release/docker-bake.hcl intel               # the eleven for Intel/AMD only (D1087)
 
 variable "VERSION" { default = "dev" }
 variable "MINOR" { default = "" }                 # 14.8 for 14.8.0: a tag that follows the newest patch
@@ -120,4 +121,71 @@ target "eax" {
   inherits = ["_common"]
   context  = "deploy/eax"
   tags     = tags("eax")
+}
+
+# ---------------------------------------------------------------- Intel/AMD only (owner, 3 Dec 2026, 15:30: "Can we stop it and do
+# it without ARM?"; D1087): the same eleven images and tags, built for linux/amd64 alone, which takes a fraction of the time
+# (ARM is built on GitHub's Intel machines by emulation: the screens' npm install alone takes over an hour). Run by hand:
+# Actions > Publish images > Run workflow, "Only these images": intel. A tagged release still builds both.
+group "intel" {
+  targets = ["api-intel", "web-intel", "backup-intel", "library-intel", "views-intel", "ops-intel", "drawio-intel", "superset-intel", "jenkins-intel", "testrunner-intel", "eax-intel"]
+}
+target "api-base-intel" {
+  inherits  = ["api-base"]
+  platforms = ["linux/amd64"]
+}
+target "library-base-intel" {
+  inherits  = ["library-base"]
+  platforms = ["linux/amd64"]
+}
+target "testrunner-base-intel" {
+  inherits  = ["testrunner-base"]
+  platforms = ["linux/amd64"]
+}
+target "api-intel" {
+  inherits  = ["api"]
+  platforms = ["linux/amd64"]
+  contexts  = { base = "target:api-base-intel" }
+}
+target "web-intel" {
+  inherits  = ["web"]
+  platforms = ["linux/amd64"]
+}
+target "backup-intel" {
+  inherits  = ["backup"]
+  platforms = ["linux/amd64"]
+}
+target "library-intel" {
+  inherits  = ["library"]
+  platforms = ["linux/amd64"]
+  contexts  = { base = "target:library-base-intel" }
+}
+target "views-intel" {
+  inherits  = ["views"]
+  platforms = ["linux/amd64"]
+}
+target "ops-intel" {
+  inherits  = ["ops"]
+  platforms = ["linux/amd64"]
+}
+target "drawio-intel" {
+  inherits  = ["drawio"]
+  platforms = ["linux/amd64"]
+}
+target "superset-intel" {
+  inherits  = ["superset"]
+  platforms = ["linux/amd64"]
+}
+target "jenkins-intel" {
+  inherits  = ["jenkins"]
+  platforms = ["linux/amd64"]
+}
+target "testrunner-intel" {
+  inherits  = ["testrunner"]
+  platforms = ["linux/amd64"]
+  contexts  = { base = "target:testrunner-base-intel" }
+}
+target "eax-intel" {
+  inherits  = ["eax"]
+  platforms = ["linux/amd64"]
 }
