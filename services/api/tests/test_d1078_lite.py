@@ -296,3 +296,11 @@ def test_the_start_waits_for_keycloak_only_where_there_is_one():
     ps = (REPO / "eax.ps1").read_text(encoding="utf-8")
     assert "function Wait-Core([int]$Minutes = 15, [int]$Want = 2)" in ps and "$rows.Count -ge $Want" in ps
     assert 'Wait-Core -Want $(if ($t.First -contains "keycloak") { 2 } else { 1 })' in ps
+
+
+def test_documents_on_lite_is_told_how_long_a_session_lasts():
+    """D1093: Mayan's user name and password sign-in needs maximum_session_length ("{}" stopped it at its start)."""
+    import json
+    dms = _lite_compose()["dms"]["environment"]
+    args = json.loads(dms["MAYAN_AUTHENTICATION_BACKEND_ARGUMENTS"])
+    assert args == {"maximum_session_length": 2592000}                        # Mayan's own default: 30 days

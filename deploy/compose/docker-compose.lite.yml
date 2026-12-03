@@ -15,7 +15,9 @@ services:
       dms-broker:
         condition: service_healthy
     environment:
-      MAYAN_AUTHENTICATION_BACKEND_ARGUMENTS: "{}"
+      # Mayan's own default for its user name and password sign-in: "{}" stopped Documents at its start, as that
+      # backend must be told how long a session lasts (owner, 3 Dec 2026, 16:51: KeyError 'maximum_session_length'; D1093)
+      MAYAN_AUTHENTICATION_BACKEND_ARGUMENTS: '{"maximum_session_length": 2592000}'
       MAYAN_GUNICORN_WORKERS: "1"
       MAYAN_WORKER_A_CONCURRENCY: "1"
       MAYAN_WORKER_B_CONCURRENCY: "1"
