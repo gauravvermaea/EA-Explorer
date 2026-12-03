@@ -281,3 +281,11 @@ def test_the_lite_tile_offers_lite_releases_and_a_release_candidate():
     assert 'basicDownload("cmd", "lite", liteVersion())' in page
     assert "if (!candidate) text = text.replace(" in page          # a release candidate keeps the deploy repository's main
     assert "if (!IN_APP && !candidate)" in page
+
+
+def test_the_installers_powershell_has_no_variable_before_a_colon():
+    """D1089: "$cv:" in a PowerShell string is read as a drive ($cv:...) and stops the script before it starts."""
+    for name in ("ea-explorer-lite.cmd", "ea-explorer-basic.cmd"):
+        s = (REPO / "deploy" / "repo" / "downloads" / name).read_text(encoding="utf-8")
+        bad = [m.group(0) for m in re.finditer(r"\$(\w+):(?!:)", s) if m.group(1).lower() not in ("env", "global", "script", "using")]
+        assert not bad, (name, bad)

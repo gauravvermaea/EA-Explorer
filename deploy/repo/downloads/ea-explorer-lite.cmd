@@ -166,7 +166,7 @@ Say "Docker is running."
 $cv = "$(cmd /c "docker compose version --short 2>nul")".Trim().TrimStart("v")
 Say "Docker Compose: $cv"
 try { $tooOld = [version]($cv -replace "[^0-9.].*$", "") -lt [version]"2.24.4" } catch { $tooOld = $true }
-if ($tooOld) { Fail "Docker Compose is $cv: EA Explorer Lite needs 2.24.4 or later. Update Docker Desktop (its menu: Check for updates), then run this file again." }
+if ($tooOld) { Fail "Docker Compose is ${cv}: EA Explorer Lite needs 2.24.4 or later. Update Docker Desktop (its menu: Check for updates), then run this file again." }
 # another EA Explorer here (a developer's copy, an earlier install) holds the ports: it is never touched, only named
 # (the labels as Docker prints them, read here: no quotes passed to docker, which Windows PowerShell would mangle)
 $others = @(cmd /c "docker ps --format {{.Labels}} 2>nul" | ForEach-Object { if ($_ -match "com\.docker\.compose\.project=([^,]+)") { $Matches[1] } } |
