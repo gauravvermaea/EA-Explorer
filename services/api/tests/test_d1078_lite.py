@@ -304,3 +304,15 @@ def test_documents_on_lite_is_told_how_long_a_session_lasts():
     dms = _lite_compose()["dms"]["environment"]
     args = json.loads(dms["MAYAN_AUTHENTICATION_BACKEND_ARGUMENTS"])
     assert args == {"maximum_session_length": 2592000}                        # Mayan's own default: 30 days
+
+
+def test_lite_loads_the_sample_data_as_a_laptop_does():
+    """D1094: the sample models, projects and content on Lite too; the test runs and test users' roles laptop only."""
+    later = (REPO / "services" / "api" / "eax" / "seed" / "later.py").read_text(encoding="utf-8")
+    assert 'samples = settings.deployment in ("laptop", "lite") and with_sample' in later
+    assert later.count("    if samples:") == 3 and 'steps.append(("Sample architecture project", sample_project))' in later
+    tests_step = later.index("sample_tests))")
+    assert later.rfind("    if laptop:", 0, tests_step) > later.rfind("    if samples:", 0, tests_step)   # test runs: laptop only
+    demo = (REPO / "services" / "api" / "eax" / "seed" / "versions_demo.py").read_text(encoding="utf-8")
+    assert 'get_settings().deployment not in ("laptop", "lite")' in demo
+    assert _values("eaexplorer.lite.env")["EAX_SEED_SAMPLE"] == "true"

@@ -4,11 +4,11 @@ The start-up has two tiers. The core (database, sign-in, the API and the screens
 the database and loads only what everyone needs (eax/seed/__main__.py), then starts the API. Everything else is loaded
 here, in the background, one step at a time, so nobody waits for it to sign in:
   * the sample insurance model (when EAX_SEED_SAMPLE is true: the laptop template sets it)
-  * laptop only, with the sample: the test models (Fynbos Mutual group, Fynbos Life and Commercial, Karoo Re, the Lean
+  * laptop and Lite (D1094), with the sample: the test models (Fynbos Mutual group, Fynbos Life and Commercial, Karoo Re, the Lean
     EA metamodel and a model in each state), the demo estate Protea Insurance, the data quality samples, a few saved
     versions of two sample entities for the History tab (D110), the test users' roles, and the demo estate's tags,
     gap analyses and sheets (D176)
-  * laptop only, with the sample: key questions in every sample project, in every state (D341), and Business Model
+  * laptop and Lite, with the sample: key questions in every sample project, in every state (D341), and Business Model
     Canvases in three of them (D344)
   * every model's first data quality measurement (models never measured yet), so highlights show from the start
 Each model appears as soon as its step is done. How far it has got is kept in operations.startup_parts (part 'later'), which
@@ -103,8 +103,11 @@ def plan(settings, with_sample: bool) -> list[tuple[str, object]]:
         steps.append(("Sample insurance model", sql_step("Sample insurance model", f"SELECT 1 FROM core.models WHERE guid = '{SAMPLE_ID}'::uuid",
                                                          seed_sql(with_template=False, with_insurance=False, with_sample=True, with_togaf10=False,
                                                                   with_principles=False))))
+    # the sample data on a laptop and on EA Explorer Lite (owner, 3 Dec 2026: "no sample projects loaded", Lite like the laptop;
+    # D1094); the test runs (the self-test, frozen on Lite) and the test users' roles stay laptop only
+    samples = settings.deployment in ("laptop", "lite") and with_sample
     laptop = settings.deployment == "laptop" and with_sample
-    if laptop:
+    if samples:
         for _key, label, check, sql in test_model_steps():
             steps.append((label, sql_step(label, check, sql)))
 
@@ -123,12 +126,12 @@ def plan(settings, with_sample: bool) -> list[tuple[str, object]]:
     steps.append(("Model icons, roles and report views", tidy))
     steps.append(("Library models into their schema (R2.42)", library_models_in))
 
-    if laptop:
+    if samples:
         def estate():
             from .versions_demo import main as demo_main
             demo_main()
         steps.append(("Demo estate tags, gap analyses and sheets", estate))
-    if laptop:
+    if samples:
         steps.append(("Sample architecture project", sample_project))
         steps.append(("Sample projects, one per project template", sample_projects))
         steps.append(("Sample content: governance, people, calendars, sheets, the board", sample_content))

@@ -216,10 +216,10 @@ def run_sheets() -> str:
 
 
 def main() -> None:
-    """Laptop with the sample only; never fails the container (the API is already serving)."""
+    """A laptop or EA Explorer Lite (D1094) with the sample only; never fails the container (the API is already serving)."""
     from ..config import get_settings
     with_sample = os.environ.get("EAX_SEED_SAMPLE", "false").strip().lower() in ("1", "true", "yes")
-    if get_settings().deployment != "laptop" or not with_sample:
+    if get_settings().deployment not in ("laptop", "lite") or not with_sample:
         return
     t = time.monotonic()
     try:
