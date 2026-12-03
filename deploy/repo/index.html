@@ -664,7 +664,7 @@ async function basicDownload(kind, which = "basic", version = "") {
   const candidate = isCandidate(v);       // not published yet: this page's copy, which takes the deploy repository's main (D1088)
   let text = "";
   if (!IN_APP && !candidate) { try { const res = await fetch(basicUrl(v, kind, which), { cache: "no-cache" }); if (res.ok) text = await res.text(); } catch (e) { text = ""; } }
-  if (!text && v === VERSION) { try { const res = await fetch(`downloads/${name}`, { cache: "no-cache" });   // never an older copy kept by the browser (D1090) if (res.ok) text = await res.text(); } catch (e) { text = ""; } }
+  if (!text && v === VERSION) { try { const res = await fetch(`downloads/${name}`, { cache: "no-cache" }); if (res.ok) text = await res.text(); } catch (e) { text = ""; } }
   if (!text) { if (said) said.textContent = `The ${v} ${which === "lite" ? "Lite" : "basic"} install could not be fetched from the deploy repository just now: try again, or pick ${VERSION}.`; return; }
   // a release's script takes that release's files (older scripts took the newest); a release candidate keeps main
   if (!candidate) text = text.replace(/archive\/refs\/heads\/main\.(tar\.gz|zip)/g, (m, ext) => `archive/refs/tags/v${v}.${ext}`);
