@@ -57,7 +57,7 @@ function RepoDialog({ p, d, onClose }) {
   }
   return (
     <Modal title={`${p.name}: its GitHub repository`} onClose={onClose}
-      actions={<><button onClick={onClose}>Cancel</button><button className="primary" disabled={!repo} onClick={save}>Save</button></>}>
+      actions={<><button onClick={onClose}>Cancel</button><button className="primary" disabled={!repo} title={repo ? "" : "Put the repository's address first."} onClick={save}>Save</button></>}>
       <div className="ed-form">
         <Field label="Repository's address" hint="(https://github.com/you/your-project.git)"><input value={repo} onChange={(e) => setRepo(e.target.value)} /></Field>
         <Field label="Branch"><input value={branch} onChange={(e) => setBranch(e.target.value)} /></Field>
@@ -124,7 +124,8 @@ export function GetProjectFromGit({ onClose }) {
   }
   return (
     <Modal title="Get a project from GitHub" onClose={onClose}
-      actions={<><button onClick={onClose}>Cancel</button><button className="primary" disabled={busy || !repo || !token} onClick={go}>{busy ? "Getting it…" : "Get it"}</button></>}>
+      actions={<><button onClick={onClose}>Cancel</button><button className="primary" disabled={busy || !repo || !token}
+        title={!repo ? "Put the repository's address first." : !token ? "Type the token first." : ""} onClick={go}>{busy ? "Getting it…" : "Get it"}</button></>}>
       <div className="ed-form">
         <p className="small">A project pushed from EA Explorer Lite comes here with its models and documents, as its repository has it. Its
           repository stays with it, for its next push.</p>

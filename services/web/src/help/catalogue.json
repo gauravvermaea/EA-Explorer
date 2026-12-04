@@ -4666,5 +4666,13 @@
   "button:Download the pack (zip: test data, prompts, steps)": "Downloads the manual tests' pack: their test data, prompts and steps in one zip.",
   "button:Download the steps (Excel)": "Downloads the manual tests' steps as an Excel workbook.",
   "button:Tick those shown": "Ticks every item the filter shows.",
-  "button:Untick those shown": "Unticks every item the filter shows."
+  "button:Untick those shown": "Unticks every item the filter shows.",
+  "popup:*: its GitHub repository": {"what": "EA Explorer Lite: the GitHub repository this project is kept in (one repository for this project only).", "how": ["Make an empty repository on GitHub first (private is best).", "Put its address (https://github.com/you/your-project.git) and the branch, then Save.", "No user name or token is kept here: they are asked for at each push and pull."]},
+  "popup:Push * to GitHub": {"what": "EA Explorer Lite: the project as it is now, with its models and documents, pushed to its repository as one commit of small JSON files.", "how": ["Type your GitHub user name and a token that may write to the repository.", "Say what changed if you like: it becomes the commit's message.", "Push. Nothing changed since the last push: nothing is pushed."]},
+  "popup:Get * back from GitHub": {"what": "EA Explorer Lite: the project put back as its repository has it, replacing what changed here since the last push.", "how": ["Back the project up first if you may want today's version.", "Type your GitHub user name and token, then Get it back.", "Every file is checked against the fingerprint it was pushed with: a file changed by hand is refused, and nothing is restored."]},
+  "popup:Get a project from GitHub": {"what": "EA Explorer Lite: a project pushed from EA Explorer Lite brought onto this computer, with its models and documents.", "how": ["Put the repository's address and its branch.", "Type your GitHub user name and a token that may read it.", "Get it: the project is restored in the background, and its repository stays with it for its next push."]},
+  "field:GitHub user name": "Your GitHub user name, for this push or pull only: it is never kept.",
+  "field:Repository's address": "The repository's address on GitHub, e.g. https://github.com/you/your-project.git: one repository for this project only.",
+  "field:Token": "A GitHub personal access token that may write to the repository (read is enough to get a project back): used for this call, never kept.",
+  "button:Or get a project from its GitHub repository": "EA Explorer Lite: instead of a backup file, a project pushed to GitHub from EA Explorer Lite."
 }

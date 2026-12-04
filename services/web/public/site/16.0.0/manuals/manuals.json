@@ -26,10 +26,10 @@
    "title": "Install guide",
    "audience": "System administrators installing EA Explorer on a laptop or a server",
    "purpose": "Everything needed to put EA Explorer on a machine and have it running: the choices (laptop, server, the cloud, your own database), deploying from the deploy project, the machine to prepare, the installation itself, your certificate on the front door, and the first-run setup.",
-   "file": "EA-Explorer-03-install-v1.pdf",
-   "bytes": 1128435,
-   "version": 1,
-   "date": "2 Dec 2026"
+   "file": "EA-Explorer-03-install-v2.pdf",
+   "bytes": 1127857,
+   "version": 2,
+   "date": "4 Dec 2026"
   },
   {
    "id": "04-system-admin",
