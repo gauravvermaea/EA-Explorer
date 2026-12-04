@@ -133,6 +133,10 @@ def _config_with_stand_ins(monkeypatch):
             calls["parent"] = provider
             return "keycloak sign-in"
 
+    class AuthRemoteUserView:                       # EA Explorer Lite's sign-in (D1078)
+        def login(self):
+            return "remote user"
+
     def expose(url="/", methods=("GET",)):
         def wrap(f):
             f._urls = [*getattr(f, "_urls", []), (url, methods)]
@@ -140,8 +144,10 @@ def _config_with_stand_ins(monkeypatch):
         return wrap
     mods = {"flask_appbuilder": types.SimpleNamespace(expose=expose),
             "flask_appbuilder.security": types.ModuleType("x"),
-            "flask_appbuilder.security.manager": types.SimpleNamespace(AUTH_DB=0, AUTH_OAUTH=4),
-            "flask_appbuilder.security.views": types.SimpleNamespace(AuthOAuthView=AuthOAuthView),
+            "flask_appbuilder.security.manager": types.SimpleNamespace(AUTH_DB=0, AUTH_OAUTH=4, AUTH_REMOTE_USER=3),
+            "flask_appbuilder.security.views": types.SimpleNamespace(AuthOAuthView=AuthOAuthView,
+                                                                     AuthRemoteUserView=AuthRemoteUserView),
+            "flask_login": types.SimpleNamespace(current_user=None),   # EA Explorer Lite's remote user (D1078)
             "flask_appbuilder.utils": types.ModuleType("x"),
             "flask_appbuilder.utils.base": types.SimpleNamespace(
                 get_safe_redirect=lambda u: u if u.startswith("/") and not u.startswith("//") else "/superset/welcome/"),

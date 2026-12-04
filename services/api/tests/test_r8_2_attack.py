@@ -303,8 +303,8 @@ def test_the_command_is_in_the_help_and_the_list():
 # command line and testing documents are being updated ... Add new guide for security testing and performance testing")
 def test_a_printed_guide_and_a_website_guide_for_security_and_performance_testing():
     manuals = json.loads((REPO / "docs/manuals/manuals.json").read_text(encoding="utf-8"))["manuals"]
-    g = manuals[-1]
-    assert g["id"] == "26-security-and-performance-testing" and g["title"] == "Security and performance testing guide"
+    g = next(m for m in manuals if m["id"] == "26-security-and-performance-testing")   # the books come after (Release 15)
+    assert g["title"] == "Security and performance testing guide"
     sources = [s for c in g["chapters"] for s in c["sources"]]
     assert "page:docs/site/guides/test-security-and-performance.md" in sources and "help:commands=test,sonar" in sources
     page = (REPO / "docs/site/guides/test-security-and-performance.md").read_text(encoding="utf-8")

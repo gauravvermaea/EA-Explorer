@@ -121,5 +121,5 @@ def test_who_am_i_stays_on_the_main_api_at_the_front_door():
 def test_the_screens_never_read_who_am_i_from_the_cache():
     """The other half of the regression: a cached 301 kept sending browsers to /api/v1/me/ after the proxy was fixed."""
     auth = (Path(__file__).resolve().parents[2] / "web" / "src" / "auth.js").read_text()
-    assert auth.count('apiFetch("/api/v1/me", { cache: "no-store" })') == 2
+    assert auth.count('apiFetch("/api/v1/me", { cache: "no-store" })') == 3       # the self-test, Lite (D1078), Keycloak
     assert 'apiFetch("/api/v1/me")' not in auth

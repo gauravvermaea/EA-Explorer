@@ -50,7 +50,8 @@ def test_setting_up_an_environment_is_on_the_start_page_and_in_the_documentation
     for cmd in (".\\eax clean-run", ".\\eax init laptop", "./eax.sh init server", ".\\eax deploy --kind server",
                 "EAX_PLATFORM=managed"):
         assert cmd in doc, cmd
-    assert "### Setting up the environment: laptop, server, cloud" in (repo / "README.md").read_text()
+    readme = (repo / "README.md").read_text()                       # the home page made small in Release 15 (D1074)
+    assert "## Get it running" in readme and "docs/running-on-a-laptop.md" in readme
     start = (WEB / "StartPage.jsx").read_text()
     assert "<SetUpCard />" in start and "#/documentation/setting-up" in start
     from eax import shipped_docs
