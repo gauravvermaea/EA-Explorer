@@ -1365,7 +1365,7 @@ Kept for the run's end: the dispensation (the log has no delete; removed with th
 
 | # | Step | Call | As | Passes on | Checks |
 |---|---|---|---|---|---|
-| 1 | log a dispensation | `POST /api/v1/governance` `{"kind": "Dispensation", "title": "self_test_<run>_as88 ledger waiver", "owner": "self_test_<run>_as88 owner", "sponsor": "self_test_<run>_as88 sponsor", "fields": {"waived": "TLS 1.3 everywhere", "systems": "the legacy ledger", "justification": "vendor end of life", "risks": "older ciphers", "remediation": "replace the ledger"}, "expires_on": "2026-12-12"}` | super-admin | 201 | keeps {rec} |
+| 1 | log a dispensation | `POST /api/v1/governance` `{"kind": "Dispensation", "title": "self_test_<run>_as88 ledger waiver", "owner": "self_test_<run>_as88 owner", "sponsor": "self_test_<run>_as88 sponsor", "fields": {"waived": "TLS 1.3 everywhere", "systems": "the legacy ledger", "justification": "vendor end of life", "risks": "older ciphers", "remediation": "replace the ledger"}, "expires_on": "<today + 10 days>"}` | super-admin | 201 | keeps {rec} |
 | 2 | accept it | `POST /api/v1/governance/{rec}/decision` `{"action": "accept", "comment": "self_test_<run>_as88 ok"}` | super-admin | 200 |  |
 | 3 | it is listed as ending soon | `GET /api/v1/governance/ending-soon` | super-admin | 200 | an item with id = "{rec}" |
 | 4 | the organisation's report leaves the test's record out | `GET /api/v1/governance/report` | super-admin | 200 | does not hold "self_test_<run>_as88 ledger waiver" |

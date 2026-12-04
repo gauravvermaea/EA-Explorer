@@ -4,6 +4,9 @@
 # Files used inside Linux containers: always LF, also on Windows checkouts
 # (a CRLF shell script fails with "/bin/sh^M: not found")
 *.sh        text eol=lf
+# shell scripts with no extension (the deploy repository's eax and eax-cloud): LF too, or bash -n fails (D1096)
+deploy/repo/eax       text eol=lf
+deploy/repo/eax-cloud text eol=lf
 *.py        text eol=lf
 *.yml       text eol=lf
 *.yaml      text eol=lf
