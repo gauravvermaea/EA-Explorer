@@ -421,10 +421,11 @@ wait_core() {
 # --wait-all: waits until every part is up (the API's start-up status, D255): Reports, Documents, Diagrams, the sample data
 wait_all() {
   local mins=${1:-30} until t0 last="" now
-  until=$(( $(date +%s) + mins * 60 )); t0=$(date +%s)
-  echo "Waiting for everything: Reports, Documents, Diagrams and the sample data (up to $mins minutes)..."
+  # mins 0: no limit, until everything has loaded or a part is down (the full test, D1097)
+  if [ "$mins" -le 0 ]; then until=$(( $(date +%s) + 10 * 365 * 86400 )); else until=$(( $(date +%s) + mins * 60 )); fi; t0=$(date +%s)
+  echo "Waiting for everything to load: Reports, Documents (its pages read too), Diagrams, the packs and the sample data..."
   while [ "$(date +%s)" -lt "$until" ]; do
-    now=$(compose exec -T api python -c "import json,urllib.request as u; d=json.load(u.urlopen('http://localhost:8000/api/startup',timeout=20)); print(d['overall']+'|'+', '.join(p['key']+': '+p['status'] for p in d['parts']))" 2>/dev/null | tail -n1 || true)
+    now=$(compose exec -T api python -c "import json,urllib.request as u; d=json.load(u.urlopen('http://localhost:8000/api/startup',timeout=20)); s=d['overall']; s='starting' if s=='up' and d.get('loaded') is False else s; print(s+'|'+', '.join(p['key']+': '+p['status'] for p in d['parts']))" 2>/dev/null | tail -n1 || true)
     if [ -n "$now" ] && [ "$now" != "$last" ]; then echo "  ${now#*|}"; last=$now; fi
     case "$now" in
       up\|*) echo "Everything is up after $(( $(date +%s) - t0 )) s."; return 0 ;;
@@ -880,8 +881,8 @@ case "$CMD" in
       "$BASH" "./$(basename "${BASH_SOURCE[0]}")" $step || { err "./eax.sh $step failed; $CMD stopped there."; exit 1; }
     done
     if [ "$CMD" = clean-restart-full-test ]; then
-      echo; echo "=== waiting for the sample data and the rest to load (up to 60 minutes more), then ./eax.sh test full"
-      wait_all 60
+      echo; echo "=== waiting until everything has loaded (the header says All up), then ./eax.sh test full"   # D1097
+      wait_all 0
       unset EAX_BUILD_PULL
       targs=(); for a in "${@:2}"; do case "$a" in --certificate|--password) ;; --*) targs+=("$a") ;; esac; done
       echo; echo "=== ./eax.sh test full ${targs[*]}"

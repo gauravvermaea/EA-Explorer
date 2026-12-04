@@ -419,7 +419,11 @@ def document_types() -> list[dict]:
 
 
 def set_auto_ocr(on: bool) -> int:
-    """Automatic OCR on or off for every document type; returns how many types were set."""
+    """Automatic OCR on or off for every document type; returns how many types were set. EA Explorer's own type is made
+    first when missing: on a fresh Documents (a clean restart) it was made by the first pack's upload, after OCR was
+    switched off, with Documents' default (OCR on), and every page of every pack was queued to be read (the full test of
+    4 Dec 2026: 27,399 OCR jobs on a laptop with OCR off; D1097)."""
+    document_type()
     types = document_types()
     for t in types:
         _first_path("PATCH", OCR_SETTINGS_PATHS, t["id"], {"auto_ocr": bool(on)})

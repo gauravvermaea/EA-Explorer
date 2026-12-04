@@ -58,4 +58,5 @@ def public() -> dict:
     """The parts' states only, without signing in."""
     with get_engine().connect() as conn:
         out = ss.status(conn)
-    return {"overall": out["overall"], "parts": [{"key": p["key"], "status": p["status"]} for p in out["all"]]}
+    return {"overall": out["overall"], "loaded": out["loaded"],
+            "parts": [{"key": p["key"], "status": p["status"]} for p in out["all"]]}

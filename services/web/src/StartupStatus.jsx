@@ -35,7 +35,7 @@ export function useStartup() {
     listeners.add(setData);
     const tick = async () => {
       const d = await load(false);
-      if (!stop) timer = setTimeout(tick, d && d.overall === "up" ? 60000 : 8000);
+      if (!stop) timer = setTimeout(tick, d && d.overall === "up" && d.loaded !== false ? 60000 : 8000);
     };
     void tick();
     return () => { stop = true; clearTimeout(timer); listeners.delete(setData); };
@@ -59,7 +59,10 @@ export default function StartupStatus() {
   if (!data) return null;
   const parts = data.all || [];
   // a part to look at: starting, down, or a warning (R5.48: the versions differ, "A mismatch should show on screen")
-  const waiting = parts.filter((p) => p.status === "starting" || p.status === "down" || p.status === "warning");
+  // and Documents still reading pages (OCR working): not fully loaded yet (owner, 4 Dec 2026: "a status to tell if system
+  // is fully loaded"; D1097), so "All up" means everything has loaded
+  const waiting = parts.filter((p) => p.status === "starting" || p.status === "down" || p.status === "warning"
+    || (p.status === "working" && data.loaded === false));
   const title = parts.map((p) => `${p.name}: ${partText(p)}${p.detail ? ` (${p.detail})` : ""}`).join("\n");
   return (
     <div className="startup" onClick={(e) => e.stopPropagation()}>

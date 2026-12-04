@@ -206,6 +206,13 @@ def _ocr(conn) -> dict | None:
     base = {"key": "ocr", "name": "OCR", "product": "Documents reading scanned pages", "documents": st.get("documents"),
             "waiting": st["waiting"], "parked": st["parked"], "percent": st["percent"]}
     if not st["on"]:
+        try:                                         # pages queued all the same (D1097): Documents is still busy reading
+            left = sum(docr.queue().values())
+        except Exception:  # noqa: BLE001 - the broker not reachable: nothing to say
+            left = 0
+        if left:
+            return {**base, "status": "working", "waiting": left,
+                    "detail": f"OCR is off, but Documents still has {left} page(s) queued to read"}
         return {**base, "status": "off", "detail": "off (EAX_DOCUMENTS_OCR in the config file, or Settings > Documents)"}
     asked = f"; {st['documents']} document(s) asked to be read" if st.get("documents") else ""
     return {**base, "status": "up" if st["state"] == "done" else "working", "detail": f"{st['words']}{asked}"}
@@ -254,5 +261,9 @@ def _finish(data: dict) -> dict:
     parts += [data["version"]] if data.get("version") else []
     states = [p["status"] for p in parts]
     data["overall"] = "down" if "down" in states else "starting" if "starting" in states else "up"
+    # fully loaded (owner, 4 Dec 2026, 15:27: "let everything load and then run tests. We can have a status to tell if
+    # system is fully loaded"; D1097): everything up and Documents not still reading pages. OCR working stays out of
+    # overall (it can take hours and EA Explorer is usable meanwhile, D1035) but keeps loaded false
+    data["loaded"] = data["overall"] == "up" and "working" not in states
     data["all"] = parts
     return data

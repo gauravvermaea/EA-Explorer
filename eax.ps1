@@ -368,12 +368,13 @@ function Wait-Core([int]$Minutes = 15, [int]$Want = 2) {
     return $false
 }
 # --wait-all: waits until every part is up (the API's start-up status, D255): Reports, Documents, Diagrams, the sample data
+# $Minutes 0: no limit, until everything has loaded or a part is down (the full test, D1097)
 function Wait-All([int]$Minutes = 30) {
-    $until = (Get-Date).AddMinutes($Minutes)
+    $until = $(if ($Minutes -le 0) { [datetime]::MaxValue } else { (Get-Date).AddMinutes($Minutes) })
     $t0 = Get-Date
     $last = ""
-    $py = "import json,urllib.request as u; d=json.load(u.urlopen('http://localhost:8000/api/startup',timeout=20)); print(d['overall']+'|'+', '.join(p['key']+': '+p['status'] for p in d['parts']))"
-    Write-Log "Waiting for everything: Reports, Documents, Diagrams and the sample data (up to $Minutes minutes)..."
+    $py = "import json,urllib.request as u; d=json.load(u.urlopen('http://localhost:8000/api/startup',timeout=20)); s=d['overall']; s='starting' if s=='up' and d.get('loaded') is False else s; print(s+'|'+', '.join(p['key']+': '+p['status'] for p in d['parts']))"
+    Write-Log "Waiting for everything to load: Reports, Documents (its pages read too), Diagrams, the packs and the sample data ($(if ($Minutes -le 0) { 'however long it takes' } else { "up to $Minutes minutes" }))..."
     while ((Get-Date) -lt $until) {
         $old = $ErrorActionPreference; $ErrorActionPreference = "Continue"
         try { $now = @(Invoke-Quiet docker @(Get-ComposeArgs @("exec", "-T", "api", "python", "-c", $py)) | Where-Object { $_ -match "\|" }) | Select-Object -Last 1 }
@@ -991,8 +992,10 @@ if ($Command -in @("clean-run", "clean-debug", "clean-restart", "clean-restart-f
     }
     if ($fullTest) {
         Write-Host ""
-        Write-Host "=== waiting for the sample data and the rest to load (up to 60 minutes more), then .\eax test full" -ForegroundColor Cyan
-        Wait-All 60
+        # everything loaded first, however long it takes (owner, 4 Dec 2026, 15:27: "let everything load and then run
+        # tests"; D1097): the 4 Dec run began with the sample data loading and 27,399 pages queued in Documents
+        Write-Host "=== waiting until everything has loaded (the header says All up), then .\eax test full" -ForegroundColor Cyan
+        Wait-All 0
         Remove-Item Env:EAX_BUILD_PULL -ErrorAction SilentlyContinue   # the test builds its runner as usual
         [string[]]$testArgs = @("test", "full") + @($RestArgs | Where-Object { "$_".StartsWith("--") -and $_ -notin @("--certificate", "--password") })
         Write-Host ""
