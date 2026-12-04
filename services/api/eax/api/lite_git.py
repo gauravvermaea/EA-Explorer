@@ -33,9 +33,20 @@ blp = Blueprint("lite_git", __name__, url_prefix="/api/v1", description="EA Expl
 SECURITY = [{"bearerAuth": []}]
 
 
+NOT_LITE = ("Projects on GitHub are part of EA Explorer Lite only: on this installation, back a project up from its "
+            "Back up and restore panel instead.")
+
+
 def _lite() -> None:
+    """Refuses (404) on every installation but EA Explorer Lite."""
     if not auth.is_lite():
-        abort(404, message="Not found.")
+        abort(404, message=NOT_LITE)
+
+
+@blp.before_request
+def _only_on_lite() -> None:
+    """Before the sign-in is checked: elsewhere these addresses do not exist (404), signed in or not (D1096)."""
+    _lite()
 
 
 def _creds(data: dict) -> tuple[str, str]:

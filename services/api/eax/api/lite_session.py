@@ -26,7 +26,7 @@ class Session(MethodView):
     def get(self):
         """The token of Lite's one person (a Lite installation only)"""
         if not auth.is_lite():
-            abort(404, message="Not found.")
+            abort(404, message="This is EA Explorer Lite's own sign-in: this installation signs you in on its sign-in page instead.")
         try:
             token = auth.make_lite_token()
         except RuntimeError:

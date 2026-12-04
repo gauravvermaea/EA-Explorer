@@ -129,12 +129,13 @@ def decode_token(token: str, *, key=None) -> dict:
     Keycloak's published keys, the audience and the issuer."""
     settings = get_settings()
     if jwt.get_unverified_header(token).get("alg") == "HS256":
-        if jwt.decode(token, options={"verify_signature": False}).get("iss") == LITE_ISSUER:
-            lk = lite_key()
-            if not lk:
-                raise jwt.InvalidTokenError("not an EA Explorer Lite installation")
-            return jwt.decode(token, lk, algorithms=["HS256"], audience=settings.api_audience,
-                              issuer=LITE_ISSUER, options={"require": ["iat", "iss"]})
+        lk = lite_key()                     # EA Explorer Lite only: its own token, checked by its key (D1078, D1096)
+        if lk:
+            try:
+                return jwt.decode(token, lk, algorithms=["HS256"], audience=settings.api_audience,
+                                  issuer=LITE_ISSUER, options={"require": ["iat", "iss"]})
+            except jwt.InvalidTokenError:
+                pass                        # not Lite's token: perhaps a break-glass one, checked below
         bg = break_glass_key()
         if not bg:
             raise jwt.InvalidTokenError("break-glass sign-in is not set up")

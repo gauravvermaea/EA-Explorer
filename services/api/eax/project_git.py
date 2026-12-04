@@ -58,6 +58,7 @@ _SAFE = re.compile(r"[^A-Za-z0-9._ ()+-]")
 
 
 def sha(b: bytes) -> str:
+    """The SHA-256 of some bytes, as hex: how every file pushed is checked when it comes back."""
     return hashlib.sha256(b).hexdigest()
 
 
@@ -84,7 +85,9 @@ def _safe_member(name: str) -> str:
 def _split_value(v: Any, path: str, out: dict[str, bytes]) -> dict:
     """A JSON value as small files under path; what was written, to put it together again."""
     whole = _pretty(v)
-    if len(whole) <= SMALL or not isinstance(v, list | dict):
+    if isinstance(v, list) and len(v) > ROWS:          # a table: a hundred rows to a file, whatever its size (D1096)
+        pass
+    elif len(whole) <= SMALL or not isinstance(v, list | dict):
         out[f"{path}.json"] = whole
         return {"t": "file", "path": f"{path}.json"}
     if isinstance(v, list):
@@ -193,6 +196,7 @@ def implode(node: dict, read) -> bytes:
 
 
 def readme(project: str, when: str, by: str) -> str:
+    """The repository's README.md: what it holds, and how to get the project back (never change it by hand)."""
     return (f"# {project}\n\nAn EA Explorer project, pushed from EA Explorer Lite {__version__} on {when} by {by}.\n\n"
             "Get it back in EA Explorer Lite: Projects › Get a project from GitHub (or the project's GitHub panel, Pull).\n"
             "Change nothing here by hand: every file is checked against `eax-project.json` when it comes back.\n\n"
@@ -313,11 +317,13 @@ def pull(repo_url: str, branch: str, username: str, token: str, porcelain=None) 
 # ---------------------------------------------------------------- the project's repository details (not secret)
 
 def details(conn, project_guid: str) -> dict:
+    """A project's repository as kept on this installation: address, branch, last push and pull (no secret)."""
     v = conn.execute(text("SELECT value FROM core.settings WHERE key = :k"), {"k": SETTING}).scalar() or {}
     return dict((v if isinstance(v, dict) else {}).get(project_guid) or {})
 
 
 def save(conn, project_guid: str, changes: dict) -> dict:
+    """Keeps changes to a project's repository details in core.settings (lite_git) and returns them, whole."""
     v = conn.execute(text("SELECT value FROM core.settings WHERE key = :k"), {"k": SETTING}).scalar() or {}
     v = dict(v) if isinstance(v, dict) else {}
     mine = {**(v.get(project_guid) or {}), **changes}

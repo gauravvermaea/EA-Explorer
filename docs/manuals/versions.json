@@ -36,14 +36,14 @@
    ]
   },
   "03-install": {
-   "version": 1,
-   "date": "2 Dec 2026",
-   "for": "15.0.0",
-   "fingerprint": "762cb79f177353fc9ac015c94e1f6db783a82a9e5e781804787f3845a8ef4620",
+   "version": 2,
+   "date": "4 Dec 2026",
+   "for": "16.0.0",
+   "fingerprint": "a5d014f932b26250b382da16130e5d1ba1b5557ff90b1201dd9ba4f71fb526aa",
    "chapters": {
     "Choosing where it runs": "e27c9eceff35a80e6f167c3e1e37bc303304ed2f6c34d03fe882af489634eb94",
     "Preparing the machine": "466fc81e7c91ae62230dbe62a50e970021dc5a3e039694a916a67fede8614520",
-    "Deploying from the deploy project": "ac17896d616eceeb9f20e7d7a62f59ee4e9a5404023ccea546ade40ccd26a303",
+    "Deploying from the deploy project": "7216553f30ef36502576f2ff406f249b5c595124f6483c5eaed884ce545ff37b",
     "In the cloud: AWS and Azure": "4037d0b5bb137ab4bc3f3c3ca81d9c9a6eef0ea08d4901672670084a33063e14",
     "Installing": "48245674028859bdf4645bd8527e6006b3073e61ebab9cc5549f675b59b241af",
     "Your own database server": "36bfa0c91b3c871d72885da3b6e8b585bd29af121dbc30a48569ecdca768359f",
@@ -51,14 +51,7 @@
     "After installing": "ccfb567abc75d845c4fa38a59975c1e74a5241b1e134868244a084a8fdebe96c"
    },
    "changed": [
-    "Choosing where it runs",
-    "Preparing the machine",
-    "Deploying from the deploy project",
-    "In the cloud: AWS and Azure",
-    "Installing",
-    "Your own database server",
-    "Certificates",
-    "After installing"
+    "Deploying from the deploy project"
    ]
   },
   "04-system-admin": {
