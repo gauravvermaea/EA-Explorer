@@ -169,6 +169,8 @@ The working rules, written once (AGENTS.md has them in full):
 
 ## What was just done
 
+4 Dec 2026, 15:45 (D1097): the full test of 4 Dec: the dev check passed whole; four failures, all Documents overloaded (27,399 OCR jobs queued with OCR off: the switch-off missed EA Explorer's own document type, made after it on a fresh Documents; fixed) and DR-01 (tried again in a new page). "Fully loaded" is a status (the header's All up), and the full test waits for it however long it takes. To check: draw.io not answering during the run (likely the same load).
+
 4 Dec 2026, 08:30 (D1096): **the full test of 3 Dec put right** (Release 16.5): 21 of its 29 failures came from the Lite work, 8 did not; every one fixed in code or a test, not run (D1073). The owner: tag the deploy repository v15.0.0 (the upgrade test), `eax site pdfs --only 03-install`, push, then the dev check and the upgrade test again.
 
 3 Dec 2026, 17:55 (D1095): **Release 16 accepted** (EA Explorer Lite) as 16.0.0: releases/16.0.0.md, README.md, docs/capabilities.md and releases/README.md written; the owner freezes the database scripts, tags v16.0.0, makes the GitHub release with EA-Explorer-Lite.exe, and tags the deploy repository. **Release 16.5 next**: he tests everything (the full EA Explorer with a clean restart and the full test, and Lite fresh from the deploy page); Lite's documentation (R27.12) goes with it. Open for 16.5: the sample projects do not appear on Lite (16.0.0 installed fresh, 18:04; to look at after the owner's full test); the tray's Start launching Docker Desktop (asked, no answer yet); the CI checks failing before Lite.

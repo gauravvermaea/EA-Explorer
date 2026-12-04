@@ -357,7 +357,17 @@ class Session:
         self.last = t0
         url = dash.get("url") or f"/superset/dashboard/{dash.get('slug') or dash.get('id')}/"
         try:
-            self.page.goto(f"{self.base}{url}", wait_until="domcontentloaded", timeout=NAV_MS)
+            try:
+                self.page.goto(f"{self.base}{url}", wait_until="domcontentloaded", timeout=NAV_MS)
+            except Exception as exc:  # noqa: BLE001 - only a page that never opened is tried again
+                if "timeout" not in str(exc).lower():
+                    raise
+                # the page was still busy drawing the dashboard before (DR-02's matrix as the Super Admin, then DR-01
+                # never opened: the full tests of 3 and 4 Dec 2026, D1097): once more, in a new page
+                self._fresh_page()
+                self.answers = []
+                t0 = self.last = time.time()
+                self.page.goto(f"{self.base}{url}", wait_until="domcontentloaded", timeout=NAV_MS)
             while (time.time() - t0) * 1000 < FAIL_MS + 5000:
                 quiet = (time.time() - self.last) * 1000
                 if self.answers and not self.pending and quiet >= QUIET_MS:
