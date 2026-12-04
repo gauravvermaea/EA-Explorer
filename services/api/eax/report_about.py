@@ -118,7 +118,8 @@ G: dict[str, tuple[str, str]] = {
     "GR-05": ("Use it to see the Gap entities in the models: the gaps recorded as part of the architecture.",
               "Each Gap entity names its status, resolution and the analysis it came from; filter by the analysis or result "
               "tag to see one result's gaps."),
-    "DR-01": ("Choose an entity in the filter to see what it depends on and what depends on it.",
+    "DR-01": ("Choose a model, then one of its entities, to see what it depends on and what depends on it (the first of each "
+              "is chosen when it opens).",
               "Upstream items can break it; downstream items break if it changes. The step count shows how far away each is."),
     "DR-02": ("Choose a row type and a column type to see every relationship between their entities.",
               "Filled cells are relationships; empty rows or columns are entities with no link to the other type."),

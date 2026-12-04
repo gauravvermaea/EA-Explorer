@@ -974,12 +974,19 @@ def dashboard_filters(report: dict, charts: list[dict]) -> list[dict]:
                 out.append(_native(slug, label, "filter_select", first, column, n))
         return out
     if report["code"] == "DR-01":
-        out += [_native(slug, "Chosen entity", "filter_select", "dr_entity_choices", "entity_label", n,
-                        "The entity whose dependencies to show", multi=False),
+        # one model, then one of its entities, both chosen when the dashboard opens (owner, 4 Dec 2026, 16:31: "I think its
+        # lack of data because I manually opened the report and no data was available"; D1099): the Model filter was over
+        # the dependencies (empty until an entity is chosen), so it offered nothing, and the entity list was every entity of
+        # every model, which as the Super Admin held the page for over five minutes (the full tests of 3 and 4 Dec 2026)
+        model = _native(slug, "Model", "filter_select", "dr_entity_choices", "model_name", n,
+                        "The model to choose the entity from", multi=False, required=True)
+        entity = _native(slug, "Chosen entity", "filter_select", "dr_entity_choices", "entity_label", n,
+                         "The entity whose dependencies to show (the model's own)", multi=False, required=True)
+        entity["cascadeParentIds"] = [model["id"]]
+        return [model, entity,
                 _native(slug, "Steps", "filter_select", "dr_steps", "steps", n, "How many steps to follow (default 4)", multi=False),
                 _native(slug, "Direction", "filter_select", "dr_dependencies", "direction", n),
                 _native(slug, "Type", "filter_select", "dr_dependencies", "entity_type", n)]
-        return out
     if report["code"] == "DR-02":
         # one row type and one column type from the start (D954): with none chosen the matrix was every entity of every
         # model against every other, and the browser froze drawing it (full tests of 26 and 27 Nov 2026, as the Super Admin)
