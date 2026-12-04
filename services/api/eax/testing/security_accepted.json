@@ -161,6 +161,27 @@
       "reason": "Inside Docker's own command-line plug-ins of the ops image (docker:29-cli): golang.org/x/net 0.60.0 in docker-compose, fixed in 0.62.0. No release has the fix yet (compose 5.8.0 still has golang.org/x/net 0.60.0, buildx still github.com/moby/go-archive 0.2.0, checked 24 Nov 2026); nothing of ours can change it. The only exception to D835 (package updates are updated, not accepted). To take away when docker:29-cli carries the fix; a clean rebuild picks it up.",
       "until": "2026-12-31",
       "by": "owner, 24 Nov 2026, 19:59: \"accept the 2 issues\" (D912)"
+    },
+    {
+      "id": "gitleaks:generic-api-key",
+      "where": "docs/manuals/versions.json",
+      "reason": "Gitleaks: a SHA-256 fingerprint (a guide's or a database script's sum, kept to check the file), not a key; never a secret (the full test of 3 Dec 2026, D1096).",
+      "until": "2099-12-31",
+      "by": "owner, 4 Dec 2026, 07:36: \"Fix the issues please\" (D1096)"
+    },
+    {
+      "id": "gitleaks:generic-api-key",
+      "where": "services/api/migrations/released.json",
+      "reason": "Gitleaks: a SHA-256 fingerprint (a guide's or a database script's sum, kept to check the file), not a key; never a secret (the full test of 3 Dec 2026, D1096).",
+      "until": "2099-12-31",
+      "by": "owner, 4 Dec 2026, 07:36: \"Fix the issues please\" (D1096)"
+    },
+    {
+      "id": "gitleaks:curl-auth-header",
+      "where": "docs/site/how-do-i/get-a-token-or-api-key.md",
+      "reason": "Gitleaks: the worked example's placeholder token (eaxt_your_secret) in a curl command; never a real one (the full test of 3 Dec 2026, D1096).",
+      "until": "2099-12-31",
+      "by": "owner, 4 Dec 2026, 07:36: \"Fix the issues please\" (D1096)"
     }
   ]
 }

@@ -154,7 +154,8 @@ def test_init_server_asks_for_the_base_folder_in_every_form():
     # every form's init is the Python one since Release 6 (R6-C1: it also asks certificate or password), so the
     # question is asked in one place for all of them
     assert '"init", "certs", "deploy"' in (REPO / "eax.ps1").read_text() and "Set-BaseFolder" not in (REPO / "eax.ps1").read_text()
-    assert 'init)\n    # R6-C1' in (REPO / "eax.sh").read_text() and 'exec "$BASH" ./eaxpy.sh "$@" ;;' in (REPO / "eax.sh").read_text()
+    sh = (REPO / "eax.sh").read_text()
+    assert "  init)\n" in sh and "    # R6-C1" in sh and sh.index("  init)\n") < sh.index("    # R6-C1") and 'exec "$BASH" ./eaxpy.sh "$@" ;;' in (REPO / "eax.sh").read_text()
 
 
 def test_init_server_writes_the_base_folder(tmp_path, monkeypatch):

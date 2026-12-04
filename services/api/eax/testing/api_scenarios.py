@@ -1991,7 +1991,10 @@ def doc_markdown() -> str:
                     call_ += f" (uploads {x['data']})"
                 cell = call_.replace("|", "\\|")
                 lines.append(f"| {n} | {part}{x['what']} | {cell} | {x['who']} | {_codes(x)} | {_checks(x)} |")
-    return "\n".join(lines) + "\n"
+    # a date worked out from today (a dispensation that expires soon) reads as what it is, so the document stays in step
+    # with the code from one day to the next (the full test of 3 Dec 2026; D1096)
+    soon = (__import__("datetime").date.today() + __import__("datetime").timedelta(days=10)).isoformat()
+    return "\n".join(lines).replace(f'"{soon}"', '"<today + 10 days>"') + "\n"
 
 
 def main() -> int:

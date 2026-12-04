@@ -2,11 +2,13 @@
 gives that version; one without falls back to this copy of the code's own, so a test's copied site still builds."""
 import importlib.util
 import re
+import sys
 from pathlib import Path
 
 REPO = Path(__file__).resolve().parents[3]
 spec = importlib.util.spec_from_file_location("build_website_d1070", REPO / "tools" / "build_website.py")
 W = importlib.util.module_from_spec(spec)
+sys.modules[spec.name] = W                     # its dataclasses look themselves up there (D1096: it did not load)
 spec.loader.exec_module(W)
 
 

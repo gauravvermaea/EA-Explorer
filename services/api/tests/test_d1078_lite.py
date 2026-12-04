@@ -243,8 +243,9 @@ def test_the_tray_app_never_logs_a_token():
 # ---------------------------------------------------------------- R27.10 and R27.11 the Lite install, the deploy page
 
 def test_the_lite_install_finds_or_installs_docker_and_shows_no_password():
-    s = (REPO / "deploy" / "repo" / "downloads" / "ea-explorer-lite.cmd").read_text(encoding="utf-8")
-    assert "\r\n" in s and "eax.cmd init lite" in s and "eaexplorer-lite" in s
+    raw = (REPO / "deploy" / "repo" / "downloads" / "ea-explorer-lite.cmd").read_bytes()
+    s = raw.decode("utf-8")
+    assert b"\r\n" in raw and "eax.cmd init lite" in s and "eaexplorer-lite" in s
     assert "winget install -e --id Docker.DockerDesktop" in s and "docs.docker.com" in s     # never carried inside it
     assert '[version]"2.24.4"' in s and "small organisations" in s
     assert "EA-Explorer-Lite.exe" in s and "logins" not in s and "P^55" not in s
@@ -253,7 +254,7 @@ def test_the_lite_install_finds_or_installs_docker_and_shows_no_password():
 def test_the_deploy_page_has_a_lite_tile_and_guide():
     page = (REPO / "deploy" / "repo" / "index.html").read_text(encoding="utf-8")
     assert '{ id: "lite", guides: ["lite"], title: "EA Explorer Lite"' in page and "function renderLite()" in page
-    assert 'basicDownload("cmd", "lite")' in page
+    assert 'basicDownload("cmd", "lite", liteVersion())' in page                 # D1088
     sys.path.insert(0, str(REPO))
     from eaxcli import setup as S
     assert "lite" in S.BY_ID
@@ -316,3 +317,14 @@ def test_lite_loads_the_sample_data_as_a_laptop_does():
     demo = (REPO / "services" / "api" / "eax" / "seed" / "versions_demo.py").read_text(encoding="utf-8")
     assert 'get_settings().deployment not in ("laptop", "lite")' in demo
     assert _values("eaexplorer.lite.env")["EAX_SEED_SAMPLE"] == "true"
+
+
+def test_full_test_findings_of_3_dec_put_right():
+    """D1096: the full test of 3 Dec 2026 found Lite's template with the laptop's password twice, a token read before it
+    was checked, and the GitHub addresses refused only after the sign-in."""
+    lite = (REPO / "deploy" / "templates" / "eaexplorer.lite.env").read_text(encoding="utf-8")
+    assert "\nEAX_REPLICATION_PASSWORD=\n" in lite.replace("\r\n", "\n") and "\nEAX_CHANGELOG_DB_URL=\n" in lite.replace("\r\n", "\n")
+    authpy = (REPO / "services" / "api" / "eax" / "auth.py").read_text(encoding="utf-8")
+    assert '"verify_signature": False' not in authpy
+    git = (REPO / "services" / "api" / "eax" / "api" / "lite_git.py").read_text(encoding="utf-8")
+    assert "@blp.before_request" in git and 'message="Not found."' not in git

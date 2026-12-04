@@ -240,7 +240,7 @@ def test_the_deploy_page_never_asks_github_from_inside_ea_explorer():
     d = _deploy_repo()
     page = _src("deploy/repo/index.html")
     assert d.IN_APP_OFF in page and d.IN_APP_ON not in page            # the deploy repository's page asks GitHub
-    assert "if (IN_APP) {" in page and "if (!IN_APP) { try { const res = await fetch(basicUrl(v, kind))" in page
+    assert "if (IN_APP) {" in page and "if (!IN_APP && !candidate) { try { const res = await fetch(basicUrl(v, kind, which)" in page   # D1088
     js = _src("services/web/public/deploy/deploy.js")
     assert d.IN_APP_ON in js and d.IN_APP_OFF not in js                 # EA Explorer's copy does not
     got = d.web_copy("1.0.0", "[]")

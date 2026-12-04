@@ -438,6 +438,26 @@
    "reach": ""
   },
   {
+   "file": "LiteGit.jsx",
+   "title": "${p.name}: its GitHub repository",
+   "alts": [],
+   "reach": "EA Explorer Lite only (D1085): its GitHub panel and dialogs show on a Lite installation, where the self-test is frozen; not in this count"
+  },
+  {
+   "file": "LiteGit.jsx",
+   "title": "Push ${p.name} to GitHub",
+   "alts": [
+    "Get ${p.name} back from GitHub"
+   ],
+   "reach": "EA Explorer Lite only (D1085): its GitHub panel and dialogs show on a Lite installation, where the self-test is frozen; not in this count"
+  },
+  {
+   "file": "LiteGit.jsx",
+   "title": "Get a project from GitHub",
+   "alts": [],
+   "reach": "EA Explorer Lite only (D1085): its GitHub panel and dialogs show on a Lite installation, where the self-test is frozen; not in this count"
+  },
+  {
    "file": "MachineAccess.jsx",
    "title": "",
    "alts": [],

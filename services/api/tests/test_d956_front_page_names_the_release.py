@@ -30,7 +30,9 @@ def test_the_readme_releases_table_links_the_notes():
     readme = (ROOT / "README.md").read_text(encoding="utf-8")
     row = [line for line in readme.splitlines() if f"[{VERSION}](releases/{VERSION}.md)" in line]
     assert row, f"no row in README.md's releases table links releases/{VERSION}.md"
-    assert "planned" not in row[0].rsplit("|", 2)[-2], "the released version's row still says planned"
+    cells = row[0].split("|")
+    state = cells[-2] if len(cells) > 2 else row[0]                       # a table row, or the status line (D1074)
+    assert "planned" not in state, "the released version's row still says planned"
 
 
 def test_capabilities_names_the_version():
