@@ -709,6 +709,29 @@ def screens_list(pages: list[Page]) -> str:
     return json.dumps(rows, indent=1, ensure_ascii=False) + "\n"
 
 
+def playlists() -> dict[str, str]:
+    """The YouTube playlists (docs/site/videos.json, written by videos/publish-videos.ps1, D1103): {title: address}."""
+    try:
+        got = json.loads(VIDEOS.read_text(encoding="utf-8"))
+    except (OSError, ValueError):
+        return {}
+    return {k: v for k, v in (got.get("playlists") or {}).items() if isinstance(v, str) and v.startswith("https://")}
+
+
+def _video_html(page: Page) -> str:
+    """A How do I page's video, once it is on YouTube, and the playlists on the Videos page (D1103)."""
+    if page.out.startswith("how-do-i/") and page.out != "how-do-i/index.html":
+        url = videos().get(page.out[9:-5], "")
+        return (f'<p class="video"><a href="{html.escape(url)}" target="_blank" rel="noopener">Watch the video on '
+                f'YouTube ↗</a></p>') if url else ""
+    if page.out == "videos.html":
+        lists = playlists()
+        return ('<h2 id="playlists">The playlists</h2><ul class="cards-list">' + "".join(
+            f'<li><a href="{html.escape(u)}" target="_blank" rel="noopener">{html.escape(t)} ↗</a></li>'
+            for t, u in sorted(lists.items())) + "</ul>") if lists else ""
+    return ""
+
+
 def render(page: Page, pages: list[Page], sources: dict[str, str]) -> str:
     """One page as HTML: the top bar, the page, the lists the builder makes, the footer."""
     body, heads = markdown(page.body_md, _linker(page, sources))
@@ -754,6 +777,7 @@ def render(page: Page, pages: list[Page], sources: dict[str, str]) -> str:
     <h1>{html.escape(page.title)}</h1>
     {edition}{who}{tools}
     {f'<p class="summary">{html.escape(page.summary)}</p>' if page.summary and not page.body_md.strip().startswith(page.summary[:30]) else ''}
+    {_video_html(page)}
     {_figures(page)}
     {toc}
     {deploy_box(page)}

@@ -169,6 +169,10 @@ The working rules, written once (AGENTS.md has them in full):
 
 ## What was just done
 
+5 Dec 2026, 17:40 (D1103): videos/publish-videos.ps1: after uploading the .mp4 files by hand in YouTube Studio, it sets each video's details, puts it in its group's playlist and writes docs/site/videos.json, resumable (videos/publish-state.json); the website and the app's documentation show "Watch the video on YouTube" on each How do I page and the playlists on the Videos page (tools/build_website.py). Then .\eax site build and push.
+
+5 Dec 2026, 17:10 (D1102): the videos stay signed in through a long run (videos/make_all.py: the session checked before each video and renewed every 20 minutes; a scene on the sign-in page fails, never kept). The owner remakes the bad videos with make-all.ps1 -Force (or -Only).
+
 5 Dec 2026, 15:00 (D1101): Release 16.5 accepted as 16.5.0: version.toml, migration 0135_release_16_5_0, releases/16.5.0.md, README, capabilities, releases/README, build-phases R29; the owner freezes, tags, publishes images and the GitHub release, regenerates the deploy repo and pushes the website; then Lite is tested fresh from 16.5.0. Open: the 3 API no-answer checks, SonarQube, the upgrade test's leftover folder (fix waiting for the owner), Lite documentation (R27.12).
 
 5 Dec 2026, 07:15 (D1100): the seven dev-check failures of 5 Dec put right (wizard journeys' keys, test_d954 for DR-01, the DR-01 help page, test_d936 for the retry in a new page); the three API "no answer" checks are left as they are.
