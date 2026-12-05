@@ -169,6 +169,10 @@ The working rules, written once (AGENTS.md has them in full):
 
 ## What was just done
 
+5 Dec 2026, 15:00 (D1101): Release 16.5 accepted as 16.5.0: version.toml, migration 0135_release_16_5_0, releases/16.5.0.md, README, capabilities, releases/README, build-phases R29; the owner freezes, tags, publishes images and the GitHub release, regenerates the deploy repo and pushes the website; then Lite is tested fresh from 16.5.0. Open: the 3 API no-answer checks, SonarQube, the upgrade test's leftover folder (fix waiting for the owner), Lite documentation (R27.12).
+
+5 Dec 2026, 07:15 (D1100): the seven dev-check failures of 5 Dec put right (wizard journeys' keys, test_d954 for DR-01, the DR-01 help page, test_d936 for the retry in a new page); the three API "no answer" checks are left as they are.
+
 4 Dec 2026, 16:40 (D1099): DR-01 opens with one model and one of its entities chosen (its Model filter offered nothing, and its entity list of every entity held the page as the Super Admin).
 
 4 Dec 2026, 16:05 (D1098): every Model admin and Project admin wizard is now a self-test journey that finds the run's model or project in "Run it on"; the pickers say when their list could not be read.
