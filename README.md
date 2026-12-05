@@ -3,7 +3,7 @@
 A free, open-source enterprise architecture platform you run yourself: a governed repository of your architecture,
 the TOGAF ADM to change it, and your own AI to work on it with you.
 
-**Status: version 16.0.0, accepted 3 Dec 2026.** Latest release: [16.0.0](releases/16.0.0.md) (EA Explorer Lite: one person, on your own Windows desktop); every release: [releases](releases/README.md).
+**Status: version 16.5.0, accepted 5 Dec 2026.** Latest release: [16.5.0](releases/16.5.0.md) (testing everything: what the full tests found put right; EA Explorer Lite since 16.0.0); every release: [releases](releases/README.md).
 
 ## What it does
 
