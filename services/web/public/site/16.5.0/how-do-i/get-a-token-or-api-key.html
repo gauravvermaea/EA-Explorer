@@ -1,0 +1,81 @@
+<!doctype html>
+<html lang="en-GB">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Get a token or an API key · EA Explorer</title>
+<meta name="description" content="A credential for a script or another system, limited to the areas, models and projects it needs, for a set time.">
+<link rel="canonical" href="https://gauravvermaea.github.io/EA-Explorer/16.5.0/how-do-i/get-a-token-or-api-key.html">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="EA Explorer">
+<meta property="og:title" content="Get a token or an API key · EA Explorer">
+<meta property="og:description" content="A credential for a script or another system, limited to the areas, models and projects it needs, for a set time.">
+<meta property="og:url" content="https://gauravvermaea.github.io/EA-Explorer/16.5.0/how-do-i/get-a-token-or-api-key.html">
+<link rel="stylesheet" href="../assets/site.css">
+</head>
+<body data-root="../">
+<a class="skip" href="#main">Skip to the page</a>
+<header class="top">
+  <a class="brand" href="../index.html">EA Explorer</a>
+  <nav class="sections" aria-label="The site"><a href="../index.html">Home</a><a href="../features.html">Features</a><a href="../roles/index.html">Your role</a><a href="../concepts/index.html">Concepts</a><a href="../how-do-i/index.html" class="here">How do I</a><a href="../faq.html">Questions</a><a href="../guides/index.html">Guides</a><a href="../printed-guides/index.html">Printed guides</a><a href="../reports/index.html">Reports</a><a href="../integrate/index.html">Integrate</a><a href="../platform/index.html">Platform</a><a href="../install/index.html">Install and run</a><a href="../releases/index.html">Releases</a><a href="../videos.html">Videos</a><a href="../further-reading.html">Further reading</a></nav>
+  <form class="search" role="search" action="../search.html">
+    <input type="search" name="q" placeholder="Search the site" aria-label="Search the site">
+  </form>
+</header>
+<main id="main" class="page">
+  <article>
+    <h1>Get a token or an API key</h1>
+    <p class="who">For: Developers, System Admin</p><p class="page-tools"><button type="button" class="print">Print or save as PDF</button></p>
+    <p class="summary">A credential for a script or another system, limited to the areas, models and projects it needs, for a set time.</p>
+    <figure class="shot"><img src="../shots/get-a-token-or-api-key.png" alt="The screen: Get a token or an API key" loading="lazy"><figcaption>The screen: <code>#/admin/machine-access</code></figcaption></figure>
+    <nav class="toc" aria-label="On this page"><strong>On this page</strong><ul><li><a href="#why-do-this">Why do this</a></li><li><a href="#token-api-key-or-certificate">Token, API key or certificate</a></li><li><a href="#steps">Steps</a></li><li><a href="#the-areas">The areas</a></li><li><a href="#worked-example-check-the-token-works">Worked example: check the token works</a></li><li><a href="#what-happens-after">What happens after</a></li><li><a href="#if-something-goes-wrong">If something goes wrong</a></li><li><a href="#related">Related</a></li></ul></nav>
+    
+    <h2 id="why-do-this">Why do this</h2>
+<p>A script, a scheduled job or another system needs to call EA Explorer without a person typing a password. A token or an API key is that sign-in: it belongs to someone (you, or a service account), it can only do what you tick, and it can be stopped at once without touching anyone else. Sharing a person's password does none of that. See <a href="../concepts/bringing-data-in-and-out.html">Data in and out: integration</a>.</p>
+<p>Every credential says, for each area of the API, whether it may read, read and write, or nothing at all, and it never gives more than its owner has. A token made by an Architect cannot change the metamodel even if "read-write" is ticked for it, because the Architect cannot.</p>
+<p><strong>In TOGAF terms:</strong> Outside the method: this keeps the repository connected to the systems that feed it, so the Architecture Repository stays current. See <a href="../concepts/ea-explorer-and-togaf.html">EA Explorer and the TOGAF Standard</a>.</p>
+<p><strong>The goal:</strong> A script or system can call EA Explorer with only the rights it needs, and you can see and stop it.</p>
+<blockquote class="before"><p><strong>Before you start</strong> For your own token: any signed-in person. For a service account's token or API key, or a client certificate: an IT Admin or Super Admin.</p></blockquote>
+<h2 id="token-api-key-or-certificate">Token, API key or certificate</h2>
+<div class="table"><table><thead><tr><th></th><th>Token</th><th>API key</th><th>Client certificate</th></tr></thead><tbody><tr><td>Sent as</td><td><code>Authorization: Bearer eaxt_…</code></td><td><code>X-API-Key: eaxk_…</code> (also accepted as a bearer token)</td><td>Mutual TLS on the machine-access port (9443 unless changed)</td></tr><tr><td>Lives for</td><td>90 days unless you choose, at most 365</td><td>365 days unless you choose, at most 730</td><td>365 days, at most 730, never past the certificate's own end</td></tr><tr><td>Best for</td><td>Scripts, MCP clients, Excel and Power BI on the OData feed</td><td>Other systems that keep a fixed key</td><td>Systems whose security team issues certificates</td></tr><tr><td>Who makes it</td><td>Anyone, for themselves; admins for a service account</td><td>Same</td><td>Super Admins and IT Admins only</td></tr></tbody></table></div>
+<h2 id="steps">Steps</h2>
+<ol><li>Open <strong>Me › My tokens and keys</strong> for your own, or <strong>System Admin › Machine access</strong> for a service account.</li><li>Choose <strong>New</strong>, pick its kind (token or API key) and give it a name that says what uses it, for example <code>nightly CMDB load</code>.</li><li>Tick the areas it needs, each <strong>read</strong> or <strong>read-write</strong>. Leave the rest empty: an area left empty is refused.</li><li>If it only ever touches one model or project, pick it under <strong>Limit to</strong>. If it only calls from known machines, add their addresses.</li><li>Choose how many days it lives, then <strong>Create</strong>.</li><li>Copy the secret now. It is shown once and kept only as a fingerprint; if you lose it, revoke it and make another.</li></ol>
+<h2 id="the-areas">The areas</h2>
+<div class="table"><table><thead><tr><th>Area</th><th>What it covers</th></tr></thead><tbody><tr><td>Models and content</td><td>Models, entities, relationships, changes and commits, tags, views, sheets and loads, search</td></tr><tr><td>Metamodel</td><td>Entity and relationship types, attributes, rules, metamodel versions, drafts</td></tr><tr><td>Projects</td><td>Architecture projects, their steps, governance, the repository, tracking sheets, calendars</td></tr><tr><td>Documents</td><td>Project documents and files</td></tr><tr><td>Reports</td><td>Reports, quality, comparisons, gap analyses, KPI trends, the OData feed</td></tr><tr><td>Library</td><td>The model library, the project library and the reference library</td></tr><tr><td>Change log</td><td>The change log</td></tr><tr><td>Administration</td><td>Settings, users and roles, backups, jobs, the audit log, operations</td></tr><tr><td>MCP</td><td>The MCP server, for your AI assistant</td></tr></tbody></table></div>
+<p>Read means GET (and HEAD or OPTIONS); anything else is a write. Two calls are always allowed, whatever is ticked: <code>GET /api/v1/me</code> (who am I) and <code>GET /api/v1/heartbeat</code> (is it up).</p>
+<h2 id="worked-example-check-the-token-works">Worked example: check the token works</h2>
+<p>With curl, on Linux, macOS or Windows:</p>
+<pre class="code"><code>curl -H &quot;Authorization: Bearer eaxt_your_secret&quot; https://ea.example.com/api/v1/me</code></pre>
+<p>The answer names the account the token acts as and its roles:</p>
+<pre class="code"><code>{&quot;username&quot;: &quot;svc-cmdb-load&quot;, &quot;roles&quot;: [&quot;Architect&quot;], &quot;models&quot;: [...], ...}</code></pre>
+<p>The same in Python:</p>
+<pre class="code"><code>import requests
+
+EAX = &quot;https://ea.example.com&quot;
+HEADERS = {&quot;Authorization&quot;: &quot;Bearer eaxt_your_secret&quot;}   # or {&quot;X-API-Key&quot;: &quot;eaxk_your_key&quot;}
+
+me = requests.get(f&quot;{EAX}/api/v1/me&quot;, headers=HEADERS, timeout=30)
+me.raise_for_status()
+print(me.json()[&quot;username&quot;], me.json()[&quot;roles&quot;])</code></pre>
+<p>Keep the secret out of the script itself: read it from an environment variable or your secret store, for example <code>os.environ[&quot;EAX_TOKEN&quot;]</code>.</p>
+<h2 id="what-happens-after">What happens after</h2>
+<ul><li><strong>Machine access</strong> (or <strong>My tokens and keys</strong>) shows when each credential was last used.</li><li>Every change made with it is in the change log under its owner's name, so you can see what a system did.</li><li>It stops working on its expiry date: make the next one before then.</li></ul>
+<h2 id="if-something-goes-wrong">If something goes wrong</h2>
+<div class="table"><table><thead><tr><th>What you see</th><th>Why</th><th>What to do</th></tr></thead><tbody><tr><td><code>401</code> "Unknown credential."</td><td>The secret is wrong, or was copied with a space</td><td>Copy it again; if lost, revoke and make another</td></tr><tr><td><code>401</code> "… was revoked." or "… expired on 2026-12-01."</td><td>It was stopped, or ran out</td><td>Make a new one</td></tr><tr><td><code>403</code> "… has no access to Projects."</td><td>That area was left empty</td><td>Make a new credential with the area ticked</td></tr><tr><td><code>403</code> "… may only read Models and content."</td><td>The area is read only and the call writes</td><td>Tick read-write for that area on a new credential</td></tr><tr><td><code>403</code> "… is limited to other models."</td><td>The call is about a model it was not limited to</td><td>Add the model, or use a credential for it</td></tr><tr><td><code>403</code> "… may only be used from …"</td><td>The call came from an address not on its list</td><td>Call from a listed machine, or change the list</td></tr></tbody></table></div>
+<h2 id="related">Related</h2>
+<ul><li><a href="../how-do-i/call-the-rest-api.html">Call the REST API</a></li><li><a href="../how-do-i/make-a-service-account.html">Make a service account</a></li><li><a href="../how-do-i/revoke-a-token.html">Revoke a token or API key</a></li></ul>
+    
+  </article>
+</main>
+<footer class="foot">
+  <span>EA Explorer: free and open source (AGPL-3.0).</span>
+  <span class="site-build" data-version="16.5.0">Version 16.5.0</span>
+  <a href="https://www.youtube.com/@ea-explorer-os" target="_blank" rel="noopener">Videos on YouTube ↗</a>
+  <a href="https://gauravvermaea.github.io/EA-Explorer-Deploy/" target="_blank" rel="noopener">Install it: the deploy page ↗</a>
+  <a href="https://github.com/gauravvermaea/EA-Explorer" target="_blank" rel="noopener">The code on GitHub ↗</a>
+  <span class="printed-from">Printed from the EA Explorer website: how-do-i/get-a-token-or-api-key.html</span>
+</footer>
+<script src="../assets/search-index.js"></script>
+<script src="../assets/site.js"></script>
+</body>
+</html>
