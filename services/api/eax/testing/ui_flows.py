@@ -1067,6 +1067,29 @@ JOURNEYS += AREA_JOURNEYS
 # same journey were never opened)
 JOURNEYS[:] = [x for j in JOURNEYS for x in (in_parts([j]) if j["name"].startswith("project tabs that show") else [j])]
 
+
+# every wizard of Model admin and Project admin offers the run's model or project in its "Run it on" list (owner, 4 Dec
+# 2026, 15:42: "are there tests for every project and model wizard like imprive data quality, right now model list is
+# coming empty in drop down"; D1098): each its own journey, so one empty list fails only its own wizard, named with the
+# wizard's title first so each has its own key (D1100). Opened and closed: nothing runs. MODEL_WIZARD_TITLES and PROJECT_WIZARD_TITLES are kept in step with services/web/src/wizardLists.js by a
+# test (the wizards a project model may run; the library's own and the drafts' are on library models, not the run's)
+MODEL_WIZARD_TITLES = ['Copy without the link', 'Copy with the parent-child link', 'Split part of a model into a new one', 'Send for merge into the parent', 'Review merge requests', 'Propagate changes from the parent', 'Propagate to a child', 'Improve data quality', 'Load data into a model', 'Collect data from people', 'Plan the migration from gaps', 'Extend from another model', 'Upgrade to another framework', 'Lock or unlock', 'Freeze or unfreeze', 'Tag a model now', 'Restore a tag', 'Archive or reactivate', 'Delete a model', 'Promote to the library', 'Hand over a model', 'Detach or reparent', 'Download a model', 'Download a metamodel']
+PROJECT_WIZARD_TITLES = ['✎ Edit a project', 'Finish a project', 'Derive a new project', 'Make a project a library project', 'Save a project as a template', 'Architecture compliance review', "Build a project's repository now"]
+for _t in MODEL_WIZARD_TITLES:
+    JOURNEYS.append({"name": f"{_t}: the model admin wizard offers the run's model", "smoke": False, "roles": ["super-admin"],
+                     "why_no_refusal": _READS, "steps": [
+                         {"open": "#/model-admin/wizards", "expect": _t},
+                         {"click": "Start…", "exact": True, "within": f'.wiz-card:has(h4:text-is("{_t}"))'},
+                         {"select": "Run it on", "option": "{model_name}"},
+                         {"press": "Escape", "wait": 600}]})
+for _t in PROJECT_WIZARD_TITLES:
+    JOURNEYS.append({"name": f"{_t}: the project admin wizard offers the run's project", "smoke": False, "roles": ["super-admin"],
+                     "why_no_refusal": _READS, "steps": [
+                         {"open": "#/project-admin", "expect": _t},
+                         {"click": "Start…", "exact": True, "within": f'.wiz-card:has(h4:text-is("{_t}"))'},
+                         {"select": "Run it on", "option": "{project_name}"},
+                         {"press": "Escape", "wait": 600}]})
+
 # The risky suite's journeys (D927; owner, 25 Nov 2026, 16:37: "they will run if and only if someone in full test enables
 # risky option. This will be for both UI and api"): only in a run with --risky (journeys() leaves them out otherwise).
 # They press what the other journeys never press (Delete, the restores page), on the run's own model or on what is older

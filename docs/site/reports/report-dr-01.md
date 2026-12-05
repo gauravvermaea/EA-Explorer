@@ -40,7 +40,7 @@ Solution architect, Enterprise architect, Change manager, IT operations.
 
 ## How to use it
 
-Choose an entity in the filter to see what it depends on and what depends on it.
+Choose a model, then one of its entities, to see what it depends on and what depends on it (the first of each is chosen when it opens).
 
 ## How to read it
 

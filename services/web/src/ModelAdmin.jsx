@@ -161,7 +161,7 @@ function WizardsHome() {
 
 // step 1 of a wizard started from Model admin > Wizards: the model it runs on
 function PickModel({ wizard, onClose }) {
-  const { data: models } = useApi(wizard.k === "archive" ? "/api/v1/models" : "/api/v1/models?archived=false");   // archived ones only to reactivate
+  const { data: models, error } = useApi(wizard.k === "archive" ? "/api/v1/models" : "/api/v1/models?archived=false");   // archived ones only to reactivate
   const [id, setId] = useState("");
   const [go2, setGo2] = useState(false);
   const { data: m } = useApi(go2 && id ? `/api/v1/models/${id}` : null);
@@ -179,6 +179,10 @@ function PickModel({ wizard, onClose }) {
             {fit.map((x) => <option key={x.id} value={x.id}>{x.name}{x.version_label ? ` ${x.version_label}` : ""} ({x.kind_name}{x.lifecycle === "archived" ? ", archived" : ""}{x.frozen_at ? ", frozen" : ""})</option>)}
           </select>
         </Field>
+        {/* the list could not be read: said, never an empty list that looks like "no model" (owner, 4 Dec 2026: "model list
+            is coming empty in drop down"; D1098) */}
+        {error && <p className="status bad">The models could not be read: {error}</p>}
+        {!models && !error && <p className="quiet small">Reading the models…</p>}
         {models && !fit.length && <p className="quiet">No model this wizard can run on.</p>}
         <p className="quiet small">If you may not run it on the model you choose, the next step says why.</p>
       </div>

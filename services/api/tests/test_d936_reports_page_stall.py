@@ -50,16 +50,27 @@ class _Browser:
 
 
 def test_a_page_that_never_opens_fails_its_dashboard_and_the_suite_goes_on(monkeypatch):
+    # D1100: the dashboard is tried once more in a new page (D1097), so it fails only when both pages stall
     monkeypatch.setattr(R, "FAIL_MS", 0)
-    b = _Browser(stalls=1)
+    b = _Browser(stalls=2)
     s = R.Session(b, "super-admin", "u", "p", "https://reports.x")
     _ms, answers = s.open({"slug": "eax-vp04"})
     assert answers[-1][0] == 0 and "did not open" in answers[-1][1]
     ok, why, _rows = R.chart_answer(*answers[-1])
     assert not ok and "did not open" in why
-    assert b.ctx.pages[0].closed and s.page is b.ctx.pages[1]
+    assert b.ctx.pages[0].closed and b.ctx.pages[1].closed and s.page is b.ctx.pages[2]
     _ms, answers = s.open({"slug": "eax-vp03"})                       # the next one opens in the new page
     assert not any("did not open" in a[1] for a in answers)
+
+
+def test_a_page_that_stalls_once_opens_in_a_new_page(monkeypatch):
+    # D1097: DR-01 never opened after DR-02's matrix had kept the page busy; once more in a new page, and it opens
+    monkeypatch.setattr(R, "FAIL_MS", 0)
+    b = _Browser(stalls=1)
+    s = R.Session(b, "super-admin", "u", "p", "https://reports.x")
+    _ms, answers = s.open({"slug": "eax-dr01"})
+    assert not any("did not open" in a[1] for a in answers)
+    assert b.ctx.pages[0].closed and s.page is b.ctx.pages[1] and b.ctx.pages[1].opened == 1
 
 
 def test_a_fresh_page_every_ten_dashboards(monkeypatch):

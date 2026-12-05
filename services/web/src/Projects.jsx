@@ -144,7 +144,7 @@ function OrgCharterCard() {
 
 function ProjectWizards() {
   const { data: lib, error } = useApi("/api/v1/projects/library");
-  const { data: list } = useApi("/api/v1/projects");
+  const { data: list, error: listError } = useApi("/api/v1/projects");
   // a wizard asked for in the address (the top menu's Project Admin › Wizards › …, D586) opens at once
   const [pick, setPick] = useState(() => PROJECT_WIZARDS.find((w) => w.k === wizardAsked()) || null);
   const [restoreFile, setRestoreFile] = useState(() => wizardAsked() === "restore-file");
@@ -207,13 +207,15 @@ function ProjectWizards() {
             <div key={w.k} className="wiz-card"><h4>{w.title}</h4><p className="small">{w.text}</p><button onClick={() => setPick(w)}>Start…</button></div>))}
         </div>
       </section>
-      {pick && <PickProject w={pick} projects={list?.projects || []} onClose={() => setPick(null)} />}
+      {pick && <PickProject w={pick} projects={list?.projects} error={listError} onClose={() => setPick(null)} />}
     </div>
   );
 }
 
-function PickProject({ w, projects, onClose }) {
+function PickProject({ w, projects, error, onClose }) {
   const [id, setId] = useState("");
+  const read = !!projects;
+  projects = projects || [];
   const runs = (p) => !(p.my_roles || []).length || (p.my_roles || []).some((r) => r === "project-admin" || r === "lead-architect");
   const fit = projects.filter((p) => (!w.runs || runs(p)) && (w.k !== "edit" || !["frozen", "merged", "closed"].includes(p.status))
     && (w.k !== "finish" || p.status === "active"));
@@ -229,7 +231,10 @@ function PickProject({ w, projects, onClose }) {
             {fit.map((p) => <option key={p.id} value={p.id}>{p.name} ({p.status})</option>)}
           </select>
         </Field>
-        {!fit.length && <p className="quiet">No project this wizard can run on{w.runs ? " (it needs the Project Admin or Lead Architect role on it)" : ""}.</p>}
+        {/* the list could not be read, or is still being read: said, never an empty list (D1098) */}
+        {error && <p className="status bad">The projects could not be read: {error}</p>}
+        {!read && !error && <p className="quiet small">Reading the projects…</p>}
+        {read && !fit.length && <p className="quiet">No project this wizard can run on{w.runs ? " (it needs the Project Admin or Lead Architect role on it)" : ""}.</p>}
       </div>
     </Modal>
   );
