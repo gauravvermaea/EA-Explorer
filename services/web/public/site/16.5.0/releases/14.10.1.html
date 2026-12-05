@@ -1,0 +1,56 @@
+<!doctype html>
+<html lang="en-GB">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>EA Explorer 14.10.1: what the full tests found, put right · EA Explorer</title>
+<meta name="description" content="EA Explorer 14.10.1: what the full tests found, put right">
+<link rel="canonical" href="https://gauravvermaea.github.io/EA-Explorer/16.5.0/releases/14.10.1.html">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="EA Explorer">
+<meta property="og:title" content="EA Explorer 14.10.1: what the full tests found, put right · EA Explorer">
+<meta property="og:description" content="EA Explorer 14.10.1: what the full tests found, put right">
+<meta property="og:url" content="https://gauravvermaea.github.io/EA-Explorer/16.5.0/releases/14.10.1.html">
+<link rel="stylesheet" href="../assets/site.css">
+</head>
+<body data-root="../">
+<a class="skip" href="#main">Skip to the page</a>
+<header class="top">
+  <a class="brand" href="../index.html">EA Explorer</a>
+  <nav class="sections" aria-label="The site"><a href="../index.html">Home</a><a href="../features.html">Features</a><a href="../roles/index.html">Your role</a><a href="../concepts/index.html">Concepts</a><a href="../how-do-i/index.html">How do I</a><a href="../faq.html">Questions</a><a href="../guides/index.html">Guides</a><a href="../printed-guides/index.html">Printed guides</a><a href="../reports/index.html">Reports</a><a href="../integrate/index.html">Integrate</a><a href="../platform/index.html">Platform</a><a href="../install/index.html">Install and run</a><a href="../releases/index.html" class="here">Releases</a><a href="../videos.html">Videos</a><a href="../further-reading.html">Further reading</a></nav>
+  <form class="search" role="search" action="../search.html">
+    <input type="search" name="q" placeholder="Search the site" aria-label="Search the site">
+  </form>
+</header>
+<main id="main" class="page">
+  <article>
+    <h1>EA Explorer 14.10.1: what the full tests found, put right</h1>
+    <p class="page-tools"><button type="button" class="print">Print or save as PDF</button></p>
+    
+    
+    <nav class="toc" aria-label="On this page"><strong>On this page</strong><ul><li><a href="#what-you-will-notice">What you will notice</a></li><li><a href="#testing-for-the-people-who-run-ea-explorer">Testing (for the people who run EA Explorer)</a></li><li><a href="#known">Known</a></li><li><a href="#decisions">Decisions</a></li></ul></nav>
+    
+    <p>Accepted on 2 Dec 2026 (the owner: "Lets accept this release and publish it"). 14.10.0 brought EA Explorer to AWS and Azure; this release is the testing that followed it: every screen, workflow and API call tested end to end, and what those tests found put right (D998 to D1058). It upgrades in place from 14.10.0 (<code>eax upgrade</code>); migrations 0131 and 0132 run with it (the self-test's new suites, and the version).</p>
+<h2 id="what-you-will-notice">What you will notice</h2>
+<ul><li><strong>Plain error messages, where you are looking</strong> (D1007, D1008): a refusal says what to do, at the top of the form with a red pointer to the field; every error message of the screens and the API is tested.</li><li><strong>Every greyed button says why</strong> (D1009), and every form points at what it still needs.</li><li><strong>Send for approval says it was sent</strong> on a project's Sign-off tab (D1049).</li><li><strong>OCR is a setting in the config file</strong> (<code>EAX_DOCUMENTS_OCR</code>), read before the industry packs load, and shown in the header's start-up list (D1035); switched on, its progress shows at once (D1047).</li><li><strong>Site pairing, easier to try</strong> (D1000 to D1003): <code>eax sync-demo</code> shows a pairing working, pairing with https://localhost works, a pairing opens and its key copies with a word to say so, and a DR sync also carries each person's uncommitted changes, as their own.</li><li><strong>System admin › Tools › Setup is the deploy page</strong> (D1028), with its Setup guides.</li><li><strong>Application backups and restores</strong> (D1032, D1033): one part's database error no longer stops a backup, and a change to an entity added before it is no clash on restore.</li></ul>
+<h2 id="testing-for-the-people-who-run-ea-explorer">Testing (for the people who run EA Explorer)</h2>
+<ul><li>**<code>eax test full</code> tests the site first** (site mirror, every safe eax command, OCR), then what stops, copies or installs it (backups and restores, the backup cases, the DR drill, the release and upgrade tests) (D1041, D1057); its summary has a line a step (failed of total, % passed, start, end and time) and a card for each part (D1042, D1043, D1045). A step that only ran out of time is a warning, not a failure (D1040).</li><li><strong>The story</strong> (D1026): one connected story through the screens, six people taking turns, from setting up the team to an approved architecture vision; part of the full test, with its own tab (System admin › Self-test › Story).</li><li><strong>API scenarios</strong> (D1019, D1022): each screen's and workflow's API calls in order, positive and negative, each read back field by field.</li><li><strong>The OCR suite</strong> (<code>eax test ocr</code>, D1044), a journey for every pop-up (D1010), the organisation's calendar and its published link (D1023, D1024), <code>eax clean-restart-full-test</code> (D1013).</li><li><strong>No test runs by itself</strong> (D1017): scheduled tests and the tests after an install are off until someone turns them on. SonarQube stops once its scan is done (D1011).</li></ul>
+<h2 id="known">Known</h2>
+<ul><li>The backup cases' fix (D1058: a scheduled backup is waited for until it is written) and tonight's clean full test were not yet run when the release was accepted; what they find is fixed in 14.10.x.</li><li>One question open: whether Add a document waits by itself while a project's repository is still being built (D1048).</li><li>AWS and Azure: as in 14.10.0, not yet run by the project in a real account (try it in an account of its own first).</li></ul>
+<h2 id="decisions">Decisions</h2>
+<p>D998 to D1058; D1061 (this release).</p>
+    
+  </article>
+</main>
+<footer class="foot">
+  <span>EA Explorer: free and open source (AGPL-3.0).</span>
+  <span class="site-build" data-version="16.5.0">Version 16.5.0</span>
+  <a href="https://www.youtube.com/@ea-explorer-os" target="_blank" rel="noopener">Videos on YouTube ↗</a>
+  <a href="https://gauravvermaea.github.io/EA-Explorer-Deploy/" target="_blank" rel="noopener">Install it: the deploy page ↗</a>
+  <a href="https://github.com/gauravvermaea/EA-Explorer" target="_blank" rel="noopener">The code on GitHub ↗</a>
+  <span class="printed-from">Printed from the EA Explorer website: releases/14.10.1.html</span>
+</footer>
+<script src="../assets/search-index.js"></script>
+<script src="../assets/site.js"></script>
+</body>
+</html>

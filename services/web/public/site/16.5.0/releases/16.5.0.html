@@ -1,0 +1,58 @@
+<!doctype html>
+<html lang="en-GB">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>EA Explorer 16.5.0 · EA Explorer</title>
+<meta name="description" content="EA Explorer 16.5.0">
+<link rel="canonical" href="https://gauravvermaea.github.io/EA-Explorer/16.5.0/releases/16.5.0.html">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="EA Explorer">
+<meta property="og:title" content="EA Explorer 16.5.0 · EA Explorer">
+<meta property="og:description" content="EA Explorer 16.5.0">
+<meta property="og:url" content="https://gauravvermaea.github.io/EA-Explorer/16.5.0/releases/16.5.0.html">
+<link rel="stylesheet" href="../assets/site.css">
+</head>
+<body data-root="../">
+<a class="skip" href="#main">Skip to the page</a>
+<header class="top">
+  <a class="brand" href="../index.html">EA Explorer</a>
+  <nav class="sections" aria-label="The site"><a href="../index.html">Home</a><a href="../features.html">Features</a><a href="../roles/index.html">Your role</a><a href="../concepts/index.html">Concepts</a><a href="../how-do-i/index.html">How do I</a><a href="../faq.html">Questions</a><a href="../guides/index.html">Guides</a><a href="../printed-guides/index.html">Printed guides</a><a href="../reports/index.html">Reports</a><a href="../integrate/index.html">Integrate</a><a href="../platform/index.html">Platform</a><a href="../install/index.html">Install and run</a><a href="../releases/index.html" class="here">Releases</a><a href="../videos.html">Videos</a><a href="../further-reading.html">Further reading</a></nav>
+  <form class="search" role="search" action="../search.html">
+    <input type="search" name="q" placeholder="Search the site" aria-label="Search the site">
+  </form>
+</header>
+<main id="main" class="page">
+  <article>
+    <h1>EA Explorer 16.5.0</h1>
+    <p class="page-tools"><button type="button" class="print">Print or save as PDF</button></p>
+    
+    
+    <nav class="toc" aria-label="On this page"><strong>On this page</strong><ul><li><a href="#what-is-new">What is new</a></li><li><a href="#put-right">Put right</a></li><li><a href="#good-to-know">Good to know</a></li><li><a href="#before-you-update">Before you update</a></li><li><a href="#decisions">Decisions</a></li></ul></nav>
+    
+    <p>Release of 5 December 2026: <strong>testing everything</strong>. The owner tested the whole product with the full test (a clean restart, the dev check, the self-test, the site mirror, every safe eax command, OCR, backup and restore, the DR drill, the release and upgrade tests) on 3, 4 and 5 Dec 2026, and what it found is put right. Accepted by the owner on 5 Dec 2026.</p>
+<h2 id="what-is-new">What is new</h2>
+<ul><li><strong>Fully loaded</strong>: the start-up status now says when EA Explorer is up but still working through its background work (documents being read by OCR), and only says it is ready once that is done. <code>eax up --wait-all</code> and the full test wait for it, however long it takes, so the tests start on a system that is fully loaded.</li><li><strong>Wizards say when their list could not be read</strong>: the model and project pickers of every wizard say "The models could not be read" (or projects) with the reason, and "Reading…" while they load, instead of an empty list.</li><li><strong>DR-01 Dependencies of an entity</strong>: choose a model first, then one of its entities (the first of each is chosen when it opens), so the report always opens with something to show.</li></ul>
+<h2 id="put-right">Put right</h2>
+<ul><li><strong>EA Explorer Lite</strong>: its session token is always checked with Lite's own key; the GitHub routes refuse on an installation that is not Lite; a long list is always split into files of 100 rows; Lite's settings carry every setting the setup asks for.</li><li><strong>Documents</strong>: EA Explorer's own document type is made before OCR is switched off, so switching it off no longer fails on a fresh installation.</li><li><strong>The tests themselves</strong>: every model and project wizard is checked to offer the run's model or project, each as a journey of its own; a report whose page does not open is tried once more in a new page; the deploy scripts keep their Linux line endings; the security scan's accepted findings and the API scenarios' dates no longer change from day to day.</li></ul>
+<h2 id="good-to-know">Good to know</h2>
+<ul><li>Three API checks of the self-test got no answer in the full test of 5 Dec 2026 (<code>GET /api/v1/admin/mounts/{mid}</code>, its <code>/search</code>, and <code>GET /api/v1/documentation</code>); they are left as they are for now.</li><li>SonarQube did not start in the full tests; the code scan is not part of this release's results.</li><li>Lite's own documentation (How do I pages and the help, R27.12) is still to come.</li><li><strong>Release 17 follows</strong>: the videos.</li></ul>
+<h2 id="before-you-update">Before you update</h2>
+<ul><li>A full EA Explorer upgrades from 16.0.0, backed up first (<code>eax upgrade</code>, the deploy page's Upgrade tile).</li><li>EA Explorer Lite: download the install file again from the deploy page's EA Explorer Lite tile.</li></ul>
+<h2 id="decisions">Decisions</h2>
+<p>D1096 to D1101 (docs/decisions.md).</p>
+    
+  </article>
+</main>
+<footer class="foot">
+  <span>EA Explorer: free and open source (AGPL-3.0).</span>
+  <span class="site-build" data-version="16.5.0">Version 16.5.0</span>
+  <a href="https://www.youtube.com/@ea-explorer-os" target="_blank" rel="noopener">Videos on YouTube ↗</a>
+  <a href="https://gauravvermaea.github.io/EA-Explorer-Deploy/" target="_blank" rel="noopener">Install it: the deploy page ↗</a>
+  <a href="https://github.com/gauravvermaea/EA-Explorer" target="_blank" rel="noopener">The code on GitHub ↗</a>
+  <span class="printed-from">Printed from the EA Explorer website: releases/16.5.0.html</span>
+</footer>
+<script src="../assets/search-index.js"></script>
+<script src="../assets/site.js"></script>
+</body>
+</html>

@@ -1,0 +1,56 @@
+<!doctype html>
+<html lang="en-GB">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>EA Explorer 14.10.0: AWS and Azure as native containers · EA Explorer</title>
+<meta name="description" content="EA Explorer 14.10.0: AWS and Azure as native containers">
+<link rel="canonical" href="https://gauravvermaea.github.io/EA-Explorer/16.5.0/releases/14.10.0.html">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="EA Explorer">
+<meta property="og:title" content="EA Explorer 14.10.0: AWS and Azure as native containers · EA Explorer">
+<meta property="og:description" content="EA Explorer 14.10.0: AWS and Azure as native containers">
+<meta property="og:url" content="https://gauravvermaea.github.io/EA-Explorer/16.5.0/releases/14.10.0.html">
+<link rel="stylesheet" href="../assets/site.css">
+</head>
+<body data-root="../">
+<a class="skip" href="#main">Skip to the page</a>
+<header class="top">
+  <a class="brand" href="../index.html">EA Explorer</a>
+  <nav class="sections" aria-label="The site"><a href="../index.html">Home</a><a href="../features.html">Features</a><a href="../roles/index.html">Your role</a><a href="../concepts/index.html">Concepts</a><a href="../how-do-i/index.html">How do I</a><a href="../faq.html">Questions</a><a href="../guides/index.html">Guides</a><a href="../printed-guides/index.html">Printed guides</a><a href="../reports/index.html">Reports</a><a href="../integrate/index.html">Integrate</a><a href="../platform/index.html">Platform</a><a href="../install/index.html">Install and run</a><a href="../releases/index.html" class="here">Releases</a><a href="../videos.html">Videos</a><a href="../further-reading.html">Further reading</a></nav>
+  <form class="search" role="search" action="../search.html">
+    <input type="search" name="q" placeholder="Search the site" aria-label="Search the site">
+  </form>
+</header>
+<main id="main" class="page">
+  <article>
+    <h1>EA Explorer 14.10.0: AWS and Azure as native containers</h1>
+    <p class="page-tools"><button type="button" class="print">Print or save as PDF</button></p>
+    
+    
+    <nav class="toc" aria-label="On this page"><strong>On this page</strong><ul><li><a href="#what-is-new">What is new</a></li><li><a href="#known">Known</a></li><li><a href="#decisions">Decisions</a></li></ul></nav>
+    
+    <p>Accepted on 29 Nov 2026 (the owner: "ok I am accepting the cloud deployments. Please provide a release"). EA Explorer now runs in AWS and Azure's own container services, with no server to look after, deployed, tested, backed up and upgraded from your own command line. Nothing of EA Explorer itself changed for it (D995): the same images, the same containers.</p>
+<p><strong>Published with 14.9.0 inside it.</strong> 14.9.0 (Release 22, upgrading a running installation, <a href="../releases/14.9.0.html">its notes</a>) was accepted but not tagged on its own: v14.10.0 carries it (D996), as 14.9.0 carried 14.8.0. So this release also brings <code>eax upgrade</code> and one release at a time from 14.8.0, ArchiMate's domain inside, every backup checked by its fingerprint, Monte Carlo simulation, the published images and the deploy repository.</p>
+<p><strong>Before updating from 14.5.0 or earlier: a breaking change</strong> (14.6, the layer became the domain inside the database): take a backup, install 14.10.0 new (the deploy page, or <code>eax clean-restart --wait-all</code> in a code checkout), restore your content from an application backup (<code>eax restore-app &lt;run&gt;</code>) and run <code>eax test smoke</code>. From 14.8.0 on, every installation upgrades in place, one release at a time (<code>eax upgrade</code>). Migration 0130 records the version and adds the manual tests' results.</p>
+<h2 id="what-is-new">What is new</h2>
+<ul><li><strong>AWS and Azure as native containers</strong> (D991, D993, D995): AWS ECS on Fargate with RDS for PostgreSQL, EFS, Secrets Manager, an Application Load Balancer with your domain's ACM certificate, CloudWatch and AWS Backup; Azure Container Apps with PostgreSQL flexible server, Azure Files, Key Vault, your domain with Azure's managed certificate, Log Analytics and Azure Backup. Every service is included, Jenkins too. Terraform makes it all, one set for each cloud, from one description of the stack made from <code>docker-compose.yml</code> (<code>tools/cloud_spec.py</code>, checked by a test).</li><li>**<code>./eax-cloud</code>** in the deploy repository: <code>check</code>, <code>deploy</code> (Terraform's plan, then YES; the setup; the containers started; the DNS records for your domain printed; run again once they are there), <code>dns</code>, <code>status</code>, <code>test</code>, <code>backup</code> (a database snapshot and EA Explorer's own backup), <code>upgrade</code> (one release up: a test first, a snapshot, the maintenance page, the new release, a test after; a failed upgrade asks ROLLBACK or LEAVE, a failed test never rolls back), <code>secret show|set</code>, <code>logs</code> and <code>teardown</code>. Every password is made in the cloud's secret store and shown only on screen. <a href="https://github.com/gauravvermaea/EA-Explorer-Deploy/blob/main/guides/cloud.md" target="_blank" rel="noopener">guides/cloud.md <span class="out" aria-label="opens elsewhere">↗</span></a>.</li><li>**<code>eax test smoke --url &lt;address&gt;</code> and <code>eax test full --url &lt;address&gt;</code>** (R14.10.5): an installation checked from your computer over its address: the certificate, the API, the screens, the sign-in, the library and the views; full adds http to https, the security headers, draw.io, Reports, Documents and the version. Without <code>--url</code>, <code>eax test</code> is as before. In the cloud, <code>./eax-cloud test</code> runs these and then the self-test inside the cloud, where the database is.</li><li><strong>The deploy page's AWS and Azure tile</strong>: the cloud, the task, your domain, the region, the size and Jenkins; it writes the script that gets the deploy repository at the release's tag and runs <code>./eax-cloud</code>.</li><li><strong>The Documentation menu</strong> (and the ? menu): <strong>On GitHub</strong>, the code repository, the deploy repository, the website and the deploy page.</li><li><strong>Manual tests</strong> (D997): the checked-in pack <code>manual-tests/</code> (12 areas, 122 steps in <code>manual-tests.xlsx</code>, with the test model to upload, the discovery documents, the Monte Carlo inputs and the AI prompts), and **System admin › Self-test › Manual tests**: every step, a result recorded on each (its history kept), the steps as Excel with this site's results, or the whole pack as a zip. Migration 0130 adds <code>tests.manual_results</code>.</li><li><strong>The site mirror simulator</strong> (D997): <code>eax sync-sim sink</code> plays the receiving site on port 8080 (with gaps, damaged batches and stops on demand), <code>eax sync-sim source</code> plays the sending site to this one; <code>eax test site-mirror</code> tests the pairing both ways with nothing committed, in every <code>eax test full</code>.</li><li><strong>Monte Carlo's pictures in colour</strong>: the S-curve with its 50% and 80% guides, the histogram along a spectrum, and the bars of what drives the result.</li><li><strong>Documents (Mayan) waits for sign-in to be ready</strong>: it no longer restarts three or four times at every start while Keycloak comes up.</li></ul>
+<h2 id="known">Known</h2>
+<ul><li>Not yet run in a real AWS or Azure account by the project: try it in an account of its own first (guides/cloud.md).</li><li>On Azure, the Health page shows Sign-in, Diagrams and Entry point as down although they work (its checks name the compose ports, which Azure gives other numbers).</li><li>Jenkins runs in the cloud and signs in; its pipelines call the eax agent on a machine, which is not there.</li><li>In the cloud the operations helper does not run (it needs Docker): the console's restart, update and self-test buttons are not there; <code>./eax-cloud</code> does their work.</li></ul>
+<h2 id="decisions">Decisions</h2>
+<p>D991, D993, D994 (the discovery book, Release 23), D995, D996, D997.</p>
+    
+  </article>
+</main>
+<footer class="foot">
+  <span>EA Explorer: free and open source (AGPL-3.0).</span>
+  <span class="site-build" data-version="16.5.0">Version 16.5.0</span>
+  <a href="https://www.youtube.com/@ea-explorer-os" target="_blank" rel="noopener">Videos on YouTube ↗</a>
+  <a href="https://gauravvermaea.github.io/EA-Explorer-Deploy/" target="_blank" rel="noopener">Install it: the deploy page ↗</a>
+  <a href="https://github.com/gauravvermaea/EA-Explorer" target="_blank" rel="noopener">The code on GitHub ↗</a>
+  <span class="printed-from">Printed from the EA Explorer website: releases/14.10.0.html</span>
+</footer>
+<script src="../assets/search-index.js"></script>
+<script src="../assets/site.js"></script>
+</body>
+</html>
