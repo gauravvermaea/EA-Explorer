@@ -4,7 +4,7 @@ What each screen or workflow does, as the API calls it makes in order, run by th
 without a browser (`eax test api-scenario`, and part of the full test; D1019). Made from
 `services/api/eax/testing/api_scenarios.py` by `python -m eax.testing.api_scenarios`; a test keeps the two in step.
 
-108 scenarios: 52 positive, 56 negative. Each makes its own data, named
+110 scenarios: 53 positive, 57 negative. Each makes its own data, named
 `self_test_<run>_<scenario>`, and removes it in its clean-up, which runs even when a step fails. Positive scenarios
 read back what they saved and check it field by field, and after a removal check it is gone. Negative scenarios
 check the status, the words of the message, and that nothing was saved.
@@ -122,6 +122,8 @@ Placeholders: `{model}`, `{other_model}` and `{project}` are the run's own test 
 | AS-106 | Organisation calendar | only Super Admins keep the organisation's calendar | negative |
 | AS-107 | Admin › Documents OCR | turn OCR on, watch it work for two and a half minutes, turn it off | positive |
 | AS-108 | Admin › Documents OCR | OCR switched by an Architect, or set to a value that is not on or off | negative |
+| AS-109 | Project › Operating models | an operating model: items in its areas, a target state, the gaps made tasks, exported, removed | positive |
+| AS-110 | Project › Operating models | operating models with missing data, a clash, a cadence or a count that is wrong, and a second target | negative |
 
 ## AS-01 Models: make a model from scratch, find it in the list, delete it (positive)
 
@@ -1683,3 +1685,42 @@ System Admin › Settings › Documents' OCR: switched on by an Architect, and s
 | 3 | a value that is not on or off | `PUT /api/v1/admin/settings` `{"documents_ocr": "maybe"}` | super-admin | 400 | says "on or off" |
 | 4 | it is still off | `GET /api/v1/documents-ocr` | super-admin | 200 | on = false |
 | 5 | the settings hold it off | `GET /api/v1/admin/settings` | super-admin | 200 | an item with key = "documents_ocr", value = false |
+
+## AS-109 Project › Operating models: an operating model: items in its areas, a target state, the gaps made tasks, exported, removed (positive)
+
+Operating models (Release 17, D1109): one made from the starter, a team and a lane's step added, a target state copied from the current one and changed, the gaps between them read and one made a task, exported as PNG, then removed with the task.
+
+| # | Step | Call | As | Passes on | Checks |
+|---|---|---|---|---|---|
+| 1 | make one from the starter | `POST /api/v1/projects/{project}/operating-models` `{"name": "self_test_<run>_as109 claims operations", "template": "starter"}` | architect | 200, 201 | keeps {om} |
+| 2 | its current state | `GET /api/v1/projects/{project}/operating-models/{om}` | architect | 200 | keeps {cur} |
+| 3 | add a team to the current state | `POST /api/v1/projects/{project}/operating-model-states/{cur}` `{"area": "teams", "name": "self_test_<run>_as109 triage team", "count": "4", "does": "Sorts claims"}` | architect | 200, 201 | keeps {team} |
+| 4 | add a target state, a copy of the current one | `POST /api/v1/projects/{project}/operating-models/{om}/states` `{"kind": "target", "from": "{cur}"}` | architect | 200, 201 | keeps {tgt} |
+| 5 | the team has 6 people in the target | `PUT /api/v1/projects/{project}/operating-model-states/{tgt}/teams/{team}` `{"count": "6"}` | architect | 200 |  |
+| 6 | the operating models hold it | `GET /api/v1/projects/{project}/operating-models` | architect | 200 | holds "self_test_<run>_as109 claims operations"; holds "Target state" |
+| 7 | the gaps say the team changed | `GET /api/v1/projects/{project}/operating-models/{om}/gaps?from={cur}&to={tgt}` | architect | 200 | holds "self_test_<run>_as109 triage team (6)" |
+| 8 | the gap made a task | `POST /api/v1/projects/{project}/operating-models/{om}/tasks` `{"from": "{cur}", "to": "{tgt}", "keys": ["teams:{team}"]}` | architect | 200 |  |
+| 9 | the tasks hold it (the run's project goes at the end, with its tasks) | `GET /api/v1/projects/{project}/tasks` | architect | 200 | holds "self_test_<run>_as109 triage team" |
+| 10 | export the target as PNG | `GET /api/v1/projects/{project}/operating-models/{om}/export?format=png&state={tgt}&compare={cur}` | architect | 200 |  |
+| 11 | clean-up: remove the operating model | `DELETE /api/v1/projects/{project}/operating-models/{om}` | super-admin | 200, 204 |  |
+| 12 | clean-up: the operating models no longer hold it | `GET /api/v1/projects/{project}/operating-models` | architect | 200 | does not hold "self_test_<run>_as109 claims operations" |
+
+## AS-110 Project › Operating models: operating models with missing data, a clash, a cadence or a count that is wrong, and a second target (negative)
+
+An operating model with no name, a second with the same name, an item with no area or no name, a team whose people are a word, a forum met 'sometimes', a second target state, and one made by the Stakeholder.
+
+| # | Step | Call | As | Passes on | Checks |
+|---|---|---|---|---|---|
+| 1 | no name | `POST /api/v1/projects/{project}/operating-models` `{}` | architect | 400 | says "Name the operating model." |
+| 2 | one operating model | `POST /api/v1/projects/{project}/operating-models` `{"name": "self_test_<run>_as110 model"}` | architect | 200, 201 | keeps {om} |
+| 3 | its current state | `GET /api/v1/projects/{project}/operating-models/{om}` | architect | 200 | keeps {cur} |
+| 4 | a second with the same name | `POST /api/v1/projects/{project}/operating-models` `{"name": "self_test_<run>_as110 model"}` | architect | 409 | says "already" |
+| 5 | an item with no area | `POST /api/v1/projects/{project}/operating-model-states/{cur}` `{"name": "self_test_<run>_as110 x"}` | architect | 400 | says "Choose the area" |
+| 6 | a team with no name | `POST /api/v1/projects/{project}/operating-model-states/{cur}` `{"area": "teams"}` | architect | 400 | says "Write the team first" |
+| 7 | a team of 'many' people | `POST /api/v1/projects/{project}/operating-model-states/{cur}` `{"area": "teams", "name": "self_test_<run>_as110 x", "count": "many"}` | architect | 400 | says "whole number" |
+| 8 | a forum met sometimes | `POST /api/v1/projects/{project}/operating-model-states/{cur}` `{"area": "forums", "name": "self_test_<run>_as110 x", "cadence": "sometimes"}` | architect | 400 | says "The cadence is one of" |
+| 9 | a target state | `POST /api/v1/projects/{project}/operating-models/{om}/states` `{"kind": "target"}` | architect | 200, 201 |  |
+| 10 | a second target state | `POST /api/v1/projects/{project}/operating-models/{om}/states` `{"kind": "target", "name": "self_test_<run>_as110 again"}` | architect | 409 | says "already" |
+| 11 | the Stakeholder makes one | `POST /api/v1/projects/{project}/operating-models` `{"name": "self_test_<run>_as110 never"}` | report-viewer | refused (401, 403, 404) |  |
+| 12 | none of the refused ones were saved | `GET /api/v1/projects/{project}/operating-models` | architect | 200 | does not hold "self_test_<run>_as110 never" |
+| 13 | clean-up: remove the operating model | `DELETE /api/v1/projects/{project}/operating-models/{om}` | super-admin | 200, 204 |  |

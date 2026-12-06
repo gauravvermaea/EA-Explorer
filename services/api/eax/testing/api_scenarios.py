@@ -1587,6 +1587,51 @@ def catalogue(ids: dict[str, str]) -> list[dict]:
         st("it is still off", "get", ocr, has={"on": False}),
         st("the settings hold it off", "get", "/api/v1/admin/settings",
            finds={"key": "documents_ocr", "value": False})])
+    t = T("AS-109")
+    sc("AS-109", "Project › Operating models", "an operating model: items in its areas, a target state, the gaps made tasks, "
+       "exported, removed", "positive",
+       "Operating models (Release 17, D1109): one made from the starter, a team and a lane's step added, a target state "
+       "copied from the current one and changed, the gaps between them read and one made a task, exported as PNG, then "
+       "removed with the task.",
+       [st("make one from the starter", "post", f"{b}/operating-models", AR, {"name": f"{t} claims operations", "template": "starter"},
+           save="om"),
+        st("its current state", "get", f"{b}/operating-models/{{om}}", AR, save="cur", save_from="states.0.id"),
+        st("add a team to the current state", "post", f"{b}/operating-model-states/{{cur}}", AR,
+           {"area": "teams", "name": f"{t} triage team", "count": "4", "does": "Sorts claims"}, save="team"),
+        st("add a target state, a copy of the current one", "post", f"{b}/operating-models/{{om}}/states", AR,
+           {"kind": "target", "from": "{cur}"}, save="tgt"),
+        st("the team has 6 people in the target", "put", f"{b}/operating-model-states/{{tgt}}/teams/{{team}}", AR,
+           {"count": "6"}, ok={200}),
+        st("the operating models hold it", "get", f"{b}/operating-models", AR, shows=[f"{t} claims operations", "Target state"]),
+        st("the gaps say the team changed", "get", f"{b}/operating-models/{{om}}/gaps?from={{cur}}&to={{tgt}}", AR,
+           shows=[f"{t} triage team (6)"]),
+        st("the gap made a task", "post", f"{b}/operating-models/{{om}}/tasks", AR,
+           {"from": "{cur}", "to": "{tgt}", "keys": ["teams:{team}"]}, ok={200}),
+        st("the tasks hold it (the run's project goes at the end, with its tasks)", "get", f"{b}/tasks", AR, shows=[f"{t} triage team"]),
+        st("export the target as PNG", "get", f"{b}/operating-models/{{om}}/export?format=png&state={{tgt}}&compare={{cur}}", AR)],
+       [st("remove the operating model", "delete", f"{b}/operating-models/{{om}}", SU, ok={200, 204}),
+        gone("the operating models no longer hold it", f"{b}/operating-models", f"{t} claims operations", AR)], needs=("project",))
+    t = T("AS-110")
+    sc("AS-110", "Project › Operating models", "operating models with missing data, a clash, a cadence or a count that is "
+       "wrong, and a second target", "negative",
+       "An operating model with no name, a second with the same name, an item with no area or no name, a team whose people "
+       "are a word, a forum met 'sometimes', a second target state, and one made by the Stakeholder.",
+       [bad("no name", "post", f"{b}/operating-models", {}, "Name the operating model.", who=AR),
+        st("one operating model", "post", f"{b}/operating-models", AR, {"name": f"{t} model"}, save="om"),
+        st("its current state", "get", f"{b}/operating-models/{{om}}", AR, save="cur", save_from="states.0.id"),
+        bad("a second with the same name", "post", f"{b}/operating-models", {"name": f"{t} model"}, "already", who=AR, status={409}),
+        bad("an item with no area", "post", f"{b}/operating-model-states/{{cur}}", {"name": f"{t} x"}, "Choose the area", who=AR),
+        bad("a team with no name", "post", f"{b}/operating-model-states/{{cur}}", {"area": "teams"}, "Write the team first", who=AR),
+        bad("a team of 'many' people", "post", f"{b}/operating-model-states/{{cur}}", {"area": "teams", "name": f"{t} x", "count": "many"},
+            "whole number", who=AR),
+        bad("a forum met sometimes", "post", f"{b}/operating-model-states/{{cur}}",
+            {"area": "forums", "name": f"{t} x", "cadence": "sometimes"}, "The cadence is one of", who=AR),
+        st("a target state", "post", f"{b}/operating-models/{{om}}/states", AR, {"kind": "target"}),
+        bad("a second target state", "post", f"{b}/operating-models/{{om}}/states", {"kind": "target", "name": f"{t} again"},
+            "already", who=AR, status={409}),
+        no("the Stakeholder makes one", "post", f"{b}/operating-models", RV, {"name": f"{t} never"}),
+        gone("none of the refused ones were saved", f"{b}/operating-models", f"{t} never", AR)],
+       [st("remove the operating model", "delete", f"{b}/operating-models/{{om}}", SU, ok={200, 204})], needs=("project",))
     return out
 
 

@@ -174,6 +174,11 @@ def take_lock(now: float | None = None) -> None:
     LOCK.write_text(f"{now} {os.getpid()}\n", encoding="utf-8")
 
 
+def sonar_logs(lines: int = 40) -> None:
+    """SonarQube's last words, in the scan's output (and so in the full test's log): why it did not come up."""
+    compose(["--profile", "test", "logs", "--no-color", "--tail", str(lines), "sonarqube"], no_throw=True)
+
+
 def main(rest: list[str]) -> int:
     """eax test sonar [--keep] [--open] [--reset]."""
     if not docker_ok():
@@ -205,8 +210,17 @@ def _scan(rest: list[str]) -> int:
             reset()
             compose(start_args(rest))
             got = compose(runner(["prepare"]), no_throw=True)
+        if got != 0:      # not up (the full tests of 4 and 5 Dec 2026, D1105): the newest SonarQube pulled onto the
+            # data of an older one, whose embedded database it cannot upgrade, or a start that broke; its last words
+            # shown, then once afresh (SonarQube's own data only: the accepted findings are in the code)
+            sonar_logs()
+            say("SonarQube did not come up on its data: starting it afresh (its own data only, nothing of EA Explorer)...")
+            reset()
+            compose(start_args(rest))
+            got = compose(runner(["prepare"]), no_throw=True)
         if got != 0:
-            raise Failure("SonarQube is not ready: eax logs sonarqube (eax test sonar --reset starts it afresh)")
+            sonar_logs()
+            raise Failure("SonarQube is not ready, even started afresh: its last words are above (eax logs sonarqube)")
         os.environ["SONAR_TOKEN"] = TOKEN.read_text(encoding="utf-8").strip()
         say("Scanning (several minutes)...")
         if compose(scanner_args(), no_throw=True) != 0:

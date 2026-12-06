@@ -86,7 +86,7 @@ The people are the run's own test accounts: the admin (`super-admin`), the model
 
 1. **The architect**: The Business Model Canvas for claims, agreed (`#/projects/{id}/canvas`)
 2. **The architect**: A customer journey: making a claim (`#/projects/{id}/journeys`)
-3. **The architect**: The business artifacts, the other views and documents, and the project's views (`#/projects/{id}/business`, `#/projects/{id}/otherdocs`, `#/projects/{id}/views`)
+3. **The architect**: The business artifacts, the other views and documents, and the project's views (`#/projects/{id}/business`, `#/projects/{id}/otherdocs`, `#/projects/{id}/opmodels`, `#/projects/{id}/views`)
 4. **The architect**: A tracking sheet of the applications to retire (`#/projects/{id}/sheets`)
 5. **The architect**: Gaps between the current state and the target, the models and their reports (`#/projects/{id}/analysis`, `#/projects/{id}/models`, `#/projects/{id}/reports`, `#/projects/{id}/quality`)
 6. **The architect**: Scenarios and scenario planning (the study itself is made with an AI through MCP) (`#/projects/{id}/scenarios`, `#/projects/{id}/planning`)
@@ -132,4 +132,4 @@ The people are the run's own test accounts: the admin (`super-admin`), the model
 - `#/break-glass`: the emergency sign-in, in a browser of its own: the page sweep opens it
 - `#/notifications/requests`: one request's own page, opened from its notification: the story makes no such request
 
-97 scenes in 8 parts; 181 screens opened.
+97 scenes in 8 parts; 182 screens opened.

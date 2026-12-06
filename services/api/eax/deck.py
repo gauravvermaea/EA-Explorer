@@ -6,7 +6,7 @@ through with them and builds it there, in the client's own look. Nothing is save
             the project (purpose, status, the ADM phase and cycle, completion, goals), its phases with the steps done
             and the deliverables and artifacts with their documents (titles, states and versions), its models and
             views, the drawn views (as pictures through view_picture), decisions, dispensations, risks and issues,
-            requirements, key questions, sign-offs, stakeholders, canvases and customer journeys
+            requirements, key questions, sign-offs, stakeholders, canvases, customer journeys and operating models
   outline   a suggested outline from where the project is (what is done, what is open), for the AI and the person to
             change
 
@@ -40,7 +40,7 @@ def sources(conn, project: Any, user, parts: list[str] | None = None) -> dict:
     d = pj.detail(conn, project, user)                         # refuses who may not read the project
     name = d["name"]
     want = set(parts or []) or {"project", "phases", "models", "governance", "requirements", "questions", "signoffs",
-                                "stakeholders", "canvases", "journeys", "scenario_planning", "monte_carlo"}
+                                "stakeholders", "canvases", "journeys", "operating_models", "scenario_planning", "monte_carlo"}
     out: dict[str, Any] = {"guide": GUIDE, "not_for_ai": NOT_FOR_AI}
     it = d.get("iteration") or {}
     if "project" in want:
@@ -114,6 +114,10 @@ def sources(conn, project: Any, user, parts: list[str] | None = None) -> dict:
         out["journeys"] = [{**{k: j[k] for k in ("id", "name", "kind", "status", "stages", "steps", "emotion")},
                             "source": _src("customer journey", j["id"], f"{name} › Customer journeys")}
                            for j in jy.listing(conn, d.get("id") or project, user)["journeys"]]
+    if "operating_models" in want:     # each with its states and what changes to the target (Release 17, D1109)
+        from . import operating_models as om
+        out["operating_models"] = [{**s, "source": _src("operating model", s["id"], f"{name} › Operating models › {s['name']}")}
+                                   for s in om.report_section(conn, pj.project_row(conn, d.get("id") or project))]
     if "scenario_planning" in want and d.get("scenario_planning"):   # the newest finished study (Release 10)
         from . import scenario_planning as spl
         sec = spl.report_section(conn, pj.project_row(conn, d.get("id") or project))
@@ -177,6 +181,9 @@ def outline(conn, project: Any, user, audience: str = "", slides: int = 10) -> d
     if s["drawn_views"] or s["views"]:
         plan.append({"title": "The architecture", "purpose": "Two or three views as pictures (view_picture), each with one message",
                      "use": ["drawn_views", "views"]})
+    if s.get("operating_models"):
+        plan.append({"title": "How we will operate", "purpose": "The operating model: today, the transitions and the target, "
+                     "with the teams, governance and measures", "use": ["operating_models"]})
     if s["journeys"] or s["canvases"]:
         plan.append({"title": "The customer and the business", "purpose": "A customer journey (today and target) or the business model canvas",
                      "use": ["journeys", "canvases"]})

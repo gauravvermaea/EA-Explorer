@@ -4,7 +4,7 @@ A project backup is one zip file (eax-project-backup/1):
   backup.json                what it is: the project, when, by whom, what it holds
   project/<table>.json       the project's rows: the project, its people and sign-off, models, views, libraries,
                              principles, folders, document classes (items), steps and sub steps, documents and their history,
-                             key questions and placeholder views, canvases, customer journeys, drawn views linked as evidence (with the
+                             key questions and placeholder views, canvases, customer journeys, operating models, drawn views linked as evidence (with the
                              view's name, to find it again in a model made again),
                              approval requests and decisions
   models/<guid>.eaxbackup.zip  a model backup (as Model admin makes) of each model the project works on (added, derived
@@ -121,12 +121,16 @@ TABLES = [
      {"journey_id": "journeys", "stage_id": "journey_stages", "item_id": "journey_items"}),
     ("journey_documents", "journey_id IN (SELECT id FROM proj.journeys WHERE project_id = :p)", {"journey_id": "journeys", "document_id": "documents"}),
     ("journey_events", "journey_id IN (SELECT id FROM proj.journeys WHERE project_id = :p)", {"journey_id": "journeys"}),
+    # operating models (Release 17, D1109): a model before its states and history; the items live in each state's content
+    ("operating_models", "project_id = :p", {}),
+    ("operating_model_states", "model_id IN (SELECT id FROM proj.operating_models WHERE project_id = :p)", {"model_id": "operating_models"}),
+    ("operating_model_events", "model_id IN (SELECT id FROM proj.operating_models WHERE project_id = :p)", {"model_id": "operating_models"}),
     ("signoff_decisions", """request_id IN (SELECT r.id FROM proj.signoff_requests r JOIN proj.documents d ON d.id = r.document_id
                                              WHERE d.project_id = :p)""", {"request_id": "signoff_requests"}),
     # drawn views as evidence (D408: links only): the view's name rides along so a model made again finds its view
     ("view_evidence", "project_id = :p", {"item_id": "items", "question_id": "key_questions"}),
 ]
-NEW_GUID = {"projects", "items", "documents", "signoff_requests", "steps", "stakeholders", "stakeholder_notes", "tasks", "org_people", "standards", "gov_records", "gov_approvals", "cal_events", "sheets", "repo_tags", "key_questions", "placeholder_views", "canvases", "canvas_items", "view_evidence", "scenario_assessments", "sp_runs", "mc_studies", "mc_runs", "sprints", "backlog_items", "journeys", "journey_stages", "journey_items", "journey_links"}   # tables whose guid is made new (when they have one)
+NEW_GUID = {"projects", "items", "documents", "signoff_requests", "steps", "stakeholders", "stakeholder_notes", "tasks", "org_people", "standards", "gov_records", "gov_approvals", "cal_events", "sheets", "repo_tags", "key_questions", "placeholder_views", "canvases", "canvas_items", "view_evidence", "scenario_assessments", "sp_runs", "mc_studies", "mc_runs", "sprints", "backlog_items", "journeys", "journey_stages", "journey_items", "journey_links", "operating_models", "operating_model_states"}   # tables whose guid is made new (when they have one)
 
 
 def folder() -> Path:

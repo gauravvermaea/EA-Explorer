@@ -509,6 +509,7 @@ PARTS: list[dict] = [
         S(ARCH, "The business artifacts, the other views and documents, and the project's views",
           look("#/projects/{sp}/business"), {"select": "Model", "option": "*"},
           look("#/projects/{sp}/otherdocs"),
+          look("#/projects/{sp}/opmodels", "New operating model"),      # Release 17 (D1109): opened, as the canvas tab is
           look("#/projects/{sp}/views"), {"click": "VP-05", "optional": True}),
         S(ARCH, "A tracking sheet of the applications to retire",
           look("#/projects/{sp}/sheets", "Tracking sheets"),

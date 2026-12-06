@@ -439,6 +439,12 @@
   "file": "design-a-survey.png"
  },
  {
+  "page": "design-an-operating-model",
+  "title": "Design an operating model",
+  "screen": "#/projects/{p}/opmodels",
+  "file": "design-an-operating-model.png"
+ },
+ {
   "page": "detach-a-model-from-its-parent",
   "title": "Detach a model from its parent",
   "screen": "#/model-admin/wizards?wizard=family",

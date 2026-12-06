@@ -2,7 +2,7 @@
 model or project, so that an application backup carries everything (the infrastructure backup carries it too, as databases).
 
     organisation/organisation.json   the organisation's own views (not the built-in ones), its own project templates (not the
-                                     built-in ones), people's skills, the architecture board's members and the organisation
+                                     built-in ones), its operating model templates, people's skills, the architecture board's members and the organisation
                                      reference library's folders, entries and versions (rows)
     organisation/library.json        the enterprise library (folders, pages, links and files), from the library service
     organisation/reference/<entry guid>/<file>   each reference library entry's file, from Documents
@@ -28,6 +28,8 @@ PERSONAL_TABLES = {"user_skills": ("SELECT * FROM personal.user_skills ORDER BY 
 PROJ_TABLES = {   # proj table: (rows kept, the key they are put back by; None: carried only)
     "board_members": ("SELECT * FROM proj.board_members ORDER BY username", "username"),
     "project_templates": ("SELECT * FROM proj.project_templates WHERE NOT builtin ORDER BY code", "code"),
+    # the organisation's operating model templates (Release 17, D1109), put back by their guid
+    "operating_model_templates": ("SELECT * FROM proj.operating_model_templates ORDER BY id", "guid"),
     "org_ref_folders": ("SELECT * FROM proj.org_ref_folders ORDER BY id", None),
     "org_ref_entries": ("SELECT * FROM proj.org_ref_entries ORDER BY id", None),
     "org_ref_versions": ("SELECT * FROM proj.org_ref_versions ORDER BY id", None),

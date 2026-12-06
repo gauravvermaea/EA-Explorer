@@ -169,6 +169,16 @@ The working rules, written once (AGENTS.md has them in full):
 
 ## What was just done
 
+6 Dec 2026, 10:10 (D1109): **operating models built** (Release 17 work, not yet rebuilt or run): a project tab Operating models beside the canvas and the journeys; states (current, transitions, target) edited on the picture, every area a list people add to; gaps in orange made tasks; PDF, PNG and PowerPoint; templates; migration 0136 (four proj tables). New: services/api/eax/operating_models.py, routes in eax/api/projects.py, services/web/src/OperatingModels.jsx and .css, docs/site/how-do-i/design-an-operating-model.md, tests/test_d1109_operating_models.py; docs/api-scenarios.md and docs/story.md made again (AS-109, AS-110; the story opens the tab). To try it: a clean rebuild (`.\eax clean-restart`), then a project's Business › Operating models. Next (owner, 10:06): the How do I narration in the story's style (the goal first, then what is done and why).
+
+6 Dec 2026, 09:30 (D1108): the Northwind film's narration rewritten (videos/story_script.py: the team introduced, why each part matters, 23 scenes left out) and the 13 "EA Explorer at work" stories rewritten as people with goals (videos/stories.py); voice af_heart. Remake: .\videos\make-all.ps1 -Kind other -Film (the story from the newest film and the 13 stories).
+
+6 Dec 2026, 08:50 (D1107): the YouTube channel planned (sections Overview, The Story, EA Explorer at work, Guides, How do I); R20.11 added: set up and clean up the channel before publishing; channel\ folder (not checked in) holds the plan; guide videos mapped (videos\guides\guides.json). Publishing held, apart from The Story.
+
+6 Dec 2026, 08:00 (D1105, D1106): the upgrade test removes its earlier folder fully (read-only files too) and takes an earlier test's leftover .git as its own; eax test sonar shows SonarQube's logs and starts it afresh once when it is not ready; Lite uses the main documentation and videos (R27.12 closed). Open: the three API checks with no answer (causes found, not changed).
+
+6 Dec 2026, 07:40 (D1104): the Northwind story's video: .\videos\eax-videos\film-story.ps1 (films the story test), then .\videos\make-all.ps1 -Film -Only 14-northwind-insurance-modernises-claims puts it in videos\other with the stories, for publish-videos.ps1.
+
 5 Dec 2026, 17:40 (D1103): videos/publish-videos.ps1: after uploading the .mp4 files by hand in YouTube Studio, it sets each video's details, puts it in its group's playlist and writes docs/site/videos.json, resumable (videos/publish-state.json); the website and the app's documentation show "Watch the video on YouTube" on each How do I page and the playlists on the Videos page (tools/build_website.py). Then .\eax site build and push.
 
 5 Dec 2026, 17:10 (D1102): the videos stay signed in through a long run (videos/make_all.py: the session checked before each video and renewed every 20 minutes; a scene on the sign-in page fails, never kept). The owner remakes the bad videos with make-all.ps1 -Force (or -Only).

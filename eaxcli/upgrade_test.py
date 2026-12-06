@@ -27,6 +27,7 @@ from __future__ import annotations
 import json
 import os
 import shutil
+import stat
 import sys
 from datetime import UTC, datetime
 from pathlib import Path
@@ -67,6 +68,37 @@ def pick(published: list[dict], ver: str, frm: str = "", to: str = "") -> tuple[
     return frm, to, ""
 
 
+def leftover(folder: Path) -> bool:
+    """A folder an earlier test could not empty: no marker left, only the deploy repository's .git (Windows keeps git's
+    read-only files when a plain delete is used: the upgrade test of 5 Dec 2026 found it so, D1105)."""
+    try:
+        names = {p.name for p in folder.iterdir()}
+    except OSError:
+        return False
+    return names <= {".git"}
+
+
+def remove_tree(folder: Path) -> bool:
+    """The folder removed, read-only files too (git's objects on Windows: their read-only mark cleared, then removed
+    again); whether it is gone. Never raises."""
+    def again(func, path, _exc) -> None:
+        try:
+            os.chmod(path, stat.S_IWRITE | stat.S_IREAD)
+            os.chmod(os.path.dirname(path), stat.S_IRWXU)
+            func(path)
+        except OSError:
+            pass
+    if folder.exists():
+        try:
+            if sys.version_info >= (3, 12):
+                shutil.rmtree(folder, onexc=again)
+            else:
+                shutil.rmtree(folder, onerror=again)
+        except OSError:
+            pass
+    return not folder.exists()
+
+
 def there_eax(folder: Path) -> list[str]:
     """eax in the test's installation (pure)."""
     return ["cmd.exe", "/c", str(folder / "eax.cmd")] if os.name == "nt" else ["bash", str(folder / "eax.sh")]
@@ -102,12 +134,15 @@ def run(t: Test, frm: str, to: str) -> None:
     state, before, after = f / "work" / "upgrade-test-state.json", f / "work" / "before.json", f / "work" / "after.json"
     try:
         # 2. the release before, installed beside this one
-        if f.exists() and not (f / MARK).exists():
+        if f.exists() and not (f / MARK).exists() and not leftover(f):
             t.rec("2 the release before installed", False, f"{f} is there and not this test's: move it away")
             return
         if f.exists():
             t.sh("an earlier test's containers removed", ["docker", "compose", "-p", PROJECT, "down", "-v", "--remove-orphans"], seconds=900)
-            shutil.rmtree(f, ignore_errors=True)
+            if not remove_tree(f):
+                t.rec("2 the earlier test's folder removed", False,
+                      f"{f} could not be removed (a file in it still open?): close what uses it, or delete it by hand")
+                return
         code, out = t.sh("the deploy repository at the release before",
                          ["git", "clone", "-q", "--depth", "1", "--branch", f"v{frm}", DEPLOY_REPO, str(f)], seconds=900)
         if not t.rec(f"2 the deploy repository cloned at v{frm}", code == 0, _last(out)):

@@ -318,6 +318,18 @@
       "Kinds of part and their fields: add a kind of your own, or fields on a standard kind."
     ]
   },
+  "tab:Operating models": {
+    "what": "The project's operating models: how a part of the organisation delivers its value promise, on one page. The inputs and triggers, the process lanes and the outputs in the middle, with the side path and the feedback; teams top left, governance and its cadence top right; escalation, measures and risks and controls below; suppliers, locations, information and systems along the foot. Each has a current state, any number of transitions and a target state.",
+    "how": [
+      "+ New operating model: start blank, from the starter or from one of the organisation's templates.",
+      "Every area is a list: + add puts in as many items as you need; hover an item for ✎ change, ↑ ↓ move and × remove. A lane has its steps (+ step), and + lane adds another.",
+      "Suppliers, locations, information and systems can link to an element of the project's models; the value promise can name a customer journey.",
+      "+ state adds a transition or the target state, as a copy of a state (items keep who they are, so states compare).",
+      "Compare with... shows what differs in orange and lists the gaps; choose gaps and Make tasks of the chosen gaps to plan the work.",
+      "Export as PDF, a PNG picture or PowerPoint; More... saves a state as a template for every project."
+    ],
+    "example": "Make Claims operations from the starter, add the target state, give the service desk 12 people there, then compare with the current state and make a task of the change."
+  },
   "tab:Business views": {
     "what": "Ready-made business views of the model: value stream maps, capability maps and more.",
     "how": [

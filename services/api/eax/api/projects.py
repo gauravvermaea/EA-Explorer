@@ -70,6 +70,15 @@ GET    /reference-library/guides                   the TOGAF guides EA Explorer 
 POST   /reference-library/guides-zip               the organisation's own guides as a zip, folders kept (R12.12)
 POST   /reference-library/folders | /links | /files  add; GET/PUT/DELETE /reference-library/<e>; POST .../versions; GET .../file
 
+Operating models (Release 17, D1109): states (current, transitions, target), every area a list, gaps to tasks
+GET    /projects/<p>/operating-models              the operating models and what one is made of; POST {name, description, template}
+GET    /projects/<p>/operating-models/<m>          one with its states; PUT {name, description, status}; DELETE removes it
+POST   /projects/<p>/operating-models/<m>/states | tasks | copy | template   a state; gaps made tasks; a copy; a template
+GET    /projects/<p>/operating-models/<m>/gaps | export   ?from=&to=; ?format=pdf|png|pptx&state=&compare=
+PUT    /projects/<p>/operating-model-states/<s>    a state's name, kind or place; DELETE; POST an item {area, lane, fields}
+PUT    /projects/<p>/operating-model-states/<s>/<area>/<i>   an item's fields or place; DELETE removes it
+GET    /operating-model-templates                  the templates; DELETE /operating-model-templates/<t> (who saved it, a Super Admin)
+
 Tasks (D298): a scratchpad, no dates
 GET    /projects/<p>/tasks                         tasks, statuses, people, steps; POST {title, notes_html, status, assigned_to, step_id}
 PUT    /projects/<p>/tasks/<t>                     change one; DELETE deletes it
@@ -1436,6 +1445,196 @@ class JourneyLink(MethodView):
         """Take the link off"""
         from .. import journeys as jy
         return _run(lambda c: jy.unlink(c, project, g.user, lid), write=True, action="project.journey.link", obj=lid)
+
+
+# ---------------------------------------------------------------- operating models (Release 17, D1109)
+@blp.route("/projects/<string:project>/operating-models")
+class OperatingModels(MethodView):
+    """/api/v1/projects/{project}/operating-models: GET the project's operating models with their states, and what one
+    is made of (the areas and their fields, the kinds of state, the cadences, the templates); POST a new one
+    (contributors): {name, description, template: blank | starter | <a template's id>}."""
+    @blp.doc(security=SECURITY)
+    @blp.response(200, Free)
+    @require_auth()
+    def get(self, project):
+        """The project's operating models and what one is made of"""
+        from .. import operating_models as om
+        return _run(lambda c: om.listing(c, project, g.user))
+
+    @blp.doc(security=SECURITY)
+    @blp.arguments(FreeIn)
+    @blp.response(201, Free)
+    @require_auth()
+    def post(self, data, project):
+        """A new operating model (contributors): {name, description, template}"""
+        from .. import operating_models as om
+        return _run(lambda c: om.create(c, project, g.user, data or {}), write=True, action="project.operating_model", obj=project)
+
+
+@blp.route("/projects/<string:project>/operating-models/elements")
+class OperatingModelElements(MethodView):
+    """/api/v1/projects/{project}/operating-models/elements?area=&q=: GET elements of the project's models a supplier,
+    location, information or system may link to (the usual types for the area; area=all for any type)."""
+    @blp.doc(security=SECURITY)
+    @blp.response(200, Free)
+    @require_auth()
+    def get(self, project):
+        """Elements of the project's models to link a chip to"""
+        from .. import operating_models as om
+        return _run(lambda c: om.elements(c, project, g.user, request.args.get("area", "all"), request.args.get("q", "")))
+
+
+@blp.route("/projects/<string:project>/operating-models/<string:mid>")
+class OperatingModelOne(MethodView):
+    """/api/v1/projects/{project}/operating-models/{mid}: GET an operating model: its states with their areas, the
+    project's customer journeys and its history; PUT its name, description or status (draft | agreed); DELETE remove
+    it."""
+    @blp.doc(security=SECURITY)
+    @blp.response(200, Free)
+    @require_auth()
+    def get(self, project, mid):
+        """An operating model: its states and history"""
+        from .. import operating_models as om
+        return _run(lambda c: om.get(c, project, g.user, mid))
+
+    @blp.doc(security=SECURITY)
+    @blp.arguments(FreeIn)
+    @blp.response(200, Free)
+    @require_auth()
+    def put(self, data, project, mid):
+        """Its name, description or status"""
+        from .. import operating_models as om
+        return _run(lambda c: om.change(c, project, g.user, mid, data or {}), write=True, action="project.operating_model", obj=mid)
+
+    @blp.doc(security=SECURITY)
+    @blp.response(200, Free)
+    @require_auth()
+    def delete(self, project, mid):
+        """Remove the operating model"""
+        from .. import operating_models as om
+        return _run(lambda c: om.delete(c, project, g.user, mid), write=True, action="project.operating_model.removed", obj=mid)
+
+
+@blp.route("/projects/<string:project>/operating-models/<string:mid>/<string:act>")
+class OperatingModelAct(MethodView):
+    """/api/v1/projects/{project}/operating-models/{mid}/{act}: POST states {kind, name, from}; tasks {from, to, keys,
+    assigned_to} (the gaps chosen become tasks); copy {name, project}; template {state, name, description}. GET
+    gaps?from=&to= (what changes from one state to another); export?format=pdf | png | pptx &state= [&compare=<the state
+    it is compared from>]."""
+    @blp.doc(security=SECURITY)
+    @blp.arguments(FreeIn)
+    @blp.response(200, Free)
+    @require_auth()
+    def post(self, data, project, mid, act):
+        """states, tasks, copy or template"""
+        from .. import operating_models as om
+        data = data or {}
+        fns = {"states": lambda c: om.add_state(c, project, g.user, mid, data),
+               "tasks": lambda c: om.gaps_to_tasks(c, project, g.user, mid, data),
+               "copy": lambda c: om.copy(c, project, g.user, mid, data),
+               "template": lambda c: om.save_template(c, project, g.user, mid, data)}
+        if act not in fns:
+            abort(404, message="Not something done here: it is one of states, tasks, copy or template.")
+        return _run(fns[act], write=True, action=f"project.operating_model.{act}", obj=mid)
+
+    @blp.doc(security=SECURITY)
+    @blp.response(200)
+    @require_auth()
+    def get(self, project, mid, act):
+        """gaps?from=&to=, or export?format=pdf | png | pptx &state= [&compare=]"""
+        from urllib.parse import quote
+
+        from .. import operating_models as om
+        if act == "gaps":
+            return _run(lambda c: om.gaps(c, project, g.user, mid, request.args.get("from", ""), request.args.get("to", "")))
+        if act != "export":
+            abort(404, message="Not something done here: the ones here are gaps and export.")
+        data, name, ctype = _run(lambda c: om.export(c, project, g.user, mid, request.args.get("format", "pdf"),
+                                                     request.args.get("state", ""), request.args.get("compare", "")))
+        return Response(data, mimetype=ctype, headers={"Content-Disposition": f"attachment; filename*=UTF-8''{quote(name)}"})
+
+
+@blp.route("/projects/<string:project>/operating-model-states/<string:sid>")
+class OperatingModelState(MethodView):
+    """/api/v1/projects/{project}/operating-model-states/{sid}: PUT a state's name, kind or place {name, kind, move:
+    -1 | 1}; DELETE remove it with its items (not the only one); POST an item to one of its areas {area, lane (a
+    step's lane), after, the area's fields}."""
+    @blp.doc(security=SECURITY)
+    @blp.arguments(FreeIn)
+    @blp.response(200, Free)
+    @require_auth()
+    def put(self, data, project, sid):
+        """A state's name, kind or place"""
+        from .. import operating_models as om
+        return _run(lambda c: om.change_state(c, project, g.user, sid, data or {}), write=True, action="project.operating_model.state", obj=sid)
+
+    @blp.doc(security=SECURITY)
+    @blp.arguments(FreeIn)
+    @blp.response(201, Free)
+    @require_auth()
+    def post(self, data, project, sid):
+        """An item added to one of the state's areas"""
+        from .. import operating_models as om
+        return _run(lambda c: om.add_item(c, project, g.user, sid, data or {}), write=True, action="project.operating_model.item", obj=sid)
+
+    @blp.doc(security=SECURITY)
+    @blp.response(200, Free)
+    @require_auth()
+    def delete(self, project, sid):
+        """Remove the state"""
+        from .. import operating_models as om
+        return _run(lambda c: om.remove_state(c, project, g.user, sid), write=True, action="project.operating_model.state", obj=sid)
+
+
+@blp.route("/projects/<string:project>/operating-model-states/<string:sid>/<string:area>/<string:iid>")
+class OperatingModelItem(MethodView):
+    """/api/v1/projects/{project}/operating-model-states/{sid}/{area}/{iid}: PUT an item's fields, or move it {move:
+    -1 | 1}, or a step to another lane {lane}; DELETE remove it (a lane with its steps). area is the item's area, or
+    steps for a lane's step."""
+    @blp.doc(security=SECURITY)
+    @blp.arguments(FreeIn)
+    @blp.response(200, Free)
+    @require_auth()
+    def put(self, data, project, sid, area, iid):
+        """An item's fields or place"""
+        from .. import operating_models as om
+        return _run(lambda c: om.change_item(c, project, g.user, sid, area, iid, data or {}), write=True,
+                    action="project.operating_model.item", obj=sid)
+
+    @blp.doc(security=SECURITY)
+    @blp.response(200, Free)
+    @require_auth()
+    def delete(self, project, sid, area, iid):
+        """Remove the item"""
+        from .. import operating_models as om
+        return _run(lambda c: om.remove_item(c, project, g.user, sid, area, iid), write=True,
+                    action="project.operating_model.item", obj=sid)
+
+
+@blp.route("/operating-model-templates")
+class OperatingModelTemplates(MethodView):
+    """/api/v1/operating-model-templates: GET the templates a new operating model may start from (the built-in ones
+    and the organisation's own)."""
+    @blp.doc(security=SECURITY)
+    @blp.response(200, Free)
+    @require_auth()
+    def get(self):
+        """The templates a new operating model may start from"""
+        from .. import operating_models as om
+        return _run(lambda c: om.list_templates(c, g.user))
+
+
+@blp.route("/operating-model-templates/<string:tid>")
+class OperatingModelTemplate(MethodView):
+    """/api/v1/operating-model-templates/{tid}: DELETE one of the organisation's templates (who saved it, or a Super
+    Admin)."""
+    @blp.doc(security=SECURITY)
+    @blp.response(200, Free)
+    @require_auth()
+    def delete(self, tid):
+        """Remove one of the organisation's templates"""
+        from .. import operating_models as om
+        return _run(lambda c: om.delete_template(c, g.user, tid), write=True, action="operating_model_template.removed", obj=tid)
 
 
 @blp.route("/projects/<string:project>/placeholder-views")

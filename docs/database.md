@@ -393,6 +393,17 @@ are in `eax/decisions.py` and `eax/discovery_projects.py` (D248).
   fields on the standard ones.
 - `proj.journey_documents`, `proj.journey_events`: the documents behind a journey and every change.
 
+## Operating models (Release 17, migration 0136; D1109)
+
+- `proj.operating_models` (guid, project_id, name, description, status draft|agreed, created and changed by and at): a
+  project's operating models, beside the canvases and the journeys.
+- `proj.operating_model_states` (guid, model_id, kind current|transition|target, name, sort_order, content jsonb, changed
+  by and at): its states; `content` holds every area as a list of items, each with an id kept in every copy (a lane with
+  its steps), so two states compare item by item. The rules are in eax/operating_models.py.
+- `proj.operating_model_events` (model_id, action, username, at, note): every change.
+- `proj.operating_model_templates` (guid, name, description, content jsonb, from_project, created by and at): the
+  organisation's own templates (no project), carried in the organisation part of an application backup.
+
 ## Settings exported and imported (Release 6.7, migration 0106; D755, D768)
 
 - `core.settings_copies` (guid, made_at, made_by, why import|undo, parts text[], body jsonb, undone_at, undone_by): the
