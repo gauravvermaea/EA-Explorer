@@ -211,8 +211,8 @@ function Gaps({ g, may, url, mid, act, busy }) {
     <div className="om-gaps">
       <h4>Gaps from {g.from.name} to {g.to.name}</h4>
       <table className="grid-table small">
-        <thead><tr>{may && <th><input type="checkbox" aria-label="Choose every gap" checked={chosen.length === g.gaps.length}
-          onChange={(e) => setPick(Object.fromEntries(g.gaps.map((x) => [x.key, e.target.checked])))} /></th>}<th>Area</th><th>Change</th><th>What</th><th>Was</th></tr></thead>
+        <thead><tr>{may && <th><label className="small"><input type="checkbox" checked={chosen.length === g.gaps.length}
+          onChange={(e) => setPick(Object.fromEntries(g.gaps.map((x) => [x.key, e.target.checked])))} /> every gap</label></th>}<th>Area</th><th>Change</th><th>What</th><th>Was</th></tr></thead>
         <tbody>{g.gaps.map((x) => (
           <tr key={x.key}>{may && <td><input type="checkbox" aria-label={`Choose ${x.text}`} checked={!!pick[x.key]} onChange={(e) => setPick({ ...pick, [x.key]: e.target.checked })} /></td>}
             <td>{x.label}{x.lane ? ` (${x.lane})` : ""}</td><td><span className="om-tag">{MARK[x.change]}</span></td><td>{x.text}</td><td className="quiet">{x.was}</td></tr>))}
@@ -312,8 +312,8 @@ export function OperatingModelsTab({ p }) {
               else if (v === "copy") { setDialog("copy"); setForm({ name: "", project: "" }); }
               else if (v === "template") { setDialog("template"); setForm({ name: `${m.name}: ${s.name}`, description: "" }); }
               else if (v === "rename-state") { setDialog("rename-state"); setForm({ name: s.name, kind: s.kind }); }
-              else if (v === "remove-state") void act(() => apiFetch(`${url}/operating-model-states/${s.id}`, { method: "DELETE" })).then((r) => r && setStateSel(""));
-              else if (v === "delete") void act(() => apiFetch(`${url}/operating-models/${m.id}`, { method: "DELETE" })).then((r) => r && choose(""));
+              else if (v === "remove-state") { if (window.confirm(`Remove the state ${s.name} and everything in it?`)) void act(() => apiFetch(`${url}/operating-model-states/${s.id}`, { method: "DELETE" })).then((r) => r && setStateSel("")); }
+              else if (v === "delete") { if (window.confirm(`Remove the operating model ${m.name} with all its states?`)) void act(() => apiFetch(`${url}/operating-models/${m.id}`, { method: "DELETE" })).then((r) => r && choose("")); }
               else if (v.startsWith("status:")) void act(() => apiFetch(`${url}/operating-models/${m.id}`, { method: "PUT", body: JSON.stringify({ status: v.slice(7) }) }));
             }} aria-label="More">
               <option value="">More…</option>

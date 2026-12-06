@@ -26,6 +26,8 @@ one JSON line at the end of standard output (what happened is printed before it)
             Documents, a template library loading, any job running or due that is not a recurring one skipping its turn),
             at most half an hour: taken before each backup, so a backup never catches work half done (the owner's run,
             16 Nov 2026, 23:09)
+  features  after an upgrade (eax test upgrade, D1109): the database at the newest migration, and what each release
+            after the one upgraded from brought made, used and removed in the test's project (FEATURES)
   finish    the results recorded on the test's record, the test's data removed (the self-test's purge: the models, the
             project, the accounts, the discovery project and the decision records named for the test; the custom view),
             the record closed
@@ -736,12 +738,81 @@ def failed_checks(state: dict) -> dict:
             "failed": [{"suite": x["suite"], "name": x["name"], "detail": (x["detail"] or "")[:500]} for x in d["results"][:200]]}
 
 
+# ---------------------------------------------------------------- what each release brings, after an upgrade
+def _version(v: str) -> tuple[int, ...]:
+    """A version as numbers ("16.5.0-rc.2" -> (16, 5, 0)); nothing readable: (0,)."""
+    import re
+    m = re.match(r"^v?(\d+)(?:\.(\d+))?(?:\.(\d+))?", str(v or ""))
+    return tuple(int(x or 0) for x in m.groups()) if m else (0,)
+
+
+def _operating_model(a: Api, made: list, proj: str, sid: str) -> None:
+    """Release 17 (D1109): an operating model from the starter, a team added, a target state copied and changed, the
+    gap between them read and made a task, the target exported as a picture, read back, then removed."""
+    b = f"/api/v1/projects/{proj}"
+    s, out = a.rest("post", f"{b}/operating-models", {"name": f"self_test_{sid} operating model", "template": "starter"})
+    mid, cur = ((out or {}).get("id"), (out or {}).get("state")) if isinstance(out, dict) else (None, None)
+    if not _ok(made, "an operating model made from the starter", s in (200, 201) and bool(mid and cur), _why(out)):
+        return
+    s, t = a.rest("post", f"{b}/operating-model-states/{cur}", {"area": "teams", "name": f"self_test_{sid} team", "count": "4"})
+    team = (t or {}).get("id") if isinstance(t, dict) else None
+    s2, tg = a.rest("post", f"{b}/operating-models/{mid}/states", {"kind": "target", "from": cur})
+    tgt = (tg or {}).get("id") if isinstance(tg, dict) else None
+    s3, o3 = a.rest("put", f"{b}/operating-model-states/{tgt}/teams/{team}", {"count": "6"})
+    _ok(made, "a team added, a target state copied from the current one and the team changed there",
+        s in (200, 201) and bool(team) and s2 in (200, 201) and bool(tgt) and s3 == 200, _why(t) or _why(tg) or _why(o3))
+    s, g = a.rest("get", f"{b}/operating-models/{mid}/gaps?from={cur}&to={tgt}")
+    keys = [x["key"] for x in (g or {}).get("gaps", []) if x.get("change") == "changed"] if isinstance(g, dict) else []
+    _ok(made, "the gap between the states read (the team changed)", s == 200 and keys == [f"teams:{team}"], _why(g))
+    s, k = a.rest("post", f"{b}/operating-models/{mid}/tasks", {"from": cur, "to": tgt, "keys": keys})
+    _ok(made, "the gap made a task of the project", s == 200 and (k or {}).get("made") == 1, _why(k))
+    s, png = a.download(f"{b}/operating-models/{mid}/export?format=png&state={tgt}&compare={cur}")
+    _ok(made, "the target exported as a picture, the change in orange", s == 200 and png[:4] == b"\x89PNG", f"status {s}")
+    s, m = a.rest("get", f"{b}/operating-models/{mid}")
+    _ok(made, "the operating model read back with both states", s == 200 and len((m or {}).get("states") or []) == 2, _why(m))
+    s, o = a.rest("delete", f"{b}/operating-models/{mid}")
+    _ok(made, "the operating model removed", s in (200, 204), _why(o))
+
+
+# (the release that brought it, what it is, its check): a release adds its own here, so an upgrade into it checks it
+FEATURES = [("17.0.0", "operating models in a project", _operating_model)]
+
+
+def features(state: dict) -> dict:
+    """After an upgrade (eax test upgrade, D1109; owner, 6 Dec 2026, 10:17: "in the upgrade testing we can use previous and
+    current release because this is a good case for it with code, tests and DB updating"): the database at this code's
+    newest migration (its alembic version and the versions recorded), then what each release after state["from"] brought
+    made, used and removed in the test's own project, as its Super Admin (the content made before the upgrade)."""
+    from ..db import get_engine
+    with get_engine().connect() as conn:
+        head = conn.execute(text("SELECT version_num FROM public.alembic_version LIMIT 1")).scalar()
+        known = [r[0] for r in conn.execute(text("SELECT version FROM core.schema_versions ORDER BY version"))]
+    proj = ((state.get("ids") or {}).get("project")) or ""
+    if not state.get("token") or not proj:
+        return {"error": "the state has no Super Admin token or no project: make the content first (eax drill content)",
+                "migration": head, "versions": known}
+    a = Api(state["token"])
+    made: list[dict] = []
+    frm = _version(state.get("from", ""))
+    checked = []
+    for rel, what, check in FEATURES:
+        if _version(rel) > frm:
+            say(f"what {rel} brought: {what}")
+            checked.append(f"{rel}: {what}")
+            check(a, made, proj, state.get("sid") or "upgrade")
+    bad = [m["what"] + (f": {m['detail']}" if m.get("detail") else "") for m in made if not m.get("ok")]
+    out = {"migration": head, "versions": known, "checked": checked, "made": made}
+    if bad:
+        out["error"] = "; ".join(bad)[:900]
+    return out
+
+
 COMMANDS = {"start": start, "snapshot": snapshot, "after": after, "finish": finish, "idle": idle, "busy": busy_now,
-            "failed": failed_checks}
+            "failed": failed_checks, "features": features}
 
 
 def main(argv: list[str]) -> int:
-    """python -m eax.testing.backup_restore <start|snapshot|after|finish|idle|busy|failed> (the state as JSON on standard input)."""
+    """python -m eax.testing.backup_restore <start|snapshot|after|finish|idle|busy|failed|features> (the state as JSON on standard input)."""
     cmd = argv[0] if argv else ""
     if cmd not in COMMANDS:
         print(json.dumps({"error": f"one of {', '.join(COMMANDS)}"}))

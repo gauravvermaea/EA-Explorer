@@ -176,8 +176,12 @@ def test_the_upgrade_test_runs_every_step_and_starts_this_installation_again(mon
         return 0, "READY: the smoke test passed\n" if silent else "ok"
     t.run_ = fake
     monkeypatch.setattr(UT, "launcher", lambda: ["eax"])
+    asked = []                     # what the release brings, checked there after the upgrade (D1109)
+    monkeypatch.setattr(UT, "features_there", lambda f, state, frm, env: asked.append(frm) or
+                        {"migration": UT.newest_migration(), "checked": ["17.0.0: operating models in a project"], "made": [{"ok": True}]})
     UT.run(t, "14.8.0", "15.0.0-rc.1")
     assert all(r["ok"] for r in t.results), [r for r in t.results if not r["ok"]]
+    assert asked == ["14.8.0"] and any("operating models" in r["name"] for r in t.results)
     words = [" ".join(c) for c in seen]
     order = [next(i for i, w in enumerate(words) if k in w) for k in
              ("git clone", "eax stop", "--silent", "drill content ", "upgrade --from 14.8.0 --to 15.0.0-rc.1",

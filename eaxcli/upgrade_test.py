@@ -16,10 +16,17 @@ the deploy repository tagged the same). Nothing is built here.
   4. The upgrade there, as a site runs it: eax upgrade --from <before> --to <candidate> --channel rc, the DR check with
      the smoke test, the upgrade, the smoke test after; nobody asked (a failure is left, then rolled back in step 6).
   5. Checked: the version there is the candidate; the content reads back the same (eax drill content-check); the
-     fingerprints compared (a difference is a warning, as in the DR drill).
+     fingerprints compared (a difference is a warning, as in the DR drill); the database at the newest migration, and
+     what each release after the one upgraded from brought made, used and removed there (D1109; owner, 6 Dec 2026,
+     10:17: "this is a good case for it with code, tests and DB updating": Release 17's operating models, made in the
+     test's project after the upgrade from 16.5.0; the API's features command, FEATURES in eax/testing/backup_restore.py).
   6. The rollback: eax rollback there; the version back to the release before and the content the same.
   7. Everything it made removed (its containers and volumes, the DR copy's; the folder kept for reading, emptied next
      time); this installation started again.
+
+It runs whatever release this installation is on (owner, 6 Dec 2026, 10:18: "Even when any other release is running
+this upgrade can be tested"): the upgrade is between published releases in a folder and Docker project of its own;
+this installation is only stopped for the ports and started again at the end. --from and --to choose another pair.
 
 The report: work/tests/upgrade-test-<time>/report.md. Nothing it prints holds a password."""
 from __future__ import annotations
@@ -125,6 +132,60 @@ def installed_there(folder: Path) -> str:
     return m.group(1) if m else ""
 
 
+def newest_migration(root: Path = ROOT) -> str:
+    """The newest migration of this code (its revision), which the candidate's database should be at."""
+    import re
+    revs = []
+    for p in (root / "services" / "api" / "migrations" / "versions").glob("[0-9][0-9][0-9][0-9]_*.py"):
+        m = re.search(r'^revision = "([^"]+)"', p.read_text(encoding="utf-8"), re.MULTILINE)
+        if m:
+            revs.append(m.group(1))
+    return max(revs) if revs else ""
+
+
+def features_there(folder: Path, state_file: Path, frm: str, env: dict, run=None) -> dict:
+    """The API's features command in the test's installation (its own Docker project): the state given on standard
+    input (it holds the test accounts' tokens: never on a command line, never printed); its JSON answer."""
+    import subprocess
+    run = run or subprocess.run
+    try:
+        state = json.loads(state_file.read_text(encoding="utf-8"))
+    except (OSError, ValueError):
+        return {"error": f"no content state in {state_file.name}: the content was not made"}
+    cmd = ["docker", "compose", "-p", PROJECT, "exec", "-T", "api", "python", "-m", "eax.testing.backup_restore", "features"]
+    try:
+        r = run(cmd, cwd=folder, env=env, input=json.dumps({**state, "from": frm}), stdout=subprocess.PIPE,
+                text=True, encoding="utf-8", errors="replace", timeout=1800, check=False)
+    except subprocess.TimeoutExpired:
+        return {"error": "no answer after 30 minutes"}
+    except FileNotFoundError:
+        return {"error": "docker is not installed or not on the PATH"}
+    for line in reversed((r.stdout or "").splitlines()):
+        if line.strip().startswith("{"):
+            try:
+                return json.loads(line)
+            except ValueError:
+                break
+    return {"error": f"no answer (exit {r.returncode}): an API older than the features command?"}
+
+
+def check_features(t: Test, got: dict, frm: str, to: str, head: str) -> None:
+    """Step 5's last checks recorded: the migration, then what the releases after frm brought."""
+    mig = got.get("migration") or ""
+    if head and mig:
+        same = mig == head
+        t.rec(f"5 the database at the newest migration ({head})", True if same else ("warn" if R.base(to) != R.base(version()) else False),
+              f"it is at {mig}" + ("" if same else (" (the candidate is not this code: a warning)" if R.base(to) != R.base(version()) else "")))
+    else:
+        t.rec("5 the database at the newest migration", False, got.get("error") or "no migration read")
+    checked = got.get("checked") or []
+    if got.get("error") or checked:
+        t.rec(f"5 what the releases after {frm} brought works there: {'; '.join(checked) or 'nothing checked'}",
+              not got.get("error"), got.get("error") or f"{sum(1 for m in got.get('made') or [] if m.get('ok'))} steps")
+    else:
+        t.rec(f"5 nothing new to check from {frm} to {to}", None, "no release in between brought a check (FEATURES)")
+
+
 def run(t: Test, frm: str, to: str) -> None:
     """Steps 2 to 7 (see the module); this installation is started again whatever happens."""
     f = t.folder
@@ -177,6 +238,7 @@ def run(t: Test, frm: str, to: str) -> None:
             t.sh("counted after", [*eax, "drill", "fingerprint", str(after)], cwd=f, env=env, seconds=1800)
             code, out = t.sh("compared", [*eax, "drill", "compare", str(before), str(after)], cwd=f, env=env, seconds=600)
             t.rec("5 the counts compared with before (a difference is a warning)", True if code == 0 else None, _last(out))
+            check_features(t, features_there(f, state, frm, env), frm, to, newest_migration())
         # 6. the rollback
         code, out = t.sh("the rollback", [*eax, "rollback", "--yes"], cwd=f, env=env, seconds=3 * 3600)
         t.rec(f"6 eax rollback: back to {frm}", code == 0 and installed_there(f) == frm,
