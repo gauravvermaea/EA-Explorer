@@ -243,7 +243,7 @@ async def docs_pdf(guide: str) -> Any:
         return {"error": f"No printed guide {guide} here: docs_list kind=guides lists them."}
     p = D.root() / "documents" / g["pdf"]
     out = {"guide": g["id"], "title": g["title"], "file": g["pdf"], "bytes": g["pdf_bytes"],
-           "link": f"/site/{D.__version__}/manuals/{g['pdf']}"}
+           "link": f"/site/manuals/{g['pdf']}"}   # no version in the address (D1113)
     if g["pdf_bytes"] <= PDF_MAX:
         out["base64"] = base64.b64encode(p.read_bytes()).decode("ascii")
     return out

@@ -4,7 +4,7 @@
 //   #/documentation/<key>        one document, rendered (the API escapes everything first: nothing in a document runs)
 //   #/documentation?guides=1     the printed guides only (Documentation › Printed guides, D785)
 // The printed guides (the owner, 18 Nov 2026, 21:00: "I want them to be part of website documentation", D785): the 24
-// PDFs made by eax site pdfs, served with the website at /site/<version>/manuals/, listed in its manuals.json.
+// PDFs made by eax site pdfs, served with the website at /site/manuals/, listed in its manuals.json.
 // The same documents are in the Enterprise library, folder "EA Explorer documentation" (refreshed at every start).
 // Every document and every printed guide is a tile, grouped (owner, 18 Nov 2026, 21:24: "can docs be in tiles").
 import { useEffect, useRef, useState } from "react";
@@ -85,25 +85,25 @@ function DocumentList() {
 }
 
 // The printed guides (24, then 25 with the error code guide, D790) as PDFs to download (D785), as tiles like every document here (owner, 18 Nov 2026, 21:24: "can
-// docs be in tiles"), from the website's own copy: /site/<version>/manuals/manuals.json.
+// docs be in tiles"), from the website's own copy: /site/manuals/manuals.json (no version in its addresses, D1113).
 // The website is plain files everyone may open, so this needs no API.
 export function PrintedGuides({ version }) {
   const [guides, setGuides] = useState(null);
   const [failed, setFailed] = useState(false);
   useEffect(() => {
     let on = true;
-    fetch(`/site/${encodeURIComponent(version)}/manuals/manuals.json`, { cache: "no-cache" })
+    fetch(`/site/manuals/manuals.json`, { cache: "no-cache" })
       .then((r) => (r.ok ? r.json() : Promise.reject(new Error(String(r.status)))))
       .then((d) => { if (on) setGuides(d.guides || []); })
       .catch(() => { if (on) setFailed(true); });
     return () => { on = false; };
   }, [version]);
-  const base = `/site/${encodeURIComponent(version)}/manuals/`;
+  const base = `/site/manuals/`;
   return (
     <section className="docs-group-tiles printed-guides">
       <h2>Printed guides</h2>
       <p className="quiet">The {guides && guides.length ? `${guides.length} ` : ""}guides to print and keep, as PDF: each with a cover, what it is for, who it is for, a table of
-        contents and a picture of every screen. The same are on the <a href={`/site/${encodeURIComponent(version)}/printed-guides/index.html`}
+        contents and a picture of every screen. The same are on the <a href="/site/printed-guides/index.html"
         target="_blank" rel="noopener noreferrer">website ↗</a> and in the repository's <code>documents</code> folder.</p>
       {failed || (guides && !guides.length) ? (
         <p className="status">The printed guides are not in this installation yet: on the machine, <code>eax site pdfs</code> makes them,

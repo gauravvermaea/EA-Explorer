@@ -45,3 +45,15 @@ def test_the_links_file_keeps_its_shape():
     data = json.loads((REPO / "docs/site/videos.json").read_text(encoding="utf-8"))
     assert isinstance(data.get("videos"), dict)
     assert all(v.startswith("https://") for v in data["videos"].values())
+
+
+def test_the_videos_page_points_to_the_channel_and_its_sections():
+    """Owner, 7 Dec 2026, 12:35: "Can you design the website page to point to this?"; 12:36: "I want this to be final as
+    is and point to the channels" (D1112): the Videos page names the channel's sections and links the channel, with no
+    "coming soon" anywhere."""
+    page = (REPO / "docs/site/videos.md").read_text(encoding="utf-8")
+    assert page.count("https://www.youtube.com/@ea-explorer-os") >= 2 and W.YOUTUBE == "https://www.youtube.com/@ea-explorer-os"
+    for section in ("The Story", "Overview", "Explorer at work", "Guides", "How do I"):
+        assert f"| {section} |" in page, section
+    assert "coming soon" not in page.lower()
+    assert "Coming soon" not in (REPO / "tools/build_website.py").read_text(encoding="utf-8").split("def _question", 1)[1].split("def _faq_html")[0]

@@ -123,5 +123,5 @@ def main(rest: list[str]) -> int:
     if problems or shots_failed:
         return 1
     say("The website: no problems." if what == "check" else
-        "The website is made in services/web/public/site/<version> (open /site/ after eax up; copy the folder to publish it).")
+        "The website is made in services/web/public/site (open /site/ after eax up; copy the folder to publish it).")
     return 0

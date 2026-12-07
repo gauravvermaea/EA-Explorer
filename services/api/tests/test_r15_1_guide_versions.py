@@ -174,7 +174,7 @@ def test_the_readme_lists_each_guide_with_its_version(tmp_path):
 
 def test_the_site_lists_each_guides_version_and_keeps_only_the_newest_copy():
     src = (REPO / "tools/build_website.py").read_text(encoding="utf-8")
-    assert "only the newest release's copy is kept (R15.1)" in src and "old.name != version()" in src
+    assert "OUT = SITE " in src and "shutil.rmtree(SITE)" in src     # one copy, made afresh (D1113; only the newest since R15.1)
     assert all("version" in g and "date" in g for g in W.printed_guides())
     assert 'class="edition quiet small"' in src
 
@@ -187,7 +187,7 @@ def test_each_printed_guide_is_pushed_on_its_own():
     cmds = V.git_commands(printed, "14.10.1")
     assert cmds.count("git push origin main") == 3                  # each guide, then the rest
     assert cmds[0] == ('git add -A -- "documents/EA-Explorer-09-architects*.pdf" '
-                       '"services/web/public/site/14.10.1/manuals/EA-Explorer-09-architects*.pdf"')
+                       '"services/web/public/site/manuals/EA-Explorer-09-architects*.pdf"')
     assert "version 3" in cmds[1] and "14-emergency" in cmds[3]
     assert cmds[-3] == "git add -A"
     assert V.git_commands([], "14.10.1") == []

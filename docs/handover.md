@@ -169,6 +169,10 @@ The working rules, written once (AGENTS.md has them in full):
 
 ## What was just done
 
+7 Dec 2026, 12:55 (D1113): the website's addresses no longer carry the release number: one copy in services/web/public/site/, a 404.html sends old /<version>/ addresses to the same page, and the app, MCP links and video descriptions use the plain addresses. Tests: test_d1113_website_without_versions.py and the website tests updated. Then: .\eax site build, commit services/web/public/site with git add -A (the old 16.5.0 folder goes), publish the site.
+
+7 Dec 2026, 12:40 (D1112): the website points to the YouTube channel and its sections, final as it is (docs/site/videos.md, the Questions page's video line in tools/build_website.py); the uploads (40+ days at YouTube's daily limit) carry on after Release 17 is accepted. Then: .\eax site build.
+
 6 Dec 2026, 12:15 (D1111): Release 20 added to the plan: training videos and lesson plans by role, with certificates, done with Marketing (R30 in build-phases.md; what it holds to be settled with the owner first). The How do I videos are being made again by the owner (.\videos\make-all.ps1 -Kind how-do-i).
 
 6 Dec 2026, 11:40 (D1110): the How do I narration rewritten in the stories' style (videos/make_all.py: a person who needs the task, why first, then "we open ..." for each step); the Northwind film remade with its scenes synced to the recording and long actions sped up, and published. To remake the How do I videos: .\videos\make-all.ps1 -Kind how-do-i (every one is made again: their words changed).

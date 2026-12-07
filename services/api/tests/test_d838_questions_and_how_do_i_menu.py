@@ -52,7 +52,8 @@ def test_a_question_has_its_quick_steps_its_documents_and_its_video_coming():
     assert "<h4>Quick steps</h4><ol><li>" in one and "Tag a model now" in one
     assert '<a href="how-do-i/tag-a-model.html">How do I: Tag a model</a>' in one
     assert "Administrator guide for models" in one and "chapter Versions, tags and merging" in one
-    assert '<span class="quiet">Coming soon</span>' in one
+    assert '<a href="https://www.youtube.com/@ea-explorer-os" target="_blank" rel="noopener">Watch the videos on YouTube' in one
+    assert "Coming soon" not in one                     # the channel, never "coming soon" (owner, 7 Dec 2026; D1112)
 
 
 def test_pages_a_guide_names_by_list_point_to_that_guide():
@@ -76,8 +77,8 @@ def test_questions_is_in_the_sites_top_bar():
 
 
 def test_the_screens_links_open_a_page_of_the_newest_copy_and_nothing_else():
-    front = W.front_page(["7.9.0", "7.0.0"])
-    assert 'window.location.replace("7.9.0/" + m[1])' in front
+    front = W.TO_SCRIPT                                       # on the home page, one copy since D1113
+    assert "window.location.replace(m[1])" in front
     assert r"^#to=([A-Za-z0-9_][A-Za-z0-9_./-]*\.html(#[A-Za-z0-9_-]+)?)$" in front     # a page of the site only
     assert 'm[1].indexOf("..") < 0 && m[1].indexOf("//") < 0' in front
     mcp = (REPO / "services/web/src/Mcp.jsx").read_text(encoding="utf-8")

@@ -31,9 +31,14 @@ task page"). docs/site/shots/screens.json lists each page's screens for `eax sit
 Any page links another by its name, as in a wiki: [[data-quality]] (the page's own title as the words) or
 [[data-quality|why data quality matters]]; the name is a file in concepts, how-do-i or guides.
 
-Each release has its own copy (the owner, 18 Nov 2026, 16:37: "All documents to be inside a release sub folder"):
-services/web/public/site/<version>/ (the version in services/api/version.toml); site/index.html opens the newest and
-lists the others, which are kept.
+One copy, with no version in its addresses (the owner, 7 Dec 2026, 12:42: "can the websites remove version number on them
+in the URL? ... It keeps changing links"; 12:43: "version number in the website is enough", "not in URL"; D1113): the
+site is services/web/public/site/ itself, so a page's address never changes from one release to the next
+(…/EA-Explorer/how-do-i/back-up-now.html); every page's footer says which release it describes. An older address with a
+release in it (…/EA-Explorer/16.5.0/how-do-i/back-up-now.html, as published before) opens the same page without it
+(404.html), and index.html#to=<page> still opens <page> (the application's links, D838). Until Release 17 each release
+had a folder of its own (owner, 18 Nov 2026: "All documents to be inside a release sub folder"; only the newest kept
+since R15.1).
 
 The folder it writes is the whole site: plain HTML, CSS and JavaScript with relative links, nothing loaded from the
 internet, search that works offline (search-index.js), a print layout on every page. Copy the folder anywhere (GitHub
@@ -83,7 +88,7 @@ def version() -> str:
     return m.group(1) if m else "dev"
 
 
-OUT = SITE / version()
+OUT = SITE                                         # one copy, no version in its addresses (D1113)
 
 
 def _guide_versions():
@@ -617,8 +622,10 @@ def _question(t: Page, frm: str, guides: list[dict], video: str) -> str:
         docs.append((f'<a href="{_rel(frm, "manuals/" + g["file"])}" download>{name} (PDF)</a>' if g.get("bytes") else
                      f'<a href="{_rel(frm, "printed-guides/index.html")}">{name}</a>')
                     + f' <span class="quiet small">chapter {html.escape(g["chapter"])}</span>')
+    # its own video once it is linked, else the channel (owner, 7 Dec 2026, 12:36: "I want this to be final as is and
+    # point to the channels"; D1112)
     vid = (f'<a href="{html.escape(video)}" target="_blank" rel="noopener">Watch the video ↗</a>' if video else
-           '<span class="quiet">Coming soon</span>')
+           f'<a href="{YOUTUBE}" target="_blank" rel="noopener">Watch the videos on YouTube ↗</a>')
     return (f'<li data-roles="{html.escape(" ".join(t.roles))}" data-words="{html.escape(re.sub(r"\s+", " ", words))}">'
             f'<details><summary>How do I {html.escape(q)}?</summary>'
             f'<div class="answer"><h4>Quick steps</h4>{_quick_steps(t)}<h4>Read more</h4><ul>'
@@ -755,12 +762,12 @@ def render(page: Page, pages: list[Page], sources: dict[str, str]) -> str:
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>{html.escape(page.title)} · EA Explorer</title>
 <meta name="description" content="{html.escape(page.summary or page.title)}">
-<link rel="canonical" href="{SITE_URL}{version()}/{page.out}">
+<link rel="canonical" href="{SITE_URL}{page.out}">{TO_SCRIPT if page.out == "index.html" else ""}
 <meta property="og:type" content="website">
 <meta property="og:site_name" content="EA Explorer">
 <meta property="og:title" content="{html.escape(page.title)} · EA Explorer">
 <meta property="og:description" content="{html.escape(page.summary or page.title)}">
-<meta property="og:url" content="{SITE_URL}{version()}/{page.out}">
+<meta property="og:url" content="{SITE_URL}{page.out}">
 <link rel="stylesheet" href="{asset('site.css')}">
 </head>
 <body data-root="{_rel(page.out, '')}">
@@ -816,78 +823,47 @@ def search_index(pages: list[Page]) -> str:
     return "window.EAX_SEARCH = " + json.dumps(rows, ensure_ascii=False, separators=(",", ":")) + ";\n"
 
 
-# ---------------------------------------------------------------- one copy for each release
-def _release_dir(name: str) -> bool:
-    return bool(re.fullmatch(r"\d+\.\d+\.\d+|dev", name))
+# ---------------------------------------------------------------- one copy, the same addresses in every release
+# index.html#to=<page> opens that page (the application's links, D838): a page of the site only (no .. or //)
+TO_SCRIPT = """
+<script>/* index.html#to=faq.html opens that page (the application's links, D838); a page of the site only */
+var m = /^#to=([A-Za-z0-9_][A-Za-z0-9_./-]*\\.html(#[A-Za-z0-9_-]+)?)$/.exec(window.location.hash || "");
+if (m && m[1].indexOf("..") < 0 && m[1].indexOf("//") < 0) { window.location.replace(m[1]); }</script>"""
 
 
-def releases_on_disk() -> list[str]:
-    """The releases with a copy of the site, newest first (this one always among them)."""
-    found = {d.name for d in SITE.iterdir() if d.is_dir() and _release_dir(d.name)} if SITE.is_dir() else set()
-    return sorted(found | {version()}, key=_version_key, reverse=True)
-
-
-def front_page(releases: list[str]) -> str:
-    """site/index.html: opens the newest release's copy at once (a refresh the page itself asks for) and lists every copy
-    kept; with #to=<page> (the screens' links, D838) it opens that page of the newest copy."""
-    newest = releases[0]
-    rows = "".join(f'<li><a href="{r}/index.html">EA Explorer {html.escape(r)}</a>{" (newest)" if r == newest else ""}</li>'
-                   for r in releases)
-    return f"""<!doctype html>
+def moved_page() -> str:
+    """site/404.html: an address from before Release 17 with a release in it (…/16.5.0/how-do-i/x.html, as published in
+    video descriptions and posts) opens the same page without it; anything else goes to the home page. GitHub Pages
+    shows this page for an address it does not have (D1113)."""
+    return r"""<!doctype html>
 <html lang="en-GB">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<script>/* index.html#to=faq.html opens that page of the newest copy (the screens' links, D838); a page of the site only */
-var m = /^#to=([A-Za-z0-9_][A-Za-z0-9_./-]*\\.html(#[A-Za-z0-9_-]+)?)$/.exec(window.location.hash || "");
-if (m && m[1].indexOf("..") < 0 && m[1].indexOf("//") < 0) {{ window.location.replace("{newest}/" + m[1]); }}</script>
-<meta http-equiv="refresh" content="0; url={newest}/index.html">
 <title>EA Explorer: the website</title>
-<meta name="description" content="{html.escape(DESCRIPTION)}">
-<link rel="canonical" href="{SITE_URL}{newest}/index.html">
-<link rel="stylesheet" href="{newest}/assets/site.css">
+<meta name="robots" content="noindex">
+<script>/* …/<release>/<page> (before Release 17, D1113) is now …/<page>: the same page, its address without the release */
+(function () {
+  var p = window.location.pathname, m = /^(.*?\/)(?:\d+\.\d+\.\d+(?:-rc\.\d+)?|dev)\/(.*)$/.exec(p);
+  if (m && m[2].indexOf("..") < 0) { window.location.replace(m[1] + (m[2] || "index.html") + window.location.hash); }
+  else { window.location.replace("{HOME}"); }
+})();</script>
 </head>
 <body>
 <main class="page"><article>
 <h1>EA Explorer: the website</h1>
-<p>Opening the website for EA Explorer {html.escape(newest)}. Each release has its own copy:</p>
-<ul class="cards-list">{rows}</ul>
+<p>This page has moved. <a href="{HOME}">Open the EA Explorer website</a>.</p>
 </article></main>
 </body>
 </html>
-"""
+""".replace("{HOME}", SITE_URL)
 
 
 def sitemap(pages: list[Page]) -> str:
-    """site/sitemap.xml (pure): the newest copy's pages, for Google Search Console (submit SITE_URL + sitemap.xml)."""
-    rows = [f"  <url><loc>{html.escape(SITE_URL + version() + '/' + p.out)}</loc></url>"
-            for p in sorted(pages, key=lambda p: p.out)]
+    """site/sitemap.xml (pure): every page, for Google Search Console (submit SITE_URL + sitemap.xml)."""
+    rows = [f"  <url><loc>{html.escape(SITE_URL + p.out)}</loc></url>" for p in sorted(pages, key=lambda p: p.out)]
     return ('<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n'
             + "\n".join(rows) + "\n</urlset>\n")
-
-
-CANONICAL = re.compile(r'<link rel="canonical" href="[^"]*">')
-
-
-def point_old_copies(newest: str) -> None:
-    """Every older release's copy names the newest copy's page as the one to index (rel=canonical), so search engines
-    show the current site and do not count the copies as the same page many times. Its own text is not changed."""
-    for d in SITE.iterdir():
-        if not (d.is_dir() and _release_dir(d.name)) or d.name == newest:
-            continue
-        for f in d.rglob("*.html"):
-            rel = f.relative_to(d).as_posix()
-            target = rel if (SITE / newest / rel).exists() else "index.html"
-            tag = f'<link rel="canonical" href="{SITE_URL}{newest}/{target}">'
-            t = f.read_text(encoding="utf-8")
-            if CANONICAL.search(t):
-                t2 = CANONICAL.sub(tag, t, count=1)
-            elif "<meta charset=\"utf-8\">" in t:
-                t2 = t.replace("<meta charset=\"utf-8\">", "<meta charset=\"utf-8\">\n" + tag, 1)
-            else:
-                continue
-            if t2 != t:
-                f.write_text(t2, encoding="utf-8")
 
 
 # ---------------------------------------------------------------- build and check
@@ -948,17 +924,8 @@ def build(write: bool = True, made: dict | None = None) -> list[str]:
         made.update(pictures)
         made.update(printed)   # the PDFs are part of the site too (D799)
     if write:
-        if SITE.is_dir():   # what an older build left at the top (before each release had its own folder)
-            for old in SITE.iterdir():
-                if not (old.is_dir() and _release_dir(old.name)) and old.name not in ("index.html", "README.txt", "sitemap.xml") \
-                        and not re.fullmatch(r"google[0-9a-f]+\.html", old.name):
-                    shutil.rmtree(old) if old.is_dir() else old.unlink()
-        if SITE.is_dir():   # only the newest release's copy is kept (R15.1): older copies are removed
-            for old in SITE.iterdir():
-                if old.is_dir() and _release_dir(old.name) and old.name != version():
-                    shutil.rmtree(old)
-        if OUT.exists():
-            shutil.rmtree(OUT)
+        if SITE.is_dir():   # the last build, and the release folders from before Release 17 (D1113), all made again
+            shutil.rmtree(SITE)
         (OUT / "assets").mkdir(parents=True)
         for name, text in files.items():
             (OUT / name).parent.mkdir(parents=True, exist_ok=True)
@@ -978,18 +945,15 @@ def build(write: bool = True, made: dict | None = None) -> list[str]:
             "The EA Explorer website, made by tools/build_website.py from docs/site, docs/guides and releases.\n"
             "Do not edit these files: change the Markdown and build again.\n"
             "To publish it anywhere (GitHub Pages, a web server, a file share), copy this whole folder.\n"
-            f"Inside EA Explorer it is at /site/{version()}/.\n", encoding="utf-8")
-        (SITE / "index.html").write_text(front_page(releases_on_disk()), encoding="utf-8")
+            f"It describes EA Explorer {version()} (every page's footer says so); its addresses carry no release (D1113).\n"
+            "Inside EA Explorer it is at /site/.\n", encoding="utf-8")
+        (SITE / "404.html").write_text(moved_page(), encoding="utf-8")
         (SITE / "sitemap.xml").write_text(sitemap(pages), encoding="utf-8")
         for proof in listed(SRC, "google*.html"):   # Google Search Console's own file proving the site is yours
             shutil.copyfile(proof, SITE / proof.name)
-        point_old_copies(version())
         data = GV.load()   # each Guide page's version, kept for the next build (R15.1)
         data["site-guides"] = {p.out[len("guides/"):-len(".html")]: p.edition for p in pages if p.edition}
         GV.save(data)
-        (SITE / "README.txt").write_text(
-            "The EA Explorer website, made by tools/build_website.py: the folder of the current release (older ones are\n"
-            "removed); index.html opens it. To publish it, copy this whole folder.\n", encoding="utf-8")
     return problems
 
 

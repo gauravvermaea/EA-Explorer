@@ -162,7 +162,7 @@ def git_commands(printed: list[dict], site_version: str) -> list[str]:
     for g in printed:
         gid = g["id"]
         out += [f'git add -A -- "documents/EA-Explorer-{gid}*.pdf" '
-                f'"services/web/public/site/{site_version}/manuals/EA-Explorer-{gid}*.pdf"',
+                f'"services/web/public/site/manuals/EA-Explorer-{gid}*.pdf"',   # one copy, no version folder (D1113)
                 f'git commit -m "R16.2: guide {gid.split("-")[0]}, {g["title"]}, version {g["version"]}"',
                 "git push origin main"]
     if printed:

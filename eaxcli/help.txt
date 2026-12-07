@@ -1072,7 +1072,7 @@ $ {eax} sync-sim source --key eaxp_... --replay work/sync-sim/received
 
 ### site [build|check|shots|pdfs] [--only PAGES] [--missing]
 > Makes the website and its pictures, and prints the guides as PDFs, each with its own version.
-The website is the folder of the current release, services/web/public/site/<version> (older ones are removed): EA
+The website is one folder, services/web/public/site, with no release in its addresses (its pages say which release): EA
 Explorer serves it at /site/, and the folder can be copied anywhere and published as it is. Every How do I page names the screen it is done on; shots opens each of those screens
 on this installation, signed in as the first Super Admin (eaadmin unless set), and keeps a picture of it in docs/site/shots.
 It signs in and opens pages (and the tab or dialog a page names): nothing is saved. It is not part of the tests. Use it on a laptop or test

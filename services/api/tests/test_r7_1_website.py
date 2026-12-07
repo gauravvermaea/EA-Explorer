@@ -18,7 +18,7 @@ spec = importlib.util.spec_from_file_location("build_website", REPO / "tools/bui
 W = importlib.util.module_from_spec(spec)
 sys.modules["build_website"] = W
 spec.loader.exec_module(W)
-SITE = SITE_ROOT / W.version()   # each release its own copy (D778)
+SITE = SITE_ROOT                 # one copy, no version in its addresses (D1113; each release its own until then, D778)
 
 
 def _built() -> tuple[list[str], dict[str, str]]:
@@ -35,7 +35,8 @@ def test_the_site_builds_with_no_link_to_nowhere_and_the_folder_is_up_to_date():
         assert (SITE / name).is_file(), f"{name} is missing: run python tools/build_website.py"
         now = (SITE / name).read_bytes() if isinstance(text, bytes) else (SITE / name).read_text(encoding="utf-8")
         assert now == text, f"{name} is out of date: run python tools/build_website.py"
-    on_disk = {p.relative_to(SITE).as_posix() for p in SITE.rglob("*") if p.is_file()} - {"README.txt"}
+    on_disk = ({p.relative_to(SITE).as_posix() for p in SITE.rglob("*") if p.is_file()}
+               - {"README.txt", "404.html", "sitemap.xml"} - {p.name for p in SITE.glob("google*.html")})
     assert on_disk == set(made), f"left over: {sorted(on_disk - set(made))}"
 
 
@@ -94,8 +95,10 @@ def test_the_site_can_be_copied_anywhere_and_works_offline():
 
 
 def test_the_app_serves_the_site_and_links_it():
-    front = (SITE_ROOT / "index.html").read_text(encoding="utf-8")
-    assert front == W.front_page(W.releases_on_disk()) and f'url={W.version()}/index.html' in front
+    front = (SITE_ROOT / "index.html").read_text(encoding="utf-8")       # the home page itself, no release folder (D1113)
+    assert W.TO_SCRIPT in front and "window.location.replace(m[1])" in front   # index.html#to=<page> still opens it
+    assert (SITE_ROOT / "404.html").read_text(encoding="utf-8") == W.moved_page()
+    assert not [d.name for d in SITE_ROOT.iterdir() if d.is_dir() and re.fullmatch(r"\d+\.\d+\.\d+|dev", d.name)]
     nginx = (REPO / "services/web/nginx/default.conf.template").read_text()
     assert "location /site/" in nginx and "try_files $uri $uri/index.html =404" in nginx
     assert '"/site/index.html"' in (REPO / "services/web/src/menu.js").read_text()

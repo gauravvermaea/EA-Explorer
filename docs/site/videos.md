@@ -1,20 +1,19 @@
 ---
 title: Videos
-summary: Short videos for each role, on the EA Explorer YouTube channel.
+summary: The EA Explorer videos, on the EA Explorer YouTube channel.
 ---
 
-The videos are on the **[EA Explorer YouTube channel](https://www.youtube.com/@ea-explorer-os)**. Each is a minute or two
-and shows one task, made from the How do I pages on this site, so the page and the video say the same thing.
+Every EA Explorer video is on the **[EA Explorer YouTube channel](https://www.youtube.com/@ea-explorer-os)**. The
+channel's home page has a section for each kind of video:
 
-They are grouped by role, the same way as this site:
-
-| Role | Where to start |
+| Section | What it holds |
 |---|---|
-| System Admin | [What EA Explorer has for System Admins](roles/system-admin.md) |
-| Model Admin | [What EA Explorer has for Model Admins](roles/model-admin.md) |
-| Project Admin | [What EA Explorer has for Project Admins](roles/project-admin.md) |
-| Practising architects | [What EA Explorer has for practising architects](roles/user.md) |
-| Industry model makers | [What EA Explorer has for industry model makers](roles/industry-modeller.md) |
-| Developers | [What EA Explorer has for developers](roles/developer.md) |
+| The Story | Northwind Insurance modernises claims: six people take an architecture vision from the first sign-in to the board's approval |
+| Overview | EA Explorer in a few minutes: what it is and what it does |
+| Explorer at work | Short stories of people at work in EA Explorer, one for each role: executives, architects, project and model administrators, industry modellers, system administrators and developers |
+| Guides | The printed guides, each walked through: from installing EA Explorer to the Architect's Bible |
+| How do I | One task, step by step, as the How do I pages on this site describe it |
+
+**[Open the channel](https://www.youtube.com/@ea-explorer-os)**
 
 > **Note** The videos play from YouTube, so they need the internet. Everything else on this site works without it.
