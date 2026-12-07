@@ -2,17 +2,17 @@
   "id": "sample-dummy-industry-pack",
   "name": "Sample dummy industry pack",
   "industry": "Sample industry",
-  "version": "1.0.0",
-  "about": "A stand-in pack for testing installs from GitHub: three small files, no real industry content.",
+  "version": "1.1.0",
+  "about": "A stand-in pack for testing installs from GitHub: three small files and a small reference model, no real industry content.",
   "publisher": "EA Explorer",
-  "needs_ea_explorer": "17.0.0",
+  "needs_ea_explorer": "17.0.1",
   "files": [
     {
       "path": "files/read-me-first.md",
       "kind": "readme",
       "title": "Read me first",
-      "size": 416,
-      "sha256": "2d9371f5993973f41f623b067213dcb729f4e2295e04a4afdc061e5b3bc4428c"
+      "size": 618,
+      "sha256": "89e631a2c7244e39a705f4338177712332ccdd668c64d8e8a3f3bb08bca469ae"
     },
     {
       "path": "files/sample-guide.md",
@@ -27,6 +27,14 @@
       "title": "Sample template",
       "size": 88,
       "sha256": "43d887be56d284de9d87fcc83ed585ba607b38a4e0ed495eb40a2c58cba05a29"
+    },
+    {
+      "path": "files/sample-dummy-model.zip",
+      "kind": "model",
+      "title": "Sample dummy industry model",
+      "model_name": "Sample dummy industry model",
+      "size": 1991,
+      "sha256": "839dee0cd8fc332fa87ccc133838415777afa8dfb3ff61be85f5d75016acbcb8"
     }
   ]
 }

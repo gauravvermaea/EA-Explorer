@@ -169,6 +169,8 @@ The working rules, written once (AGENTS.md has them in full):
 
 ## What was just done
 
+7 Dec 2026, 19:00 (D1119): **17.0.1 made**: an industry pack's model goes in the library when the pack is installed from GitHub (eax/pack_sources.py), the sample pack 1.1.0 with its model, API scenarios AS-111 and AS-112 in the full test, version.toml 17.0.1 and migration 0138. The owner: push (the sample pack 1.1.0 must be on GitHub before the full test), clean restart, the full test, then the release steps for 17.0.1; anything the testing round finds is fixed into 17.0.1 first.
+
 7 Dec 2026, 18:40 (D1118): **industry packs from GitHub** (in 17.0.0): industry-packs/ with sample-dummy-industry-pack; the Model library's Industry packs from GitHub (sources, Check for packs, Install, Update, Remove); eax/pack_sources.py, tools/industry_packs_index.py; tests test_d1118_industry_packs_from_github.py. To try it after the push: Model library, Check for packs, Install the sample dummy pack.
 
 7 Dec 2026, 18:00 (D1116, D1117): **Release 17 accepted as 17.0.0**: version.toml, migration 0137_release_17_0_0, releases/17.0.0.md, README, capabilities, releases/README, build-phases R31; the installers now fit every screen (D1116). The owner: freeze, website build, commit (PDFs in batches), tag, Publish images, the Lite tray app attached, the deploy repository, eax test release --published; later the clean restart, the operating model's video and picture. Next: Release 18, the industry packs (the owner asks for packs read from a GitHub address, no new build for each: to be agreed).

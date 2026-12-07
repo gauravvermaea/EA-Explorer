@@ -16,6 +16,13 @@ can be checked after setup by admin to load more from default repo or after addi
     installing      each file fetched, its size and SHA-256 checked, refused when marked not for AI use (D547), then put
                     in Documents like the packs shipped with EA Explorer (core.industry_pack_files, the pack's id as its
                     industry) and shown as tiles in the library; installed again over itself for an update
+    a model         a pack may carry model packages (kind model: the .zip or .xlsx EA Explorer's Download a model makes;
+                    owner, 7 Dec 2026, 18:16: "If it can be done manually then why not just automate that step in import
+                    of a model from github", D1119): installing imports each as a locked reference model in the library,
+                    as Model Admin > Wizards > Upload a model does, under its root metamodel when this installation has it
+                    and matches, else under Root as a root of its own; the pack's version is the model's version, so an
+                    update adds the new version beside the old (models built on the old keep working); removing the pack
+                    withdraws its models from the library, never deletes them
 
 Nothing is fetched without an admin asking. Only https://github.com addresses are taken, turned into
 raw.githubusercontent.com ones (no GitHub API, so no limit on calls). What is installed, from where and which version is
@@ -52,6 +59,7 @@ MAX_PACK = 500 * 1024 * 1024               # every file of a pack together
 MAX_JSON = 1024 * 1024                     # index.json and pack.json
 # the kinds a pack file may be: the tiles of the library (core.industry_pack_files' kinds)
 KINDS = ("readme", "book", "workbook", "metamodel", "metamodel_template", "template", "powerpoint", "example_views")
+MODEL = "model"                            # a model package, imported into the library as a reference model (D1119)
 PACK_ID = re.compile(r"^[a-z][a-z0-9-]{1,40}$")
 VERSION = re.compile(r"^\d{1,4}\.\d{1,4}\.\d{1,4}$")
 OWNER_REPO = re.compile(r"^[A-Za-z0-9](?:[A-Za-z0-9-]{0,38})/[A-Za-z0-9._-]{1,100}$")
@@ -236,8 +244,10 @@ def check_manifest(m: Any, folder: str = "") -> dict:
             raise EditError(f"{pid}: each file is an object.", 422)
         path = _safe_path(f.get("path"))
         kind = str(f.get("kind") or "")
-        if kind not in KINDS:
-            raise EditError(f"{pid}: {path}'s kind is one of {', '.join(KINDS)}.", 422)
+        if kind not in KINDS + (MODEL,):
+            raise EditError(f"{pid}: {path}'s kind is one of {', '.join(KINDS + (MODEL,))}.", 422)
+        if kind == MODEL and not path.lower().endswith((".zip", ".xlsx")):
+            raise EditError(f"{pid}: {path} is a model, so a model package: the .zip or .xlsx Download a model makes.", 422)
         sha = str(f.get("sha256") or "").lower()
         if not re.fullmatch(r"[0-9a-f]{64}", sha):
             raise EditError(f"{pid}: {path} has no sha256 (run python tools/industry_packs_index.py).", 422)
@@ -250,7 +260,7 @@ def check_manifest(m: Any, folder: str = "") -> dict:
         seen.add(name_.lower())
         total += size
         out.append({"path": path, "name": name_, "kind": kind, "title": _clean(f.get("title"), 300) or name_,
-                    "size": size, "sha256": sha})
+                    "size": size, "sha256": sha, "model_name": _clean(f.get("model_name"), 200) if kind == MODEL else ""})
     if total > MAX_PACK:
         raise EditError(f"{pid}: its files come to more than {MAX_PACK // (1024 * 1024)} MB.", 413)
     return {"id": pid, "name": name, "industry": _clean(m.get("industry"), 120) or name, "version": m["version"],
@@ -319,6 +329,7 @@ def check(conn, opener=None) -> dict:
         try:
             for p in read_source(s, opener):
                 out.append({**{k: v for k, v in p.items() if k != "files"}, "files": len(p.get("files") or []),
+                            "models": sum(f["kind"] == MODEL for f in p.get("files") or []),
                             "size": sum(f["size"] for f in p.get("files") or []), "source": s["id"],
                             "source_name": s["name"], "installed_version": have.get(p["id"], {}).get("version"),
                             "installed_from": have.get(p["id"], {}).get("source"), "state": state_of(p, have, running)})
@@ -332,10 +343,11 @@ def check(conn, opener=None) -> dict:
 
 
 # ---------------------------------------------------------------- installing
-def install(conn, user, source_id: str, pack_id: str, opener=None, store=None) -> dict:
+def install(conn, user, source_id: str, pack_id: str, opener=None, store=None, import_model=None) -> dict:
     """Installs (or updates) one pack from a source: every file fetched, its size and SHA-256 checked, refused when
-    marked not for AI use (D547), then into Documents as the library's tiles. store(conn, pack, file, content, actor)
-    puts one file away (Documents by default)."""
+    marked not for AI use (D547), each model package read and its metamodel checked, then the files into Documents as
+    the library's tiles and the models into the library (D1119). store(conn, pack, file, content, actor) puts one file
+    away (Documents by default); import_model(conn, pack, file, package, actor) one model (the library by default)."""
     from . import industry_packs as ip
     s = next((x for x in sources(conn) if x["id"] == source_id), None)
     if not s:
@@ -357,6 +369,10 @@ def install(conn, user, source_id: str, pack_id: str, opener=None, store=None) -
         if len(data) != f["size"] or hashlib.sha256(data).hexdigest() != f["sha256"]:
             raise EditError(f"{m['name']}: {f['path']} is not the file pack.json describes (its size or SHA-256 "
                             "differs): nothing was installed.", 422)
+        if f["kind"] == MODEL:
+            package = _read_model(conn, m, f, data)
+            contents.append((f, package))
+            continue
         if ip.restricted(f["name"], data):
             raise EditError(f"{m['name']}: {f['path']} is marked not for AI use or automated processing (D547): "
                             "nothing was installed.", 422)
@@ -364,26 +380,94 @@ def install(conn, user, source_id: str, pack_id: str, opener=None, store=None) -
     put = store or _to_documents
     loaded = replaced = unchanged = 0
     for f, data in contents:
+        if f["kind"] == MODEL:
+            continue
         r = put(conn, m, f, data, user.username)
         loaded += r == "loaded"
         replaced += r == "replaced"
         unchanged += r == "unchanged"
-    gone = [n for n in (other or {}).get("files", []) if n not in {f["name"] for f in m["files"]}]
+    models = list((other or {}).get("models") or [])
+    made_models = []
+    for f, package in contents:
+        if f["kind"] != MODEL:
+            continue
+        got = (import_model or _to_library)(conn, m, f, package, user.username)
+        made_models.append(got)
+        models = [x for x in models if not (x.get("guid") == got.get("guid"))] + [got]
+    gone = [n for n in (other or {}).get("files", []) if n not in {f["name"] for f in m["files"] if f["kind"] != MODEL}]
     if gone:                                                  # a file the new version no longer has
         conn.execute(text("DELETE FROM core.industry_pack_files WHERE industry = :i AND file_name = ANY(:n)"),
                      {"i": pack_id, "n": gone})
     have[pack_id] = {"name": m["name"], "industry": m["industry"], "version": m["version"], "about": m["about"],
                      "source": source_id, "source_name": s["name"], "repo": s["repo"],
                      "installed_at": datetime.now(UTC).isoformat(timespec="seconds"),
-                     "installed_by": user.username, "files": [f["name"] for f in m["files"]]}
+                     "installed_by": user.username, "files": [f["name"] for f in m["files"] if f["kind"] != MODEL],
+                     "models": models}
     _write(conn, INSTALLED_KEY, have, "Industry packs installed from GitHub")
     _audit(conn, user, "industry_packs.installed", pack_id, {"version": m["version"], "source": s["repo"],
                                                               "from": (other or {}).get("version")})
     what = "updated" if other else "installed"
+    new_models = [x for x in made_models if x.get("state") == "imported"]
     return {"id": pack_id, "version": m["version"], "loaded": loaded, "replaced": replaced, "unchanged": unchanged,
-            "removed": len(gone),
+            "removed": len(gone), "models": made_models,
             "message": f"{m['name']} {m['version']} {what}: {loaded} file{'' if loaded == 1 else 's'} new, {replaced} "
-                       f"changed, {unchanged} unchanged" + (f", {len(gone)} no longer in the pack removed" if gone else "") + "."}
+                       f"changed, {unchanged} unchanged" + (f", {len(gone)} no longer in the pack removed" if gone else "")
+                       + (f"; {len(new_models)} model{'' if len(new_models) == 1 else 's'} in the library: "
+                          + ", ".join(f"{x['name']} {x['version']}" for x in new_models) if new_models else "") + "."}
+
+
+def _read_model(conn, m: dict, f: dict, data: bytes) -> dict:
+    """A pack's model package, read and its metamodel checked before anything is installed."""
+    from . import model_ops as mo
+    try:
+        package = mo.read_package(data, f["name"])
+    except Exception as exc:  # noqa: BLE001 - a broken zip, missing parts, bad JSON: all "not a package"
+        raise EditError(f"{m['name']}: {f['path']} is not a model package EA Explorer can read ({exc}): nothing was "
+                        "installed.", 422) from exc
+    errors = [x for x in mo.validate_spec(conn, package["spec"]) if x["level"] == "error"]
+    if errors:
+        raise EditError(f"{m['name']}: {f['path']}'s metamodel has errors ("
+                        + "; ".join(f"{e['where']}: {e['message']}" for e in errors[:3]) + "): nothing was installed.", 422)
+    return package
+
+
+def _to_library(conn, m: dict, f: dict, package: dict, actor: str) -> dict:
+    """One model package into the library as a locked reference model at the pack's version (D1119): under its root
+    metamodel when this installation has it and matches, else under Root as a root of its own; there already (the same
+    name and version), it is left as it is."""
+    from . import model_ops as mo
+    man = package.setdefault("manifest", {})
+    mm = man.setdefault("model", {})
+    name = f.get("model_name") or mm.get("name") or m["name"]
+    have = conn.execute(text("""SELECT guid::text AS guid, library_state FROM core.models WHERE NOT is_deleted
+                                   AND lower(name) = lower(:n) AND version_label = :v"""),
+                        {"n": name, "v": m["version"]}).mappings().first()
+    if have:                                   # installed before: put back in the library if the pack was removed
+        if have["library_state"] == "withdrawn":
+            mo.withdraw(conn, have["guid"], actor, restore=True)
+        return {"file": f["name"], "name": name, "version": m["version"], "guid": have["guid"], "state": "there already"}
+    mm.update(kind="reference", version=m["version"], industry=mm.get("industry") or m["industry"])
+    try:
+        out = mo.import_package(conn, package, "root", actor, name=name, as_kind="library")
+        placed = "under " + (out.get("root") or {}).get("name", "its root metamodel")
+    except EditError as exc:
+        if getattr(exc, "status", 400) != 409:
+            raise
+        out = mo.import_package(conn, package, "own_root", actor, name=name, as_kind="library")
+        placed = "under Root, its metamodel a root of its own"
+        _publish(conn, out["root"], actor, m)
+    _publish(conn, out["model"], actor, m)
+    return {"file": f["name"], "name": name, "version": m["version"], "guid": str(out["model"]["id"]), "state": "imported",
+            "placed": placed, "counts": {k: v for k, v in (out.get("counts") or {}).items() if isinstance(v, int)}}
+
+
+def _publish(conn, model: dict, actor: str, m: dict) -> None:
+    """A model from a pack, published into the library and locked, as a Library Admin's approval does (model_ops.publish)."""
+    from . import model_ops as mo
+    mid = model.get("_id") or conn.execute(text("SELECT id FROM core.models WHERE guid::text = :g"),
+                                           {"g": str(model["id"])}).scalar()
+    conn.execute(text("UPDATE core.models SET is_locked = true, library_state = 'published' WHERE id = :i"), {"i": mid})
+    mo._publish_event(conn, mid, "approved", f"From the industry pack {m['name']} {m['version']} (D1119)", actor)
 
 
 def _to_documents(conn, m: dict, f: dict, data: bytes, actor: str) -> str:
@@ -426,9 +510,24 @@ def remove(conn, user, pack_id: str) -> dict:
         raise EditError("No such pack installed from GitHub.", 404)
     gone = have.pop(pack_id)
     conn.execute(text("DELETE FROM core.industry_pack_files WHERE industry = :i"), {"i": pack_id})
+    withdrawn = 0
+    for x in gone.get("models") or []:                       # withdrawn from the library, never deleted (D1119)
+        try:
+            _withdraw(conn, x["guid"], user)
+            withdrawn += 1
+        except EditError:
+            pass
     _write(conn, INSTALLED_KEY, have, "Industry packs installed from GitHub")
     _audit(conn, user, "industry_packs.removed", pack_id, {"version": gone.get("version")})
-    return {"id": pack_id, "message": f"{gone.get('name', pack_id)} removed from the library."}
+    return {"id": pack_id, "withdrawn": withdrawn,
+            "message": f"{gone.get('name', pack_id)} removed from the library"
+                       + (f"; {withdrawn} model{'' if withdrawn == 1 else 's'} withdrawn (models built on "
+                          f"{'it' if withdrawn == 1 else 'them'} keep working)" if withdrawn else "") + "."}
+
+
+def _withdraw(conn, guid: str, user) -> None:
+    from . import model_ops as mo
+    mo.withdraw(conn, guid, getattr(user, "username", str(user)))
 
 
 def _audit(conn, user, action: str, oid: str, details: dict) -> None:

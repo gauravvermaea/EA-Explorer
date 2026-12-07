@@ -182,12 +182,13 @@ export function IndustryPacksFromGitHub() {
             <tbody>
               {found.packs.map((p) => (
                 <tr key={`${p.source}:${p.id}`}>
-                  <td title={p.about || p.error || ""}><b>{p.name}</b>{p.industry && p.industry !== p.name ? <span className="quiet"> · {p.industry}</span> : null}</td>
+                  <td title={p.about || p.error || ""}><b>{p.name}</b>{p.industry && p.industry !== p.name ? <span className="quiet"> · {p.industry}</span> : null}
+                    {p.models ? <span className="quiet"> · with {p.models} model{p.models === 1 ? "" : "s"} for the library</span> : null}</td>
                   <td>{p.version}</td><td>{p.installed_version || "–"}</td><td>{p.source_name}</td>
                   <td title={p.error || ""}>{STATE[p.state] || p.state}</td>
                   <td>{(p.state === "new" || p.state === "update") &&
                     <button className="small" disabled={!!busy} onClick={() => install(p)}
-                      title={`${p.state === "new" ? "Install" : "Update to"} ${p.name} ${p.version}: ${p.files} files, ${size(p.size)}`}>
+                      title={`${p.state === "new" ? "Install" : "Update to"} ${p.name} ${p.version}: ${p.files} files, ${size(p.size)}${p.models ? `; its ${p.models === 1 ? "model goes" : "models go"} in the library as reference models` : ""}`}>
                       {busy === p.id ? "Installing…" : p.state === "new" ? "Install" : "Update"}</button>}</td>
                 </tr>
               ))}

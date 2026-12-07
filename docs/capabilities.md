@@ -1,4 +1,4 @@
-# What EA Explorer does today (version 17.0.0)
+# What EA Explorer does today (version 17.0.1)
 
 One page for anyone weighing EA Explorer up: what is **built and in the box today**, area by area, and what is still
 **planned**, with its build phase. "Planned" adds to what is already there; it does not mean an area is missing.
@@ -25,7 +25,8 @@ in sections and playlists, linked from the website. **Operating models** in proj
 delivers its value promise on one page, today, in transitions and as the target, every area a list, the gaps in orange
 made tasks, exported to PDF, PNG and PowerPoint. The website's addresses no longer change with each release; EA
 Explorer's own logo on the browser tab; the Windows installers fit every screen. **Industry packs from GitHub**: admins
-check EA Explorer's repository, and any others they add, for new and updated packs and install them, with no new build.
+check EA Explorer's repository, and any others they add, for new and updated packs and install them, with no new build;
+a pack's model goes in the library as a locked reference model (17.0.1).
 
 ## New in Release 8 (8.0.0, released 22 Nov 2026)
 

@@ -37,11 +37,11 @@ def test_the_folder_holds_the_sample_pack_and_its_index_is_up_to_date():
     idx = json.loads((PACKS / "index.json").read_text(encoding="utf-8"))
     assert [p["id"] for p in idx["packs"]] == [SAMPLE] or SAMPLE in [p["id"] for p in idx["packs"]]
     m = ps.check_manifest(json.loads((PACKS / SAMPLE / "pack.json").read_text(encoding="utf-8")), SAMPLE)
-    assert m["version"] == "1.0.0" and {f["kind"] for f in m["files"]} == {"readme", "book", "template"}
+    assert m["version"] == "1.1.0" and {f["kind"] for f in m["files"]} == {"readme", "book", "template", "model"}   # 1.1.0: the model (D1119)
     for f in m["files"]:
         data = (PACKS / SAMPLE / f["path"]).read_bytes()
         assert hashlib.sha256(data).hexdigest() == f["sha256"] and len(data) == f["size"]
-        assert not ip.restricted(f["name"], data)
+        assert f["kind"] == "model" or not ip.restricted(f["name"], data)
     assert "* -text" in (PACKS / ".gitattributes").read_text(encoding="utf-8")   # git keeps the bytes the SHA-256 is of
     assert "python tools/industry_packs_index.py" in (PACKS / "README.md").read_text(encoding="utf-8")
 
@@ -103,6 +103,10 @@ class Conn:
             def first(self):
                 return self._rows[0] if self._rows else None
 
+        if "SELECT code FROM core.data_types" in q:              # a model package's metamodel checked (D1119)
+            return R([{"code": c} for c in ("text", "long_text", "integer", "decimal", "date", "boolean", "list", "url")])
+        if "SELECT code FROM core.rule_types" in q:
+            return R([{"code": c} for c in ("mandatory", "pattern", "range", "has_relationship")])
         if "SELECT value FROM core.settings" in q:
             v = self.settings.get(p["k"])
             return R([json.dumps(v)] if v is not None else [])
@@ -156,6 +160,13 @@ def test_eax_explorers_own_repository_is_always_there_and_others_are_added(conn)
 
 
 # ---------------------------------------------------------------- checking and installing
+def no_model(conn, m, f, package, actor):
+    """The library left out (its own tests: test_d1119): the model's file was read and checked."""
+    assert package["manifest"]["model"]["name"] == "Sample dummy industry model"
+    return {"file": f["name"], "name": "Sample dummy industry model", "version": m["version"], "guid": "g-" + m["version"],
+            "state": "imported"}
+
+
 def github(folder: Path = PACKS, repo: str = "gauravvermaea/EA-Explorer", branch: str = "main", changes: dict | None = None,
            calls: list | None = None):
     """An opener serving a repository's industry-packs folder as raw.githubusercontent.com would."""
@@ -177,48 +188,50 @@ def github(folder: Path = PACKS, repo: str = "gauravvermaea/EA-Explorer", branch
 
 
 def test_checking_lists_the_sample_pack_as_new_then_installed(conn, monkeypatch):
-    monkeypatch.setattr(ps, "_running", lambda: "17.0.0")
+    monkeypatch.setattr(ps, "_running", lambda: "17.0.1")
     r = ps.check(conn, github())
     one = next(p for p in r["packs"] if p["id"] == SAMPLE)
-    assert one["state"] == "new" and one["version"] == "1.0.0" and one["files"] == 3 and one["source"] == "ea-explorer"
+    assert one["state"] == "new" and one["version"] == "1.1.0" and one["files"] == 4 and one["models"] == 1
+    assert one["source"] == "ea-explorer"
     stored = []
-    out = ps.install(conn, User(), "ea-explorer", SAMPLE, github(), store=lambda c, m, f, d, a: stored.append((f["name"], d)) or "loaded")
+    out = ps.install(conn, User(), "ea-explorer", SAMPLE, github(), store=lambda c, m, f, d, a: stored.append((f["name"], d)) or "loaded", import_model=no_model)
     assert out["loaded"] == 3 and "installed" in out["message"]
     assert sorted(n for n, _d in stored) == ["read-me-first.md", "sample-guide.md", "sample-template.csv"]
-    assert ps.installed(conn)[SAMPLE]["version"] == "1.0.0" and ps.installed(conn)[SAMPLE]["source"] == "ea-explorer"
+    assert ps.installed(conn)[SAMPLE]["version"] == "1.1.0" and ps.installed(conn)[SAMPLE]["source"] == "ea-explorer"
+    assert ps.installed(conn)[SAMPLE]["files"] == ["read-me-first.md", "sample-guide.md", "sample-template.csv"]   # the model is not a tile
     assert next(p for p in ps.check(conn, github())["packs"] if p["id"] == SAMPLE)["state"] == "installed"
 
 
 def test_a_newer_version_is_an_update_and_one_needing_a_newer_ea_explorer_waits(conn, monkeypatch):
-    monkeypatch.setattr(ps, "_running", lambda: "17.0.0")
-    ps.install(conn, User(), "ea-explorer", SAMPLE, github(), store=lambda *a: "loaded")
+    monkeypatch.setattr(ps, "_running", lambda: "17.0.1")
+    ps.install(conn, User(), "ea-explorer", SAMPLE, github(), store=lambda *a: "loaded", import_model=no_model)
     m = json.loads((PACKS / SAMPLE / "pack.json").read_text(encoding="utf-8"))
-    m["version"] = "1.1.0"
-    m["files"] = m["files"][:2]                                        # the template dropped in 1.1.0
+    m["version"] = "1.2.0"
+    m["files"] = m["files"][:2]                                        # the template and the model dropped in 1.2.0
     newer = github(changes={f"{SAMPLE}/pack.json": json.dumps(m).encode()})
     assert next(p for p in ps.check(conn, newer)["packs"] if p["id"] == SAMPLE)["state"] == "update"
     conn.rows = [{"industry": SAMPLE, "file_name": n, "file_size": 1} for n in ("read-me-first.md", "sample-guide.md", "sample-template.csv")]
-    out = ps.install(conn, User(), "ea-explorer", SAMPLE, newer, store=lambda *a: "unchanged")
-    assert out["removed"] == 1 and "updated" in out["message"] and ps.installed(conn)[SAMPLE]["version"] == "1.1.0"
+    out = ps.install(conn, User(), "ea-explorer", SAMPLE, newer, store=lambda *a: "unchanged", import_model=no_model)
+    assert out["removed"] == 1 and "updated" in out["message"] and ps.installed(conn)[SAMPLE]["version"] == "1.2.0"
     assert [r["file_name"] for r in conn.rows] == ["read-me-first.md", "sample-guide.md"]
     m["needs_ea_explorer"] = "99.0.0"
     later = github(changes={f"{SAMPLE}/pack.json": json.dumps(m).encode()})
     assert next(p for p in ps.check(conn, later)["packs"] if p["id"] == SAMPLE)["state"] == "needs EA Explorer 99.0.0"
     with pytest.raises(EditError, match="needs EA Explorer 99.0.0"):
-        ps.install(conn, User(), "ea-explorer", SAMPLE, later, store=lambda *a: "loaded")
+        ps.install(conn, User(), "ea-explorer", SAMPLE, later, store=lambda *a: "loaded", import_model=no_model)
 
 
 def test_a_file_that_is_not_what_pack_json_says_installs_nothing(conn, monkeypatch):
-    monkeypatch.setattr(ps, "_running", lambda: "17.0.0")
+    monkeypatch.setattr(ps, "_running", lambda: "17.0.1")
     stored = []
     bad = github(changes={f"{SAMPLE}/files/sample-guide.md": b"# Changed on the way\n"})
     with pytest.raises(EditError, match="SHA-256 differs.*nothing was installed"):
-        ps.install(conn, User(), "ea-explorer", SAMPLE, bad, store=lambda *a: stored.append(a) or "loaded")
+        ps.install(conn, User(), "ea-explorer", SAMPLE, bad, store=lambda *a: stored.append(a) or "loaded", import_model=no_model)
     assert stored == [] and ps.installed(conn) == {}                  # every file checked before any is kept
 
 
 def test_a_file_marked_not_for_ai_use_installs_nothing(conn, monkeypatch, tmp_path):
-    monkeypatch.setattr(ps, "_running", lambda: "17.0.0")
+    monkeypatch.setattr(ps, "_running", lambda: "17.0.1")
     folder = tmp_path / "industry-packs" / "marked-pack"
     (folder / "files").mkdir(parents=True)
     data = b"NOT FOR AI USE OR AUTOMATED PROCESSING\nA restricted book.\n"
@@ -226,11 +239,11 @@ def test_a_file_marked_not_for_ai_use_installs_nothing(conn, monkeypatch, tmp_pa
     (folder / "pack.json").write_text(json.dumps({"id": "marked-pack", "name": "Marked", "version": "1.0.0", "files": [
         {"path": "files/book.md", "kind": "book", "title": "Book", "size": len(data), "sha256": hashlib.sha256(data).hexdigest()}]}))
     with pytest.raises(EditError, match="not for AI use"):
-        ps.install(conn, User(), "ea-explorer", "marked-pack", github(tmp_path / "industry-packs"), store=lambda *a: "loaded")
+        ps.install(conn, User(), "ea-explorer", "marked-pack", github(tmp_path / "industry-packs"), store=lambda *a: "loaded", import_model=no_model)
 
 
 def test_a_source_that_cannot_be_read_is_said_and_the_others_still_listed(conn, monkeypatch):
-    monkeypatch.setattr(ps, "_running", lambda: "17.0.0")
+    monkeypatch.setattr(ps, "_running", lambda: "17.0.1")
     ps.add_source(conn, User(), {"url": "https://github.com/acme/missing", "name": "Acme"})
     r = ps.check(conn, github())
     assert any(p["id"] == SAMPLE for p in r["packs"])
@@ -246,26 +259,27 @@ def test_only_github_is_fetched_and_never_more_than_allowed():
 
 
 def test_a_pack_cannot_take_the_name_of_a_shipped_one_or_of_another_sources(conn, monkeypatch):
-    monkeypatch.setattr(ps, "_running", lambda: "17.0.0")
+    monkeypatch.setattr(ps, "_running", lambda: "17.0.1")
     with pytest.raises(EditError, match="shipped with EA Explorer"):
-        ps.install(conn, User(), "ea-explorer", "banking", github(), store=lambda *a: "loaded")
-    ps.install(conn, User(), "ea-explorer", SAMPLE, github(), store=lambda *a: "loaded")
+        ps.install(conn, User(), "ea-explorer", "banking", github(), store=lambda *a: "loaded", import_model=no_model)
+    ps.install(conn, User(), "ea-explorer", SAMPLE, github(), store=lambda *a: "loaded", import_model=no_model)
     other = ps.add_source(conn, User(), {"url": "https://github.com/acme/packs"})["id"]
     with pytest.raises(EditError, match="another source"):
-        ps.install(conn, User(), other, SAMPLE, github(repo="acme/packs"), store=lambda *a: "loaded")
+        ps.install(conn, User(), other, SAMPLE, github(repo="acme/packs"), store=lambda *a: "loaded", import_model=no_model)
 
 
 def test_an_installed_pack_shows_in_the_library_and_can_be_removed(conn, monkeypatch):
-    monkeypatch.setattr(ps, "_running", lambda: "17.0.0")
-    ps.install(conn, User(), "ea-explorer", SAMPLE, github(), store=lambda *a: "loaded")
+    monkeypatch.setattr(ps, "_running", lambda: "17.0.1")
+    ps.install(conn, User(), "ea-explorer", SAMPLE, github(), store=lambda *a: "loaded", import_model=no_model)
     conn.rows = [{"id": "f1", "industry": SAMPLE, "kind": "readme", "title": "Read me first", "file_name": "read-me-first.md",
                   "content_type": "text/markdown", "file_size": 416, "versions": 1, "sample": False, "loaded_at": None,
                   "updated_at": None, "ready": True}]
     p = ip.pack(conn, SAMPLE)
-    assert p["name"] == "Sample dummy industry pack" and p["from_github"]["version"] == "1.0.0"
+    assert p["name"] == "Sample dummy industry pack" and p["from_github"]["version"] == "1.1.0"
     assert [t["kind"] for t in p["tiles"]] == ["readme"]                      # only the tiles it has files for
     listed = next(x for x in ip.listing(conn) if x["industry"] == SAMPLE)
-    assert listed["from_github"] and listed["files"] == 1 and listed["version"] == "1.0.0"
+    assert listed["from_github"] and listed["files"] == 1 and listed["version"] == "1.1.0"
+    monkeypatch.setattr(ps, "_withdraw", lambda c, g, u: None)
     assert "removed" in ps.remove(conn, User(), SAMPLE)["message"]
     assert ps.installed(conn) == {} and conn.rows == []
     with pytest.raises(EditError):

@@ -1632,6 +1632,39 @@ def catalogue(ids: dict[str, str]) -> list[dict]:
         no("the Stakeholder makes one", "post", f"{b}/operating-models", RV, {"name": f"{t} never"}),
         gone("none of the refused ones were saved", f"{b}/operating-models", f"{t} never", AR)],
        [st("remove the operating model", "delete", f"{b}/operating-models/{{om}}", SU, ok={200, 204})], needs=("project",))
+    # ======================================================= industry packs from GitHub (D1118, D1119)
+    sample = "sample-dummy-industry-pack"
+    t = T("AS-111")
+    sc("AS-111", "Model library › Industry packs from GitHub", "the sample pack checked for, installed with its model, "
+       "shown in the library, removed", "positive",
+       "Industry packs from GitHub (D1118, D1119): Check for packs reads EA Explorer's own repository and finds the sample "
+       "dummy pack; Install puts its files in the library's tiles and its model package in the library as a reference "
+       "model; then the pack is removed (its model withdrawn, never deleted). Needs this server to reach GitHub.",
+       [st("check EA Explorer's own repository for packs", "post", "/api/v1/industry-packs/check", SU, {},
+           shows=[sample, "Sample dummy industry pack"]),
+        st("install the sample pack (or again over itself)", "post", "/api/v1/industry-packs/install", SU,
+           {"source": "ea-explorer", "pack": sample}, ok={200}, shows=["Sample dummy industry pack"]),
+        st("the library's packs hold it, from GitHub", "get", "/api/v1/industry-packs", AR, shows=["Sample dummy industry pack"]),
+        st("its tiles hold its files", "get", f"/api/v1/industry-packs/{sample}", AR, shows=["Read me first", "Sample guide"]),
+        st("its model is in the library", "get", "/api/v1/models", AR, shows=["Sample dummy industry model"])],
+       [st("remove the pack (its model withdrawn)", "delete", f"/api/v1/industry-packs/installed/{sample}", SU, ok={200}),
+        gone("the library's packs no longer hold it", "/api/v1/industry-packs", "Sample dummy industry pack", AR)])
+    t = T("AS-112")
+    sc("AS-112", "Model library › Industry packs from GitHub", "a source that is not GitHub, EA Explorer's own removed, a "
+       "pack or source that is not there, and an Architect at it", "negative",
+       "A source at another site, EA Explorer's own repository removed, a pack with a name no pack has, one from a source "
+       "that is not there, and an Architect adding a source or checking for packs: each refused, nothing added.",
+       [bad("a source that is not on GitHub", "post", "/api/v1/industry-packs/sources",
+            {"url": f"https://gitlab.com/acme/{t}"}, "GitHub repository's address"),
+        no("an Architect adds a source", "post", "/api/v1/industry-packs/sources", AR, {"url": f"https://github.com/acme/{t}"}),
+        no("an Architect checks for packs", "post", "/api/v1/industry-packs/check", AR, {}),
+        bad("EA Explorer's own repository removed", "delete", "/api/v1/industry-packs/sources/ea-explorer", None,
+            "cannot be removed", status={409}),
+        bad("a pack with a name no pack has", "post", "/api/v1/industry-packs/install",
+            {"source": "ea-explorer", "pack": "Not A Pack"}, "No such pack", status={404}),
+        bad("a pack from a source that is not there", "post", "/api/v1/industry-packs/install",
+            {"source": "nowhere", "pack": sample}, "No such source", status={404}),
+        gone("no source was added", "/api/v1/industry-packs/sources", t)])
     return out
 
 

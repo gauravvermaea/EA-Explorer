@@ -4,7 +4,7 @@ What each screen or workflow does, as the API calls it makes in order, run by th
 without a browser (`eax test api-scenario`, and part of the full test; D1019). Made from
 `services/api/eax/testing/api_scenarios.py` by `python -m eax.testing.api_scenarios`; a test keeps the two in step.
 
-110 scenarios: 53 positive, 57 negative. Each makes its own data, named
+112 scenarios: 54 positive, 58 negative. Each makes its own data, named
 `self_test_<run>_<scenario>`, and removes it in its clean-up, which runs even when a step fails. Positive scenarios
 read back what they saved and check it field by field, and after a removal check it is gone. Negative scenarios
 check the status, the words of the message, and that nothing was saved.
@@ -124,6 +124,8 @@ Placeholders: `{model}`, `{other_model}` and `{project}` are the run's own test 
 | AS-108 | Admin › Documents OCR | OCR switched by an Architect, or set to a value that is not on or off | negative |
 | AS-109 | Project › Operating models | an operating model: items in its areas, a target state, the gaps made tasks, exported, removed | positive |
 | AS-110 | Project › Operating models | operating models with missing data, a clash, a cadence or a count that is wrong, and a second target | negative |
+| AS-111 | Model library › Industry packs from GitHub | the sample pack checked for, installed with its model, shown in the library, removed | positive |
+| AS-112 | Model library › Industry packs from GitHub | a source that is not GitHub, EA Explorer's own removed, a pack or source that is not there, and an Architect at it | negative |
 
 ## AS-01 Models: make a model from scratch, find it in the list, delete it (positive)
 
@@ -1724,3 +1726,31 @@ An operating model with no name, a second with the same name, an item with no ar
 | 11 | the Stakeholder makes one | `POST /api/v1/projects/{project}/operating-models` `{"name": "self_test_<run>_as110 never"}` | report-viewer | refused (401, 403, 404) |  |
 | 12 | none of the refused ones were saved | `GET /api/v1/projects/{project}/operating-models` | architect | 200 | does not hold "self_test_<run>_as110 never" |
 | 13 | clean-up: remove the operating model | `DELETE /api/v1/projects/{project}/operating-models/{om}` | super-admin | 200, 204 |  |
+
+## AS-111 Model library › Industry packs from GitHub: the sample pack checked for, installed with its model, shown in the library, removed (positive)
+
+Industry packs from GitHub (D1118, D1119): Check for packs reads EA Explorer's own repository and finds the sample dummy pack; Install puts its files in the library's tiles and its model package in the library as a reference model; then the pack is removed (its model withdrawn, never deleted). Needs this server to reach GitHub.
+
+| # | Step | Call | As | Passes on | Checks |
+|---|---|---|---|---|---|
+| 1 | check EA Explorer's own repository for packs | `POST /api/v1/industry-packs/check` `{}` | super-admin | 200, 201 | holds "sample-dummy-industry-pack"; holds "Sample dummy industry pack" |
+| 2 | install the sample pack (or again over itself) | `POST /api/v1/industry-packs/install` `{"source": "ea-explorer", "pack": "sample-dummy-industry-pack"}` | super-admin | 200 | holds "Sample dummy industry pack" |
+| 3 | the library's packs hold it, from GitHub | `GET /api/v1/industry-packs` | architect | 200 | holds "Sample dummy industry pack" |
+| 4 | its tiles hold its files | `GET /api/v1/industry-packs/sample-dummy-industry-pack` | architect | 200 | holds "Read me first"; holds "Sample guide" |
+| 5 | its model is in the library | `GET /api/v1/models` | architect | 200 | holds "Sample dummy industry model" |
+| 6 | clean-up: remove the pack (its model withdrawn) | `DELETE /api/v1/industry-packs/installed/sample-dummy-industry-pack` | super-admin | 200 |  |
+| 7 | clean-up: the library's packs no longer hold it | `GET /api/v1/industry-packs` | architect | 200 | does not hold "Sample dummy industry pack" |
+
+## AS-112 Model library › Industry packs from GitHub: a source that is not GitHub, EA Explorer's own removed, a pack or source that is not there, and an Architect at it (negative)
+
+A source at another site, EA Explorer's own repository removed, a pack with a name no pack has, one from a source that is not there, and an Architect adding a source or checking for packs: each refused, nothing added.
+
+| # | Step | Call | As | Passes on | Checks |
+|---|---|---|---|---|---|
+| 1 | a source that is not on GitHub | `POST /api/v1/industry-packs/sources` `{"url": "https://gitlab.com/acme/self_test_<run>_as112"}` | super-admin | 400 | says "GitHub repository's address" |
+| 2 | an Architect adds a source | `POST /api/v1/industry-packs/sources` `{"url": "https://github.com/acme/self_test_<run>_as112"}` | architect | refused (401, 403, 404) |  |
+| 3 | an Architect checks for packs | `POST /api/v1/industry-packs/check` `{}` | architect | refused (401, 403, 404) |  |
+| 4 | EA Explorer's own repository removed | `DELETE /api/v1/industry-packs/sources/ea-explorer` | super-admin | 409 | says "cannot be removed" |
+| 5 | a pack with a name no pack has | `POST /api/v1/industry-packs/install` `{"source": "ea-explorer", "pack": "Not A Pack"}` | super-admin | 404 | says "No such pack" |
+| 6 | a pack from a source that is not there | `POST /api/v1/industry-packs/install` `{"source": "nowhere", "pack": "sample-dummy-industry-pack"}` | super-admin | 404 | says "No such source" |
+| 7 | no source was added | `GET /api/v1/industry-packs/sources` | super-admin | 200 | does not hold "self_test_<run>_as112" |
