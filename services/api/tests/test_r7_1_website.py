@@ -167,13 +167,14 @@ def test_the_pictures_are_taken_by_opening_pages_only():
 
 
 def test_a_pages_do_line_only_opens_things():
-    """D781: tab, open, follow and pick, nothing else; open takes a label ending in ... or one read and listed in
+    """D781: tab, open, follow and pick, nothing else (D1115: and compare, a choice in Compare with); open takes a label ending in ... or one read and listed in
     OPENERS; every How do I page's do: line is one the picture taker understands."""
     sys.path.insert(0, str(REPO / "services/api"))
     from eax.testing import site_shots as S
     assert S.actions('tab "Deliveries"; open "Make a key..."') == [("tab", "Deliveries"), ("open", "Make a key...")]
     assert S.actions('follow "Claims Platform"; pick "Backups"') == [("follow", "Claims Platform"), ("pick", "Backups")]
     assert S.actions('open "Bring data in"') == [("open", "Bring data in")]
+    assert S.actions('compare "Today"') == [("compare", "Today")]
     for bad in ('open "Delete"', 'open "Save"', 'click "Restore"', 'tab Deliveries'):
         try:
             S.actions(bad)

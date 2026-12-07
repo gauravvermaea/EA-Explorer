@@ -169,6 +169,8 @@ The working rules, written once (AGENTS.md has them in full):
 
 ## What was just done
 
+7 Dec 2026, 16:45 (D1115): a sample operating model (Motor claims operation, Today and 2028) in Protea Claims Transformation 2028 (sample), loaded at start-up after the journeys; design-an-operating-model's do: compare "Today" for the picture and the video. Tests: test_d1115_sample_operating_model.py, test_r7_1 (the compare verb), videos/tests/test_make_all.py. Seen after the rebuild and restart, then the How do I video and eax site shots for its picture.
+
 7 Dec 2026, 13:40 (D1114): EA Explorer's mark on the browser tab and in the top bar (the application: services/web/index.html, public/ icons, branding.jsx; the website: docs/site/assets icons, tools/build_website.py), the organisation's branding still replacing it; the website's #to= links now in assets/site.js (the CSP). Tests: test_d1114_the_logo_and_icon.py. Comes with Release 17: the web image changes.
 
 7 Dec 2026, 12:55 (D1113): the website's addresses no longer carry the release number: one copy in services/web/public/site/, a 404.html sends old /<version>/ addresses to the same page, and the app, MCP links and video descriptions use the plain addresses. Tests: test_d1113_website_without_versions.py and the website tests updated. Then: .\eax site build, commit services/web/public/site with git add -A (the old 16.5.0 folder goes), publish the site.

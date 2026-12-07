@@ -129,16 +129,17 @@ VERBS = ("tab", "open", "follow", "pick")
 
 def actions(line: str) -> list[tuple[str, str]]:
     """A page's `do:` line as the things to open, in order: tab "Deliveries"; open "Make a key..."; follow "Claims
-    Platform"; pick "Backups".
+    Platform"; pick "Backups"; compare "Today" (an operating model's Compare with list: two states side by side, a view
+    only, D1115).
 
-    Only these four verbs exist, and `open` only takes a label that ends in ... (the product's mark for a button that
+    Only these five verbs exist, and `open` only takes a label that ends in ... (the product's mark for a button that
     opens a dialog instead of doing the thing) or one in OPENERS, so the pictures can never change anything (D781).
     Anything else raises, so a page saying something this cannot do is a build problem, not a silent miss."""
     out: list[tuple[str, str]] = []
     for part in [s.strip() for s in (line or "").split(";") if s.strip()]:
-        m = re.fullmatch(r"(tab|open|follow|pick)\s+\"([^\"]+)\"", part)
+        m = re.fullmatch(r"(tab|open|follow|pick|compare)\s+\"([^\"]+)\"", part)
         if not m:
-            raise ValueError(f'do: not understood: {part} (tab, open, follow or pick "words", separated by ;)')
+            raise ValueError(f'do: not understood: {part} (tab, open, follow, pick or compare "words", separated by ;)')
         verb, label = m.group(1), m.group(2).strip()
         if verb == "open" and not OPENS_A_DIALOG.search(label) and label not in OPENERS:
             raise ValueError(f'do: open "{label}" is refused: only a label ending in ... or one in OPENERS (D781)')
@@ -250,6 +251,15 @@ def do_actions(page, line: str, say) -> None:
     """Opens what the page's `do:` line names, before the picture is taken. A step that finds nothing is said in the
     log and the rest go on: a part-right picture is better than none, and the log says which page to look at."""
     for verb, label in actions(line):
+        if verb == "compare":   # a list's choice, nothing clicked or saved: the picture shows the two states compared
+            sel = page.query_selector('select[aria-label="Compare with"]')
+            if sel and sel.is_visible() and label in [" ".join((o.text_content() or "").split()) for o in sel.query_selector_all("option")]:
+                sel.select_option(label=label)
+                page.wait_for_timeout(700)
+                settle(page, 10)
+            else:
+                say(f"    nothing called {label!r} to compare with on this screen")
+            continue
         where = {"tab": "[role=tab], .tabs button, .tabs a, .seg button, .cf-view", "open": "button, a.button, .actions button",
                  "follow": "a[href]", "pick": ".cc-card, .cards button, .tile a, .tile button"}[verb]
         found = False

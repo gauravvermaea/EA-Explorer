@@ -4,7 +4,7 @@ if /i "%~1"=="/silent" powershell -NoProfile -ExecutionPolicy Bypass -STA -Comma
 start "" /min powershell -NoProfile -ExecutionPolicy Bypass -STA -WindowStyle Hidden -Command "try { Invoke-Expression ([IO.File]::ReadAllText('%~f0')) } catch { ($_ | Out-String) | Set-Content (Join-Path $env:TEMP 'ea-explorer-lite-error.log'); Add-Type -AssemblyName System.Windows.Forms; [Windows.Forms.MessageBox]::Show('The EA Explorer Lite install stopped: ' + $_.Exception.Message + [Environment]::NewLine + [Environment]::NewLine + 'The details: ' + (Join-Path $env:TEMP 'ea-explorer-lite-error.log'), 'EA Explorer') | Out-Null; exit 1 }"
 exit /b
 #>
-# EA Explorer 16.0.0: EA Explorer Lite on this computer (Release 16, R27.10; D1078, D1083): one person on their own
+# EA Explorer 16.5.0: EA Explorer Lite on this computer (Release 16, R27.10; D1078, D1083): one person on their own
 # desktop, on localhost only, no sign-in. Written by EA Explorer's deploy page (https://github.com/gauravvermaea/EA-Explorer-Deploy); it holds no password
 # and shows none (Lite asks for no sign-in). It finds Docker Desktop (and starts it), or installs it from Docker's own
 # installer (never carried inside this file; Docker's terms), checks Docker Compose 2.24.4 or later, gets EA Explorer,
@@ -16,16 +16,16 @@ Add-Type -AssemblyName System.Windows.Forms, System.Drawing
 try { Add-Type -Namespace EaxWin -Name Native -MemberDefinition '[DllImport("user32.dll")] public static extern bool SetProcessDPIAware();'; [EaxWin.Native]::SetProcessDPIAware() | Out-Null } catch { }
 [Windows.Forms.Application]::EnableVisualStyles()
 
-$Version = "16.0.0"
+$Version = "16.5.0"
 $Silent = $env:EAX_LITE_SILENT -eq "1"
 $RunSmoke = $env:EAX_LITE_TEST -eq "/test"              # the smoke test only when asked (D1017)
 $Folder = $(if ($env:EAX_LITE_FOLDER) { $env:EAX_LITE_FOLDER } else { Join-Path $env:USERPROFILE "EA-Explorer-Lite" })
-$Zip = "https://github.com/gauravvermaea/EA-Explorer-Deploy/archive/refs/tags/v16.0.0.zip"   # this release exactly (D986)
+$Zip = "https://github.com/gauravvermaea/EA-Explorer-Deploy/archive/refs/tags/v16.5.0.zip"   # this release exactly (D986)
 $MainZip = "https://github.com/gauravvermaea/EA-Explorer-Deploy/archive/refs/heads/main.zip"   # only when the release is not tagged there
 $Log = Join-Path $env:TEMP "ea-explorer-lite.log"
 Set-Content $Log "EA Explorer $Version Lite install, $(Get-Date)"
 # the tray app, built with each release (lite/tray/build-tray.ps1) and attached to its GitHub release
-$TrayUrl = "https://github.com/gauravvermaea/EA-Explorer/releases/download/v16.0.0/EA-Explorer-Lite.exe"
+$TrayUrl = "https://github.com/gauravvermaea/EA-Explorer/releases/download/v16.5.0/EA-Explorer-Lite.exe"
 
 # ---------------------------------------------------------------- the look
 # Windows' own colours (the person's theme and accent): nothing of EA Explorer's own
@@ -216,7 +216,7 @@ if (-not (Test-Path $tray)) {
   Say "Downloading $TrayUrl"
   try { Invoke-WebRequest $TrayUrl -OutFile $tray -UseBasicParsing }
   catch {
-    # a release candidate (v16.0.0-rc.N, a pre-release on GitHub): the newest release of this version with the tray app
+    # a release candidate (v16.5.0-rc.N, a pre-release on GitHub): the newest release of this version with the tray app
     try {
       $api = "https://github.com/gauravvermaea/EA-Explorer".Replace("https://github.com/", "https://api.github.com/repos/") + "/releases?per_page=30"
       $rel = Invoke-RestMethod $api -UseBasicParsing | Where-Object { $_.tag_name -like "v$Version*" } | Select-Object -First 1

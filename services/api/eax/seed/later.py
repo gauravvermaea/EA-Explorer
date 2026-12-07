@@ -138,6 +138,7 @@ def plan(settings, with_sample: bool) -> list[tuple[str, object]]:
         steps.append(("Sample key questions in every sample project", sample_questions))
         steps.append(("Sample Business Model Canvases", sample_canvases))
         steps.append(("Sample customer journeys: today and 2028, linked to the model; one from the starter", sample_journeys))
+        steps.append(("Sample operating model: Protea's motor claims today and in 2028 (D1115)", sample_operating_models))
         steps.append(("Sample drawn views on the demo estate, one as project evidence", sample_drawn_views))
         steps.append(("Sample libraries: the enterprise library and three project libraries", sample_library))
         steps.append(("Sample merge requests and duplicates", sample_merge_dedupe))
@@ -229,6 +230,14 @@ def sample_journeys() -> None:
     """Laptop (R5.7-J1): customer journey maps in the sample projects, made once."""
     from . import sample_journeys as sj
     for line in sj.run():
+        _say(line)
+
+
+def sample_operating_models() -> None:
+    """Laptop (owner, 7 Dec 2026, D1115): an operating model in the sample project, today and 2028, made once (after the
+    journeys: its value promise names them)."""
+    from . import sample_operating_models as so
+    for line in so.run():
         _say(line)
 
 

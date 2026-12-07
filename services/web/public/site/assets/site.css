@@ -17,7 +17,8 @@ a { color: var(--accent); }
 .skip:focus { left: 16px; top: 8px; background: var(--card); padding: 6px 10px; z-index: 2; }
 .top { display: flex; flex-wrap: wrap; align-items: center; gap: 12px 24px; padding: 12px 24px; background: var(--card);
        border-bottom: 1px solid var(--line); position: sticky; top: 0; z-index: 1; }
-.brand { font-weight: 700; font-size: 18px; color: var(--ink); text-decoration: none; }
+.brand { font-weight: 700; font-size: 18px; color: var(--ink); text-decoration: none; display: inline-flex; align-items: center; gap: 8px; }
+.brand img { width: 28px; height: 28px; display: block; }   /* EA Explorer's mark (D1114) */
 .sections { display: flex; flex-wrap: wrap; gap: 4px 16px; flex: 1; }
 .sections a { color: var(--quiet); text-decoration: none; padding: 2px 0; }
 .sections a.here, .sections a:hover { color: var(--ink); border-bottom: 2px solid var(--accent); }

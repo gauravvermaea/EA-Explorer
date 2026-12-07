@@ -4,6 +4,7 @@ summary: How a part of the organisation works today and will work tomorrow, on o
 group: Projects
 roles: user, project-admin
 screen: #/projects/{p}/opmodels
+do: compare "Today"
 ---
 
 ## Why do this
