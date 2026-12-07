@@ -58,11 +58,13 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
 SRC = ROOT / "docs" / "site"
-SITE = ROOT / "services" / "web" / "public" / "site"   # every release's copy, and the page that opens the newest
+SITE = ROOT / "services" / "web" / "public" / "site"   # the one copy, with no release in its addresses (D1113)
 # where GitHub Pages publishes it (owner, 29 Nov 2026, 10:20: "I want both the websites and codebases indexable"): each
 # page names its address there (rel=canonical), the newest copy is the one search engines are pointed at, and
 # sitemap.xml lists its pages for Google Search Console
 SITE_URL = "https://gauravvermaea.github.io/EA-Explorer/"
+# EA Explorer's mark (D1114): the tab's icon and the header's, from docs/site/assets (the same files as the application's)
+ICONS = ("favicon.svg", "favicon-32.png", "favicon.ico", "apple-touch-icon.png")
 DESCRIPTION = ("EA Explorer: a free, open-source enterprise architecture platform you run yourself: ArchiMate 4 and "
                "TOGAF 10 built in, models, projects, reports, documents and your own AI through MCP.")
 
@@ -762,18 +764,23 @@ def render(page: Page, pages: list[Page], sources: dict[str, str]) -> str:
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>{html.escape(page.title)} · EA Explorer</title>
 <meta name="description" content="{html.escape(page.summary or page.title)}">
-<link rel="canonical" href="{SITE_URL}{page.out}">{TO_SCRIPT if page.out == "index.html" else ""}
+<link rel="canonical" href="{SITE_URL}{page.out}">
 <meta property="og:type" content="website">
 <meta property="og:site_name" content="EA Explorer">
 <meta property="og:title" content="{html.escape(page.title)} · EA Explorer">
 <meta property="og:description" content="{html.escape(page.summary or page.title)}">
 <meta property="og:url" content="{SITE_URL}{page.out}">
 <link rel="stylesheet" href="{asset('site.css')}">
+<link rel="icon" href="{asset('favicon.svg')}" type="image/svg+xml">
+<link rel="icon" href="{asset('favicon-32.png')}" type="image/png" sizes="32x32">
+<link rel="alternate icon" href="{asset('favicon.ico')}" sizes="any">
+<link rel="apple-touch-icon" href="{asset('apple-touch-icon.png')}">
+<meta property="og:image" content="{SITE_URL}assets/apple-touch-icon.png">
 </head>
 <body data-root="{_rel(page.out, '')}">
 <a class="skip" href="#main">Skip to the page</a>
 <header class="top">
-  <a class="brand" href="{_rel(page.out, 'index.html')}">EA Explorer</a>
+  <a class="brand" href="{_rel(page.out, 'index.html')}"><img src="{asset('favicon.svg')}" alt="">EA Explorer</a>
   <nav class="sections" aria-label="The site">{_nav(page)}</nav>
   <form class="search" role="search" action="{_rel(page.out, 'search.html')}">
     <input type="search" name="q" placeholder="Search the site" aria-label="Search the site">
@@ -824,11 +831,8 @@ def search_index(pages: list[Page]) -> str:
 
 
 # ---------------------------------------------------------------- one copy, the same addresses in every release
-# index.html#to=<page> opens that page (the application's links, D838): a page of the site only (no .. or //)
-TO_SCRIPT = """
-<script>/* index.html#to=faq.html opens that page (the application's links, D838); a page of the site only */
-var m = /^#to=([A-Za-z0-9_][A-Za-z0-9_./-]*\\.html(#[A-Za-z0-9_-]+)?)$/.exec(window.location.hash || "");
-if (m && m[1].indexOf("..") < 0 && m[1].indexOf("//") < 0) { window.location.replace(m[1]); }</script>"""
+# index.html#to=<page> opens that page (the application's links, D838): done by assets/site.js, never a script in the page
+# (inside EA Explorer the front door's Content-Security-Policy runs scripts from files only, D1114)
 
 
 def moved_page() -> str:
@@ -842,6 +846,7 @@ def moved_page() -> str:
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>EA Explorer: the website</title>
 <meta name="robots" content="noindex">
+<link rel="icon" href="{HOME}assets/favicon.svg" type="image/svg+xml">
 <script>/* …/<release>/<page> (before Release 17, D1113) is now …/<page>: the same page, its address without the release */
 (function () {
   var p = window.location.pathname, m = /^(.*?\/)(?:\d+\.\d+\.\d+(?:-rc\.\d+)?|dev)\/(.*)$/.exec(p);
@@ -919,7 +924,9 @@ def build(write: bool = True, made: dict | None = None) -> list[str]:
     files["assets/search-index.js"] = search_index(pages)
     for name in ("site.css", "site.js"):
         files[f"assets/{name}"] = (SRC / "assets" / name).read_text(encoding="utf-8")
+    icons: dict[str, bytes] = {f"assets/{n}": (SRC / "assets" / n).read_bytes() for n in ICONS}
     if made is not None:
+        made.update(icons)
         made.update(files)
         made.update(pictures)
         made.update(printed)   # the PDFs are part of the site too (D799)
@@ -933,6 +940,8 @@ def build(write: bool = True, made: dict | None = None) -> list[str]:
         for name in ("site.css", "site.js"):
             shutil.copyfile(SRC / "assets" / name, OUT / "assets" / name)
         (OUT / "assets" / "search-index.js").write_text(search_index(pages), encoding="utf-8")
+        for name, data in icons.items():   # EA Explorer's mark: the tab's icon and the header's (D1114)
+            (OUT / name).write_bytes(data)
         for name, data in pictures.items():
             (OUT / name).parent.mkdir(parents=True, exist_ok=True)
             (OUT / name).write_bytes(data)

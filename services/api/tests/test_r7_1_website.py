@@ -96,7 +96,7 @@ def test_the_site_can_be_copied_anywhere_and_works_offline():
 
 def test_the_app_serves_the_site_and_links_it():
     front = (SITE_ROOT / "index.html").read_text(encoding="utf-8")       # the home page itself, no release folder (D1113)
-    assert W.TO_SCRIPT in front and "window.location.replace(m[1])" in front   # index.html#to=<page> still opens it
+    assert '<body data-root="">' in front and 'src="assets/site.js"' in front   # index.html#to=<page> still opens it (site.js)
     assert (SITE_ROOT / "404.html").read_text(encoding="utf-8") == W.moved_page()
     assert not [d.name for d in SITE_ROOT.iterdir() if d.is_dir() and re.fullmatch(r"\d+\.\d+\.\d+|dev", d.name)]
     nginx = (REPO / "services/web/nginx/default.conf.template").read_text()

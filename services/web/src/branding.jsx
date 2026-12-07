@@ -46,11 +46,13 @@ function putStyle(css) {
   el.textContent = css;   // text, never HTML: the API also checked it holds only looks
 }
 
+// the organisation's icon (System admin > Branding) in place of EA Explorer's own (index.html, D1114): every icon link
+// takes it, or the browser could keep showing ours from one it prefers
 function putFavicon(url) {
-  let link = document.querySelector("link[rel='icon']");
   if (!url) return;
-  if (!link) { link = document.createElement("link"); link.rel = "icon"; document.head.appendChild(link); }
-  link.href = url;
+  const links = [...document.querySelectorAll("link[rel~='icon']")];
+  if (!links.length) { const link = document.createElement("link"); link.rel = "icon"; document.head.appendChild(link); links.push(link); }
+  for (const link of links) { link.href = url; link.removeAttribute("type"); link.removeAttribute("sizes"); }
 }
 
 export const cssUrl = (slug) => (slug.startsWith(OWN) ? `/api/v1/branding/my-themes/${encodeURIComponent(slug.slice(OWN.length))}.css`
@@ -156,13 +158,15 @@ export function useLookFromRoute(route) {
   }, [route]);
 }
 
-// the top bar's mark: the logo when one is set, then the product name (EA Explorer kept small beside it)
+// the top bar's mark: the organisation's logo when one is set (System admin > Branding), EA Explorer's own otherwise
+// (D1114), then the product name (EA Explorer kept small beside it)
+export const OWN_MARK = "/favicon.svg";
 export function BrandMark() {
   const b = useBranding();
   const name = (b.data?.product_name || "").trim();
   return (
-    <a href="#/" className={`brand${b.logo ? " with-logo" : ""}`} title={name ? `${name} (EA Explorer)` : "EA Explorer"}>
-      {b.logo && <img src={b.logo} alt="" className="brand-logo" />}
+    <a href="#/" className={`brand with-logo${b.logo ? " own-logo" : ""}`} title={name ? `${name} (EA Explorer)` : "EA Explorer"}>
+      <img src={b.logo || OWN_MARK} alt="" className="brand-logo" />
       <span className="brand-name">{name || "EA Explorer"}</span>
       {name && name !== "EA Explorer" && <span className="brand-by">EA Explorer</span>}
     </a>

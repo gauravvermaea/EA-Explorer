@@ -1,0 +1,21 @@
+<!doctype html>
+<html lang="en-GB">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>EA Explorer: the website</title>
+<meta name="robots" content="noindex">
+<script>/* …/<release>/<page> (before Release 17, D1113) is now …/<page>: the same page, its address without the release */
+(function () {
+  var p = window.location.pathname, m = /^(.*?\/)(?:\d+\.\d+\.\d+(?:-rc\.\d+)?|dev)\/(.*)$/.exec(p);
+  if (m && m[2].indexOf("..") < 0) { window.location.replace(m[1] + (m[2] || "index.html") + window.location.hash); }
+  else { window.location.replace("https://gauravvermaea.github.io/EA-Explorer/"); }
+})();</script>
+</head>
+<body>
+<main class="page"><article>
+<h1>EA Explorer: the website</h1>
+<p>This page has moved. <a href="https://gauravvermaea.github.io/EA-Explorer/">Open the EA Explorer website</a>.</p>
+</article></main>
+</body>
+</html>

@@ -33,13 +33,15 @@ def test_a_pages_address_carries_no_release():
     assert f'<link rel="canonical" href="{W.SITE_URL}how-do-i/back-up-now.html">' in page
     assert f'content="{W.SITE_URL}how-do-i/back-up-now.html"' in page
     assert f'data-version="{W.version()}">Version {W.version()}</span>' in page          # the release, on the page
-    assert W.TO_SCRIPT not in page
+    assert '<body data-root="../">' in page                     # site.js opens #to= pages from the home page only
 
 
 def test_the_home_page_still_opens_a_page_named_after_its_hash():
     home = _html("index.html")
-    assert W.TO_SCRIPT in home and f'href="{W.SITE_URL}index.html"' in home
-    assert '".."' in W.TO_SCRIPT and '"//"' in W.TO_SCRIPT                              # a page of the site only
+    assert '<body data-root="">' in home and f'href="{W.SITE_URL}index.html"' in home
+    js = (REPO / "docs/site/assets/site.js").read_text(encoding="utf-8")
+    assert "window.location.replace(to[1])" in js and '"..") < 0' in js and '"//") < 0' in js   # a page of the site only
+    assert not re.search(r"<script(?![^>]*\bsrc=)", home)                       # no script in the page (the CSP)
 
 
 def test_the_sitemap_has_no_release():

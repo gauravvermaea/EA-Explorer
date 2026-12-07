@@ -1,0 +1,57 @@
+<!doctype html>
+<html lang="en-GB">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>EA Explorer 14.9.0: Release 22, upgrading a running installation · EA Explorer</title>
+<meta name="description" content="EA Explorer 14.9.0: Release 22, upgrading a running installation">
+<link rel="canonical" href="https://gauravvermaea.github.io/EA-Explorer/releases/14.9.0.html">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="EA Explorer">
+<meta property="og:title" content="EA Explorer 14.9.0: Release 22, upgrading a running installation · EA Explorer">
+<meta property="og:description" content="EA Explorer 14.9.0: Release 22, upgrading a running installation">
+<meta property="og:url" content="https://gauravvermaea.github.io/EA-Explorer/releases/14.9.0.html">
+<link rel="stylesheet" href="../assets/site.css">
+</head>
+<body data-root="../">
+<a class="skip" href="#main">Skip to the page</a>
+<header class="top">
+  <a class="brand" href="../index.html">EA Explorer</a>
+  <nav class="sections" aria-label="The site"><a href="../index.html">Home</a><a href="../features.html">Features</a><a href="../roles/index.html">Your role</a><a href="../concepts/index.html">Concepts</a><a href="../how-do-i/index.html">How do I</a><a href="../faq.html">Questions</a><a href="../guides/index.html">Guides</a><a href="../printed-guides/index.html">Printed guides</a><a href="../reports/index.html">Reports</a><a href="../integrate/index.html">Integrate</a><a href="../platform/index.html">Platform</a><a href="../install/index.html">Install and run</a><a href="../releases/index.html" class="here">Releases</a><a href="../videos.html">Videos</a><a href="../further-reading.html">Further reading</a></nav>
+  <form class="search" role="search" action="../search.html">
+    <input type="search" name="q" placeholder="Search the site" aria-label="Search the site">
+  </form>
+</header>
+<main id="main" class="page">
+  <article>
+    <h1>EA Explorer 14.9.0: Release 22, upgrading a running installation</h1>
+    <p class="page-tools"><button type="button" class="print">Print or save as PDF</button></p>
+    
+    
+    
+    <nav class="toc" aria-label="On this page"><strong>On this page</strong><ul><li><a href="#what-is-new">What is new</a></li><li><a href="#also">Also</a></li><li><a href="#still-to-come-in-release-22">Still to come in Release 22</a></li></ul></nav>
+    
+    <p>Built and accepted on 29 Nov 2026 (the owner: "I accept the release 22 but can we name it 14.9 so that versions are proper"). An installation now moves up without a clean restart and without losing its data, one release at a time.</p>
+<p><strong>The first published release since 14.5.0.</strong> 14.8.0 (Releases 14.6, 14.7 and 14.8, <a href="../releases/14.8.0.html">its notes</a>) was accepted but never tagged: it is published inside 14.9.0 (owner, 29 Nov 2026; D989). So 14.9.0 also brings ArchiMate's domain inside with each item's ArchiMate version, every backup checked by its fingerprint, Monte Carlo simulation, the published images and the deploy repository.</p>
+<p><strong>Before updating: a breaking change from 14.5.0.</strong> An installation of 14.5.0 or earlier is not upgraded in place (the layer became the domain inside the database, 14.6): take a backup (<code>eax backup before-14.9.0</code>), install 14.9.0 (the deploy page, or <code>eax clean-restart --wait-all</code> in a code checkout), restore your content from an application backup (<code>eax restore-app &lt;run&gt;</code>) and run <code>eax test smoke</code>. From 14.9.0 on, every installation upgrades in place, one release at a time (<code>eax upgrade</code>). Migrations 0128 and 0129 record the versions only.</p>
+<h2 id="what-is-new">What is new</h2>
+<ul><li>**<code>eax upgrade --from &lt;version&gt;</code>** (D982, D985): it checks the version given against what the installation reports, takes the DR check first (a backup, a DR copy restored beside the installation and tested, smoke or full as you choose, the installation started again), then upgrades to the next release only (its own backup, the maintenance page, the release's images, its database scripts in order, the version checked), then runs the test you choose on the upgraded installation. If the upgrade fails it asks: roll back or leave it to look at. If the test after it fails, the upgrade stays and the findings are reported; it is never rolled back for that (D986).</li><li><strong>One release at a time, from 14.8.0</strong> (D982): <code>eax update</code> and System admin &gt; Updates offer only the next release; three releases behind is three upgrades.</li><li><strong>Every release's database scripts, frozen</strong> (D982): each release ends with its own migration recording its version; released migrations are kept by checksum in services/api/migrations/released.json, and the dev check and <code>tools/release.py check</code> fail if one changes. <code>python tools/release.py freeze &lt;version&gt;</code> when a release is accepted; <code>tools/release.py next &lt;version&gt;</code> names the next one.</li><li><strong>Installations from the deploy repository upgrade too</strong> (D985): the release's files from the deploy repository at its tag, its published images pulled instead of built.</li><li>**<code>eax test upgrade</code>**, in every full test (D985): the release before installed beside this one from what is published, content made, upgraded to this release's candidate, checked, rolled back and checked again. Skipped until a candidate (v&lt;version&gt;-rc.N) is published.</li><li><strong>The deploy page</strong>: the newest release shown at the top, every release from 14.8.0 on offered for an install, and an Upgrade tile that names the next release (D986). The website's home and install pages point to it (D987).</li><li><strong>The DR drill</strong>: <code>--full-after</code> (the full test on the DR copy) and <code>--strict</code> (a failed test fails the drill).</li></ul>
+<h2 id="also">Also</h2>
+<ul><li>Release 21 closed: what it was for came with 14.8; spreading EA Explorer over several servers dropped (D983).</li><li>Release 19's book covers Monte Carlo too (D984); Release 20 has the automated, narrated videos (R20.8, D988).</li></ul>
+<h2 id="still-to-come-in-release-22">Still to come in Release 22</h2>
+<p>Each migration tested on the release before's data (R22.3), the shortest stop (R22.4), base-image fixes without a release (R22.6), the settings and seed merged (R22.7, R22.14), the checks before an upgrade (R22.8), the DR pair (R22.9), <code>eax update --from</code> a folder or git (R22.11), nothing wipes production (R22.13), <code>--backup-to</code> (R22.15) and the nightly and weekly tests (R22.17).</p>
+    
+  </article>
+</main>
+<footer class="foot">
+  <span>EA Explorer: free and open source (AGPL-3.0).</span>
+  <span class="site-build" data-version="16.5.0">Version 16.5.0</span>
+  <a href="https://www.youtube.com/@ea-explorer-os" target="_blank" rel="noopener">Videos on YouTube ↗</a>
+  <a href="https://gauravvermaea.github.io/EA-Explorer-Deploy/" target="_blank" rel="noopener">Install it: the deploy page ↗</a>
+  <a href="https://github.com/gauravvermaea/EA-Explorer" target="_blank" rel="noopener">The code on GitHub ↗</a>
+  <span class="printed-from">Printed from the EA Explorer website: releases/14.9.0.html</span>
+</footer>
+<script src="../assets/search-index.js"></script>
+<script src="../assets/site.js"></script>
+</body>
+</html>

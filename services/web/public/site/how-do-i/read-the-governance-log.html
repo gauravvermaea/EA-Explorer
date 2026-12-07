@@ -1,0 +1,57 @@
+<!doctype html>
+<html lang="en-GB">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Read the organisation&#x27;s governance log · EA Explorer</title>
+<meta name="description" content="Every decision, dispensation and review across projects.">
+<link rel="canonical" href="https://gauravvermaea.github.io/EA-Explorer/how-do-i/read-the-governance-log.html">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="EA Explorer">
+<meta property="og:title" content="Read the organisation&#x27;s governance log · EA Explorer">
+<meta property="og:description" content="Every decision, dispensation and review across projects.">
+<meta property="og:url" content="https://gauravvermaea.github.io/EA-Explorer/how-do-i/read-the-governance-log.html">
+<link rel="stylesheet" href="../assets/site.css">
+</head>
+<body data-root="../">
+<a class="skip" href="#main">Skip to the page</a>
+<header class="top">
+  <a class="brand" href="../index.html">EA Explorer</a>
+  <nav class="sections" aria-label="The site"><a href="../index.html">Home</a><a href="../features.html">Features</a><a href="../roles/index.html">Your role</a><a href="../concepts/index.html">Concepts</a><a href="../how-do-i/index.html" class="here">How do I</a><a href="../faq.html">Questions</a><a href="../guides/index.html">Guides</a><a href="../printed-guides/index.html">Printed guides</a><a href="../reports/index.html">Reports</a><a href="../integrate/index.html">Integrate</a><a href="../platform/index.html">Platform</a><a href="../install/index.html">Install and run</a><a href="../releases/index.html">Releases</a><a href="../videos.html">Videos</a><a href="../further-reading.html">Further reading</a></nav>
+  <form class="search" role="search" action="../search.html">
+    <input type="search" name="q" placeholder="Search the site" aria-label="Search the site">
+  </form>
+</header>
+<main id="main" class="page">
+  <article>
+    <h1>Read the organisation&#x27;s governance log</h1>
+    <p class="who">For: Practising architects, Project Admin, Executives</p><p class="page-tools"><button type="button" class="print">Print or save as PDF</button></p>
+    <p class="summary">Every decision, dispensation and review across projects.</p>
+    
+    <figure class="shot"><img src="../shots/read-the-governance-log.png" alt="The screen: Read the organisation&#x27;s governance log" loading="lazy"><figcaption>The screen: <code>#/governance</code></figcaption></figure>
+    <nav class="toc" aria-label="On this page"><strong>On this page</strong><ul><li><a href="#why-do-this">Why do this</a></li><li><a href="#steps">Steps</a></li><li><a href="#on-this-screen">On this screen</a></li></ul></nav>
+    
+    <h2 id="why-do-this">Why do this</h2>
+<p>The governance log is the memory of architecture decisions across projects. Reading it before deciding avoids contradicting an earlier decision without knowing it. See <a href="../concepts/governance-and-sign-off.html">Governance and sign-off</a>.</p>
+<p>A project carries one pass of the ADM from vision to sign-off. Each task here is one of the steps along that route, and the project keeps them together so the whole story can be read later.</p>
+<p><strong>In TOGAF terms:</strong> Architecture governance: the governance log. See <a href="../concepts/ea-explorer-and-togaf.html">EA Explorer and the TOGAF Standard</a>.</p>
+<p><strong>The goal:</strong> You see the organisation's decisions and their reasons.</p>
+<h2 id="steps">Steps</h2>
+<ol><li>Open <strong>Enterprise Repository › Governance Log</strong>.</li><li>Filter by kind, status or project.</li><li>Open a record for its evidence.</li></ol>
+<h2 id="on-this-screen">On this screen</h2>
+<p><strong>Governance Log</strong>: The organisation's own architecture decision records (ADRs) and dispensations (waivers), outside any project, and a report of every project's. The Architecture Board accepts or rejects them; in a project, its sign-off people do. 1. The Architecture Board (or a Super Admin) logs an ADR or a dispensation: the title, status, owner, its ADM phase and the template's fields. ADRs and dispensations are numbered per year across the organisation: ADR-2026-001, DISP-2026-001. 2. Fields marked * are needed before it is proposed: for an ADR its record type, the context and problem, the options with their pros and cons, the decision, why, and the consequences; for a dispensation its sponsor, what it waives, the systems it covers, the justification, the risks, the remediation plan and its expiry date. 3. Open a saved record to link it: to elements of a model (it affects them), stakeholder requirements, principles, standards, and other records (supersedes, depends on). Superseding an accepted ADR marks it Superseded. Each element shows its records on its Linked decisions and dispensations tab. 4. A member of the Architecture Board opens a Draft or Proposed record and Accepts it, or Rejects it with a comment. 5. A dispensation's owner, sponsor, the project's Project Admins and Lead Architects and the Board are told 30 days before it ends (a setting) and again on the day, when it becomes Expired. Those ending soon are listed at the top. 6. Report (every project): decisions by status and project, active dispensations by expiry date. Excel and Power BI read the same through the OData feed /api/v1/odata/governance/; Reports through rpt.v_governance_decisions.</p>
+    
+  </article>
+</main>
+<footer class="foot">
+  <span>EA Explorer: free and open source (AGPL-3.0).</span>
+  <span class="site-build" data-version="16.5.0">Version 16.5.0</span>
+  <a href="https://www.youtube.com/@ea-explorer-os" target="_blank" rel="noopener">Videos on YouTube ↗</a>
+  <a href="https://gauravvermaea.github.io/EA-Explorer-Deploy/" target="_blank" rel="noopener">Install it: the deploy page ↗</a>
+  <a href="https://github.com/gauravvermaea/EA-Explorer" target="_blank" rel="noopener">The code on GitHub ↗</a>
+  <span class="printed-from">Printed from the EA Explorer website: how-do-i/read-the-governance-log.html</span>
+</footer>
+<script src="../assets/search-index.js"></script>
+<script src="../assets/site.js"></script>
+</body>
+</html>

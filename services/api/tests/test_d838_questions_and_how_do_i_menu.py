@@ -77,10 +77,10 @@ def test_questions_is_in_the_sites_top_bar():
 
 
 def test_the_screens_links_open_a_page_of_the_newest_copy_and_nothing_else():
-    front = W.TO_SCRIPT                                       # on the home page, one copy since D1113
-    assert "window.location.replace(m[1])" in front
+    front = (REPO / "docs/site/assets/site.js").read_text(encoding="utf-8")   # site.js, on the home page (D1113, D1114)
+    assert "window.location.replace(to[1])" in front and 'getAttribute("data-root") === ""' in front
     assert r"^#to=([A-Za-z0-9_][A-Za-z0-9_./-]*\.html(#[A-Za-z0-9_-]+)?)$" in front     # a page of the site only
-    assert 'm[1].indexOf("..") < 0 && m[1].indexOf("//") < 0' in front
+    assert 'to[1].indexOf("..") < 0 && to[1].indexOf("//") < 0' in front
     mcp = (REPO / "services/web/src/Mcp.jsx").read_text(encoding="utf-8")
     assert "/site/how-do-i/" not in mcp and "/site/index.html#to=how-do-i/" in mcp
 

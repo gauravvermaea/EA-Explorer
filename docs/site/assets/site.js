@@ -2,6 +2,13 @@
 // (assets/search-index.js, made with the site; nothing is fetched for it, so it works from a file share or a laptop
 // too). The only thing ever asked for is the footer's build (D844), over http only, and the page works without it.
 (function () {
+  // index.html#to=faq.html opens that page (the application's links, D838): the home page only (its data-root is ""),
+  // a page of the site only (no .. or //); here, not in the page, for the front door's Content-Security-Policy (D1114)
+  var to = /^#to=([A-Za-z0-9_][A-Za-z0-9_./-]*\.html(#[A-Za-z0-9_-]+)?)$/.exec(window.location.hash || "");
+  if (to && document.body.getAttribute("data-root") === "" && to[1].indexOf("..") < 0 && to[1].indexOf("//") < 0) {
+    window.location.replace(to[1]);
+    return;
+  }
   // the version and build in the footer, like the application's (owner, 22 Nov 2026, 07:57, D844): the build is the
   // commit the site was published from, so it is filled in here, never when the site is made (before the commit):
   // on GitHub Pages from assets/build.json (written by .github/workflows/static.yml); inside EA Explorer, where there

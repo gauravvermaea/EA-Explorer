@@ -1,0 +1,87 @@
+<!doctype html>
+<html lang="en-GB">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Receive webhooks · EA Explorer</title>
+<meta name="description" content="A signed message to your system the moment something happens in EA Explorer, checked, retried and logged.">
+<link rel="canonical" href="https://gauravvermaea.github.io/EA-Explorer/how-do-i/receive-webhooks.html">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="EA Explorer">
+<meta property="og:title" content="Receive webhooks · EA Explorer">
+<meta property="og:description" content="A signed message to your system the moment something happens in EA Explorer, checked, retried and logged.">
+<meta property="og:url" content="https://gauravvermaea.github.io/EA-Explorer/how-do-i/receive-webhooks.html">
+<link rel="stylesheet" href="../assets/site.css">
+</head>
+<body data-root="../">
+<a class="skip" href="#main">Skip to the page</a>
+<header class="top">
+  <a class="brand" href="../index.html">EA Explorer</a>
+  <nav class="sections" aria-label="The site"><a href="../index.html">Home</a><a href="../features.html">Features</a><a href="../roles/index.html">Your role</a><a href="../concepts/index.html">Concepts</a><a href="../how-do-i/index.html" class="here">How do I</a><a href="../faq.html">Questions</a><a href="../guides/index.html">Guides</a><a href="../printed-guides/index.html">Printed guides</a><a href="../reports/index.html">Reports</a><a href="../integrate/index.html">Integrate</a><a href="../platform/index.html">Platform</a><a href="../install/index.html">Install and run</a><a href="../releases/index.html">Releases</a><a href="../videos.html">Videos</a><a href="../further-reading.html">Further reading</a></nav>
+  <form class="search" role="search" action="../search.html">
+    <input type="search" name="q" placeholder="Search the site" aria-label="Search the site">
+  </form>
+</header>
+<main id="main" class="page">
+  <article>
+    <h1>Receive webhooks</h1>
+    <p class="who">For: Developers, System Admin</p><p class="page-tools"><button type="button" class="print">Print or save as PDF</button></p>
+    <p class="summary">A signed message to your system the moment something happens in EA Explorer, checked, retried and logged.</p>
+    
+    <figure class="shot"><img src="../shots/receive-webhooks.png" alt="The screen: Receive webhooks" loading="lazy"><figcaption>The screen: <code>#/admin/system</code></figcaption></figure>
+    <nav class="toc" aria-label="On this page"><strong>On this page</strong><ul><li><a href="#why-do-this">Why do this</a></li><li><a href="#steps">Steps</a></li><li><a href="#what-arrives">What arrives</a></li><li><a href="#worked-example-a-receiver-in-python">Worked example: a receiver in Python</a></li><li><a href="#what-happens-after">What happens after</a></li><li><a href="#if-something-goes-wrong">If something goes wrong</a></li><li><a href="#related">Related</a></li></ul></nav>
+    
+    <h2 id="why-do-this">Why do this</h2>
+<p>A webhook sends a message to another system when something happens in EA Explorer: changes committed or sent for review, the metamodel changed, a request made, a model created or retired. The other system acts at once instead of asking every few minutes whether anything changed. See <a href="../concepts/bringing-data-in-and-out.html">Data in and out: integration</a>.</p>
+<p>Each message is signed with a secret only EA Explorer and your system know, so your system can be sure it came from EA Explorer and was not changed on the way. A message your system does not take is sent again, and every attempt is kept.</p>
+<p><strong>In TOGAF terms:</strong> Communicating the architecture: views and data for stakeholders and other systems. See <a href="../concepts/ea-explorer-and-togaf.html">EA Explorer and the TOGAF Standard</a>.</p>
+<p><strong>The goal:</strong> Another system is told the moment something changes, and can trust the message.</p>
+<blockquote class="before"><p><strong>Before you start</strong> An IT Admin or Super Admin adds the webhook. Your system needs an address EA Explorer can reach, starting <code>https://</code> (or <code>http://</code> inside your network).</p></blockquote>
+<h2 id="steps">Steps</h2>
+<ol><li>Open <strong>System Admin › Settings › System settings</strong>, <strong>Webhooks</strong>, and <strong>Add webhook</strong>.</li><li>Give it a name, your address, and the kinds it receives: <code>commit</code>, <code>metamodel</code>, <code>request</code>, <code>model</code>, <code>system</code>, <code>task</code>. None ticked means all.</li><li><strong>Save</strong>, then copy its secret into your system's configuration.</li><li>Press <strong>Test</strong>: EA Explorer sends one test message at once and says what your system answered.</li><li>Make your system check the signature of every message before it acts on it (below).</li></ol>
+<h2 id="what-arrives">What arrives</h2>
+<p>A <code>POST</code> with a JSON body, and these headers:</p>
+<div class="table"><table><thead><tr><th>Header</th><th>Holds</th></tr></thead><tbody><tr><td><code>X-EAX-Event</code></td><td>What happened, such as <code>commit.committed</code>, or <code>webhook.test</code> for the test</td></tr><tr><td><code>X-EAX-Delivery</code></td><td>This delivery's id: the same if a message is sent again, so your system can ignore one it already handled</td></tr><tr><td><code>X-EAX-Signature</code></td><td><code>sha256=</code> and the HMAC-SHA256 of the exact body, with the webhook's secret</td></tr><tr><td><code>User-Agent</code></td><td><code>EA-Explorer-Webhook/1</code></td></tr></tbody></table></div>
+<p>The body (the test message as an example):</p>
+<pre class="code"><code>{&quot;id&quot;: &quot;test&quot;, &quot;kind&quot;: &quot;webhook.test&quot;, &quot;category&quot;: &quot;test&quot;, &quot;needs_action&quot;: false,
+ &quot;title&quot;: &quot;Test message from EA Explorer, sent by eaadmin&quot;, &quot;body&quot;: &quot;&quot;, &quot;link&quot;: &quot;&quot;,
+ &quot;actor&quot;: &quot;eaadmin&quot;, &quot;model&quot;: null, &quot;created_at&quot;: &quot;2026-12-02T13:45:00Z&quot;}</code></pre>
+<h2 id="worked-example-a-receiver-in-python">Worked example: a receiver in Python</h2>
+<pre class="code"><code>import hashlib, hmac, json, os
+from http.server import BaseHTTPRequestHandler, HTTPServer
+
+SECRET = os.environ[&quot;EAX_WEBHOOK_SECRET&quot;].encode()
+
+class Hook(BaseHTTPRequestHandler):
+    def do_POST(self):
+        raw = self.rfile.read(int(self.headers[&quot;Content-Length&quot;]))   # the exact bytes that were signed
+        mine = &quot;sha256=&quot; + hmac.new(SECRET, raw, hashlib.sha256).hexdigest()
+        if not hmac.compare_digest(mine, self.headers.get(&quot;X-EAX-Signature&quot;, &quot;&quot;)):
+            self.send_response(401); self.end_headers(); return      # not from EA Explorer: ignore it
+        msg = json.loads(raw)
+        print(self.headers[&quot;X-EAX-Event&quot;], msg[&quot;title&quot;])
+        self.send_response(200); self.end_headers()                  # any 2xx means taken
+
+HTTPServer((&quot;0.0.0.0&quot;, 8080), Hook).serve_forever()</code></pre>
+<p>Check the signature on the bytes as they arrived, before reading them as JSON: the same data written again with other spacing has another signature.</p>
+<h2 id="what-happens-after">What happens after</h2>
+<ul><li>An answer from 200 to 299 means taken. Anything else, or no answer within 10 seconds, and the message is sent again after 1, 2, 4, 8, 16, 32 and 64 minutes: eight tries, about two hours. Then it is marked failed.</li><li>The webhook's deliveries list shows each message, its tries, your system's last answer and the error.</li><li>A webhook can be switched off without deleting it.</li></ul>
+<h2 id="if-something-goes-wrong">If something goes wrong</h2>
+<div class="table"><table><thead><tr><th>What you see</th><th>Why</th><th>What to do</th></tr></thead><tbody><tr><td><strong>Test</strong> says "Not delivered: …" with a connection error</td><td>EA Explorer cannot reach the address</td><td>Check the address, the firewall and the certificate on your side</td></tr><tr><td><strong>Test</strong> says "answered HTTP 401"</td><td>Your signature check failed</td><td>Use the secret shown on the webhook, and the raw body</td></tr><tr><td>Deliveries show <code>failed</code> after eight tries</td><td>Your system was down or kept refusing</td><td>Put it right; new messages are sent as they happen</td></tr></tbody></table></div>
+<h2 id="related">Related</h2>
+<ul><li><a href="../how-do-i/call-the-rest-api.html">Call the REST API</a></li><li><a href="../how-do-i/set-up-alerts.html">Set up alerts</a></li></ul>
+    
+  </article>
+</main>
+<footer class="foot">
+  <span>EA Explorer: free and open source (AGPL-3.0).</span>
+  <span class="site-build" data-version="16.5.0">Version 16.5.0</span>
+  <a href="https://www.youtube.com/@ea-explorer-os" target="_blank" rel="noopener">Videos on YouTube ↗</a>
+  <a href="https://gauravvermaea.github.io/EA-Explorer-Deploy/" target="_blank" rel="noopener">Install it: the deploy page ↗</a>
+  <a href="https://github.com/gauravvermaea/EA-Explorer" target="_blank" rel="noopener">The code on GitHub ↗</a>
+  <span class="printed-from">Printed from the EA Explorer website: how-do-i/receive-webhooks.html</span>
+</footer>
+<script src="../assets/search-index.js"></script>
+<script src="../assets/site.js"></script>
+</body>
+</html>
