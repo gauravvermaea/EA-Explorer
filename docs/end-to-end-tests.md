@@ -55,8 +55,9 @@ Rules the story keeps:
 
 ## The API scenarios
 
-108 scenarios: 52 positive, 56 negative, over the models, model content, projects and their tabs, governance,
-reports, imports, surveys, the service desk, and the admin screens' own calls.
+112 scenarios: 54 positive, 58 negative, over the models, model content, projects and their tabs, governance,
+reports, imports, surveys, the service desk, operating models, industry packs from GitHub, and the admin screens'
+own calls.
 
 - **Positive**: the scenario makes its own data, reads it back and checks it field by field, changes it, checks again,
   and after removing it checks it is gone.

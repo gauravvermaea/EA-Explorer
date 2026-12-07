@@ -281,9 +281,9 @@ def test_the_tab_beside_the_canvas_and_the_journeys():
     assert '{tab === "opmodels" && <OperatingModelsTab p={p} />}' in projects
     tab = (WEB / "OperatingModels.jsx").read_text(encoding="utf-8")
     for words in ("＋ New operating model", "＋ add", "＋ step", "＋ lane", "＋ state", "Compare with…", "Make tasks of the chosen gaps",
-                  '<option value="png">PNG picture</option>', "Save this state as a template…", 'import "./OperatingModels.css";'):
+                  '<option value="png">PNG picture</option>', "Save this state as a template…", 'import "./operating-models.css";'):
         assert words in tab, words
-    css = (WEB / "OperatingModels.css").read_text(encoding="utf-8")
+    css = (WEB / "operating-models.css").read_text(encoding="utf-8")   # not OperatingModels.css: one stem per file
     assert ".om-teams { grid-column: 1 / 7;" in css and ".om-forums { grid-column: 7 / 13;" in css and ".om-escalation { grid-column: 1 / 5;" in css
 
 
@@ -295,8 +295,10 @@ def test_the_help_and_the_how_do_i_page():
     steps = [ln for ln in page.splitlines() if re.match(r"^\d+\.\s", ln)]
     assert len(steps) == 5                                                      # the video's scenes (make_all.how_do_i)
     rows = json.loads((REPO / "docs/site/shots/screens.json").read_text(encoding="utf-8"))
-    assert {"page": "design-an-operating-model", "title": "Design an operating model", "screen": "#/projects/{p}/opmodels",
-            "file": "design-an-operating-model.png"} in rows
+    row = next(r for r in rows if r["page"] == "design-an-operating-model")
+    assert {k: row[k] for k in ("title", "screen", "file")} == {"title": "Design an operating model", "screen": "#/projects/{p}/opmodels",
+                                                                "file": "design-an-operating-model.png"}
+    assert row.get("do") == 'compare "Today"'                                  # the picture compares 2028 with Today (D1115)
     assert "design-an-operating-model" in (REPO / "docs/manuals/manuals.json").read_text(encoding="utf-8")
 
 

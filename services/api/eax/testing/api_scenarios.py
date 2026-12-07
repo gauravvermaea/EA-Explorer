@@ -1643,11 +1643,12 @@ def catalogue(ids: dict[str, str]) -> list[dict]:
        [st("check EA Explorer's own repository for packs", "post", "/api/v1/industry-packs/check", SU, {},
            shows=[sample, "Sample dummy industry pack"]),
         st("install the sample pack (or again over itself)", "post", "/api/v1/industry-packs/install", SU,
-           {"source": "ea-explorer", "pack": sample}, ok={200}, shows=["Sample dummy industry pack"]),
+           {"source": "ea-explorer", "pack": sample}, ok={200}, shows=["Sample dummy industry pack"], timeout=600),
         st("the library's packs hold it, from GitHub", "get", "/api/v1/industry-packs", AR, shows=["Sample dummy industry pack"]),
         st("its tiles hold its files", "get", f"/api/v1/industry-packs/{sample}", AR, shows=["Read me first", "Sample guide"]),
         st("its model is in the library", "get", "/api/v1/models", AR, shows=["Sample dummy industry model"])],
-       [st("remove the pack (its model withdrawn)", "delete", f"/api/v1/industry-packs/installed/{sample}", SU, ok={200}),
+       [st("remove the pack (its model withdrawn)", "delete", f"/api/v1/industry-packs/installed/{sample}", SU, ok={200},
+           timeout=300),
         gone("the library's packs no longer hold it", "/api/v1/industry-packs", "Sample dummy industry pack", AR)])
     t = T("AS-112")
     sc("AS-112", "Model library › Industry packs from GitHub", "a source that is not GitHub, EA Explorer's own removed, a "

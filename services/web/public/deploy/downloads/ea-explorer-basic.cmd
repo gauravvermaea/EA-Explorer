@@ -4,7 +4,7 @@ if /i "%~1"=="/silent" powershell -NoProfile -ExecutionPolicy Bypass -STA -Comma
 start "" /min powershell -NoProfile -ExecutionPolicy Bypass -STA -WindowStyle Hidden -Command "try { Invoke-Expression ([IO.File]::ReadAllText('%~f0')) } catch { ($_ | Out-String) | Set-Content (Join-Path $env:TEMP 'ea-explorer-basic-error.log'); Add-Type -AssemblyName System.Windows.Forms; [Windows.Forms.MessageBox]::Show('The EA Explorer basic install stopped: ' + $_.Exception.Message + [Environment]::NewLine + [Environment]::NewLine + 'The details: ' + (Join-Path $env:TEMP 'ea-explorer-basic-error.log'), 'EA Explorer') | Out-Null; exit 1 }"
 exit /b
 #>
-# EA Explorer 16.5.0: the basic install on this computer (the laptop setup, no questions). Written by EA Explorer's
+# EA Explorer 17.0.1: the basic install on this computer (the laptop setup, no questions). Written by EA Explorer's
 # deploy page (https://github.com/gauravvermaea/EA-Explorer-Deploy); it holds no password. It installs what is missing, gets EA Explorer, starts it, runs
 # shows the passwords and opens the browser. No test runs by itself (owner, 30 Nov 2026, 13:22: "post install auto
 # tests" off by default, D1017): the smoke and full tests are on System admin > Self-test, or eax.cmd test.
@@ -15,12 +15,20 @@ $ErrorActionPreference = "Stop"
 Add-Type -AssemblyName System.Windows.Forms, System.Drawing
 try { Add-Type -Namespace EaxWin -Name Native -MemberDefinition '[DllImport("user32.dll")] public static extern bool SetProcessDPIAware();'; [EaxWin.Native]::SetProcessDPIAware() | Out-Null } catch { }
 [Windows.Forms.Application]::EnableVisualStyles()
+# the window at this computer's display scale (owner, 7 Dec 2026: "has poor resolution on different machines, it only
+# looks nice on my machine", D1116): every position and size here is written at 100% and multiplied by $Scale (125% is
+# 1.25); the fonts are in points, which Windows already draws at the scale, so the boxes now grow with their words
+$Scale = 1.0
+try { $g = [Drawing.Graphics]::FromHwnd([IntPtr]::Zero); $Scale = [Math]::Max(1.0, $g.DpiX / 96.0); $g.Dispose() } catch { }
+function Px([double]$V) { [int][Math]::Round($V * $Scale) }
+function Pt([double]$X, [double]$Y) { New-Object Drawing.Point((Px $X), (Px $Y)) }
+function Sz([double]$W, [double]$H) { New-Object Drawing.Size((Px $W), (Px $H)) }
 
-$Version = "16.5.0"
+$Version = "17.0.1"
 $Silent = $env:EAX_BASIC_SILENT -eq "1"
 $RunSmoke = $env:EAX_BASIC_TEST -eq "/test"              # the smoke test only when asked (D1017)
 $Folder = $(if ($env:EAX_BASIC_FOLDER) { $env:EAX_BASIC_FOLDER } else { Join-Path $env:USERPROFILE "EA-Explorer" })
-$Zip = "https://github.com/gauravvermaea/EA-Explorer-Deploy/archive/refs/tags/v16.5.0.zip"   # this release exactly (D986)
+$Zip = "https://github.com/gauravvermaea/EA-Explorer-Deploy/archive/refs/tags/v17.0.1.zip"   # this release exactly (D986)
 $MainZip = "https://github.com/gauravvermaea/EA-Explorer-Deploy/archive/refs/heads/main.zip"   # only when the release is not tagged there
 $Log = Join-Path $env:TEMP "ea-explorer-basic.log"
 Set-Content $Log "EA Explorer $Version basic install, $(Get-Date)"
@@ -34,54 +42,63 @@ $Red = [Drawing.Color]::FromArgb(196, 43, 28)
 function Font([float]$Size, [string]$Style = "Regular", [string]$Name = "Segoe UI") { New-Object Drawing.Font($Name, $Size, [Drawing.FontStyle]$Style) }
 
 $form = New-Object Windows.Forms.Form
-$form.Text = "EA Explorer $Version"; $form.ClientSize = New-Object Drawing.Size(860, 660); $form.StartPosition = "CenterScreen"
-$form.FormBorderStyle = "FixedSingle"; $form.MaximizeBox = $false; $form.BackColor = $Paper; $form.Font = Font 10
-$form.AutoScaleMode = "Dpi"
+$form.AutoScaleMode = "None"                              # sized here, by the scale; Windows must not scale it a second time
+$form.FormBorderStyle = "Sizable"; $form.MaximizeBox = $true   # it can be made bigger or maximised (D1116)
+$form.Text = "EA Explorer $Version"; $form.ClientSize = (Sz 860 660); $form.StartPosition = "CenterScreen"
+$form.BackColor = $Paper; $form.Font = Font 10
+$form.MinimumSize = $form.Size                            # never smaller than its normal size, nor bigger than the screen:
+$wa = [Windows.Forms.Screen]::PrimaryScreen.WorkingArea   # on a small screen as big as fits, and the work area scrolls
+if ($form.Width -gt $wa.Width -or $form.Height -gt $wa.Height) {
+  $form.MinimumSize = New-Object Drawing.Size([Math]::Min($form.Width, $wa.Width), [Math]::Min($form.Height, $wa.Height))
+  $form.Size = $form.MinimumSize
+}
 
 # the header band
-$head = New-Object Windows.Forms.Panel; $head.Dock = "Top"; $head.Height = 84; $head.BackColor = $SC::Window
+$head = New-Object Windows.Forms.Panel; $head.Dock = "Top"; $head.Height = (Px 84); $head.BackColor = $SC::Window
 $h1 = New-Object Windows.Forms.Label; $h1.Text = "EA Explorer"; $h1.Font = Font 20 "Bold"; $h1.ForeColor = $SC::WindowText
-$h1.AutoSize = $true; $h1.Location = New-Object Drawing.Point(28, 12); $h1.BackColor = "Transparent"
+$h1.AutoSize = $true; $h1.Location = (Pt 28 12); $h1.BackColor = "Transparent"
 $h2 = New-Object Windows.Forms.Label; $h2.Text = "Basic install on this computer  -  version $Version"; $h2.Font = Font 10.5
-$h2.ForeColor = $SC::GrayText; $h2.AutoSize = $true; $h2.Location = New-Object Drawing.Point(31, 52); $h2.BackColor = "Transparent"
+$h2.ForeColor = $SC::GrayText; $h2.AutoSize = $true; $h2.Location = (Pt 31 52); $h2.BackColor = "Transparent"
 $headLine = New-Object Windows.Forms.Panel; $headLine.Dock = "Bottom"; $headLine.Height = 1; $headLine.BackColor = $Line
 $head.Controls.AddRange(@($h1, $h2, $headLine))
 
 # the steps, on the left (Segoe UI Symbol has the marks)
-$side = New-Object Windows.Forms.Panel; $side.Dock = "Left"; $side.Width = 270; $side.BackColor = $SC::Window
+$side = New-Object Windows.Forms.Panel; $side.Dock = "Left"; $side.Width = (Px 270); $side.BackColor = $SC::Window
 $StepNames = @("Check this computer", "Docker Desktop", "Get EA Explorer", "Make the settings", "Download the images", "Start EA Explorer", "The smoke test", "Ready")
 $StepLabels = @()
 for ($i = 0; $i -lt $StepNames.Count; $i++) {
-  $l = New-Object Windows.Forms.Label; $l.AutoSize = $false; $l.Size = New-Object Drawing.Size(240, 34)
-  $l.Location = New-Object Drawing.Point(24, (26 + $i * 44)); $l.Font = Font 11 "Regular" "Segoe UI Symbol"; $l.ForeColor = $Muted
+  $l = New-Object Windows.Forms.Label; $l.AutoSize = $false; $l.Size = (Sz 240 34)
+  $l.Location = (Pt 24 (26 + $i * 44)); $l.Font = Font 11 "Regular" "Segoe UI Symbol"; $l.ForeColor = $Muted
   $l.Text = [string][char]0x25CB + "   " + $StepNames[$i]; $side.Controls.Add($l); $StepLabels += $l
 }
 $sep = New-Object Windows.Forms.Panel; $sep.Dock = "Left"; $sep.Width = 1; $sep.BackColor = $Line
 $Open = [string][char]0x25CB; $Now = [string][char]0x25CF; $Done = [string][char]0x2714; $Bad = [string][char]0x2716
 
 # the work area, on the right
-$body = New-Object Windows.Forms.Panel; $body.Dock = "Fill"
+$body = New-Object Windows.Forms.Panel; $body.Dock = "Fill"; $body.AutoScroll = $true   # scrolls when the window is small
 $status = New-Object Windows.Forms.Label; $status.Font = Font 15 "Bold"; $status.ForeColor = $Ink
-$status.Location = New-Object Drawing.Point(32, 26); $status.Size = New-Object Drawing.Size(530, 34); $status.Text = "Getting ready..."
+$status.Location = (Pt 32 26); $status.Size = (Sz 530 34); $status.Text = "Getting ready..."
 $detail = New-Object Windows.Forms.Label; $detail.Font = Font 10; $detail.ForeColor = $Muted
-$detail.Location = New-Object Drawing.Point(33, 64); $detail.Size = New-Object Drawing.Size(530, 44); $detail.Text = "This takes 10 to 20 minutes the first time. You can leave it running."
-$bar = New-Object Windows.Forms.ProgressBar; $bar.Location = New-Object Drawing.Point(33, 116); $bar.Size = New-Object Drawing.Size(530, 10)
+$detail.Location = (Pt 33 64); $detail.Size = (Sz 530 44); $detail.Text = "This takes 10 to 20 minutes the first time. You can leave it running."
+$bar = New-Object Windows.Forms.ProgressBar; $bar.Location = (Pt 33 116); $bar.Size = (Sz 530 10)
 $bar.Style = "Marquee"; $bar.MarqueeAnimationSpeed = 30
-$toggle = New-Object Windows.Forms.LinkLabel; $toggle.Text = "Show details"; $toggle.Location = New-Object Drawing.Point(31, 140); $toggle.AutoSize = $true
+$toggle = New-Object Windows.Forms.LinkLabel; $toggle.Text = "Show details"; $toggle.Location = (Pt 31 140); $toggle.AutoSize = $true
 $toggle.LinkColor = $Accent; $toggle.ActiveLinkColor = $Accent
 $logBox = New-Object Windows.Forms.TextBox; $logBox.Multiline = $true; $logBox.ReadOnly = $true; $logBox.ScrollBars = "Vertical"
-$logBox.Location = New-Object Drawing.Point(33, 166); $logBox.Size = New-Object Drawing.Size(530, 330); $logBox.Visible = $false
+$logBox.Location = (Pt 33 166); $logBox.Size = (Sz 530 330); $logBox.Visible = $false
 $logBox.BackColor = $SC::Window; $logBox.ForeColor = $SC::WindowText; $logBox.Font = Font 9 "Regular" "Consolas"
 $logBox.BorderStyle = "FixedSingle"
 $toggle.Add_LinkClicked({ $logBox.Visible = -not $logBox.Visible; $toggle.Text = $(if ($logBox.Visible) { "Hide details" } else { "Show details" }) })
 $body.Controls.AddRange(@($status, $detail, $bar, $toggle, $logBox))
 
 $form.Controls.Add($body); $form.Controls.Add($sep); $form.Controls.Add($side); $form.Controls.Add($head)
+# the work area's lines widen with the window (set once it has its size, so they keep their margins)
+$form.PerformLayout(); foreach ($c in @($status, $detail, $bar, $logBox)) { $c.Anchor = "Top, Left, Right" }
 if (-not $Silent) { $form.Show() }; [Windows.Forms.Application]::DoEvents()
 
 # a button as Windows draws it
 function Button([string]$Text, [int]$X, [int]$Y, [bool]$Primary = $false, [int]$W = 170) {
-  $b = New-Object Windows.Forms.Button; $b.Text = $Text; $b.Location = New-Object Drawing.Point($X, $Y); $b.Size = New-Object Drawing.Size($W, 38)
+  $b = New-Object Windows.Forms.Button; $b.Text = $Text; $b.Location = (Pt $X $Y); $b.Size = (Sz $W 38)
   $b.FlatStyle = "System"; $b.Font = Font 10 $(if ($Primary) { "Bold" } else { "Regular" }); $b.UseVisualStyleBackColor = $true
   if ($Primary) { $form.AcceptButton = $b }               # the default button: Enter presses it
   $body.Controls.Add($b); return $b
@@ -228,10 +245,10 @@ $bar.Visible = $false; $logBox.Visible = $false; $toggle.Visible = $false
 $status.Text = "EA Explorer is running"
 $detail.Text = $(if ($smoke -eq 0) { "The smoke test passed. Sign in with the first line below." } elseif ($smoke -lt 0) { "Sign in with the first line below. To check it, run the smoke test on System admin > Self-test." } else { "Running, but the smoke test found a problem: its report is on the Self-test screen." })
 $link = New-Object Windows.Forms.LinkLabel; $link.Text = $url; $link.Font = Font 12 "Bold"; $link.LinkColor = $Accent; $link.AutoSize = $true
-$link.Location = New-Object Drawing.Point(31, 112); $link.Add_LinkClicked({ Start-Process $url }); $body.Controls.Add($link)
+$link.Location = (Pt 31 112); $link.Add_LinkClicked({ Start-Process $url }); $body.Controls.Add($link)
 $grid = New-Object Windows.Forms.ListView; $grid.View = "Details"; $grid.FullRowSelect = $true; $grid.HeaderStyle = "Nonclickable"
-$grid.Location = New-Object Drawing.Point(33, 148); $grid.Size = New-Object Drawing.Size(530, 190); $grid.BorderStyle = "FixedSingle"; $grid.Font = Font 10
-[void]$grid.Columns.Add("Account", 230); [void]$grid.Columns.Add("User", 120); [void]$grid.Columns.Add("Password", 170)
+$grid.Location = (Pt 33 148); $grid.Size = (Sz 530 190); $grid.BorderStyle = "FixedSingle"; $grid.Font = Font 10
+[void]$grid.Columns.Add("Account", (Px 230)); [void]$grid.Columns.Add("User", (Px 120)); [void]$grid.Columns.Add("Password", (Px 170))
 $global:Plain = @()
 foreach ($l in $loginText) {
   $m = [regex]::Match($l, '^(\S.*?)\s{2,}(\S+)\s+(\S+)(\s{2,}.*)?$')
@@ -241,18 +258,18 @@ foreach ($l in $loginText) {
   }
 }
 if ($grid.Items.Count -eq 0) { $grid.Visible = $false; $detail.Text = "Running. The passwords: open a command prompt in $Folder and type eax.cmd logins" }
-$body.Controls.Add($grid)
-$note = New-Object Windows.Forms.Label; $note.Font = Font 9.5; $note.ForeColor = $Muted; $note.Location = New-Object Drawing.Point(33, 346)
-$note.Size = New-Object Drawing.Size(530, 52)
+$grid.Anchor = "Top, Left, Right"; $body.Controls.Add($grid)
+$note = New-Object Windows.Forms.Label; $note.Font = Font 9.5; $note.ForeColor = $Muted; $note.Location = (Pt 33 346)
+$note.Size = (Sz 530 52)
 $note.Text = "Laptop passwords, for trying it out only. Every login: eax.cmd logins in $Folder. If the browser warns about the certificate, run eax.cmd trust there once."
-$body.Controls.Add($note)
+$note.Anchor = "Top, Left, Right"; $body.Controls.Add($note)
 $open = Button "Open EA Explorer" 33 404 $true; $open.Add_Click({ Start-Process $url })
 $copy = Button "Copy the passwords" 213 404; $copy.Add_Click({ if ($global:Plain.Count) { [Windows.Forms.Clipboard]::SetText(($global:Plain -join [Environment]::NewLine)); $copy.Text = "Copied" } })
 $fold = Button "Open its folder" 393 404 $false 170; $fold.Add_Click({ Start-Process explorer.exe $Folder })
-$fullNote = New-Object Windows.Forms.Label; $fullNote.Font = Font 10; $fullNote.ForeColor = $Ink; $fullNote.Location = New-Object Drawing.Point(33, 462)
-$fullNote.Size = New-Object Drawing.Size(530, 42)
+$fullNote = New-Object Windows.Forms.Label; $fullNote.Font = Font 10; $fullNote.ForeColor = $Ink; $fullNote.Location = (Pt 33 462)
+$fullNote.Size = (Sz 530 42)
 $fullNote.Text = "Want to test everything? The full test checks every part, backups and DR included. It takes a few hours; EA Explorer is slower meanwhile."
-$body.Controls.Add($fullNote)
+$fullNote.Anchor = "Top, Left, Right"; $body.Controls.Add($fullNote)
 $full = Button "Run the full test" 33 510; $full.Add_Click({
   Start-Process cmd.exe -ArgumentList "/k cd /d ""$Folder"" && title EA Explorer: the full test && eax.cmd test full" -WorkingDirectory $Folder
   $full.Enabled = $false; $full.Text = "Full test started" })

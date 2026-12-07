@@ -9,7 +9,7 @@ import { useState } from "react";
 import { apiDownload, apiFetch } from "./auth";
 import { refreshAll, useApi } from "./ModelViews";
 import { liveProjects } from "./ModelMarks";
-import "./OperatingModels.css";
+import "./operating-models.css";   // not OperatingModels.css: two files may not differ only by extension (Windows)
 
 const KINDS = { current: "Current state", transition: "Transition", target: "Target state" };
 const STATUSES = { draft: "Draft", agreed: "Agreed" };

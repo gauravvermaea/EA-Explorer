@@ -20,30 +20,30 @@
    ]
   },
   "02-architecture-and-platform-developer": {
-   "version": 2,
-   "date": "2 Dec 2026",
-   "for": "15.0.0",
-   "fingerprint": "4378b350012c22c84a158fc6de28f839dbfc7eea28d0426a29db3a3ec15c5035",
+   "version": 3,
+   "date": "7 Dec 2026",
+   "for": "17.0.1",
+   "fingerprint": "c0791ffa179852ad00fec55772bf8829482f068ddce86acc91e2c105a0854882",
    "chapters": {
     "Your role": "39c28f8af25b6eff869d2f768c7f8b8f3e4c1cba5dec33d3647e8315385504ec",
     "How EA Explorer is built": "6a93ba84c84c145b5e302b16362c812cadbcc1f330fa9c18dd315eb70b9ab5c6",
-    "The repository database": "b16088d5b95d888f7df1c4a92e8f72d9d5aa9212e797eab2befce08b3e6ee96a",
+    "The repository database": "30b91baba50348113026682c0812c09a9b674921f01a7337e3e21cc27da4a3df",
     "Working on the platform": "c65a4d8ba5ac459825adb084d5b11a256b4f5b54c73f80093928d9db7a26244c",
     "Contributing and releasing": "d7c4cf6ca69d2b98d7448365f9104c54086e646f8ec7846f6cb0822c0422226e"
    },
    "changed": [
-    "Working on the platform"
+    "The repository database"
    ]
   },
   "03-install": {
-   "version": 2,
-   "date": "4 Dec 2026",
-   "for": "16.0.0",
-   "fingerprint": "a5d014f932b26250b382da16130e5d1ba1b5557ff90b1201dd9ba4f71fb526aa",
+   "version": 3,
+   "date": "7 Dec 2026",
+   "for": "17.0.1",
+   "fingerprint": "d871ca5e2998231eafbd444f347940d1e806b7e1eba1396d4485f38c7b35bda2",
    "chapters": {
     "Choosing where it runs": "e27c9eceff35a80e6f167c3e1e37bc303304ed2f6c34d03fe882af489634eb94",
     "Preparing the machine": "466fc81e7c91ae62230dbe62a50e970021dc5a3e039694a916a67fede8614520",
-    "Deploying from the deploy project": "7216553f30ef36502576f2ff406f249b5c595124f6483c5eaed884ce545ff37b",
+    "Deploying from the deploy project": "c14064aebcb566c7ab6ed0564f0b47cb08da1245b15c72b4aa0b27d51f93353c",
     "In the cloud: AWS and Azure": "4037d0b5bb137ab4bc3f3c3ca81d9c9a6eef0ea08d4901672670084a33063e14",
     "Installing": "48245674028859bdf4645bd8527e6006b3073e61ebab9cc5549f675b59b241af",
     "Your own database server": "36bfa0c91b3c871d72885da3b6e8b585bd29af121dbc30a48569ecdca768359f",
@@ -128,44 +128,36 @@
    ]
   },
   "08-project-admin": {
-   "version": 2,
-   "date": "2 Dec 2026",
-   "for": "15.0.0",
-   "fingerprint": "ae092a330d709d4c090455606a15972c9a124224b63c517b11c0ad4918151027",
+   "version": 3,
+   "date": "7 Dec 2026",
+   "for": "17.0.1",
+   "fingerprint": "c79fd74319b31397b82fbc3fcb235f2f2194c56f52d165492cbe60cfae740cb6",
    "chapters": {
     "Your role": "7d6fc404f42719210972df5ac0d7f4ef5bee3af89785c69f0a9aebc34a159f37",
     "Starting a project": "c86771da790260cd1fac5361180ea0064f5ed93c62dae28e5ccd66afd318ee03",
     "The ADM and its steps": "ba67fd961727236c36c237bb0eb84a9e96b98c0d3f9ec8cf4b7969feae9b9e72",
-    "Governance and sign-off": "58858aac1ab99298e0a4d918ff632c16ccc9ff5547d9f3aa9355f4e42863bb94",
+    "Governance and sign-off": "c2372018fdd0e0acd56386a01f113d4793fbc480c5c5db4415c4dc5659df9610",
     "Surveys and maturity": "17e989161b9581f476d81713566057fc3c528cee23c523d2a9e20b9f77f9acc2"
    },
    "changed": [
-    "Your role",
-    "Starting a project",
-    "The ADM and its steps",
-    "Governance and sign-off",
-    "Surveys and maturity"
+    "Governance and sign-off"
    ]
   },
   "09-architects": {
-   "version": 2,
-   "date": "2 Dec 2026",
-   "for": "15.0.0",
-   "fingerprint": "0a673ace431cc4156163e8cb434ac89b6d618cd0e34f5e119e9379b1b5b65e6b",
+   "version": 3,
+   "date": "7 Dec 2026",
+   "for": "17.0.1",
+   "fingerprint": "ae2f50b4e522920b1d1713005ae77f7c01b85397af9afed781362bc6040d29d0",
    "chapters": {
     "Your role": "aa1f9a800353e154cadfa434d5172b6fa0cdc71e52d9493b83607a35c37dfeaa",
     "Working with content": "09a5a8297226438bd426d5a7768f2a2f0f650175765e4763f336fde1c454c07d",
     "Views and reports": "27e2af1610e171ffad3a65585590c95eafeefa6bc1055a49e0d11abff539cf4a",
     "Bringing data in and taking it out": "c9636188aa4f89faea611f11a84161257a2ed9024c730a1e6443cff0719d9d4e",
     "Stakeholders and key questions": "06e1da90f827472cffcdedbf958dd95fa3b779ff7b6ff30eb104ddd3952f3491",
-    "Working in projects": "a0e2bb9bd6762b0fe3657f57baa4ff76b4cebbd1366b98f85cc5e6077d8f8960"
+    "Working in projects": "f7d42957bacc0751ea056e2ca986b726b20bfd73066ba6abde2d8638290a3f9b"
    },
    "changed": [
-    "Your role",
-    "Working with content",
-    "Views and reports",
-    "Bringing data in and taking it out",
-    "Stakeholders and key questions"
+    "Working in projects"
    ]
   },
   "10-industry-expert": {
@@ -254,16 +246,15 @@
    ]
   },
   "15-eax-commands": {
-   "version": 1,
-   "date": "2 Dec 2026",
-   "for": "15.0.0",
-   "fingerprint": "1feb6b77296d2cceb019023a1d84c85b88e5dc182b0caed5d4b85d37fcb4446d",
+   "version": 2,
+   "date": "7 Dec 2026",
+   "for": "17.0.1",
+   "fingerprint": "63cd68b611b1812a5f3ca333c00c68cdc8a375f461968ccbd06289281d9f2dbd",
    "chapters": {
     "The command line and the console": "d325523ac0c14902815f8834c30ea898e21416911f09d758ca70094a417e8194",
-    "Every command": "f612ed87f69f196804195237932ec6280911e7cb1a9c88407e5c00ad2a52d587"
+    "Every command": "b3d21546cd685acf72bc69ae0936b0d86c97886bd2940bda95b7481825928587"
    },
    "changed": [
-    "The command line and the console",
     "Every command"
    ]
   },
@@ -616,10 +607,10 @@
    ]
   },
   "30-architects-bible-1-project": {
-   "version": 1,
-   "date": "2 Dec 2026",
-   "for": "15.0.0",
-   "fingerprint": "2d8c823df2644f694698f6366e4f28f2cb10d612e5e8976d2c3fa3533819601e",
+   "version": 2,
+   "date": "7 Dec 2026",
+   "for": "17.0.1",
+   "fingerprint": "16e2eb955d2f6d208c37b37765ec8554477f7cdca63c8a5e26efbd7e6ddc41d3",
    "chapters": {
     "About the Architect's Bible": "1795d2eb3269daacbf591e95d8523cbb4124e103856ffbbfd573c21af4207cde",
     "Who does what in a project": "8185c583f4ddd741c289a6c1d07daf1676abcab81c8cf99f6c1aac9111cfd9ee",
@@ -631,7 +622,7 @@
     "The ADM cycle, phases and steps": "556b067cd0d558958b0b8a16c8f48396dd7d84eae62a1868e079c65e9b82c3a9",
     "The Preliminary phase": "ba82cfc51e88bb7ca4d2bdeb46b1b3a3b59dde569e1d3652eaf8fdee7a5a1b88",
     "Phase A: Architecture Vision": "6cd6556726958a35433dcf8626912e381e14c5cc1a73948963e4eb4134e3e16f",
-    "Phase B: Business Architecture": "ce6e4ce4b18977f6f395513765da90345bb502b42651ed26caca3fcb6667928d",
+    "Phase B: Business Architecture": "e022a8a7745e3f17cf3bee0946db73c7a05fa02aace6192ad363e81dcfcc992b",
     "Phase C: Information Systems Architectures": "80f834fb8bb2c5fc428af89b84ec8f1a1b7eb94d4f8db9dbd99787d71efcce50",
     "Phase D: Technology Architecture": "349658009826dc0ae1a3cf282ef95858ff8688328a64a4131b9d3307e410565f",
     "Phase E: Opportunities and Solutions": "057bde6865db0e1e485ae80d7e5695913dd884e2d456e2a16d79f42d5246a1b7",
@@ -643,26 +634,7 @@
     "Reporting and finishing": "0f9b52b07fe109a9e396ef8c5d2f47456f208a18a358a7ee76ac2df4ec929f9b"
    },
    "changed": [
-    "About the Architect's Bible",
-    "Who does what in a project",
-    "Finding your way around a project",
-    "Starting a project",
-    "The charter, scope and plan",
-    "Stakeholders, concerns and key questions",
-    "Principles and standards",
-    "The ADM cycle, phases and steps",
-    "The Preliminary phase",
-    "Phase A: Architecture Vision",
-    "Phase B: Business Architecture",
-    "Phase C: Information Systems Architectures",
-    "Phase D: Technology Architecture",
-    "Phase E: Opportunities and Solutions",
-    "Phase F: Migration Planning",
-    "Phase G: Implementation Governance",
-    "Phase H: Architecture Change Management",
-    "Requirements Management",
-    "Documents, deliverables and the repository",
-    "Reporting and finishing"
+    "Phase B: Business Architecture"
    ]
   },
   "31-architects-bible-2-model": {

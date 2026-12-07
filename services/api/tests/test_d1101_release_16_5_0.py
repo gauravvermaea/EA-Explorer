@@ -15,8 +15,10 @@ def _read(p: Path) -> str:
     return p.read_text(encoding="utf-8")
 
 
-def test_the_version_is_16_5_0():
-    assert re.search(r'^version\s*=\s*"16\.5\.0"', _read(API / "version.toml"), re.MULTILINE)
+def test_the_version_is_16_5_0_or_later():
+    """16.5.0 when it was accepted; the releases after it (17.0.0, D1117) move the version on."""
+    m = re.search(r'^version\s*=\s*"(\d+)\.(\d+)\.(\d+)"', _read(API / "version.toml"), re.MULTILINE)
+    assert m and tuple(int(x) for x in m.groups()) >= (16, 5, 0)
 
 
 def test_its_database_script_follows_16_0_0():
@@ -29,6 +31,5 @@ def test_its_database_script_follows_16_0_0():
 def test_the_notes_and_front_pages_name_it():
     notes = _read(REPO / "releases" / "16.5.0.md")
     assert notes.startswith("# EA Explorer 16.5.0") and "Accepted by the owner on" in notes and "D1096 to D1101" in notes
-    assert "**Status: version 16.5.0, accepted 5 Dec 2026.**" in _read(REPO / "README.md")
-    assert "[16.5.0](releases/16.5.0.md)" in _read(REPO / "README.md")
-    assert _read(REPO / "docs" / "capabilities.md").startswith("# What EA Explorer does today (version 16.5.0)")
+    rel = _read(REPO / "releases" / "README.md")          # the front pages name the release now current (D1117)
+    assert "[16.5.0](16.5.0.md)" in rel and "accepted 5 Dec 2026" in rel

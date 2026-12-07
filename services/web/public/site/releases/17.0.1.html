@@ -1,0 +1,60 @@
+<!doctype html>
+<html lang="en-GB">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>EA Explorer 17.0.1 · EA Explorer</title>
+<meta name="description" content="EA Explorer 17.0.1">
+<link rel="canonical" href="https://gauravvermaea.github.io/EA-Explorer/releases/17.0.1.html">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="EA Explorer">
+<meta property="og:title" content="EA Explorer 17.0.1 · EA Explorer">
+<meta property="og:description" content="EA Explorer 17.0.1">
+<meta property="og:url" content="https://gauravvermaea.github.io/EA-Explorer/releases/17.0.1.html">
+<link rel="stylesheet" href="../assets/site.css">
+<link rel="icon" href="../assets/favicon.svg" type="image/svg+xml">
+<link rel="icon" href="../assets/favicon-32.png" type="image/png" sizes="32x32">
+<link rel="alternate icon" href="../assets/favicon.ico" sizes="any">
+<link rel="apple-touch-icon" href="../assets/apple-touch-icon.png">
+<meta property="og:image" content="https://gauravvermaea.github.io/EA-Explorer/assets/apple-touch-icon.png">
+</head>
+<body data-root="../">
+<a class="skip" href="#main">Skip to the page</a>
+<header class="top">
+  <a class="brand" href="../index.html"><img src="../assets/favicon.svg" alt="">EA Explorer</a>
+  <nav class="sections" aria-label="The site"><a href="../index.html">Home</a><a href="../features.html">Features</a><a href="../roles/index.html">Your role</a><a href="../concepts/index.html">Concepts</a><a href="../how-do-i/index.html">How do I</a><a href="../faq.html">Questions</a><a href="../guides/index.html">Guides</a><a href="../printed-guides/index.html">Printed guides</a><a href="../reports/index.html">Reports</a><a href="../integrate/index.html">Integrate</a><a href="../platform/index.html">Platform</a><a href="../install/index.html">Install and run</a><a href="../releases/index.html" class="here">Releases</a><a href="../videos.html">Videos</a><a href="../further-reading.html">Further reading</a></nav>
+  <form class="search" role="search" action="../search.html">
+    <input type="search" name="q" placeholder="Search the site" aria-label="Search the site">
+  </form>
+</header>
+<main id="main" class="page">
+  <article>
+    <h1>EA Explorer 17.0.1</h1>
+    <p class="page-tools"><button type="button" class="print">Print or save as PDF</button></p>
+    
+    
+    
+    <nav class="toc" aria-label="On this page"><strong>On this page</strong><ul><li><a href="#what-is-new">What is new</a></li><li><a href="#before-you-update">Before you update</a></li><li><a href="#decisions">Decisions</a></li></ul></nav>
+    
+    <p>Release of 7 December 2026: <strong>industry packs from GitHub bring their models</strong>. Made on 7 Dec 2026; accepted after the owner's testing round.</p>
+<h2 id="what-is-new">What is new</h2>
+<ul><li><strong>An industry pack's model goes in the library</strong> when the pack is installed from GitHub (Model library, Industry packs from GitHub, Install): the pack carries the package EA Explorer's Download a model makes, and installing it does what Model Admin &gt; Wizards &gt; Upload a model does, with nothing to download or upload by hand. The model is a locked reference model at the pack's version, under its root metamodel when this installation has it, else with a root of its own. Installing a newer version of the pack adds the model's new version beside the old one (models built on the old keep working); removing the pack withdraws its models from the library, never deletes them.</li><li>Every model package is read and its metamodel checked before anything of the pack is kept.</li><li>The sample dummy industry pack (1.1.0) now carries a small model, "Sample dummy industry model", to try it.</li><li>The full test installs the sample pack from EA Explorer's own repository and removes it again (API scenarios AS-111 and AS-112): it needs the server to reach GitHub.</li></ul>
+<h2 id="before-you-update">Before you update</h2>
+<ul><li>A full EA Explorer upgrades from 17.0.0, backed up first (<code>eax upgrade</code>, the deploy page's Upgrade tile).</li><li>EA Explorer Lite: download the install file again from the deploy page's EA Explorer Lite tile.</li></ul>
+<h2 id="decisions">Decisions</h2>
+<p>D1119 (docs/decisions.md).</p>
+    
+  </article>
+</main>
+<footer class="foot">
+  <span>EA Explorer: free and open source (AGPL-3.0).</span>
+  <span class="site-build" data-version="17.0.1">Version 17.0.1</span>
+  <a href="https://www.youtube.com/@ea-explorer-os" target="_blank" rel="noopener">Videos on YouTube ↗</a>
+  <a href="https://gauravvermaea.github.io/EA-Explorer-Deploy/" target="_blank" rel="noopener">Install it: the deploy page ↗</a>
+  <a href="https://github.com/gauravvermaea/EA-Explorer" target="_blank" rel="noopener">The code on GitHub ↗</a>
+  <span class="printed-from">Printed from the EA Explorer website: releases/17.0.1.html</span>
+</footer>
+<script src="../assets/search-index.js"></script>
+<script src="../assets/site.js"></script>
+</body>
+</html>

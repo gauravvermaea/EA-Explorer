@@ -97,9 +97,9 @@ def remove_tree(folder: Path) -> bool:
             pass
     if folder.exists():
         try:
-            if sys.version_info >= (3, 12):
+            try:                         # eax runs on the laptop's own Python: onexc from 3.12, onerror before it
                 shutil.rmtree(folder, onexc=again)
-            else:
+            except TypeError:
                 shutil.rmtree(folder, onerror=again)
         except OSError:
             pass

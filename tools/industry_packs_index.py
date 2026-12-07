@@ -44,6 +44,7 @@ def made(root: Path = PACKS) -> dict[Path, str]:
 
 
 def main(argv: list[str]) -> int:
+    """Writes what is out of date (0), or with --check only says what is and fails (1)."""
     stale = [p for p, want in made().items() if not p.is_file() or p.read_text(encoding="utf-8") != want]
     if "--check" in argv:
         for p in stale:

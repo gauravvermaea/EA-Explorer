@@ -81,7 +81,7 @@ def test_overview_has_every_scenario_not_run_without_results():
     cat = api_scenarios.catalogue(api_scenarios.DOC_IDS)
     assert [r["id"] for r in rows] == [s["id"] for s in cat]
     assert {r["outcome"] for r in rows} == {"not run"} and all(r["steps"] and r["roles"] for r in rows)
-    assert sum(r["kind"] == "positive" for r in rows) == 52 and sum(r["kind"] == "negative" for r in rows) == 56
+    assert sum(r["kind"] == "positive" for r in rows) == 54 and sum(r["kind"] == "negative" for r in rows) == 58
 
 
 def test_overview_takes_each_scenarios_outcome_by_its_id():

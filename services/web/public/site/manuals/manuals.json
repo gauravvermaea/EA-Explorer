@@ -1,5 +1,5 @@
 {
- "version": "17.0.0",
+ "version": "17.0.1",
  "guides": [
   {
    "id": "01-overview",
@@ -16,20 +16,20 @@
    "title": "System architecture and platform developer guide",
    "audience": "Platform developers who change EA Explorer itself, and architects who review how it is built",
    "purpose": "How EA Explorer is built (its containers, services, databases and code layout) and how a developer gets the code, runs it, changes it, tests it and releases it.",
-   "file": "EA-Explorer-02-architecture-and-platform-developer-v2.pdf",
-   "bytes": 547863,
-   "version": 2,
-   "date": "2 Dec 2026"
+   "file": "EA-Explorer-02-architecture-and-platform-developer-v3.pdf",
+   "bytes": 550827,
+   "version": 3,
+   "date": "7 Dec 2026"
   },
   {
    "id": "03-install",
    "title": "Install guide",
    "audience": "System administrators installing EA Explorer on a laptop or a server",
    "purpose": "Everything needed to put EA Explorer on a machine and have it running: the choices (laptop, server, the cloud, your own database), deploying from the deploy project, the machine to prepare, the installation itself, your certificate on the front door, and the first-run setup.",
-   "file": "EA-Explorer-03-install-v2.pdf",
-   "bytes": 1127857,
-   "version": 2,
-   "date": "4 Dec 2026"
+   "file": "EA-Explorer-03-install-v3.pdf",
+   "bytes": 1128245,
+   "version": 3,
+   "date": "7 Dec 2026"
   },
   {
    "id": "04-system-admin",
@@ -76,20 +76,20 @@
    "title": "Administrator guide for projects",
    "audience": "Project Admins",
    "purpose": "Setting up and running architecture projects: kinds of projects, templates and bases, the ADM cycle, charters, people, governance, deliverables and sign-off, surveys and maturity, with a step-by-step How do I for each task.",
-   "file": "EA-Explorer-08-project-admin-v2.pdf",
-   "bytes": 10273141,
-   "version": 2,
-   "date": "2 Dec 2026"
+   "file": "EA-Explorer-08-project-admin-v3.pdf",
+   "bytes": 10292021,
+   "version": 3,
+   "date": "7 Dec 2026"
   },
   {
    "id": "09-architects",
    "title": "Architects' guide",
    "audience": "Practising architects",
    "purpose": "The everyday work of an architect in EA Explorer: finding and changing content, committing it, views and reports, bringing data in and taking it out, stakeholders and key questions, and working in projects, with a step-by-step How do I for each task.",
-   "file": "EA-Explorer-09-architects-v2.pdf",
-   "bytes": 13105810,
-   "version": 2,
-   "date": "2 Dec 2026"
+   "file": "EA-Explorer-09-architects-v3.pdf",
+   "bytes": 13124088,
+   "version": 3,
+   "date": "7 Dec 2026"
   },
   {
    "id": "10-industry-expert",
@@ -146,10 +146,10 @@
    "title": "EAX command guide",
    "audience": "Anyone who runs EA Explorer from the machine",
    "purpose": "The eax command, in full: how it is used, what each group of commands does, and every command with its options and examples, as `eax help` gives them.",
-   "file": "EA-Explorer-15-eax-commands-v1.pdf",
-   "bytes": 619375,
-   "version": 1,
-   "date": "2 Dec 2026"
+   "file": "EA-Explorer-15-eax-commands-v2.pdf",
+   "bytes": 619153,
+   "version": 2,
+   "date": "7 Dec 2026"
   },
   {
    "id": "16-jenkins",
@@ -296,10 +296,10 @@
    "title": "The Architect's Bible, Part 1: In a project",
    "audience": "Practising architects and Lead Architects, and the Project Admins who support them",
    "purpose": "The practising architect's work in a project, in the order it is done: setting the project up, then each phase of the TOGAF ADM taught in our own words and done on screen, with every screen an architect uses in a project.",
-   "file": "EA-Explorer-30-architects-bible-1-project-v1.pdf",
-   "bytes": 12598453,
-   "version": 1,
-   "date": "2 Dec 2026"
+   "file": "EA-Explorer-30-architects-bible-1-project-v2.pdf",
+   "bytes": 12616983,
+   "version": 2,
+   "date": "7 Dec 2026"
   },
   {
    "id": "31-architects-bible-2-model",

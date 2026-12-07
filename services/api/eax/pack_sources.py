@@ -103,6 +103,7 @@ def parse_repo(url: str) -> tuple[str, str, str]:
 
 
 def default_source() -> dict:
+    """EA Explorer's own repository's industry-packs folder: always the first source (EAX_PACKS_DEFAULT_REPO moves it)."""
     repo, _b, _f = parse_repo(DEFAULT_REPO)
     return {"id": DEFAULT_ID, "name": "EA Explorer's own packs", "repo": repo, "branch": "main", "folder": FOLDER,
             "enabled": True, "default": True}
@@ -188,6 +189,7 @@ def remove_source(conn, user, sid: str) -> dict:
 
 # ---------------------------------------------------------------- reading GitHub
 def raw_url(s: dict, path: str) -> str:
+    """A file of a source on raw.githubusercontent.com: its repository, branch and folder, then the path inside it."""
     return f"{RAW}/{s['repo']}/{s['branch']}/{s['folder']}/{_safe_path(path)}".replace(" ", "%20")
 
 
@@ -221,12 +223,12 @@ def check_manifest(m: Any, folder: str = "") -> dict:
     """A pack.json checked and cleaned: id, name, industry, version, about, needs, files [{path, kind, title, size,
     sha256}]; EditError naming what is wrong."""
     if not isinstance(m, dict):
-        raise EditError("pack.json must be an object.", 422)
+        raise EditError("The pack's pack.json must be an object: check the file in the repository.", 422)
     pid = str(m.get("id") or "")
     if not PACK_ID.match(pid):
-        raise EditError(f"pack.json's id {pid!r}: small letters, digits and hyphens, 2 to 41, starting with a letter.", 422)
+        raise EditError(f"The pack's id {pid!r} in pack.json: small letters, digits and hyphens, 2 to 41, starting with a letter.", 422)
     if folder and pid != folder:
-        raise EditError(f"pack.json's id {pid} is not its folder's name ({folder}).", 422)
+        raise EditError(f"The pack's id {pid} in pack.json is not its folder's name ({folder}): make them the same.", 422)
     if not VERSION.match(str(m.get("version") or "")):
         raise EditError(f"{pid}: its version must be three numbers, for example 1.0.0.", 422)
     name = _clean(m.get("name"), 200)

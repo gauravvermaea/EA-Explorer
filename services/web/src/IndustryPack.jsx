@@ -177,7 +177,7 @@ export function IndustryPacksFromGitHub() {
         <button className="primary small" disabled={!!busy} onClick={check}
           title="Read every source switched on and list its packs: new, updates and installed">{busy === "check" ? "Checking…" : "Check for packs"}</button>
         {found && (
-          <table className="grid small">
+          <table className="grid-table small">
             <thead><tr><th>Pack</th><th>Version</th><th>Installed</th><th>From</th><th>State</th><th /></tr></thead>
             <tbody>
               {found.packs.map((p) => (

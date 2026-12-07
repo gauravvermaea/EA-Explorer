@@ -169,6 +169,8 @@ The working rules, written once (AGENTS.md has them in full):
 
 ## What was just done
 
+7 Dec 2026, 23:55 (D1120): the run's findings put right: AS-111 waits for the install, the dev check's 14 (operating-models.css replaces OperatingModels.css: delete the old one with git rm), and the six guides to print again with eax site pdfs.
+
 7 Dec 2026, 19:00 (D1119): **17.0.1 made**: an industry pack's model goes in the library when the pack is installed from GitHub (eax/pack_sources.py), the sample pack 1.1.0 with its model, API scenarios AS-111 and AS-112 in the full test, version.toml 17.0.1 and migration 0138. The owner: push (the sample pack 1.1.0 must be on GitHub before the full test), clean restart, the full test, then the release steps for 17.0.1; anything the testing round finds is fixed into 17.0.1 first.
 
 7 Dec 2026, 18:40 (D1118): **industry packs from GitHub** (in 17.0.0): industry-packs/ with sample-dummy-industry-pack; the Model library's Industry packs from GitHub (sources, Check for packs, Install, Update, Remove); eax/pack_sources.py, tools/industry_packs_index.py; tests test_d1118_industry_packs_from_github.py. To try it after the push: Model library, Check for packs, Install the sample dummy pack.
