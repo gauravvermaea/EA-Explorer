@@ -4,7 +4,7 @@ Every release of EA Explorer in short, newest last, each linked to its notes; ev
 decisions: [build-phases.md](../docs/build-phases.md). What it does today, area by area:
 [capabilities.md](../docs/capabilities.md).
 
-**Now: version 16.5.0, accepted 5 Dec 2026.** Next: the videos (Release 17), more industry packs (Release 18), the full and final testing (Release 18.5), then the final publish (Release 19). The
+**Now: version 17.0.0, accepted 7 Dec 2026.** Next: more industry packs (Release 18), the full and final testing (Release 18.5), then the final publish (Release 19). The
 releases are numbered in the order they are built, with no gaps (D1075); the rest of the upgrade work is done in every
 release that builds new features (D1062).
 
@@ -40,7 +40,7 @@ release that builds new features (D1062).
 | 15 | [15.0.0](15.0.0.md) | The pictures and the documentation: every picture taken again (none skipped or blank), each guide with its own version, How do I pages with what is on their screen and the developer pages worked through in curl and Python, every report saying how to read it, the deploy project in the install guide, a Features page, the printed guides and the website made again | accepted 2 Dec 2026 |
 | 16 | [16.0.0](16.0.0.md) | EA Explorer Lite: one person on their own Windows desktop with no sign-in; Mayan, Superset and one database server kept, the heavy parts trimmed; a system tray app to start, stop and back it up; an install file on the deploy page; a project kept in its own repository as small JSON files; the sample data as on a laptop; our images for Intel/AMD only (D1078 to D1095; release candidates [rc.1](16.0.0-rc.1.md), [rc.2](16.0.0-rc.2.md)) | accepted 3 Dec 2026 |
 | 16.5 | [16.5.0](16.5.0.md) | Testing everything: the owner tested the whole product with the full test on 3, 4 and 5 Dec 2026 and what it found is put right: a fully loaded status the tests wait for, wizards that say when their list could not be read, DR-01 opening on one model and one of its entities, Lite's session token always checked (D1096 to D1101); Lite's documentation still to come | accepted 5 Dec 2026 |
-| 17 | | The videos: an instructional video for each How do I page and the stories, made with one command, uploaded to the YouTube channel and linked from the website (was Release 20, then 16; made now, while Lite is built, D1081) | made: after Release 16.5 |
+| 17 | [17.0.0](17.0.0.md) | The videos: an instructional video for each How do I page told as a story, and the stories, on the YouTube channel in sections and playlists, linked from the website; operating models in projects (today, transitions and target, the gaps made tasks; PDF, PNG and PowerPoint); the upgrade test checks what a release brings; the website's addresses without a version; the logo on the tab; installers that fit every screen; industry packs installed from GitHub without a new build (D1102 to D1118) | accepted 7 Dec 2026 |
 | 18 | | More industry packs: mining, electricity, oil and gas, public sector, logistics, finance and HR (D1076) | planned: after Release 17 |
 | 18.5 | | The full and final testing: a clean restart and every test of the whole product, what they find put right, before the final publish (D1077, D1081) | planned: after Release 18 |
 | 19 | | The final publish, to both repositories (was Release 24, then 17, then 18, then 20) | planned: after Release 18.5 |

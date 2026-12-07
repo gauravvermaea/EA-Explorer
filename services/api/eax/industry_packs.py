@@ -412,9 +412,14 @@ def _code_for_model(conn, model: Any) -> str | None:
 
 def pack(conn, industry: str) -> dict:
     """The tiles of one industry's pack: one per kind, with its files; a kind the pack has no file for shows as not
-    loaded yet, except the book and workbook for an industry that has none (metamodel-only packs, D548)."""
+    loaded yet, except the book and workbook for an industry that has none (metamodel-only packs, D548). A pack installed
+    from GitHub (pack_sources, D1118) shows the tiles it has files for, with its version and where it came from."""
+    github = None
     if industry not in BY_CODE:
-        raise EditError(f"No industry pack '{industry}'.", 404)
+        from . import pack_sources as ps
+        github = ps.installed_or_none(conn).get(industry)
+        if not github:
+            raise EditError(f"No industry pack '{industry}'.", 404)
     rows = conn.execute(text("""SELECT guid::text AS id, kind, title, file_name, content_type, file_size, versions, sample,
                                        loaded_at, updated_at, mayan_document_id IS NOT NULL OR sample_content IS NOT NULL AS ready
                                   FROM core.industry_pack_files WHERE industry = :i ORDER BY kind, title"""),
@@ -427,12 +432,15 @@ def pack(conn, industry: str) -> dict:
     tiles = []
     for kind, title, about in KINDS:
         mine = [f for f in files if f["kind"] == kind]
-        if not mine and not starter and kind not in ("metamodel", "example_views"):
+        if not mine and (github or (not starter and kind not in ("metamodel", "example_views"))):
             continue                                  # a metamodel-only pack has no book, workbook or templates (D548)
         tiles.append({"kind": kind, "title": title, "about": about, "files": mine,
                       "state": "loaded" if mine else "not loaded"})
-    return {"industry": industry, "name": BY_CODE[industry][1], "tiles": tiles,
-            "files": len(files), "size": sum(f["file_size"] for f in files)}
+    out = {"industry": industry, "name": github["name"] if github else BY_CODE[industry][1], "tiles": tiles,
+           "files": len(files), "size": sum(f["file_size"] for f in files)}
+    if github:
+        out["from_github"] = {k: github.get(k) for k in ("version", "source_name", "repo", "about", "installed_at", "installed_by")}
+    return out
 
 
 # the industries whose packs are full starter packs (the owner's Industry Specific Guidance, D546); the others have only
@@ -453,8 +461,13 @@ def listing(conn) -> list[dict]:
     rows = conn.execute(text("""SELECT industry, count(*) AS files, sum(file_size) AS size FROM core.industry_pack_files
                                  GROUP BY industry""")).mappings().all()
     have = {r["industry"]: r for r in rows}
-    return [{"industry": c, "name": n, "files": int(have[c]["files"]) if c in have else 0,
-             "size": int(have[c]["size"] or 0) if c in have else 0} for c, n, _f, _m in INDUSTRIES]
+    from . import pack_sources as ps
+    github = ps.installed_or_none(conn)               # the packs installed from GitHub too (D1118)
+    return ([{"industry": c, "name": n, "files": int(have[c]["files"]) if c in have else 0,
+              "size": int(have[c]["size"] or 0) if c in have else 0} for c, n, _f, _m in INDUSTRIES]
+            + [{"industry": c, "name": g.get("name", c), "files": int(have[c]["files"]) if c in have else 0,
+                "size": int(have[c]["size"] or 0) if c in have else 0, "version": g.get("version"),
+                "from_github": True} for c, g in sorted(github.items())])
 
 
 def download(conn, file_id: str) -> tuple[bytes, str, str]:

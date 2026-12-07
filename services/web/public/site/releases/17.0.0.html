@@ -1,0 +1,62 @@
+<!doctype html>
+<html lang="en-GB">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>EA Explorer 17.0.0 · EA Explorer</title>
+<meta name="description" content="EA Explorer 17.0.0">
+<link rel="canonical" href="https://gauravvermaea.github.io/EA-Explorer/releases/17.0.0.html">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="EA Explorer">
+<meta property="og:title" content="EA Explorer 17.0.0 · EA Explorer">
+<meta property="og:description" content="EA Explorer 17.0.0">
+<meta property="og:url" content="https://gauravvermaea.github.io/EA-Explorer/releases/17.0.0.html">
+<link rel="stylesheet" href="../assets/site.css">
+<link rel="icon" href="../assets/favicon.svg" type="image/svg+xml">
+<link rel="icon" href="../assets/favicon-32.png" type="image/png" sizes="32x32">
+<link rel="alternate icon" href="../assets/favicon.ico" sizes="any">
+<link rel="apple-touch-icon" href="../assets/apple-touch-icon.png">
+<meta property="og:image" content="https://gauravvermaea.github.io/EA-Explorer/assets/apple-touch-icon.png">
+</head>
+<body data-root="../">
+<a class="skip" href="#main">Skip to the page</a>
+<header class="top">
+  <a class="brand" href="../index.html"><img src="../assets/favicon.svg" alt="">EA Explorer</a>
+  <nav class="sections" aria-label="The site"><a href="../index.html">Home</a><a href="../features.html">Features</a><a href="../roles/index.html">Your role</a><a href="../concepts/index.html">Concepts</a><a href="../how-do-i/index.html">How do I</a><a href="../faq.html">Questions</a><a href="../guides/index.html">Guides</a><a href="../printed-guides/index.html">Printed guides</a><a href="../reports/index.html">Reports</a><a href="../integrate/index.html">Integrate</a><a href="../platform/index.html">Platform</a><a href="../install/index.html">Install and run</a><a href="../releases/index.html" class="here">Releases</a><a href="../videos.html">Videos</a><a href="../further-reading.html">Further reading</a></nav>
+  <form class="search" role="search" action="../search.html">
+    <input type="search" name="q" placeholder="Search the site" aria-label="Search the site">
+  </form>
+</header>
+<main id="main" class="page">
+  <article>
+    <h1>EA Explorer 17.0.0</h1>
+    <p class="page-tools"><button type="button" class="print">Print or save as PDF</button></p>
+    
+    
+    
+    <nav class="toc" aria-label="On this page"><strong>On this page</strong><ul><li><a href="#what-is-new">What is new</a></li><li><a href="#good-to-know">Good to know</a></li><li><a href="#before-you-update">Before you update</a></li><li><a href="#decisions">Decisions</a></li></ul></nav>
+    
+    <p>Release of 7 December 2026: <strong>the videos</strong>, and <strong>operating models</strong> in projects. Accepted by the owner on 7 Dec 2026.</p>
+<h2 id="what-is-new">What is new</h2>
+<ul><li><strong>The videos</strong>: an instructional video for each How do I page, told as a short story by the person who needs it (who they are, what they want and why, then the steps, the screen following each one), and the stories, Northwind Insurance modernising its claims among them. They are on the YouTube channel, <a href="https://www.youtube.com/@ea-explorer-os" target="_blank" rel="noopener">@ea-explorer-os <span class="out" aria-label="opens elsewhere">↗</span></a>, in sections and playlists; the website's Videos page points to it. The videos go up a few a day (YouTube's daily limit), so each page links its own video as it arrives.</li><li><strong>Operating models</strong> in projects (Business &gt; Operating models): how a part of the organisation delivers its value promise, on one page: the triggers, the process lanes and the outputs, the teams, governance and its cadence, escalation, the measures, the risks and controls, and the suppliers, locations, information and systems along the foot. Every area is a list you add to. A current state, any number of transitions and a target state; compare two and the gaps show in orange, and the ones you choose become tasks. Export to PDF, PNG or PowerPoint, keep a state as a template for every project. The sample project has one: Protea's motor claims today and in 2028.</li><li><strong>The website's addresses stay the same</strong> from release to release (no version in them); each page still names the release it describes, and an old address with a version in it opens the same page.</li><li><strong>EA Explorer's logo</strong> on the browser tab and in the top bar (your organisation's own, from System admin &gt; Branding, still takes its place), and on the website.</li><li><strong>The Windows installers fit every screen</strong>: they scale with the computer's display setting (125%, 150%) and can be resized or maximised, the full EA Explorer's and Lite's both.</li><li><strong>Industry packs from GitHub</strong>: new industry packs no longer need a new version of EA Explorer. A Library Admin or Super Admin presses <strong>Check for packs</strong> in the Model library (Industry packs from GitHub) at any time: EA Explorer's own repository's industry-packs folder is read, and any other GitHub repositories added as sources, as many as needed. Each pack shows as new, an update or installed; Install checks every file before keeping it and shows the pack as tiles in the library. A sample dummy pack is there to try it.</li><li><strong>The upgrade test checks what a release brings</strong>: after upgrading from the release before, it makes an operating model through the upgraded API and reads it back, so the code, the tests and the database are checked together.</li></ul>
+<h2 id="good-to-know">Good to know</h2>
+<ul><li>The operating models' How do I video and its picture on the website follow after this release.</li><li>The three API checks of the self-test with no answer (16.5.0) are still open.</li><li><strong>Release 18 follows</strong>: more industry packs.</li></ul>
+<h2 id="before-you-update">Before you update</h2>
+<ul><li>A full EA Explorer upgrades from 16.5.0, backed up first (<code>eax upgrade</code>, the deploy page's Upgrade tile): the database gains the operating models' tables.</li><li>EA Explorer Lite: download the install file again from the deploy page's EA Explorer Lite tile.</li></ul>
+<h2 id="decisions">Decisions</h2>
+<p>D1102 to D1118 (docs/decisions.md).</p>
+    
+  </article>
+</main>
+<footer class="foot">
+  <span>EA Explorer: free and open source (AGPL-3.0).</span>
+  <span class="site-build" data-version="17.0.0">Version 17.0.0</span>
+  <a href="https://www.youtube.com/@ea-explorer-os" target="_blank" rel="noopener">Videos on YouTube ↗</a>
+  <a href="https://gauravvermaea.github.io/EA-Explorer-Deploy/" target="_blank" rel="noopener">Install it: the deploy page ↗</a>
+  <a href="https://github.com/gauravvermaea/EA-Explorer" target="_blank" rel="noopener">The code on GitHub ↗</a>
+  <span class="printed-from">Printed from the EA Explorer website: releases/17.0.0.html</span>
+</footer>
+<script src="../assets/search-index.js"></script>
+<script src="../assets/site.js"></script>
+</body>
+</html>

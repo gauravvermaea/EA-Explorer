@@ -442,7 +442,8 @@
   "page": "design-an-operating-model",
   "title": "Design an operating model",
   "screen": "#/projects/{p}/opmodels",
-  "file": "design-an-operating-model.png"
+  "file": "design-an-operating-model.png",
+  "do": "compare \"Today\""
  },
  {
   "page": "detach-a-model-from-its-parent",

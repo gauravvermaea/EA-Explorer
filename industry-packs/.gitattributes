@@ -1,0 +1,3 @@
+# The industry packs are fetched by installations from GitHub and checked byte for byte (SHA-256, D1118):
+# git must never change their line ends or anything else.
+* -text

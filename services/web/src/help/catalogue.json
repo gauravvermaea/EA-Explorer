@@ -4686,5 +4686,21 @@
   "field:GitHub user name": "Your GitHub user name, for this push or pull only: it is never kept.",
   "field:Repository's address": "The repository's address on GitHub, e.g. https://github.com/you/your-project.git: one repository for this project only.",
   "field:Token": "A GitHub personal access token that may write to the repository (read is enough to get a project back): used for this call, never kept.",
-  "button:Or get a project from its GitHub repository": "EA Explorer Lite: instead of a backup file, a project pushed to GitHub from EA Explorer Lite."
+  "button:Or get a project from its GitHub repository": "EA Explorer Lite: instead of a backup file, a project pushed to GitHub from EA Explorer Lite.",
+  "button:Check for packs": "Reads every source of industry packs that is switched on (EA Explorer's own GitHub repository and any added) and lists each pack: new, an update, installed, or needing a newer EA Explorer. Nothing is installed until you press Install or Update (D1118).",
+  "button:Add source": "Adds a GitHub repository as a source of industry packs: its address, the branch (main if empty) and the folder (industry-packs if empty). Public repositories only.",
+  "button:Install": "Installs this industry pack from GitHub: every file is fetched and checked against its size and SHA-256 first, then put in Documents and shown as tiles in the library.",
+  "button:Update": "Installs the newer version of this industry pack over the one installed: changed files become a new version in Documents, files it no longer has are taken out.",
+  "button:Remove source": "Removes this source of industry packs; the packs already installed from it stay in the library. EA Explorer's own repository can only be switched off.",
+  "button:Remove pack": "Takes this industry pack out of the library; its documents stay in Documents. Check for packs can install it again.",
+  "field:GitHub repository": "The address of a public GitHub repository holding industry packs, for example https://github.com/your-organisation/your-packs (each pack a subfolder of its industry-packs folder, with its pack.json).",
+  "field:Source name": "A name for this source of industry packs, shown in the list and next to each pack it offers (the repository's name if empty).",
+  "field:Copy from": "The state the new one starts as a copy of: its items keep who they are, so the two compare.",
+  "field:Customer journey": "A customer journey of this project the value promise belongs to (optional).",
+  "field:Kind of state": "The current state, a transition or the target state.",
+  "field:Name of the copy": "The name the copy gets.",
+  "field:Operating model name": "The operating model's name, unique in the project.",
+  "button:take the link off": "Takes the link to the model's element off this item; the item stays.",
+  "button:＋ New operating model": "Makes an operating model: blank, from the starter or from one of the organisation's templates.",
+  "button:＋ state": "Adds a transition or the target state, as a copy of a state."
 }

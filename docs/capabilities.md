@@ -1,4 +1,4 @@
-# What EA Explorer does today (version 16.5.0)
+# What EA Explorer does today (version 17.0.0)
 
 One page for anyone weighing EA Explorer up: what is **built and in the box today**, area by area, and what is still
 **planned**, with its build phase. "Planned" adds to what is already there; it does not mean an area is missing.
@@ -12,10 +12,20 @@ Every phase in detail: [build-phases.md](build-phases.md). Decisions: [decisions
 | Reports and BI | 154 ready-made reports and dashboards and 58 viewpoints (each as diagram, catalogue, heat map, matrix and relationship list), roadmaps, value stream maps, gap, comparison and common analysis, quality dashboards; Apache Superset for your own |
 | AI | Bring your own AI: an MCP server with about 140 tools and 11 guided prompts; enterprise discovery run by your AI (discovery projects, sources of every kind, Found in, runs tagged before and after, NOT FOR AI respected); your own language model reads, analyses, cleans up and changes models (copy, dedupe, override the parent, every model wizard), previewing every change for your yes and tagging first, as you and with your permissions; every call in an AI activity log |
 | Collaboration and governance | Private changes until committed, conflicts at commit, child models merged back, reviews and approvals, sign-off with a quorum, stakeholder acceptance of answers, a full change log |
-| Projects (TOGAF ADM) | Architecture projects of 19 kinds on the TOGAF 10 library (its phases, steps, deliverables and artifacts), key questions, Business Model Canvases, customer journey maps (5.7), the Architecture Repository |
+| Projects (TOGAF ADM) | Architecture projects of 19 kinds on the TOGAF 10 library (its phases, steps, deliverables and artifacts), key questions, Business Model Canvases, customer journey maps (5.7), operating models today and tomorrow with their gaps made tasks (17.0.0), the Architecture Repository |
 | Documents and libraries | Document management (Mayan EDMS) inside projects, the reference library, the enterprise and project libraries with search |
 | Integration | A REST API (OpenAPI), signed webhooks, Excel and CSV in and out with mappings, model packages, the MCP server; discovery: OData feeds read, pushes taken and documents read by AI, proposed as deliveries to review (Release 3, in progress) |
 | Operations | One command (`eax`, full screen or numbered menu) and a console, start-up in two tiers, health, tagged backups and restores, every service switchable, a file explorer in every container |
+
+## New in Release 17 (17.0.0, released 7 Dec 2026)
+
+**The videos**: an instructional video for each How do I page, told as a short story by the person who needs it, and
+the stories (Northwind Insurance modernises claims), on the [YouTube channel](https://www.youtube.com/@ea-explorer-os)
+in sections and playlists, linked from the website. **Operating models** in projects: how a part of the organisation
+delivers its value promise on one page, today, in transitions and as the target, every area a list, the gaps in orange
+made tasks, exported to PDF, PNG and PowerPoint. The website's addresses no longer change with each release; EA
+Explorer's own logo on the browser tab; the Windows installers fit every screen. **Industry packs from GitHub**: admins
+check EA Explorer's repository, and any others they add, for new and updated packs and install them, with no new build.
 
 ## New in Release 8 (8.0.0, released 22 Nov 2026)
 

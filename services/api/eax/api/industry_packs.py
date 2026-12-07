@@ -6,6 +6,15 @@ GET  /models/<model>/industry-pack            the pack of a library reference mo
 GET  /industry-packs/files/<file>/download    one file (anyone signed in: the library is everyone's)
 POST /industry-packs/load                     {folder: "shipped" | "extra", dry_run}: load a folder of packs into Documents
                                               (Library Admins and Super Admins; also `eax packs load` and at start-up)
+
+Industry packs from GitHub (D1118; Library Admins and Super Admins; eax/pack_sources.py):
+GET    /industry-packs/sources                EA Explorer's own repository and the ones added, each on or off
+POST   /industry-packs/sources                {url, branch, folder, name}: another GitHub repository of packs
+PUT    /industry-packs/sources/<source>       {enabled, name}
+DELETE /industry-packs/sources/<source>       one added (EA Explorer's own is only switched off)
+POST   /industry-packs/check                  reads every source switched on: each pack new, an update or installed
+POST   /industry-packs/install                {source, pack}: installs or updates one pack
+DELETE /industry-packs/installed/<pack>       takes a pack installed from GitHub out of the library
 """
 
 from __future__ import annotations
@@ -17,6 +26,7 @@ from flask.views import MethodView
 from flask_smorest import Blueprint, abort
 
 from .. import industry_packs as ip
+from .. import pack_sources as ps
 from ..auth import require_auth
 from ..db import get_engine
 from ..metamodel_edit import EditError
@@ -97,3 +107,78 @@ class Load(MethodView):
             abort(400, message="Check what was sent: folder is 'shipped' (library/industry-packs) or 'extra' (the folder EAX_PACKS_DIR mounts).")
         root = ip.PACKS_DIR if where == "shipped" else ip.EXTRA_DIR
         return _run(lambda c: ip.load_folder(c, root, g.user.username, dry_run=bool((data or {}).get("dry_run"))), write=True)
+
+
+# ---------------------------------------------------------------- industry packs from GitHub (D1118)
+@blp.route("/industry-packs/sources")
+class Sources(MethodView):
+    """/api/v1/industry-packs/sources: GET the GitHub repositories packs come from; POST add one."""
+    @blp.doc(security=SECURITY)
+    @blp.response(200, Free(many=True))
+    @require_auth("library.curate")
+    def get(self):
+        """The GitHub repositories industry packs come from"""
+        return _run(ps.sources)
+
+    @blp.doc(security=SECURITY)
+    @blp.arguments(FreeIn)
+    @blp.response(200, Free)
+    @require_auth("library.curate")
+    def post(self, data):
+        """Add a GitHub repository of industry packs"""
+        return _run(lambda c: ps.add_source(c, g.user, data or {}), write=True)
+
+
+@blp.route("/industry-packs/sources/<string:source>")
+class Source(MethodView):
+    """/api/v1/industry-packs/sources/{source}: PUT switch on or off, rename; DELETE remove one added."""
+    @blp.doc(security=SECURITY)
+    @blp.arguments(FreeIn)
+    @blp.response(200, Free)
+    @require_auth("library.curate")
+    def put(self, data, source):
+        """Switch a source of industry packs on or off"""
+        return _run(lambda c: ps.change_source(c, g.user, source, data or {}), write=True)
+
+    @blp.doc(security=SECURITY)
+    @blp.response(200, Free)
+    @require_auth("library.curate")
+    def delete(self, source):
+        """Remove a source of industry packs (EA Explorer's own is only switched off)"""
+        return _run(lambda c: ps.remove_source(c, g.user, source), write=True)
+
+
+@blp.route("/industry-packs/check")
+class Check(MethodView):
+    """/api/v1/industry-packs/check: POST read every source switched on and list its packs against what is installed."""
+    @blp.doc(security=SECURITY)
+    @blp.arguments(FreeIn)
+    @blp.response(200, Free)
+    @require_auth("library.curate")
+    def post(self, data):
+        """Check the sources for new and updated industry packs"""
+        return _run(ps.check)
+
+
+@blp.route("/industry-packs/install")
+class Install(MethodView):
+    """/api/v1/industry-packs/install: POST {source, pack} install or update one pack from GitHub."""
+    @blp.doc(security=SECURITY)
+    @blp.arguments(FreeIn)
+    @blp.response(200, Free)
+    @require_auth("library.curate")
+    def post(self, data):
+        """Install or update one industry pack from GitHub"""
+        data = data or {}
+        return _run(lambda c: ps.install(c, g.user, str(data.get("source") or ""), str(data.get("pack") or "")), write=True)
+
+
+@blp.route("/industry-packs/installed/<string:pack>")
+class Installed(MethodView):
+    """/api/v1/industry-packs/installed/{pack}: DELETE take a pack installed from GitHub out of the library."""
+    @blp.doc(security=SECURITY)
+    @blp.response(200, Free)
+    @require_auth("library.curate")
+    def delete(self, pack):
+        """Remove an industry pack installed from GitHub"""
+        return _run(lambda c: ps.remove(c, g.user, pack), write=True)

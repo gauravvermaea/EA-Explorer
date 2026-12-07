@@ -169,6 +169,10 @@ The working rules, written once (AGENTS.md has them in full):
 
 ## What was just done
 
+7 Dec 2026, 18:40 (D1118): **industry packs from GitHub** (in 17.0.0): industry-packs/ with sample-dummy-industry-pack; the Model library's Industry packs from GitHub (sources, Check for packs, Install, Update, Remove); eax/pack_sources.py, tools/industry_packs_index.py; tests test_d1118_industry_packs_from_github.py. To try it after the push: Model library, Check for packs, Install the sample dummy pack.
+
+7 Dec 2026, 18:00 (D1116, D1117): **Release 17 accepted as 17.0.0**: version.toml, migration 0137_release_17_0_0, releases/17.0.0.md, README, capabilities, releases/README, build-phases R31; the installers now fit every screen (D1116). The owner: freeze, website build, commit (PDFs in batches), tag, Publish images, the Lite tray app attached, the deploy repository, eax test release --published; later the clean restart, the operating model's video and picture. Next: Release 18, the industry packs (the owner asks for packs read from a GitHub address, no new build for each: to be agreed).
+
 7 Dec 2026, 16:45 (D1115): a sample operating model (Motor claims operation, Today and 2028) in Protea Claims Transformation 2028 (sample), loaded at start-up after the journeys; design-an-operating-model's do: compare "Today" for the picture and the video. Tests: test_d1115_sample_operating_model.py, test_r7_1 (the compare verb), videos/tests/test_make_all.py. Seen after the rebuild and restart, then the How do I video and eax site shots for its picture.
 
 7 Dec 2026, 13:40 (D1114): EA Explorer's mark on the browser tab and in the top bar (the application: services/web/index.html, public/ icons, branding.jsx; the website: docs/site/assets icons, tools/build_website.py), the organisation's branding still replacing it; the website's #to= links now in assets/site.js (the CSP). Tests: test_d1114_the_logo_and_icon.py. Comes with Release 17: the web image changes.

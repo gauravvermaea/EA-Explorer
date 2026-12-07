@@ -8,7 +8,7 @@
 import { useEffect, useMemo, useState } from "react";
 import { apiFetch, can, needsRole } from "./auth";
 import { CreateFromButton, DownloadButtons, libraryAction, UploadButton } from "./ModelOps";
-import { IndustryPackTiles } from "./IndustryPack";
+import { IndustryPackTiles, IndustryPacksFromGitHub } from "./IndustryPack";
 import { KINDS, KindMark, MarksLegend, StatusMarks } from "./ModelMarks";
 import { byText } from "./fmt";
 
@@ -292,6 +292,7 @@ export default function Library({ route = "" }) {
           {current ? <Detail m={current} all={data} /> : <p className="quiet">The library is empty.</p>}
         </div>
       )}
+      <IndustryPacksFromGitHub />
     </section>
   );
 }

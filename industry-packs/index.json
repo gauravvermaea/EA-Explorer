@@ -1,0 +1,11 @@
+{
+  "_about": "The industry packs in this folder, for EA Explorer installations to read (D1118). Written by python tools/industry_packs_index.py: never by hand.",
+  "packs": [
+    {
+      "id": "sample-dummy-industry-pack",
+      "folder": "sample-dummy-industry-pack",
+      "name": "Sample dummy industry pack",
+      "version": "1.0.0"
+    }
+  ]
+}

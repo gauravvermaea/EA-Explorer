@@ -1,0 +1,32 @@
+{
+  "id": "sample-dummy-industry-pack",
+  "name": "Sample dummy industry pack",
+  "industry": "Sample industry",
+  "version": "1.0.0",
+  "about": "A stand-in pack for testing installs from GitHub: three small files, no real industry content.",
+  "publisher": "EA Explorer",
+  "needs_ea_explorer": "17.0.0",
+  "files": [
+    {
+      "path": "files/read-me-first.md",
+      "kind": "readme",
+      "title": "Read me first",
+      "size": 416,
+      "sha256": "2d9371f5993973f41f623b067213dcb729f4e2295e04a4afdc061e5b3bc4428c"
+    },
+    {
+      "path": "files/sample-guide.md",
+      "kind": "book",
+      "title": "Sample guide",
+      "size": 239,
+      "sha256": "f609f6d7cc56448b3e73ea1b1c844e335d8f678784428a654a87d93b2f7a9119"
+    },
+    {
+      "path": "files/sample-template.csv",
+      "kind": "template",
+      "title": "Sample template",
+      "size": 88,
+      "sha256": "43d887be56d284de9d87fcc83ed585ba607b38a4e0ed495eb40a2c58cba05a29"
+    }
+  ]
+}
