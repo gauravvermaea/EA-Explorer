@@ -17,19 +17,19 @@
    ]
   },
   "02-architecture-and-platform-developer": {
-   "version": 3,
-   "date": "7 Dec 2026",
-   "for": "17.0.1",
-   "fingerprint": "c0791ffa179852ad00fec55772bf8829482f068ddce86acc91e2c105a0854882",
+   "version": 4,
+   "date": "8 Dec 2026",
+   "for": "17.0.2",
+   "fingerprint": "eeed40a9d5385d08038dd3bebf36dd52437e4f655877ecf701ea41cf1ef0398c",
    "chapters": {
     "Your role": "39c28f8af25b6eff869d2f768c7f8b8f3e4c1cba5dec33d3647e8315385504ec",
     "How EA Explorer is built": "6a93ba84c84c145b5e302b16362c812cadbcc1f330fa9c18dd315eb70b9ab5c6",
     "The repository database": "30b91baba50348113026682c0812c09a9b674921f01a7337e3e21cc27da4a3df",
     "Working on the platform": "c65a4d8ba5ac459825adb084d5b11a256b4f5b54c73f80093928d9db7a26244c",
-    "Contributing and releasing": "d7c4cf6ca69d2b98d7448365f9104c54086e646f8ec7846f6cb0822c0422226e"
+    "Contributing and releasing": "57da87f324b5b5fe7d1b2ed64263f0d9898c5913e0709c59ccf7a07c60e3931e"
    },
    "changed": [
-    "The repository database"
+    "Contributing and releasing"
    ]
   },
   "03-install": {
@@ -739,6 +739,32 @@
     "Fynbos Mutual: change and finishing (Phase H)",
     "Ridgeview City Council: where it differs",
     "Karoo Re: where it differs"
+   ]
+  },
+  "Tutorials-foundation": {
+   "version": 1,
+   "date": "8 Dec 2026",
+   "for": "17.0.2",
+   "fingerprint": "429a2213cd6f84707241ad6179c5dae2a4e909b15b53206ca23e0906cbb26318",
+   "chapters": {
+    "Finding your way": "f3ed605a161f409756c67899a322036a58949e4361113f7e77f1b5e538978faa",
+    "F-01 Install EA Explorer Lite": "984c2f4d76a695f050609a55dd418633513f62dcd02e59711b603d72f2bdd79a",
+    "F-02 Sign in to a full installation and find your way": "4ae1a6d612d519b66c32aa7768731af807a6d1e89ab8ffd4ead50298fcc894b7",
+    "F-03 Import your first model from Excel": "105796a51c8ad22ea380daca3beee63c58a3076741093b6c2017afdc31dc1ef2",
+    "F-04 Search and navigate a model": "e496f871e3afedabd209595ccebcc27fbcef5b2cc4623730c178b3d21d9d12b7",
+    "F-05 Read a view": "3e20e3c627b7ad3d4c0c022848e03aef30bc134cc824ce4d99f95769c5f7ca11",
+    "F-06 Run your first reports": "e2bd4e2d719a5ec0f76949ff7cdc2eb6b576b0e0738e3f7ae00ef057dd19b437",
+    "F-07 Ask the AI about a model": "1b2ac075947077023f0131a6ced323c770271b1426625581610af38df913262a"
+   },
+   "changed": [
+    "Finding your way",
+    "F-01 Install EA Explorer Lite",
+    "F-02 Sign in to a full installation and find your way",
+    "F-03 Import your first model from Excel",
+    "F-04 Search and navigate a model",
+    "F-05 Read a view",
+    "F-06 Run your first reports",
+    "F-07 Ask the AI about a model"
    ]
   }
  },
