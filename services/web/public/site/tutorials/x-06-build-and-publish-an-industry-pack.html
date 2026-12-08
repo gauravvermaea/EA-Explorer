@@ -1,0 +1,68 @@
+<!doctype html>
+<html lang="en-GB">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>X-06  Build and publish an industry pack · EA Explorer</title>
+<meta name="description" content="Build an industry pack from the template, publish it in a GitHub repository, and install it in EA Explorer.">
+<link rel="canonical" href="https://gauravvermaea.github.io/EA-Explorer/tutorials/x-06-build-and-publish-an-industry-pack.html">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="EA Explorer">
+<meta property="og:title" content="X-06  Build and publish an industry pack · EA Explorer">
+<meta property="og:description" content="Build an industry pack from the template, publish it in a GitHub repository, and install it in EA Explorer.">
+<meta property="og:url" content="https://gauravvermaea.github.io/EA-Explorer/tutorials/x-06-build-and-publish-an-industry-pack.html">
+<link rel="stylesheet" href="../assets/site.css">
+<link rel="icon" href="../assets/favicon.svg" type="image/svg+xml">
+<link rel="icon" href="../assets/favicon-32.png" type="image/png" sizes="32x32">
+<link rel="alternate icon" href="../assets/favicon.ico" sizes="any">
+<link rel="apple-touch-icon" href="../assets/apple-touch-icon.png">
+<meta property="og:image" content="https://gauravvermaea.github.io/EA-Explorer/assets/apple-touch-icon.png">
+</head>
+<body data-root="../">
+<a class="skip" href="#main">Skip to the page</a>
+<header class="top">
+  <a class="brand" href="../index.html"><img src="../assets/favicon.svg" alt="">EA Explorer</a>
+  <nav class="sections" aria-label="The site"><a href="../index.html">Home</a><a href="../features.html">Features</a><a href="../roles/index.html">Your role</a><a href="../concepts/index.html">Concepts</a><a href="../how-do-i/index.html">How do I</a><a href="../faq.html">Questions</a><a href="../guides/index.html">Guides</a><a href="../tutorials/index.html" class="here">Tutorials</a><a href="../printed-guides/index.html">Printed guides</a><a href="../reports/index.html">Reports</a><a href="../integrate/index.html">Integrate</a><a href="../platform/index.html">Platform</a><a href="../install/index.html">Install and run</a><a href="../releases/index.html">Releases</a><a href="../videos.html">Videos</a><a href="../further-reading.html">Further reading</a></nav>
+  <form class="search" role="search" action="../search.html">
+    <input type="search" name="q" placeholder="Search the site" aria-label="Search the site">
+  </form>
+</header>
+<main id="main" class="page">
+  <article>
+    <h1>X-06  Build and publish an industry pack</h1>
+    <p class="page-tools"><button type="button" class="print">Print or save as PDF</button></p>
+    <p class="summary">Build an industry pack from the template, publish it in a GitHub repository, and install it in EA Explorer.</p>
+    
+    
+    <nav class="toc" aria-label="On this page"><strong>On this page</strong><ul><li><a href="#finding-your-way">Finding your way</a></li><li><a href="#what-you-will-do">What you will do</a></li><li><a href="#before-you-start">Before you start</a></li><li><a href="#steps">Steps</a></li><li><a href="#check-your-work">Check your work</a></li><li><a href="#if-something-goes-wrong">If something goes wrong</a></li><li><a href="#what-next">What next</a></li></ul></nav>
+    
+    <h2 id="finding-your-way">Finding your way</h2>
+<p>Every tutorial starts here. Read it once; come back when you are stuck.</p>
+<ul><li><strong>Find anything.</strong> Press <strong>/</strong> or <strong>Ctrl+K</strong> on any screen and type part of a name: a screen, a menu item, a model, a project or an entity. It lists what matches as you type, with where each one is; near spellings work. Choose one to go there.</li><li><strong>Get to a screen.</strong> The steps name the way in, from the top of EA Explorer: <strong>Model Admin › Wizards</strong> means open Model Admin, then Wizards. If you cannot see it, search for its last word with <strong>/</strong>. Most work happens inside a model or a project: check the one you opened is the one the tutorial names.</li><li><strong>A tab or a button is missing.</strong> What you see depends on your roles. In EA Explorer Lite you hold every role. On a shared installation, ask your System Admin for the role the tutorial's "Before you start" names.</li><li><strong>Search across every model.</strong> Search everything (search for it with <strong>/</strong>) finds entities in every model you can read, by name, ID, description, tag or value, with filters for model and type.</li><li><strong>Open what you found.</strong> Right-click an entity (a row, a card, a link) to open it, change it, see its relationships or its history.</li><li><strong>Read about a screen.</strong> <strong>Documentation</strong>, beside your name at the top, opens EA Explorer's help: How do I pages for every task, guides and concepts. The same pages are on the website.</li><li><strong>Nothing is lost by trying.</strong> Changes are yours until you commit them, a load from Excel can be undone as a whole, and the tutorials use the Protea sample data, not your own.</li></ul>
+<h2 id="what-you-will-do">What you will do</h2>
+<p>Build your own industry pack: its pack.json and files, the index that lists it, a GitHub repository to publish it from, and EA Explorer installing it from there.</p>
+<h2 id="before-you-start">Before you start</h2>
+<ul><li>A GitHub account; EA Explorer running, as a Library or Model Admin.</li><li>The starting file <strong>pack-template.zip</strong> (below).</li></ul>
+<h2 id="steps">Steps</h2>
+<ol><li>Unzip <strong>pack-template.zip</strong>: a folder <strong>my-industry-pack</strong> with <strong>pack.json</strong> and <strong>files/</strong>.</li><li>Edit <strong>pack.json</strong>: its id, name, industry, version (three numbers), about, publisher, and the files (each with its path, kind and title). Edit the files.</li><li>Make a GitHub repository with a folder <strong>industry-packs/</strong> and put your pack's folder in it.</li><li>Write its index: with EA Explorer's code cloned, <code>python tools/industry_packs_index.py</code> (it writes each file's size and SHA-256); or copy the shape of EA Explorer's own <code>industry-packs/index.json</code>.</li><li>Push it. In EA Explorer, add your repository as a source of industry packs, and install your pack.</li><li>Change the pack, raise its version, push, and install the new version: the old one stays beside it.</li></ol>
+<h2 id="check-your-work">Check your work</h2>
+<p>Your pack is installed from your repository, and a second version installs beside the first.</p>
+<h2 id="if-something-goes-wrong">If something goes wrong</h2>
+<ul><li><strong>The pack is refused.</strong> Its message says why: a file missing, a size or SHA-256 that does not match, an EA Explorer too old.</li></ul>
+<h2 id="what-next">What next</h2>
+<p>You have finished the Developer path. To read more: <a href="../how-do-i/use-an-industry-pack.html">Use an industry pack</a>.</p>
+    <aside class="tutorial-files"><strong>Files for this tutorial</strong><ul><li>Starting file: <a href="https://github.com/gauravvermaea/EA-Explorer-Tutorials/raw/main/files/X-06/pack-template.zip">pack-template.zip</a></li></ul><p class="quiet small">From <a href="https://github.com/gauravvermaea/EA-Explorer-Tutorials/tree/main/files/X-06">EA-Explorer-Tutorials, main</a>.</p></aside><nav class="tutorial-nav"><a href="x-05-build-a-superset-report.html">Before: X-05 Build a Superset report</a><a href="developer.html">All of Developer</a></nav>
+  </article>
+</main>
+<footer class="foot">
+  <span>EA Explorer: free and open source (AGPL-3.0).</span>
+  <span class="site-build" data-version="17.0.2">Version 17.0.2</span>
+  <a href="https://www.youtube.com/@ea-explorer-os" target="_blank" rel="noopener">Videos on YouTube ↗</a>
+  <a href="https://gauravvermaea.github.io/EA-Explorer-Deploy/" target="_blank" rel="noopener">Install it: the deploy page ↗</a>
+  <a href="https://github.com/gauravvermaea/EA-Explorer" target="_blank" rel="noopener">The code on GitHub ↗</a>
+  <span class="printed-from">Printed from the EA Explorer website: tutorials/x-06-build-and-publish-an-industry-pack.html</span>
+</footer>
+<script src="../assets/search-index.js"></script>
+<script src="../assets/site.js"></script>
+</body>
+</html>

@@ -1,0 +1,68 @@
+<!doctype html>
+<html lang="en-GB">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>K-01  Risks, threats and controls · EA Explorer</title>
+<meta name="description" content="Find Protea&#x27;s controls in the model and the processes they guard, and judge whether each is enough.">
+<link rel="canonical" href="https://gauravvermaea.github.io/EA-Explorer/tutorials/k-01-risks-threats-and-controls.html">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="EA Explorer">
+<meta property="og:title" content="K-01  Risks, threats and controls · EA Explorer">
+<meta property="og:description" content="Find Protea&#x27;s controls in the model and the processes they guard, and judge whether each is enough.">
+<meta property="og:url" content="https://gauravvermaea.github.io/EA-Explorer/tutorials/k-01-risks-threats-and-controls.html">
+<link rel="stylesheet" href="../assets/site.css">
+<link rel="icon" href="../assets/favicon.svg" type="image/svg+xml">
+<link rel="icon" href="../assets/favicon-32.png" type="image/png" sizes="32x32">
+<link rel="alternate icon" href="../assets/favicon.ico" sizes="any">
+<link rel="apple-touch-icon" href="../assets/apple-touch-icon.png">
+<meta property="og:image" content="https://gauravvermaea.github.io/EA-Explorer/assets/apple-touch-icon.png">
+</head>
+<body data-root="../">
+<a class="skip" href="#main">Skip to the page</a>
+<header class="top">
+  <a class="brand" href="../index.html"><img src="../assets/favicon.svg" alt="">EA Explorer</a>
+  <nav class="sections" aria-label="The site"><a href="../index.html">Home</a><a href="../features.html">Features</a><a href="../roles/index.html">Your role</a><a href="../concepts/index.html">Concepts</a><a href="../how-do-i/index.html">How do I</a><a href="../faq.html">Questions</a><a href="../guides/index.html">Guides</a><a href="../tutorials/index.html" class="here">Tutorials</a><a href="../printed-guides/index.html">Printed guides</a><a href="../reports/index.html">Reports</a><a href="../integrate/index.html">Integrate</a><a href="../platform/index.html">Platform</a><a href="../install/index.html">Install and run</a><a href="../releases/index.html">Releases</a><a href="../videos.html">Videos</a><a href="../further-reading.html">Further reading</a></nav>
+  <form class="search" role="search" action="../search.html">
+    <input type="search" name="q" placeholder="Search the site" aria-label="Search the site">
+  </form>
+</header>
+<main id="main" class="page">
+  <article>
+    <h1>K-01  Risks, threats and controls</h1>
+    <p class="page-tools"><button type="button" class="print">Print or save as PDF</button></p>
+    <p class="summary">Find Protea&#x27;s controls in the model and the processes they guard, and judge whether each is enough.</p>
+    
+    
+    <nav class="toc" aria-label="On this page"><strong>On this page</strong><ul><li><a href="#finding-your-way">Finding your way</a></li><li><a href="#what-you-will-do">What you will do</a></li><li><a href="#before-you-start">Before you start</a></li><li><a href="#steps">Steps</a></li><li><a href="#check-your-work">Check your work</a></li><li><a href="#if-something-goes-wrong">If something goes wrong</a></li><li><a href="#what-next">What next</a></li></ul></nav>
+    
+    <h2 id="finding-your-way">Finding your way</h2>
+<p>Every tutorial starts here. Read it once; come back when you are stuck.</p>
+<ul><li><strong>Find anything.</strong> Press <strong>/</strong> or <strong>Ctrl+K</strong> on any screen and type part of a name: a screen, a menu item, a model, a project or an entity. It lists what matches as you type, with where each one is; near spellings work. Choose one to go there.</li><li><strong>Get to a screen.</strong> The steps name the way in, from the top of EA Explorer: <strong>Model Admin › Wizards</strong> means open Model Admin, then Wizards. If you cannot see it, search for its last word with <strong>/</strong>. Most work happens inside a model or a project: check the one you opened is the one the tutorial names.</li><li><strong>A tab or a button is missing.</strong> What you see depends on your roles. In EA Explorer Lite you hold every role. On a shared installation, ask your System Admin for the role the tutorial's "Before you start" names.</li><li><strong>Search across every model.</strong> Search everything (search for it with <strong>/</strong>) finds entities in every model you can read, by name, ID, description, tag or value, with filters for model and type.</li><li><strong>Open what you found.</strong> Right-click an entity (a row, a card, a link) to open it, change it, see its relationships or its history.</li><li><strong>Read about a screen.</strong> <strong>Documentation</strong>, beside your name at the top, opens EA Explorer's help: How do I pages for every task, guides and concepts. The same pages are on the website.</li><li><strong>Nothing is lost by trying.</strong> Changes are yours until you commit them, a load from Excel can be undone as a whole, and the tutorials use the Protea sample data, not your own.</li></ul>
+<h2 id="what-you-will-do">What you will do</h2>
+<p>Find the controls Protea has in its model, the processes each guards, and judge whether each risky process has a control.</p>
+<h2 id="before-you-start">Before you start</h2>
+<ul><li>The model <strong>Protea Insurance (tutorials)</strong> (F-03).</li><li>The list <strong>protea-risks.xlsx</strong>, The questions <strong>k-01-questions.xlsx</strong> and the answers <strong>k-01-answers.xlsx</strong> (below).</li></ul>
+<h2 id="steps">Steps</h2>
+<ol><li>Open <strong>Protea Insurance (tutorials)</strong>, <strong>Content &gt; Grid</strong>, <strong>Control</strong>.</li><li>Open each control and its Influence relationships: the processes it guards.</li><li>List the claims processes (Lodge, Assess, Approve, Pay) and mark which have a control. Pay Claim has none: is that acceptable?</li><li>Add a control for it: <strong>Content &gt; Data entry</strong>, <strong>Control</strong>, <strong>Payment verification before release</strong>, influencing <strong>Pay Claim</strong>. Commit.</li><li>Answer the questions in <strong>k-01-questions.xlsx</strong>.</li></ol>
+<h2 id="check-your-work">Check your work</h2>
+<p>Compare with <strong>k-01-answers.xlsx</strong>; your new control is in the model.</p>
+<h2 id="if-something-goes-wrong">If something goes wrong</h2>
+<ul><li><strong>Influence is not offered.</strong> Check you are relating a Control to a Process.</li></ul>
+<h2 id="what-next">What next</h2>
+<p>K-02 brings a regulation in. To read more: <a href="../how-do-i/add-an-entity.html">Add an entity</a>, <a href="../how-do-i/add-a-relationship.html">Add a relationship between two entities</a>.</p>
+    <aside class="tutorial-files"><strong>Files for this tutorial</strong><ul><li>Starting file: <a href="https://github.com/gauravvermaea/EA-Explorer-Tutorials/raw/main/files/K-01/protea-risks.xlsx">protea-risks.xlsx</a></li><li>Starting file: <a href="https://github.com/gauravvermaea/EA-Explorer-Tutorials/raw/main/files/K-01/k-01-questions.xlsx">k-01-questions.xlsx</a></li><li>Answers: <a href="https://github.com/gauravvermaea/EA-Explorer-Tutorials/raw/main/files/K-01/k-01-answers.xlsx">k-01-answers.xlsx</a></li></ul><p class="quiet small">From <a href="https://github.com/gauravvermaea/EA-Explorer-Tutorials/tree/main/files/K-01">EA-Explorer-Tutorials, main</a>.</p></aside><nav class="tutorial-nav"><a href="risk.html">All of Risk and compliance</a><a href="k-02-a-regulation-s-obligations-as-requirements.html">Next: K-02 A regulation&#x27;s obligations as requirements</a></nav>
+  </article>
+</main>
+<footer class="foot">
+  <span>EA Explorer: free and open source (AGPL-3.0).</span>
+  <span class="site-build" data-version="17.0.2">Version 17.0.2</span>
+  <a href="https://www.youtube.com/@ea-explorer-os" target="_blank" rel="noopener">Videos on YouTube ↗</a>
+  <a href="https://gauravvermaea.github.io/EA-Explorer-Deploy/" target="_blank" rel="noopener">Install it: the deploy page ↗</a>
+  <a href="https://github.com/gauravvermaea/EA-Explorer" target="_blank" rel="noopener">The code on GitHub ↗</a>
+  <span class="printed-from">Printed from the EA Explorer website: tutorials/k-01-risks-threats-and-controls.html</span>
+</footer>
+<script src="../assets/search-index.js"></script>
+<script src="../assets/site.js"></script>
+</body>
+</html>

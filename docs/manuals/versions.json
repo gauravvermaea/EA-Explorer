@@ -741,6 +741,160 @@
     "Karoo Re: where it differs"
    ]
   },
+  "Tutorials-archimate": {
+   "version": 1,
+   "date": "8 Dec 2026",
+   "for": "17.0.2",
+   "fingerprint": "2d7603e784030d29fe8f0ec95041f6cd1ad6c8d3f36fbb75eb1895a463f77fce",
+   "chapters": {
+    "Finding your way": "f3ed605a161f409756c67899a322036a58949e4361113f7e77f1b5e538978faa",
+    "N-01 Strategy: capabilities, value streams and resources": "2ffe4820dcaf8a21f86875e64273e595cea3cf351c22588c050b922a65d7716c",
+    "N-02 Business layer: actors, processes and services": "f205f1f0fc9a8ee9f619c2b1cff22dce42409dbf96d9ae32c9b6e35378277300",
+    "N-03 Application layer: components, interfaces and data": "ef618519f069c221ddb69e92d557a6bbb87cb962bae4b6a52ab49e562de4cbc1",
+    "N-04 Technology layer: nodes, platforms and networks": "4e934171e3c193b7d16147fdf7993cbec801b7d998a74be2b19bcc75c1acbc2d",
+    "N-05 Motivation: drivers, goals, principles and requirements": "31c24071f73691ccf26d4773d44345057c5666cf71d654859f24c49ff20fd7a2",
+    "N-06 Implementation and migration: work packages and plateaus": "cc1f3cd1798f6f02f16dc2646fe06e13a330a13c55c4a2a374ec11579ca0f938"
+   },
+   "changed": [
+    "Finding your way",
+    "N-01 Strategy: capabilities, value streams and resources",
+    "N-02 Business layer: actors, processes and services",
+    "N-03 Application layer: components, interfaces and data",
+    "N-04 Technology layer: nodes, platforms and networks",
+    "N-05 Motivation: drivers, goals, principles and requirements",
+    "N-06 Implementation and migration: work packages and plateaus"
+   ]
+  },
+  "Tutorials-architect": {
+   "version": 1,
+   "date": "8 Dec 2026",
+   "for": "17.0.2",
+   "fingerprint": "6ba0c63baa7efc0b4a2a7223269b0837bf549d5ad6fd836c94638989e9b34f69",
+   "chapters": {
+    "Finding your way": "f3ed605a161f409756c67899a322036a58949e4361113f7e77f1b5e538978faa",
+    "A-01 Model the claims domain as-is": "2cb1de67bd6092cfc630afb4eb5c96a652cae726ebc57440bec9954ebc02077a",
+    "A-02 Relationships and what the metamodel allows": "cf688f1a16f441fb8c20ba07498769f23a61db51c7b165dd4a1fb9a1bb32bc5b",
+    "A-03 Build the core views": "66b6cf98d0da0f0f7bcabf93bb567af910ea68ba370fb88ef69766de214a76e6",
+    "A-04 Design the target as a child model": "0dbd3decc2044099bf7069a184a1de1b2a3f8bbfbe8e098fefe2502743c6aa10",
+    "A-05 Compare current and target": "d2ceff8e0b7a707c8f9ab2438558fd6016d8693dbe2edfb3f3941f437f60e036",
+    "A-06 Gap analysis to work packages": "a669189be46ec791c9c6b6c1910d97395258740001546f5c247cf28248448531",
+    "A-07 Trace requirements and principles": "3fcb8116c69f6c045677f1ac663fcf9c974941c128933eebed5aa8d9ecadf101",
+    "A-08 Run a health check": "4e2efa13c55659ee754e6235ecf383b484a3a9caf26e003cf554196f5e7ef20c"
+   },
+   "changed": [
+    "Finding your way",
+    "A-01 Model the claims domain as-is",
+    "A-02 Relationships and what the metamodel allows",
+    "A-03 Build the core views",
+    "A-04 Design the target as a child model",
+    "A-05 Compare current and target",
+    "A-06 Gap analysis to work packages",
+    "A-07 Trace requirements and principles",
+    "A-08 Run a health check"
+   ]
+  },
+  "Tutorials-business": {
+   "version": 1,
+   "date": "8 Dec 2026",
+   "for": "17.0.2",
+   "fingerprint": "c738fd3fffc40ff0c7274a0ba7ea4720e2c7e5dff26c3a33dd00a3f7a34a4363",
+   "chapters": {
+    "Finding your way": "f3ed605a161f409756c67899a322036a58949e4361113f7e77f1b5e538978faa",
+    "B-01 Business model canvas and value proposition": "24bdd766b98701a56df8b063ff0e867a101d2ec594b61f1954865328af1d40f4",
+    "B-02 Capability map": "3e10034ba589d5fe1b898fd8ca751b4a0e07fffb28a74545bf0adaf471a4f9f2",
+    "B-03 Capability maturity heat map": "20d80c3dfc273ec8a7dfbef3b23fe58adf5846041465a41fbe2d03d68da0c7d9",
+    "B-04 Value streams and customer journeys": "12fbf3f4175d6431a4553d9c729437fa20d7ff4b3a66f85502e48d446188ca74",
+    "B-05 Operating model: current, target and the gap list": "6cc0e2de5609d1ada95c49fa53a532a868e3730e11c7fba2c70779a2c8c6b7b2",
+    "B-06 Digital transformation: from the business model to platforms": "f037686d71ce184e231325f00b8b06db07aa667de66dedcb452ecebb3738408d"
+   },
+   "changed": [
+    "Finding your way",
+    "B-01 Business model canvas and value proposition",
+    "B-02 Capability map",
+    "B-03 Capability maturity heat map",
+    "B-04 Value streams and customer journeys",
+    "B-05 Operating model: current, target and the gap list",
+    "B-06 Digital transformation: from the business model to platforms"
+   ]
+  },
+  "Tutorials-capstones": {
+   "version": 1,
+   "date": "8 Dec 2026",
+   "for": "17.0.2",
+   "fingerprint": "2f6835591fc175e44de1570a602dec3d103dedf045bab861805e1c855b7dc31f",
+   "chapters": {
+    "Finding your way": "f3ed605a161f409756c67899a322036a58949e4361113f7e77f1b5e538978faa",
+    "C-01 Acquisition due diligence: two estates, one target": "9368110eb34ffd7a9b18dc166699635409db751bd35cc4d4862f836eeb6c1d28",
+    "C-02 Application rationalisation board pack": "925f6e90c02a073644f30b3786c88c7e3ade4b032fd19b68bbc08daaa2aad59a",
+    "C-03 Regulatory change from start to finish": "6de2e3bb345b0bbb1736348f91a1b8973da25a399106ab88cdb1cacdd7cea3f9",
+    "C-04 Establish the EA capability": "eba3b46daca0586e11d332767326f9e8fe7c02b87b73b34171acbd8e51e0343d"
+   },
+   "changed": [
+    "Finding your way",
+    "C-01 Acquisition due diligence: two estates, one target",
+    "C-02 Application rationalisation board pack",
+    "C-03 Regulatory change from start to finish",
+    "C-04 Establish the EA capability"
+   ]
+  },
+  "Tutorials-data": {
+   "version": 1,
+   "date": "8 Dec 2026",
+   "for": "17.0.2",
+   "fingerprint": "83264bcd15987d507745e7c00b59e7234e63761a00c2f82f8ea8813e209971e5",
+   "chapters": {
+    "Finding your way": "f3ed605a161f409756c67899a322036a58949e4361113f7e77f1b5e538978faa",
+    "D-01 Data entities and ownership": "2d33ebf89b49a73c7e16f30b15efbf84b0debd9849cd0be61fba4f54663c0b46",
+    "D-02 Data flows and lineage": "5982a013d17b9207882f75909fd9434dca6db55ac92c4325f1627b54e7765b4f",
+    "D-03 Quality, the catalogue and privacy": "e8d6882db67bf65c93ee90d23ea074deb39e97adea6b06f583e8abaef21a8b76"
+   },
+   "changed": [
+    "Finding your way",
+    "D-01 Data entities and ownership",
+    "D-02 Data flows and lineage",
+    "D-03 Quality, the catalogue and privacy"
+   ]
+  },
+  "Tutorials-developer": {
+   "version": 1,
+   "date": "8 Dec 2026",
+   "for": "17.0.2",
+   "fingerprint": "caadfffa64303f7298b2d50b987ccd4999016637f2d1fd9b47fbbe9b523e63f0",
+   "chapters": {
+    "Finding your way": "f3ed605a161f409756c67899a322036a58949e4361113f7e77f1b5e538978faa",
+    "X-01 The API: reading models": "7366a547535a5a9658b1d6e6173c0c55cd0b3bf536878c0051dc6c3919ab4b78",
+    "X-02 The API: writing and importing": "51d65f091b702d22271441116633c486f43eb823c353314ab1dd5ebba3e09c7d",
+    "X-03 Sync from another system": "3facc40665ef589a70504a018a24084606987a07e64e48460fff82895edb9abc",
+    "X-04 MCP with Claude": "1633ee2a031e0e18c3c749b3a7610e8d19d99503e6ce2cf832363256fa15605e",
+    "X-05 Build a Superset report": "727a893ec4423ecb23a7f6588b55f623c3981f04e924fb6f9801c54c862af368",
+    "X-06 Build and publish an industry pack": "fe018d848786789a2ef936f03f144ad6cefba9bb4f3520206768e0fbdc4b0288"
+   },
+   "changed": [
+    "Finding your way",
+    "X-01 The API: reading models",
+    "X-02 The API: writing and importing",
+    "X-03 Sync from another system",
+    "X-04 MCP with Claude",
+    "X-05 Build a Superset report",
+    "X-06 Build and publish an industry pack"
+   ]
+  },
+  "Tutorials-executive": {
+   "version": 1,
+   "date": "8 Dec 2026",
+   "for": "17.0.2",
+   "fingerprint": "e5ac9852d87c58b2458e397ed8c008f0c915da8474bbff85b9d97f8e49f368c6",
+   "chapters": {
+    "Finding your way": "f3ed605a161f409756c67899a322036a58949e4361113f7e77f1b5e538978faa",
+    "E-01 Read the dashboards": "7410c4890e037577b5e0b942173d476fe3cfa64682058d2aad6014f7e416e16c",
+    "E-02 Follow a decision from strategy to delivery": "0553e8c206dfa3b4dfe69358378a982e373fae86e149d31ac99d2e3acfb2da24"
+   },
+   "changed": [
+    "Finding your way",
+    "E-01 Read the dashboards",
+    "E-02 Follow a decision from strategy to delivery"
+   ]
+  },
   "Tutorials-foundation": {
    "version": 1,
    "date": "8 Dec 2026",
@@ -765,6 +919,154 @@
     "F-05 Read a view",
     "F-06 Run your first reports",
     "F-07 Ask the AI about a model"
+   ]
+  },
+  "Tutorials-model-admin": {
+   "version": 1,
+   "date": "8 Dec 2026",
+   "for": "17.0.2",
+   "fingerprint": "93c808e8b2c90cb1751951ea3f150fc0f628f4c8b7b9c931277cd5d85f9a511e",
+   "chapters": {
+    "Finding your way": "f3ed605a161f409756c67899a322036a58949e4361113f7e77f1b5e538978faa",
+    "M-01 Extend the metamodel safely": "102a638f1458d3e807b6a6d02d57b4cc6ce616fb78585f1f826b6a37d5fab69f",
+    "M-02 Attributes and picklists": "dcfcbf81b241dedff23807bcdf27f49fae6e6d067d55d29215f1de4ba9bb2444",
+    "M-03 Delivery sources, the import folder, accept and decline": "d7a8259e42e3a70bab5b9eb8515aa38f0a15808bc203a768ee4abb841212527d",
+    "M-04 Fix failed rows and undo a load": "2fc9722338e46296764d267a03d46518f97cea44aaa6fdc3dce7b7b3506fce0e",
+    "M-05 Publish, lock and version models": "0daca44cfcec50d83595dc2e3152be52bc6bc0a158c249ea486d5140fdcbdea7",
+    "M-06 The library and industry packs": "02e5be21f805f1777da1b3a1a23f5f5ddc9952f0759ecf11bfecb346ae4d1fd8"
+   },
+   "changed": [
+    "Finding your way",
+    "M-01 Extend the metamodel safely",
+    "M-02 Attributes and picklists",
+    "M-03 Delivery sources, the import folder, accept and decline",
+    "M-04 Fix failed rows and undo a load",
+    "M-05 Publish, lock and version models",
+    "M-06 The library and industry packs"
+   ]
+  },
+  "Tutorials-portfolio": {
+   "version": 1,
+   "date": "8 Dec 2026",
+   "for": "17.0.2",
+   "fingerprint": "bf222604fcf97709b0c5b84b5f08b01bd0cf6687a73bf5985b6f311e135b27d6",
+   "chapters": {
+    "Finding your way": "f3ed605a161f409756c67899a322036a58949e4361113f7e77f1b5e538978faa",
+    "R-01 Load the application portfolio": "b5fa0e897902ce87c97e48379c7e39f5fb04dee367205f238133f19dbc98d29b",
+    "R-02 Lifecycle, cost and hosting": "1bcfe988413abee24c790f5f1a05a5523205ccef87711a2839f55ffec4f9dd2b",
+    "R-03 Functional and technical fit: the TIME quadrant": "8f0bf6a883127276fff5662d71ca97b4f36c02b29685eb3a107d79bc07b7dea1",
+    "R-04 Criticality against technical health": "d62e0db824a491ffad584fdc891af6c6331c3f6e33999474f65bfd1fad1efc1f",
+    "R-05 Overlaps by capability": "f5e252d07c0a1969d0786d9f0a09de4ba41ae0c6382cb1f9c8b740d6f856e02e",
+    "R-06 Decide keep, invest, migrate or retire, and record it": "3a16fc7a9c624bd3d04770f0a93dbe1596d80f1071c3ca74f95a41b5ba5f900f",
+    "R-07 Waves, roadmap, business case and board pack": "c453b3b54d3c75fd403df17c258210d47fa213b3728624c2520eed55f3c1c4c5"
+   },
+   "changed": [
+    "Finding your way",
+    "R-01 Load the application portfolio",
+    "R-02 Lifecycle, cost and hosting",
+    "R-03 Functional and technical fit: the TIME quadrant",
+    "R-04 Criticality against technical health",
+    "R-05 Overlaps by capability",
+    "R-06 Decide keep, invest, migrate or retire, and record it",
+    "R-07 Waves, roadmap, business case and board pack"
+   ]
+  },
+  "Tutorials-project-lead": {
+   "version": 1,
+   "date": "8 Dec 2026",
+   "for": "17.0.2",
+   "fingerprint": "9d6790f2e3531d46d5117aac047136d3dc70c458d26f2c2f9122a52da544e90f",
+   "chapters": {
+    "Finding your way": "f3ed605a161f409756c67899a322036a58949e4361113f7e77f1b5e538978faa",
+    "P-01 Choose and tailor a project template": "5ba46c7515d97f123da60a57e89b176a4e730b781de4c1fabdca29b54b8f3ec9",
+    "P-02 Stakeholders, concerns, power and interest": "1930e3954a4bdbcd14c8aaa55dbdb8cbdabaec02b34607bedbb7be96a6cf2835",
+    "P-03 Preliminary: principles, governance and the tailored framework": "24814eb1cd142af07678ba37f8c6525682c481c76846148dc515943c2ad2c6cc",
+    "P-04 Phase A: vision, scope and the statement of architecture work": "4edef31fc302e2b78bee8be6697f29ef2f07fa6735af3f0b12d552b2b9270dde",
+    "P-05 Phase B: business architecture": "64cecc5f0df8757221df0ebd1d8fb01e2b6636b809b2c2d1eb072e5a759b4f2a",
+    "P-06 Phase C: data and application architecture": "d8add34146e2b17f471812afd482a18288910586bcbf9030e4628e659898dd9d",
+    "P-07 Phase D: technology architecture": "2bb866140ea123fef592eabf346e4f522be86d58ac53fed13654c995abe18354",
+    "P-08 Phases E and F: opportunities and migration planning": "fb25e8161232c8069e65d564f1a7e215cbed0c597f0c5e5a4abea52ad4abec2d",
+    "P-09 Phases G and H: implementation governance and change": "e6ec1e262265b7653a2d954849861fdc8b3f6a153d7fa4fb5dc61178ca50c601",
+    "P-10 Requirements management across the phases": "a454dc7eac4d04fc18e55fd945ede990d1296ca1c28c846919721a0b9e52b4ad",
+    "P-11 Agile architecture in sprints": "de48c707ceb2990c116479c1680a27b2a14dc9395d312a82cfbec7d49a787506",
+    "P-12 Reviews, sign-off and the project report": "2f79c1b18637c48efa52aed12f8654a3bbc03a5a81af08eb6879097b8b46dba8"
+   },
+   "changed": [
+    "Finding your way",
+    "P-01 Choose and tailor a project template",
+    "P-02 Stakeholders, concerns, power and interest",
+    "P-03 Preliminary: principles, governance and the tailored framework",
+    "P-04 Phase A: vision, scope and the statement of architecture work",
+    "P-05 Phase B: business architecture",
+    "P-06 Phase C: data and application architecture",
+    "P-07 Phase D: technology architecture",
+    "P-08 Phases E and F: opportunities and migration planning",
+    "P-09 Phases G and H: implementation governance and change",
+    "P-10 Requirements management across the phases",
+    "P-11 Agile architecture in sprints",
+    "P-12 Reviews, sign-off and the project report"
+   ]
+  },
+  "Tutorials-risk": {
+   "version": 1,
+   "date": "8 Dec 2026",
+   "for": "17.0.2",
+   "fingerprint": "502c5b62354b464c15c7ffcffc5b21df73e65841acd806eb1c8b9b13ae51ec3c",
+   "chapters": {
+    "Finding your way": "f3ed605a161f409756c67899a322036a58949e4361113f7e77f1b5e538978faa",
+    "K-01 Risks, threats and controls": "bb31d685f5eb9c56a82311d9c524dbb5e71fcb7bf18aa49ab939dd3ba2e8f0fa",
+    "K-02 A regulation's obligations as requirements": "85d6eb04cffa48ed2a2a3e86f063399f2ccfcdf982850b9f65a3f1ba7defa898",
+    "K-03 The compliance gap report": "19327c7523fea3bf3f77e72978266991346f3417ed4f29d954d3bcaad9c54c05"
+   },
+   "changed": [
+    "Finding your way",
+    "K-01 Risks, threats and controls",
+    "K-02 A regulation's obligations as requirements",
+    "K-03 The compliance gap report"
+   ]
+  },
+  "Tutorials-system-admin": {
+   "version": 1,
+   "date": "8 Dec 2026",
+   "for": "17.0.2",
+   "fingerprint": "eaa67fb8558825f30a24cd4e8d97ee4f48e7afe18b2f4b55e353641cb92e7539",
+   "chapters": {
+    "Finding your way": "f3ed605a161f409756c67899a322036a58949e4361113f7e77f1b5e538978faa",
+    "S-01 Install the full EA Explorer": "136aae5cf5da6478eb48da2d8b8fa1c1a4f72a3dbac2ba7398556e4601e8af1a",
+    "S-02 Sizing and sites": "67d0752d081aaa52aa5117cc366733706c3c01251fb46a25bf083345de5cccd8",
+    "S-03 Users, roles and access": "4ee7ac241684501866415c5cca49d57d31df74906e2a9d7028acc06b0071832d",
+    "S-04 Back up, restore and a disaster recovery drill": "7e6817665a5b00d94e6c9d13eb68f07b5035cf7db9e16b383cc6f654e2b65385",
+    "S-05 Upgrade and roll back": "db69e26671f80f1787c283b8a9875c79aa1b424c6e46f52211103b694a8e83f9",
+    "S-06 Diagnose and self-test": "d638a98d34d920dbb9caa61be24e3506b94d9bce0e52dce3a0e5a5d2417c0ddc",
+    "S-07 Lite: backups to OneDrive or GitHub": "8b315e3cdaff42fdbb0d528e1e5626ae2895f61e4ef1c8a6cf3ed891ab57d864"
+   },
+   "changed": [
+    "Finding your way",
+    "S-01 Install the full EA Explorer",
+    "S-02 Sizing and sites",
+    "S-03 Users, roles and access",
+    "S-04 Back up, restore and a disaster recovery drill",
+    "S-05 Upgrade and roll back",
+    "S-06 Diagnose and self-test",
+    "S-07 Lite: backups to OneDrive or GitHub"
+   ]
+  },
+  "Tutorials-technology": {
+   "version": 1,
+   "date": "8 Dec 2026",
+   "for": "17.0.2",
+   "fingerprint": "7f3a45c2fae790bd79165a472a914786ff949558583603c8a66dd0909eff4adb",
+   "chapters": {
+    "Finding your way": "f3ed605a161f409756c67899a322036a58949e4361113f7e77f1b5e538978faa",
+    "T-01 Technology portfolio and lifecycle": "6a1421c80eb0d0bb0c6439b0849881c1dd1d3d9fc666b23abcb87f432b19d16d",
+    "T-02 Cloud migration in waves": "d5df293e1ca60b6b24b3ef956de8197d3ce49b5d76cbccd22739c9fd7fab3ff4",
+    "T-03 Standards and a refresh roadmap": "5912f9cb743eba7a27f5898724c7b575c32df43dce3162f0670cfa13b160b1c1"
+   },
+   "changed": [
+    "Finding your way",
+    "T-01 Technology portfolio and lifecycle",
+    "T-02 Cloud migration in waves",
+    "T-03 Standards and a refresh roadmap"
    ]
   }
  },

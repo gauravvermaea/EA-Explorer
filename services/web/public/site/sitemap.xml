@@ -580,12 +580,35 @@
   <url><loc>https://gauravvermaea.github.io/EA-Explorer/roles/project-admin.html</loc></url>
   <url><loc>https://gauravvermaea.github.io/EA-Explorer/roles/system-admin.html</loc></url>
   <url><loc>https://gauravvermaea.github.io/EA-Explorer/roles/user.html</loc></url>
+  <url><loc>https://gauravvermaea.github.io/EA-Explorer/tutorials/a-01-model-the-claims-domain-as-is.html</loc></url>
+  <url><loc>https://gauravvermaea.github.io/EA-Explorer/tutorials/a-02-relationships-and-what-the-metamodel-allows.html</loc></url>
+  <url><loc>https://gauravvermaea.github.io/EA-Explorer/tutorials/a-03-build-the-core-views.html</loc></url>
+  <url><loc>https://gauravvermaea.github.io/EA-Explorer/tutorials/a-04-design-the-target-as-a-child-model.html</loc></url>
+  <url><loc>https://gauravvermaea.github.io/EA-Explorer/tutorials/a-05-compare-current-and-target.html</loc></url>
+  <url><loc>https://gauravvermaea.github.io/EA-Explorer/tutorials/a-06-gap-analysis-to-work-packages.html</loc></url>
+  <url><loc>https://gauravvermaea.github.io/EA-Explorer/tutorials/a-07-trace-requirements-and-principles.html</loc></url>
+  <url><loc>https://gauravvermaea.github.io/EA-Explorer/tutorials/a-08-run-a-health-check.html</loc></url>
   <url><loc>https://gauravvermaea.github.io/EA-Explorer/tutorials/archimate.html</loc></url>
   <url><loc>https://gauravvermaea.github.io/EA-Explorer/tutorials/architect.html</loc></url>
+  <url><loc>https://gauravvermaea.github.io/EA-Explorer/tutorials/b-01-business-model-canvas-and-value-proposition.html</loc></url>
+  <url><loc>https://gauravvermaea.github.io/EA-Explorer/tutorials/b-02-capability-map.html</loc></url>
+  <url><loc>https://gauravvermaea.github.io/EA-Explorer/tutorials/b-03-capability-maturity-heat-map.html</loc></url>
+  <url><loc>https://gauravvermaea.github.io/EA-Explorer/tutorials/b-04-value-streams-and-customer-journeys.html</loc></url>
+  <url><loc>https://gauravvermaea.github.io/EA-Explorer/tutorials/b-05-operating-model-current-target-and-the-gap-list.html</loc></url>
+  <url><loc>https://gauravvermaea.github.io/EA-Explorer/tutorials/b-06-digital-transformation-from-the-business-model-to-platforms.html</loc></url>
   <url><loc>https://gauravvermaea.github.io/EA-Explorer/tutorials/business.html</loc></url>
+  <url><loc>https://gauravvermaea.github.io/EA-Explorer/tutorials/c-01-acquisition-due-diligence-two-estates-one-target.html</loc></url>
+  <url><loc>https://gauravvermaea.github.io/EA-Explorer/tutorials/c-02-application-rationalisation-board-pack.html</loc></url>
+  <url><loc>https://gauravvermaea.github.io/EA-Explorer/tutorials/c-03-regulatory-change-from-start-to-finish.html</loc></url>
+  <url><loc>https://gauravvermaea.github.io/EA-Explorer/tutorials/c-04-establish-the-ea-capability.html</loc></url>
   <url><loc>https://gauravvermaea.github.io/EA-Explorer/tutorials/capstones.html</loc></url>
+  <url><loc>https://gauravvermaea.github.io/EA-Explorer/tutorials/d-01-data-entities-and-ownership.html</loc></url>
+  <url><loc>https://gauravvermaea.github.io/EA-Explorer/tutorials/d-02-data-flows-and-lineage.html</loc></url>
+  <url><loc>https://gauravvermaea.github.io/EA-Explorer/tutorials/d-03-quality-the-catalogue-and-privacy.html</loc></url>
   <url><loc>https://gauravvermaea.github.io/EA-Explorer/tutorials/data.html</loc></url>
   <url><loc>https://gauravvermaea.github.io/EA-Explorer/tutorials/developer.html</loc></url>
+  <url><loc>https://gauravvermaea.github.io/EA-Explorer/tutorials/e-01-read-the-dashboards.html</loc></url>
+  <url><loc>https://gauravvermaea.github.io/EA-Explorer/tutorials/e-02-follow-a-decision-from-strategy-to-delivery.html</loc></url>
   <url><loc>https://gauravvermaea.github.io/EA-Explorer/tutorials/executive.html</loc></url>
   <url><loc>https://gauravvermaea.github.io/EA-Explorer/tutorials/f-01-install-ea-explorer-lite.html</loc></url>
   <url><loc>https://gauravvermaea.github.io/EA-Explorer/tutorials/f-02-sign-in-to-a-full-installation-and-find-your-way.html</loc></url>
@@ -596,11 +619,61 @@
   <url><loc>https://gauravvermaea.github.io/EA-Explorer/tutorials/f-07-ask-the-ai-about-a-model.html</loc></url>
   <url><loc>https://gauravvermaea.github.io/EA-Explorer/tutorials/foundation.html</loc></url>
   <url><loc>https://gauravvermaea.github.io/EA-Explorer/tutorials/index.html</loc></url>
+  <url><loc>https://gauravvermaea.github.io/EA-Explorer/tutorials/k-01-risks-threats-and-controls.html</loc></url>
+  <url><loc>https://gauravvermaea.github.io/EA-Explorer/tutorials/k-02-a-regulation-s-obligations-as-requirements.html</loc></url>
+  <url><loc>https://gauravvermaea.github.io/EA-Explorer/tutorials/k-03-the-compliance-gap-report.html</loc></url>
+  <url><loc>https://gauravvermaea.github.io/EA-Explorer/tutorials/m-01-extend-the-metamodel-safely.html</loc></url>
+  <url><loc>https://gauravvermaea.github.io/EA-Explorer/tutorials/m-02-attributes-and-picklists.html</loc></url>
+  <url><loc>https://gauravvermaea.github.io/EA-Explorer/tutorials/m-03-delivery-sources-the-import-folder-accept-and-decline.html</loc></url>
+  <url><loc>https://gauravvermaea.github.io/EA-Explorer/tutorials/m-04-fix-failed-rows-and-undo-a-load.html</loc></url>
+  <url><loc>https://gauravvermaea.github.io/EA-Explorer/tutorials/m-05-publish-lock-and-version-models.html</loc></url>
+  <url><loc>https://gauravvermaea.github.io/EA-Explorer/tutorials/m-06-the-library-and-industry-packs.html</loc></url>
   <url><loc>https://gauravvermaea.github.io/EA-Explorer/tutorials/model-admin.html</loc></url>
+  <url><loc>https://gauravvermaea.github.io/EA-Explorer/tutorials/n-01-strategy-capabilities-value-streams-and-resources.html</loc></url>
+  <url><loc>https://gauravvermaea.github.io/EA-Explorer/tutorials/n-02-business-layer-actors-processes-and-services.html</loc></url>
+  <url><loc>https://gauravvermaea.github.io/EA-Explorer/tutorials/n-03-application-layer-components-interfaces-and-data.html</loc></url>
+  <url><loc>https://gauravvermaea.github.io/EA-Explorer/tutorials/n-04-technology-layer-nodes-platforms-and-networks.html</loc></url>
+  <url><loc>https://gauravvermaea.github.io/EA-Explorer/tutorials/n-05-motivation-drivers-goals-principles-and-requirements.html</loc></url>
+  <url><loc>https://gauravvermaea.github.io/EA-Explorer/tutorials/n-06-implementation-and-migration-work-packages-and-plateaus.html</loc></url>
+  <url><loc>https://gauravvermaea.github.io/EA-Explorer/tutorials/p-01-choose-and-tailor-a-project-template.html</loc></url>
+  <url><loc>https://gauravvermaea.github.io/EA-Explorer/tutorials/p-02-stakeholders-concerns-power-and-interest.html</loc></url>
+  <url><loc>https://gauravvermaea.github.io/EA-Explorer/tutorials/p-03-preliminary-principles-governance-and-the-tailored-framework.html</loc></url>
+  <url><loc>https://gauravvermaea.github.io/EA-Explorer/tutorials/p-04-phase-a-vision-scope-and-the-statement-of-architecture-work.html</loc></url>
+  <url><loc>https://gauravvermaea.github.io/EA-Explorer/tutorials/p-05-phase-b-business-architecture.html</loc></url>
+  <url><loc>https://gauravvermaea.github.io/EA-Explorer/tutorials/p-06-phase-c-data-and-application-architecture.html</loc></url>
+  <url><loc>https://gauravvermaea.github.io/EA-Explorer/tutorials/p-07-phase-d-technology-architecture.html</loc></url>
+  <url><loc>https://gauravvermaea.github.io/EA-Explorer/tutorials/p-08-phases-e-and-f-opportunities-and-migration-planning.html</loc></url>
+  <url><loc>https://gauravvermaea.github.io/EA-Explorer/tutorials/p-09-phases-g-and-h-implementation-governance-and-change.html</loc></url>
+  <url><loc>https://gauravvermaea.github.io/EA-Explorer/tutorials/p-10-requirements-management-across-the-phases.html</loc></url>
+  <url><loc>https://gauravvermaea.github.io/EA-Explorer/tutorials/p-11-agile-architecture-in-sprints.html</loc></url>
+  <url><loc>https://gauravvermaea.github.io/EA-Explorer/tutorials/p-12-reviews-sign-off-and-the-project-report.html</loc></url>
   <url><loc>https://gauravvermaea.github.io/EA-Explorer/tutorials/portfolio.html</loc></url>
   <url><loc>https://gauravvermaea.github.io/EA-Explorer/tutorials/project-lead.html</loc></url>
+  <url><loc>https://gauravvermaea.github.io/EA-Explorer/tutorials/r-01-load-the-application-portfolio.html</loc></url>
+  <url><loc>https://gauravvermaea.github.io/EA-Explorer/tutorials/r-02-lifecycle-cost-and-hosting.html</loc></url>
+  <url><loc>https://gauravvermaea.github.io/EA-Explorer/tutorials/r-03-functional-and-technical-fit-the-time-quadrant.html</loc></url>
+  <url><loc>https://gauravvermaea.github.io/EA-Explorer/tutorials/r-04-criticality-against-technical-health.html</loc></url>
+  <url><loc>https://gauravvermaea.github.io/EA-Explorer/tutorials/r-05-overlaps-by-capability.html</loc></url>
+  <url><loc>https://gauravvermaea.github.io/EA-Explorer/tutorials/r-06-decide-keep-invest-migrate-or-retire-and-record-it.html</loc></url>
+  <url><loc>https://gauravvermaea.github.io/EA-Explorer/tutorials/r-07-waves-roadmap-business-case-and-board-pack.html</loc></url>
   <url><loc>https://gauravvermaea.github.io/EA-Explorer/tutorials/risk.html</loc></url>
+  <url><loc>https://gauravvermaea.github.io/EA-Explorer/tutorials/s-01-install-the-full-ea-explorer.html</loc></url>
+  <url><loc>https://gauravvermaea.github.io/EA-Explorer/tutorials/s-02-sizing-and-sites.html</loc></url>
+  <url><loc>https://gauravvermaea.github.io/EA-Explorer/tutorials/s-03-users-roles-and-access.html</loc></url>
+  <url><loc>https://gauravvermaea.github.io/EA-Explorer/tutorials/s-04-back-up-restore-and-a-disaster-recovery-drill.html</loc></url>
+  <url><loc>https://gauravvermaea.github.io/EA-Explorer/tutorials/s-05-upgrade-and-roll-back.html</loc></url>
+  <url><loc>https://gauravvermaea.github.io/EA-Explorer/tutorials/s-06-diagnose-and-self-test.html</loc></url>
+  <url><loc>https://gauravvermaea.github.io/EA-Explorer/tutorials/s-07-lite-backups-to-onedrive-or-github.html</loc></url>
   <url><loc>https://gauravvermaea.github.io/EA-Explorer/tutorials/system-admin.html</loc></url>
+  <url><loc>https://gauravvermaea.github.io/EA-Explorer/tutorials/t-01-technology-portfolio-and-lifecycle.html</loc></url>
+  <url><loc>https://gauravvermaea.github.io/EA-Explorer/tutorials/t-02-cloud-migration-in-waves.html</loc></url>
+  <url><loc>https://gauravvermaea.github.io/EA-Explorer/tutorials/t-03-standards-and-a-refresh-roadmap.html</loc></url>
   <url><loc>https://gauravvermaea.github.io/EA-Explorer/tutorials/technology.html</loc></url>
+  <url><loc>https://gauravvermaea.github.io/EA-Explorer/tutorials/x-01-the-api-reading-models.html</loc></url>
+  <url><loc>https://gauravvermaea.github.io/EA-Explorer/tutorials/x-02-the-api-writing-and-importing.html</loc></url>
+  <url><loc>https://gauravvermaea.github.io/EA-Explorer/tutorials/x-03-sync-from-another-system.html</loc></url>
+  <url><loc>https://gauravvermaea.github.io/EA-Explorer/tutorials/x-04-mcp-with-claude.html</loc></url>
+  <url><loc>https://gauravvermaea.github.io/EA-Explorer/tutorials/x-05-build-a-superset-report.html</loc></url>
+  <url><loc>https://gauravvermaea.github.io/EA-Explorer/tutorials/x-06-build-and-publish-an-industry-pack.html</loc></url>
   <url><loc>https://gauravvermaea.github.io/EA-Explorer/videos.html</loc></url>
 </urlset>
