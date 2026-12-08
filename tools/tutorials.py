@@ -6,6 +6,10 @@ downloads the repo everything doesnt come". The tutorials live in EA-Explorer-Tu
 
     catalogue.json             the paths and their tutorials, in order (14 paths, 80 tutorials, written in 10 phases)
     lessons/<slug>.md          a tutorial's lesson: it is ready when its file is there
+    lessons/_finding-your-way.md   what every lesson starts with: how to find a screen, search, get help (owner, 8 Dec
+                               2026, 20:19: "Put in start things like how to search how to get to a screen if u cant
+                               find etc in each tutorial generic stuff"); lessons are steps to read, not pictures
+                               ("where possible dont put images, put steps. I want people to read and figure out")
     files/<id>/                its starting and answer files (Excel and the like), downloaded from GitHub
     workbooks/                 each path's printed workbook (PDF)
 
@@ -106,7 +110,7 @@ def check(cat: dict, where: Path, roles: set[str]) -> list[str]:
     known = {t["slug"] for t in cat.get("tutorials", [])}
     lessons = where / "lessons"
     for f in sorted(lessons.glob("*.md")) if lessons.is_dir() else []:
-        if f.stem not in known and f.name != "README.md":
+        if f.stem not in known and f.name != "README.md" and not f.name.startswith("_"):
             problems.append(f"tutorials: lessons/{f.name} is in no path of catalogue.json")
     return problems
 
@@ -148,6 +152,8 @@ def made_pages(where: Path, version: str, titles: dict[str, tuple[str, str]], ro
     ready = {t["id"]: lesson(where, t) for t in cat["tutorials"]}
     ready = {k: v for k, v in ready.items() if v is not None}
     total, done = len(cat["tutorials"]), len(ready)
+    common = where / "lessons" / "_finding-your-way.md"
+    start = front_matter(common.read_text(encoding="utf-8"))[1].strip() + "\n\n" if common.is_file() else ""
     pages: list[dict] = []
     cards = "".join(_li_card(f"{p['id']}.html", f"{p['letter']}  {p['title']}",
                              f"{p['for']}. {sum(t['id'] in ready for t in by_path[p['id']])} of "
@@ -184,7 +190,7 @@ def made_pages(where: Path, version: str, titles: dict[str, tuple[str, str]], ro
         written = [t for t in by_path[p["id"]] if t["id"] in ready]
         for i, t in enumerate(written):
             meta, md = ready[t["id"]]
-            md = _wiki(md, titles, problems, f"lessons/{t['slug']}.md")
+            md = _wiki(start + md, titles, problems, f"lessons/{t['slug']}.md")
             files = [("Starting file", n) for n in t.get("start", [])] + [("Answers", n) for n in t.get("answers", [])]
             rows = "".join(f'<li>{kind}: <a href="{html.escape(_raw(version, f"files/{t["id"]}/{n}"))}">'
                            f'{html.escape(n)}</a></li>' for kind, n in files)

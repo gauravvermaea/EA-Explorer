@@ -33,6 +33,8 @@ def _repo(tmp: Path, lesson: bool = True) -> Path:
                {"id": "F-02", "path": "foundation", "slug": "f-02-import-from-excel", "title": "Import from Excel",
                 "start": ["protea-starter.xlsx"], "answers": [], "produces": "The model loaded", "phase": 2}]}
     (where / "catalogue.json").write_text(json.dumps(cat), encoding="utf-8")
+    (where / "lessons" / "_finding-your-way.md").write_text("## Finding your way\n\nPress **/** to find anything.\n",
+                                                           encoding="utf-8")
     if lesson:
         (where / "lessons" / "f-02-import-from-excel.md").write_text(
             "---\nid: F-02\ntitle: Import from Excel\nsummary: Load the starter model.\n---\n\n## Steps\n\n"
@@ -64,6 +66,15 @@ def test_a_lesson_downloads_its_files_from_the_tutorials_repository_at_the_relea
     assert (f"{T.REPO_URL}/raw/v17.1.0/files/F-02/protea-starter.xlsx") in page["extra_html"]
     assert "[Load data from Excel](../how-do-i/load-data-from-excel.html)" in page["body_md"]
     assert page["printable"] and page["section"] == "tutorials/index.html"
+
+
+def test_every_lesson_starts_with_finding_your_way(tmp_path, monkeypatch):
+    """Owner, 8 Dec 2026, 20:19: "Put in start things like how to search how to get to a screen if u cant find etc in
+    each tutorial generic stuff": lessons/_finding-your-way.md opens every lesson, and is not a lesson itself."""
+    rows, problems = _pages(_repo(tmp_path), monkeypatch, tmp_path)
+    page = next(r for r in rows if r["out"] == "tutorials/f-02-import-from-excel.html")
+    assert page["body_md"].startswith("## Finding your way") and page["body_md"].index("Finding") < page["body_md"].index("## Steps")
+    assert problems == []
 
 
 def test_what_is_wrong_is_named(tmp_path, monkeypatch):
