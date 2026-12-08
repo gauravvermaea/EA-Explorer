@@ -169,6 +169,8 @@ The working rules, written once (AGENTS.md has them in full):
 
 ## What was just done
 
+8 Dec 2026, 15:15 (D1125): claude/continuity.md, a note for the next Claude on any account (how the owner works, the security rules, how a release is done, where the work stands), checked in; CLAUDE.md points to it. Keep it current with this file.
+
 8 Dec 2026, 09:00 (D1124): **17.0.2 made**: the documentation release. The six How do I pages on deliveries and loads point at their own screen; version.toml 17.0.2, migration 0139, notes releases/17.0.2.md. The owner runs work/release-17.0.2.ps1: it restarts, takes every picture again, prints the guides again, freezes and checks 17.0.2, builds the website, commits and pushes in batches, tags v17.0.2, waits for Publish images, builds the Lite tray app to attach, tags the deploy repository and runs the published-release test.
 
 8 Dec 2026, 08:20 (D1123): Releases 18, 18.5 and 19 removed from the plan; next is the training by role (R30). The owner uploads the videos and keeps their links in the Excel; when all are up, each page is linked to its own.

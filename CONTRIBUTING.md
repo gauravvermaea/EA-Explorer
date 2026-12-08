@@ -11,6 +11,8 @@ ask of every change. Please read it before you open an issue or a pull request.
 3. **Sign off every commit** (`git commit -s`): the Developer Certificate of Origin, below.
 4. **Keep the rules** below (they are the same rules the maintainers and the AI agents follow, [AGENTS.md](AGENTS.md)).
 5. **Be kind**: [CODE_OF_CONDUCT.md](CODE_OF_CONDUCT.md).
+6. **Picking up the work?** [claude/continuity.md](claude/continuity.md) says where it stands, how a release is done
+   end to end and what comes next, for a person or an AI agent continuing it (D1125).
 
 ## Licence and sign-off
 

@@ -1,5 +1,8 @@
 # EA Explorer
 
+New to this project, or on another account? Read [claude/continuity.md](claude/continuity.md) first: how the
+owner works with Claude and where the work stands (D1125).
+
 Read [AGENTS.md](AGENTS.md) before doing anything: how the owner works (write code only, never
 install or run things for him, build only when asked, always a clean rebuild), the rules the product
 keeps, and the state of each build phase.
