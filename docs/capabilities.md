@@ -1,4 +1,4 @@
-# What EA Explorer does today (version 17.0.2)
+# What EA Explorer does today (version 17.1.0)
 
 One page for anyone weighing EA Explorer up: what is **built and in the box today**, area by area, and what is still
 **planned**, with its build phase. "Planned" adds to what is already there; it does not mean an area is missing.
@@ -16,6 +16,15 @@ Every phase in detail: [build-phases.md](build-phases.md). Decisions: [decisions
 | Documents and libraries | Document management (Mayan EDMS) inside projects, the reference library, the enterprise and project libraries with search |
 | Integration | A REST API (OpenAPI), signed webhooks, Excel and CSV in and out with mappings, model packages, the MCP server; discovery: OData feeds read, pushes taken and documents read by AI, proposed as deliveries to review (Release 3, in progress) |
 | Operations | One command (`eax`, full screen or numbered menu) and a console, start-up in two tiers, health, tagged backups and restores, every service switchable, a file explorer in every container |
+
+## New in 17.1.0 (made 8 Dec 2026)
+
+**The tutorials**: 80 lessons in 14 paths (Foundation, ArchiMate, Architect, Project lead and the TOGAF ADM,
+Portfolio, Technology, Business and strategy, Data, Risk and compliance, Model administrator, System administrator,
+Developer, Executive, Capstones), each steps to read and follow on the Protea Insurance sample data, opening with
+Finding your way, with its starting files to load from Excel and its answers, and a printed workbook per path. They are
+kept in their own repository, EA-Explorer-Tutorials (CC BY 4.0), and shown in the website's and Documentation's Tutorials
+section, their downloads at the release's tag (D1127 to D1129).
 
 ## New in Release 17 (17.0.0, released 7 Dec 2026)
 

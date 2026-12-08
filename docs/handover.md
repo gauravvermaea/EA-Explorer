@@ -169,6 +169,10 @@ The working rules, written once (AGENTS.md has them in full):
 
 ## What was just done
 
+8 Dec 2026, 22:30 (D1131): **the Tutorials suite** in the self-test (services/api/eax/testing/tutorials_check.py, tests/test_d1131_tutorials_check.py): every tutorial file downloaded from EA-Explorer-Tutorials, every lesson's loads run in models of the run's own, every answer file read; run in every full test, a Tutorials card on its summary page (eaxcli/fullreport.py, run_summary.tutorials). Written, not run. In 17.1.0.
+
+8 Dec 2026, 22:15 (D1130): **17.1.0 made**: the tutorials in a release. version.toml 17.1.0, migration 0140, notes releases/17.1.0.md. The owner runs work/release-17.1.0.ps1 (tutorials pushed and tagged v17.1.0, workbooks printed, website built, freeze, check, tag, Publish images, the Lite exe, the deploy repository, the published-release test), then publishes the GitHub release with the Lite exe by hand.
+
 8 Dec 2026, 22:00 (D1129): **Tutorials, phases 3 to 10 built** (the owner asked for all of them at once): 73 more lessons, so all 80 are written, and 85 more files from tools/tutorial_files.py, all in EA-Explorer-Tutorials. The owner pushes the tutorials repository (lessons and catalogue together; the .xlsx, .zip and .http files in batches), runs eax site pdfs --tutorials (14 workbooks) and eax site build, and reviews the set. Next: his review of all 80 (phase 10's review); then the in-app copy with the next release.
 
 8 Dec 2026, 21:00 (D1128): **Tutorials, phase 2 of 10 (Foundation) built**: lessons F-01 to F-07 and their files (protea-starter.xlsx and the F-04 to F-07 question and answer files, made by tools/tutorial_files.py from the sample estate) in EA-Explorer-Tutorials; the Foundation workbook is printed by eax site pdfs (build_manuals.py --tutorials). Phase 1 accepted. The owner pushes the tutorials repository, runs eax site pdfs (the workbook) and eax site build, and pushes both. Next: phase 3, ArchiMate in EA Explorer, once he accepts phase 2.

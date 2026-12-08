@@ -347,6 +347,15 @@
     "versions/0139_release_17_0_2.py": "79c49cb561b2028890aa3f57a704e3b1e75aeaa59407ba285324c0aa65149712",
     "sql/0139_release_17_0_2.sql": "8f725550ad69785fa056a3c7a3c8f816c6198e7ffd1ac9236a3436617ecd05c7"
    }
+  },
+  {
+   "version": "17.1.0",
+   "from": "17.0.2",
+   "head": "0140_release_17_1_0",
+   "files": {
+    "versions/0140_release_17_1_0.py": "33b9e6f658e5fc6f1e54bb2a0b592195a0645089d3b89bec3d8c41f9c4617bd7",
+    "sql/0140_release_17_1_0.sql": "8203d0c0db7657420a73f7c6eff8fc5ee5363264b257de0d212eda5e0415fb4d"
+   }
   }
  ]
 }

@@ -469,6 +469,31 @@ def creation_tests(r: Run, tokens: dict[str, str], ids: dict[str, str]) -> dict[
     return counts
 
 
+def tutorial_tests(r: Run, tokens: dict[str, str], ids: dict[str, str]) -> dict[str, int]:
+    """The tutorials, as a learner does them (tutorials_check.py, D1131): every file downloaded from the tutorials
+    repository, every load its lesson makes run in models of the run's own (removed at the end), every answer file read.
+    A suite of its own, with a card of its own on the full test's summary page."""
+    from .. import __version__
+    from . import tutorials_check
+    token = tokens.get("super-admin", "")
+    if not token:
+        r.recorder("tutorials")("tutorial: the tutorials", "skipped", "no Super Admin test account", 0)
+        return {}
+
+    def register(kind: str, ident: str, name: str) -> None:
+        with r.engine.begin() as conn:
+            store.add_fixture(conn, r.id, kind, ident, name)
+        if kind == "model":
+            try:
+                fixtures.mark_model(r.repo, ident)
+            except Exception as exc:  # noqa: BLE001 - still removed at the end; only the lists may show it meanwhile
+                r.log(f"tutorials: {name} not marked as test data: {exc}")
+    r.log("tutorials: every file downloaded, every lesson's loads run in models of the run's own, every answer read")
+    counts = tutorials_check.run(API, token, ids, r.recorder("tutorials"), register, r.log, version=__version__)
+    r.counts.update({f"tutorials {k}": v for k, v in counts.items()})
+    return counts
+
+
 def api_scenario_tests(r: Run, tokens: dict[str, str], ids: dict[str, str]) -> dict[str, int]:
     """The API scenarios (api_scenarios.py, D1019): each screen's or workflow's calls in order, positive and negative,
     each making and removing its own data; a model of a scenario's own is also recorded as the run's test data, so the
@@ -1258,6 +1283,8 @@ def cmd_run(args) -> int:
                 saved_cases(r, tokens, ids)                # the API test harness's saved cases (R3.16)
                 if not area or area in ("models", "projects"):
                     creation_tests(r, tokens, ids)           # models and projects made every way (D1007)
+                if not area:
+                    tutorial_tests(r, tokens, ids)           # the tutorials, as a learner does them (D1131)
                 negative_tests(r, spec, tokens, ids, area)   # bad input to every endpoint (R3.9)
                 if not area:                                 # data discovery and ingestion, black-box (R3 epic)
                     from . import discovery_check
@@ -1369,7 +1396,7 @@ def _close_access(engine, run_id: int, by: str, repo=None) -> None:
 
 STORY_WAIT = 30 * 60              # seconds the story may wait for its project's repository (story.REPO_READY, D1052)
 WHOLE_AGAIN = ("story",)          # suites a repeat plays again whole: any failure in them is recorded (D1046)
-SUITE_NAMES = {"smoke": "Smoke", "api": "API", "api-scenario": "API scenarios", "ui": "Pages and journeys", "story": "The story", "db": "Database", "jobs": "Jobs", "mcp": "MCP", "security": "Security", "reports": "Reports",
+SUITE_NAMES = {"smoke": "Smoke", "api": "API", "api-scenario": "API scenarios", "ui": "Pages and journeys", "story": "The story", "db": "Database", "jobs": "Jobs", "mcp": "MCP", "tutorials": "Tutorials", "security": "Security", "reports": "Reports",
                "performance": "Performance", "attack": "Attack", "backup": "Backups", "restore": "Restore",
                "risky": "Risky", "replication": "Full site replication"}
 

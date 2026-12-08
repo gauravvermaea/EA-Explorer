@@ -95,6 +95,17 @@ def mcp(results: list[dict]) -> dict | None:
                                  "detail": str(r.get("detail") or "")[:200]} for r in rows][:400]}
 
 
+def tutorials(results: list[dict]) -> dict | None:
+    """The tutorials suite's checks, for a card of their own on the full test's summary page (owner, 8 Dec 2026, 21:15:
+    "add the results into a new tile"; D1131): the counts, and each check with its outcome."""
+    rows = [r for r in results if r.get("suite") == "tutorials"]
+    if not rows:
+        return None
+    count = {k: sum(1 for r in rows if r.get("outcome") == k) for k in ("passed", "failed", "warning", "skipped")}
+    return {**count, "checks": [{"name": str(r.get("name") or "").removeprefix("tutorial: ")[:120], "outcome": r.get("outcome"),
+                                 "detail": str(r.get("detail") or "")[:200]} for r in rows][:600]}
+
+
 def make(detail: dict, folder: Path | None) -> dict[str, Any]:
     """The summary of a finished run from store.run_detail() and its folder's files."""
     run, hs, t = detail.get("run") or {}, detail.get("health") or {}, detail.get("tally") or {}
@@ -108,6 +119,7 @@ def make(detail: dict, folder: Path | None) -> dict[str, Any]:
         "by_suite": {s: {k: int(v.get(k) or 0) for k in ("passed", "failed", "warning", "skipped")}
                      for s, v in (hs.get("suites") or {}).items()},
         "mcp": mcp(detail.get("results") or []),
+        "tutorials": tutorials(detail.get("results") or []),
         "coverage": coverage(_load(folder, "coverage.json")),
         "screens": _screens(_load(folder, "screens-coverage.json")),   # by the journeys (R14.5.1, D924)
         "security": sec,

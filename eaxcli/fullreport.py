@@ -8,6 +8,7 @@ summary; System admin > Self-test > Summary). One card a step:
   code coverage      our code only: the lines run, against the goal, as a ring (the run joined with the unit tests)
   self-test          the counts and the functional health, by suite (the run's summary.json)
   MCP tools          the MCP suite's checks, a card of their own (the self-test's summary.json, "mcp")
+  Tutorials          the tutorials suite's checks, a card of their own (the self-test's summary.json, "tutorials"; D1131)
   security gate      the findings: failing, accepted, no fix yet, new
   attack test        each scanner, whether it was brought up to date, its findings by severity
   backup and restore every check passed or not (backup-restore-<time>/report.json)
@@ -485,6 +486,17 @@ def cards(s: dict) -> list[str]:
                 "something with a preview (and a wrong confirm token refused), the others refusing what is not there.</p>")
         out.append(f'<section class="card"><h2>MCP tools {_state(not bad)}</h2><p class="big">{mc.get("passed", 0)} passed · '
                    f'{mc.get("failed", 0)} failed · {mc.get("skipped", 0)} skipped</p>{body}</section>')
+    tu = run.get("tutorials")
+    if tu:                     # the tutorials, as a learner does them, a card of their own (owner, 8 Dec 2026, D1131)
+        bad = [c for c in tu.get("checks") or [] if c.get("outcome") == "failed"]
+        skipped = [c for c in tu.get("checks") or [] if c.get("outcome") == "skipped"]
+        body = (_rows((c["name"], c.get("detail") or "") for c in bad[:30]) if bad else
+                (_rows((c["name"], c.get("detail") or "") for c in skipped[:5]) if skipped else
+                 "<p>Every tutorial file downloaded from the tutorials repository, every lesson's load previewed, "
+                 "added and committed as the lesson says (the lessons about mistakes showed exactly their mistakes), "
+                 "and every answer file read.</p>"))
+        out.append(f'<section class="card"><h2>Tutorials {_state(not bad)}</h2><p class="big">{tu.get("passed", 0)} passed · '
+                   f'{tu.get("failed", 0)} failed · {tu.get("skipped", 0)} skipped</p>{body}</section>')
     sec = run.get("security")
     if sec:
         out.append(f'<section class="card"><h2>Security gate {_state(not sec.get("failing"))}</h2>' + _rows([
