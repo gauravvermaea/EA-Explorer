@@ -9,7 +9,7 @@ changes, and only the newest is kept.
 | No. | Guide | Version | Date | For |
 |---|---|---|---|---|
 | 01 | [Overview: capabilities and roles](EA-Explorer-01-overview-v3.pdf) | 3 | 8 Dec 2026 | Everyone: sponsors, architects, administrators and developers |
-| 02 | [System architecture and platform developer guide](EA-Explorer-02-architecture-and-platform-developer-v4.pdf) | 4 | 8 Dec 2026 | Platform developers who change EA Explorer itself, and architects who review how it is built |
+| 02 | [System architecture and platform developer guide](EA-Explorer-02-architecture-and-platform-developer-v3.pdf) | 3 | 7 Dec 2026 | Platform developers who change EA Explorer itself, and architects who review how it is built |
 | 03 | [Install guide](EA-Explorer-03-install-v4.pdf) | 4 | 8 Dec 2026 | System administrators installing EA Explorer on a laptop or a server |
 | 04 | [System administrator guide](EA-Explorer-04-system-admin-v3.pdf) | 3 | 8 Dec 2026 | Super Admins, IT Admins and User Admins |
 | 05 | [Day-to-day operations guide](EA-Explorer-05-day-to-day-operations-v3.pdf) | 3 | 8 Dec 2026 | IT Admins and Super Admins who keep EA Explorer running |

@@ -16,10 +16,10 @@
    "title": "System architecture and platform developer guide",
    "audience": "Platform developers who change EA Explorer itself, and architects who review how it is built",
    "purpose": "How EA Explorer is built (its containers, services, databases and code layout) and how a developer gets the code, runs it, changes it, tests it and releases it.",
-   "file": "EA-Explorer-02-architecture-and-platform-developer-v4.pdf",
-   "bytes": 552330,
-   "version": 4,
-   "date": "8 Dec 2026"
+   "file": "EA-Explorer-02-architecture-and-platform-developer-v3.pdf",
+   "bytes": 550827,
+   "version": 3,
+   "date": "7 Dec 2026"
   },
   {
    "id": "03-install",
