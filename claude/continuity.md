@@ -58,15 +58,15 @@ This file adds what those don't: how the owner likes to work with Claude, and th
    `EA-Explorer-Lite.exe`). Until it is published, the deploy page shows that version as "release candidate, to try"
    (D1088) and the Lite download for it fails.
 6. Deploy repo regenerated, committed, tagged vX, pushed. Then `eax test release --published`.
-   The script used for 17.0.2 is `work/release-17.0.2.ps1` (copy it for the next release; work/ can be deleted, so
+   The script used for 17.1.0 is `work/release-17.1.0.ps1` (publishes only; -Restart, -Test when wanted) (copy it for the next release; work/ can be deleted, so
    the steps above are the record).
 
 ## State on 8 Dec 2026
 
 - Accepted: 17.0.0 (videos, operating models, URLs without version, favicon, installers that scale),
   17.0.1 (industry packs from GitHub bring their models; D1118 to D1122), and 17.0.2 (the documentation made again:
-  every picture retaken, the guides printed again; D1124, accepted 8 Dec 2026, D1126). 17.0.2 is the current release,
-  published in full. Three pictures on slow screens (see-whats-new, roll-back-an-update) kept their earlier copies.
+  every picture retaken, the guides printed again; D1124, accepted 8 Dec 2026, D1126), and 17.1.0 (the tutorials and
+  their self-test suite; D1130, D1131, accepted 8 Dec 2026, D1132). 17.1.0 is the current release, published in full. Three pictures on slow screens (see-whats-new, roll-back-an-update) kept their earlier copies.
 - When a release is accepted: README status, releases/README row and "Now:" line, the notes, build-phases, a decision
   row, test_d1066 and this file change from "made" to "accepted <date>".
 - Releases 18, 18.5 and 19 removed (D1123). Industry packs are added in `industry-packs/<id>/` (pack.json + files,
