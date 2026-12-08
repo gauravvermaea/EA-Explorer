@@ -169,6 +169,8 @@ The working rules, written once (AGENTS.md has them in full):
 
 ## What was just done
 
+8 Dec 2026, 22:40 (D1133): **the Tutorials tab**: the tutorials are a self-test suite of their own (`eax test tutorials`, `--film` to film), in every full test, run from System admin > Self-test > Tutorials ("Film it" off by default), its runs, checks by tutorial and videos shown there. New: eax/testing/tutorials_film.py, web TutorialsTab.jsx, GET /api/v1/admin/tests/<run>/tutorials, tests/test_d1133_tutorials_tab.py. Written, not run; needs a rebuild of the api, ops, web and test runner images (`eax clean-restart`). The owner runs the full test next.
+
 8 Dec 2026, 21:40 (D1132): **17.1.0 accepted**, published in full by work/release-17.1.0.ps1 (now publishing only; -Restart and -Test when wanted). The owner runs the full test later (the Tutorials card). Open for 17.2.0: a Tutorials tab on the Self-test page; filming in EA Explorer's screens or in videos/eax-videos (D1060), not yet answered.
 
 8 Dec 2026, 22:30 (D1131): **the Tutorials suite** in the self-test (services/api/eax/testing/tutorials_check.py, tests/test_d1131_tutorials_check.py): every tutorial file downloaded from EA-Explorer-Tutorials, every lesson's loads run in models of the run's own, every answer file read; run in every full test, a Tutorials card on its summary page (eaxcli/fullreport.py, run_summary.tutorials). Written, not run. In 17.1.0.

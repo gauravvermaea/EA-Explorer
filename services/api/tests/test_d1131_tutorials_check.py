@@ -137,4 +137,4 @@ def test_the_full_test_page_shows_a_tutorials_card_and_the_run_has_the_suite():
     text = (REPO / "eaxcli" / "fullreport.py").read_text(encoding="utf-8")
     assert "Tutorials {_state(not bad)}" in text and 'run.get("tutorials")' in text
     run = (REPO / "services" / "api" / "eax" / "testing" / "run.py").read_text(encoding="utf-8")
-    assert "tutorial_tests(r, tokens, ids)" in run and '"tutorials": "Tutorials"' in run
+    assert "tutorial_tests(r, tokens, ids, film=" in run and '"tutorials": "Tutorials"' in run

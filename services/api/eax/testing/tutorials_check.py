@@ -18,7 +18,13 @@ has a card of its own on the full test's summary page.
              must say added.
   answers    every answer file reads, with an answer on every row.
 
-One result each, "tutorial: <id> <what>". Standard library only (urllib), as the other API suites."""
+One result each, "tutorial: <id> <what>". Standard library only (urllib), as the other API suites.
+
+Its own suite, "tutorials" (D1133): run in the full test, or alone from System admin > Self-test > Tutorials or
+`eax test tutorials`. Filmed only when asked (owner, 8 Dec 2026, 22:03: "I need a tab to run these tests with or wothout
+folming"; "Fllming is not on by default command line or UI"): --film, or the tab's "Film it" box. Filmed, the loads are
+done on the screens in a browser, as a learner does them (tutorials_film.py), a video each chain; the same checks are
+made through the API either way."""
 
 from __future__ import annotations
 
@@ -164,14 +170,68 @@ def _wait_load(base: str, token: str, load: str, seconds: int = 900) -> dict:
     return {**(got if isinstance(got, dict) else {}), "status": "did not finish in time"}
 
 
+class ApiDoer:
+    """The loads done through the API (the default; nothing filmed)."""
+    filmed = False
+
+    def __init__(self, base: str, token: str):
+        self.base, self.token = base, token
+
+    def start_chain(self, chain: str, mid: str) -> None:
+        pass
+
+    def end_chain(self, chain: str) -> str:
+        return ""
+
+    def upload(self, mid: str, file: str, content: bytes) -> tuple[str, str]:
+        """(the load's id, why not)."""
+        st, up = upload(self.base, f"/api/v1/models/{mid}/loads", self.token, file, content)
+        load = str(((up.get("load") or {}) if isinstance(up, dict) else {}).get("id") or "")
+        return (load, "") if st in (200, 201, 202) and load else ("", f"the upload answered {st}: {str(up)[:300]}")
+
+    def map(self, load: str) -> str:
+        st, m = call(self.base, "POST", f"/api/v1/loads/{load}/mapping", self.token, {"mapping": CMDB_MAPPING})
+        if st not in (200, 202):
+            return f"mapping its columns answered {st}: {str(m)[:300]}"
+        _wait_task(self.base, self.token, m)
+        return ""
+
+    def forget(self, load: str) -> None:
+        call(self.base, "DELETE", f"/api/v1/loads/{load}", self.token)
+
+    def add(self, load: str) -> str:
+        st, task = call(self.base, "POST", f"/api/v1/loads/{load}/add", self.token)
+        done, why, _a = _wait_task(self.base, self.token, task) if st in (200, 202) else (False, f"answered {st}: {str(task)[:200]}", {})
+        return "" if done else why or "not done"
+
+    def commit(self, mid: str, message: str) -> str:
+        st, c = call(self.base, "POST", f"/api/v1/models/{mid}/changes/commit", self.token, {"message": message}, timeout=600)
+        return "" if st in (200, 201) else f"the commit answered {st}: {str(c)[:300]}"
+
+    def close(self) -> None:
+        pass
+
+
+def pending(base: str, token: str, mid: str) -> int | None:
+    """The run's own uncommitted changes left in a model (None: not known)."""
+    st, page = call(base, "GET", f"/api/v1/models/{mid}/changes", token)
+    return int(page.get("pending_count") or 0) if st == 200 and isinstance(page, dict) else None
+
+
 def run(base: str, token: str, ids: dict[str, str], record: Record, register: Register, log=print,
-        version: str = "", get=fetch) -> dict[str, int]:
-    """Every tutorial's files downloaded, its loads run as its lesson says, its answers read."""
+        version: str = "", get=fetch, doer=None) -> dict[str, int]:
+    """Every tutorial's files downloaded, its loads run as its lesson says, its answers read. doer: how the loads are
+    done (ApiDoer, the default; tutorials_film.ScreenDoer when filmed)."""
+    doer = doer or ApiDoer(base, token)
     counts = {"passed": 0, "failed": 0, "skipped": 0}
 
-    def rec(name: str, outcome: str, detail: str = "", t0: float | None = None) -> None:
+    def rec(name: str, outcome: str, detail: str = "", t0: float | None = None, video: str = "") -> None:
         counts[outcome] = counts.get(outcome, 0) + 1
-        record(f"tutorial: {name}", outcome, detail[:500], int((time.time() - (t0 or time.time())) * 1000))
+        ms = int((time.time() - (t0 or time.time())) * 1000)
+        if video:
+            record(f"tutorial: {name}", outcome, detail[:500], ms, video=video)
+        else:
+            record(f"tutorial: {name}", outcome, detail[:500], ms)
     t0 = time.time()
     ref, cat, why = catalogue(version, get)
     if cat is None:
@@ -210,56 +270,73 @@ def run(base: str, token: str, ids: dict[str, str], record: Record, register: Re
         if st not in (200, 201) or not mid:
             rec(f"{chain}: a model from ArchiMate 4", "failed", f"{st}: {str(made)[:300]}", t1)
             continue
-        for tid, file, how in steps:
-            t2 = time.time()
-            what = f"{tid} loads {file}"
-            content = files.get(f"{tid}/{file}")
-            if content is None:
-                rec(what, "failed", "the file did not download", t2)
+        try:
+            doer.start_chain(chain, mid)
+        except Exception as exc:  # noqa: BLE001 - the browser did not start: the chain is not filmed, the run goes on
+            rec(f"{chain}: filmed", "failed", f"the browser did not start: {str(exc)[:300]}", t1)
+            continue
+        _steps(base, token, chain, mid, steps, files, doer, rec)
+        video = ""
+        try:
+            video = doer.end_chain(chain)
+        except Exception as exc:  # noqa: BLE001 - no video, the results stand
+            log(f"tutorials: {chain}: no video ({exc})")
+        if doer.filmed:
+            rec(f"{chain}: filmed", "passed" if video else "failed", video or "no video was kept", t1, video)
+    doer.close()
+    log(f"tutorials: {counts['passed']} passed, {counts['failed']} failed, {counts['skipped']} skipped (files from {ref})"
+        + (", filmed" if doer.filmed else ""))
+    return counts
+
+
+def _steps(base: str, token: str, chain: str, mid: str, steps, files: dict[str, bytes], doer, rec) -> None:
+    """One chain's loads, in the lessons' order: done by the doer, checked through the API."""
+    for tid, file, how in steps:
+        t2 = time.time()
+        what = f"{tid} loads {file}"
+        content = files.get(f"{tid}/{file}")
+        if content is None:
+            rec(what, "failed", "the file did not download", t2)
+            continue
+        load, why = doer.upload(mid, file, content)
+        if not load:
+            rec(what, "failed", why, t2)
+            continue
+        got = _wait_load(base, token, load)
+        if how == "map":
+            if not got.get("needs_mapping"):
+                rec(what, "failed", f"it should ask for its columns to be mapped; {got.get('status')}: {got.get('message')}", t2)
                 continue
-            st, up = upload(base, f"/api/v1/models/{mid}/loads", token, file, content)
-            load = str(((up.get("load") or {}) if isinstance(up, dict) else {}).get("id") or "")
-            if st not in (200, 201, 202) or not load:
-                rec(what, "failed", f"the upload answered {st}: {str(up)[:300]}", t2)
+            why = doer.map(load)
+            if why:
+                rec(what, "failed", why, t2)
                 continue
             got = _wait_load(base, token, load)
-            if how == "map":
-                if not got.get("needs_mapping"):
-                    rec(what, "failed", f"it should ask for its columns to be mapped; {got.get('status')}: {got.get('message')}", t2)
-                    continue
-                st, m = call(base, "POST", f"/api/v1/loads/{load}/mapping", token, {"mapping": CMDB_MAPPING})
-                if st not in (200, 202):
-                    rec(what, "failed", f"mapping its columns answered {st}: {str(m)[:300]}", t2)
-                    continue
-                _wait_task(base, token, m)
-                got = _wait_load(base, token, load)
-            if got.get("status") != "previewed":
-                rec(what, "failed", f"the preview: {got.get('status')}: {got.get('message') or ''}", t2)
-                continue
-            summary = got.get("summary") or {}
-            if how == "problems":
-                ok, detail = problems_match(tid, got.get("rows") or [])
-                rec(what, "passed" if ok else "failed", detail, t2)
-                call(base, "DELETE", f"/api/v1/loads/{load}", token)
-                continue
-            if summary.get("problem"):
-                bad = [f"{r.get('sheet')} row {r.get('row')}: {'; '.join(r.get('problems') or [])}"
-                       for r in got.get("rows") or [] if r.get("action") == "problem"][:3]
-                rec(what, "failed", f"{summary.get('problem')} problem rows: {' | '.join(bad)}", t2)
-                continue
-            st, task = call(base, "POST", f"/api/v1/loads/{load}/add", token)
-            done, why, _a = _wait_task(base, token, task) if st in (200, 202) else (False, f"answered {st}: {str(task)[:200]}", {})
-            if not done:
-                rec(what, "failed", f"adding the rows: {why}", t2)
-                continue
-            st, c = call(base, "POST", f"/api/v1/models/{mid}/changes/commit", token, {"message": f"Tutorial {tid}: {file}"},
-                         timeout=600)
-            if st not in (200, 201):
-                rec(what, "failed", f"the commit answered {st}: {str(c)[:300]}", t2)
-                continue
-            after = _wait_load(base, token, load, 60)
-            ok = after.get("status") == "added"
-            rec(what, "passed" if ok else "failed",
-                f"{summary.get('new', 0)} new, {summary.get('changed', 0)} changed, committed" if ok else f"the load says {after.get('status')}", t2)
-    log(f"tutorials: {counts['passed']} passed, {counts['failed']} failed, {counts['skipped']} skipped (files from {ref})")
-    return counts
+        if got.get("status") != "previewed":
+            rec(what, "failed", f"the preview: {got.get('status')}: {got.get('message') or ''}", t2)
+            continue
+        summary = got.get("summary") or {}
+        if how == "problems":
+            ok, detail = problems_match(tid, got.get("rows") or [])
+            rec(what, "passed" if ok else "failed", detail, t2)
+            doer.forget(load)
+            continue
+        if summary.get("problem"):
+            bad = [f"{r.get('sheet')} row {r.get('row')}: {'; '.join(r.get('problems') or [])}"
+                   for r in got.get("rows") or [] if r.get("action") == "problem"][:3]
+            rec(what, "failed", f"{summary.get('problem')} problem rows: {' | '.join(bad)}", t2)
+            continue
+        why = doer.add(load)
+        if why:
+            rec(what, "failed", f"adding the rows: {why}", t2)
+            continue
+        why = doer.commit(mid, f"Tutorial {tid}: {file}")
+        if why:
+            rec(what, "failed", why, t2)
+            continue
+        after = _wait_load(base, token, load, 60)
+        left = pending(base, token, mid)
+        ok = after.get("status") == "added" and not left
+        rec(what, "passed" if ok else "failed",
+            f"{summary.get('new', 0)} new, {summary.get('changed', 0)} changed, committed" if ok else
+            f"the load says {after.get('status')}; uncommitted changes left: {left}", t2)

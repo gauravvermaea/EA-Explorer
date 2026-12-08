@@ -82,7 +82,7 @@ This file adds what those don't: how the owner likes to work with Claude, and th
   `catalogue.json` lists them, a lesson is ready when `lessons/<slug>.md` exists, `lessons/README.md` says how one is
   written). The website's Tutorials section is made from it by `tools/tutorials.py`. All 10 phases are built (D1127 to
   D1129): 80 lessons; the owner reviews them as one set.
-  They ship in 17.1.0 (D1130); each release's script tags EA-Explorer-Tutorials v<version> before the website is built. The self-test's Tutorials suite (D1131) downloads every tutorial file and runs every lesson's loads in each full test (tutorials_check.py; a card on the full test's page). Tutorial Excel files are made by `tools/tutorial_files.py` from the sample
+  They ship in 17.1.0 (D1130); each release's script tags EA-Explorer-Tutorials v<version> before the website is built. The self-test's Tutorials suite (D1131) downloads every tutorial file and runs every lesson's loads in each full test (tutorials_check.py; a card on the full test's page). Since D1133 it is a suite of its own with a Tutorials tab on the Self-test page, filmed only when asked (`eax test tutorials --film`, or the tab's box). Tutorial Excel files are made by `tools/tutorial_files.py` from the sample
   estate, never by hand (D1128). No videos for tutorials. Certificates (Release 20, R30) wait until people use EA Explorer.
 - Open: three API self-test checks with no answer (since 16.5); the documentation page takes about 20 seconds to open
   (noticed while taking pictures, worth a look).

@@ -165,8 +165,8 @@ OVERRIDES = {
               "placeholder": "days"},                                     # with delete: runs older than DAYS (R2.43)
              {"key": "--smoke/--detailed", "type": "flags", "choices": ["--smoke", "--detailed"], "required": False},
              {"key": "--suite", "type": "flag-value", "flags": ["--suite"], "required": False,
-              "placeholder": "api|api-scenario|ui|story|db|jobs|mcp|security|reports|performance|attack|backup|all",
-              "choices": ["api", "api-scenario", "ui", "story", "db", "jobs", "mcp", "security", "reports", "performance", "attack", "backup", "all"]},
+              "placeholder": "api|api-scenario|ui|story|tutorials|db|jobs|mcp|security|reports|performance|attack|backup|all",
+              "choices": ["api", "api-scenario", "ui", "story", "tutorials", "db", "jobs", "mcp", "security", "reports", "performance", "attack", "backup", "all"]},
              {"key": "--size", "type": "flag-value", "flags": ["--size"], "required": False, "placeholder": "small|medium|large",
               "choices": ["small", "medium", "large"]},                    # performance: the benchmark's data (R5.18)
              {"key": "--users", "type": "flag-value", "flags": ["--users"], "required": False, "placeholder": "people at once"},
@@ -183,6 +183,7 @@ OVERRIDES = {
              {"key": "--no-sonar", "type": "flag", "required": False},      # full without the SonarQube scan (D823)
              {"key": "--no-dr", "type": "flag", "required": False},         # full without the DR drill (R9.10)
              {"key": "--risky", "type": "flag", "required": False},         # full with the risky suite (D927)
+             {"key": "--film", "type": "flag", "required": False},          # the tutorials filmed, only when asked (D1133)
              {"key": "--keep/--open/--reset", "type": "flags", "choices": ["--keep", "--open", "--reset"], "required": False},   # sonar (R8, D805)
              {"key": "--confirm", "type": "flag-value", "flags": ["--confirm"], "required": False, "placeholder": "installation name"}],
 }

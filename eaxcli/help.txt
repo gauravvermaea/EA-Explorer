@@ -508,7 +508,7 @@ $ {eax} import --all
 > Checks that Docker is running and the config and compose files are valid. Starts nothing.
 $ {eax} check
 
-### test [smoke|full|api-scenario|story|jobs|mcp|reports|security|performance|attack|sonar [--keep|--open|--reset]|backup|backup-restore|restore|jenkins [--only NAMES]|commands [--only NAMES]|failed [run] [--warnings]|watch [run] [--log|--browser]|stop [run]|api <method> <path>|delete <run|all> [--older-than DAYS]|prune <run|full-N|all> [--older-than DAYS]|summary [full-N]|clean] [--yes]
+### test [smoke|full|api-scenario|story|tutorials [--film]|jobs|mcp|reports|security|performance|attack|sonar [--keep|--open|--reset]|backup|backup-restore|restore|jenkins [--only NAMES]|commands [--only NAMES]|failed [run] [--warnings]|watch [run] [--log|--browser]|stop [run]|api <method> <path>|delete <run|all> [--older-than DAYS]|prune <run|full-N|all> [--older-than DAYS]|summary [full-N]|clean] [--yes]
 > Test this installation: smoke or full; only what failed last time; or delete the test data.
 The same two tests as System Admin > Tools > Self-test (owner, 12 Nov 2026, D592: "Smoke or Full. Not too many
 options"); a run started in either place shows in both. Each run first removes any test data earlier runs left
@@ -539,6 +539,10 @@ and IT Admins.
           backups, save the log sizes, allow lists and settings back as they were, reset the second factor of the
           run's own account, and put the run's model back over itself from its own backup; their routes and the
           restores page then count. Never a restart, the installation taken down, the secrets or a full restore.
+  tutorials  only the tutorials suite (part of full, D1131, D1133): every tutorial's files downloaded from the
+          EA-Explorer-Tutorials repository, every lesson's loads done in models of the run's own, every answer file
+          read. --film films it (never on by default): the loads done on the screens in a browser, one video a chain,
+          shown on System Admin > Self-test > Tutorials, where it can also be started, filmed or not.
   security  only the security suite (part of full, R5.17): the front door's headers, the dependencies, the code and
           secrets scans, the attacks of Release 3, ZAP signed in and not, Trivy; a high or critical finding not
           accepted (eax/testing/security_accepted.json) fails it. It also runs by itself every Sunday at 03:20.

@@ -35,6 +35,7 @@ System admin > Scaling. Super Admins and IT Admins (system.operate) only; nobody
   GET  /api/v1/admin/tests/api-scenarios?run=<id>       every API scenario and how each went in that run, or the latest
                                                         run with the api-scenario suite (D1029)
   GET  /api/v1/admin/tests/<run>/files/<path>           a file of the run (run.log, a video, zap.json, trivy-*.json)
+  GET  /api/v1/admin/tests/<run>/tutorials             the tutorials suite's checks and videos of a run (D1133)
   GET  /api/v1/admin/tests/fixtures                     every self-test fixture of every run (?run=)
   POST /api/v1/admin/tests/fixtures/purge               {runs: [ids] | "all", fixtures: [ids], confirm: "DELETE"}: purge
   GET  /api/v1/admin/scaling   PUT /api/v1/admin/scaling   the scaling rules;  GET /api/v1/admin/scaling/load (ops only)"""
@@ -187,6 +188,7 @@ class Tests(MethodView):
                 "journeys": journeys, "pages_only": pages_only, "by": g.user.username,
                 "live_slow": bool(data.get("live_slow")) and "ui" in suites,      # to be watched (R5.20)
                 "risky": risky, "replication": replication,
+                "film": bool(data.get("film")) and "tutorials" in suites,          # the tutorials filmed, only when asked (D1133)
                 **{f"bench_{k}": data.get(f"bench_{k}") for k in ("size", "users", "minutes") if data.get(f"bench_{k}")}}
         from ..testing import waiter
         if waiter.platform_managed():          # no Docker socket (R2.44, D635): the always-on runner service takes it
@@ -378,8 +380,8 @@ class SuiteRuns(MethodView):
     @require_auth("system.operate")
     def get(self, suite):
         """The runs that ran the risky suite or full site replication, with that suite's results counted"""
-        if suite not in ("risky", "replication"):
-            abort(404, message="Not something done here: it is one of risky or replication.")
+        if suite not in ("risky", "replication", "tutorials"):
+            abort(404, message="Not something done here: it is one of risky, replication or tutorials.")
         with store.engine().connect() as conn:
             rows = conn.execute(text("""
                 SELECT r.id, r.state, r.started_by, r.trigger, r.queued_at, r.finished_at, r.folder,
@@ -388,6 +390,36 @@ class SuiteRuns(MethodView):
                   FROM tests.test_results x JOIN tests.test_runs r ON r.id = x.run_id
                  WHERE x.suite = :s GROUP BY r.id ORDER BY r.id DESC LIMIT 30"""), {"s": suite}).mappings().all()
         return {"suite": suite, "runs": [dict(r) for r in rows]}
+
+
+@blp.route("/tests/<int:run_id>/tutorials")
+class TutorialChecks(MethodView):
+    """/api/v1/admin/tests/{run_id}/tutorials: GET the tutorials suite's checks of a run (D1131, D1133): each with its
+    tutorial, what it checked, how it went and why; the videos when it was filmed (play them with .../files/<video>);
+    the chains of loads it does. The Self-test page's Tutorials tab."""
+    @blp.doc(security=SECURITY)
+    @blp.response(200, Free)
+    @require_auth("system.operate")
+    def get(self, run_id):
+        """A run's tutorials checks and videos"""
+        from ..testing import tutorials_check
+        with store.engine().connect() as conn:
+            rows = conn.execute(text("""
+                SELECT name, outcome, detail, duration_ms, coalesce(video, '') AS video FROM tests.test_results
+                 WHERE run_id = :id AND suite = 'tutorials' ORDER BY id"""), {"id": run_id}).mappings().all()
+        checks = []
+        for r in rows:
+            what = str(r["name"]).removeprefix("tutorial: ")
+            first = what.split(" ", 1)[0]
+            tid = first if len(first) == 4 and first[1] == "-" else ""
+            checks.append({"tutorial": tid, "what": what, "outcome": r["outcome"], "detail": r["detail"] or "",
+                           "ms": r["duration_ms"] or 0, "video": r["video"]})
+        count = {k: sum(1 for c in checks if c["outcome"] == k) for k in ("passed", "failed", "skipped", "warning")}
+        return {"run": run_id, "checks": checks, "counts": count,
+                "videos": [{"chain": c["what"].split(":", 1)[0], "video": c["video"]} for c in checks if c["video"]],
+                "chains": [{"chain": ch, "loads": [{"tutorial": t, "file": f, "how": h} for t, f, h in steps]}
+                           for ch, steps in tutorials_check.CHAINS],
+                "repository": tutorials_check.REPO}
 
 
 # ---------------------------------------------------------------- the manual tests (owner, 29 Nov 2026, 11:46)

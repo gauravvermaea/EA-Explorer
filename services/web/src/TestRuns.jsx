@@ -18,6 +18,7 @@ import CoverageCharts from "./CoverageCharts";
 import FullSummary from "./FullSummary";
 import ApiScenariosTab from "./ApiScenariosTab";
 import StoryTab from "./StoryTab";
+import TutorialsTab from "./TutorialsTab";
 import TestWatch from "./TestWatch";
 import { Phases } from "./TestPhases";
 import { journey, makeFrame, sweep } from "./selfTestDriver.js";
@@ -32,6 +33,7 @@ const SUITES = [
   ["api-scenario", "API scenarios", "each screen's and workflow's calls in order, without a browser: positive and negative, each making and removing its own data, the data read back and checked, each refusal's words checked (D1019, docs/api-scenarios.md)"],
   ["ui", "Browser", "the main journeys through the screens"],
   ["story", "The story", "one connected story through the screens: the admin, model admin, project lead, architect, approver and stakeholder taking turns, a picture a scene (the Story tab; D1026)"],
+  ["tutorials", "Tutorials", "every tutorial's files downloaded from the tutorials repository, every lesson's loads done in models of the run's own, every answer file read (the Tutorials tab, where it can also be filmed; D1131, D1133)"],
   ["db", "Database", "read-only checks of the database"],
   ["jobs", "Jobs", "the job queue: the runner takes jobs, the alert checks run, nothing stuck or left by a stopped runner, every scheduled job has its lock, and Cancel, Move and Kill work (on probe jobs, rolled back) (R5.46)"],
   ["mcp", "MCP", "the MCP server over HTTP, as an AI client calls it: every tool listed, every tool that reads called with the run's own data (never a server error), a change kept as the person's own, refused without a token, with a read-only token and without the role, and every call in the AI activity log"],
@@ -178,7 +180,7 @@ export default function SelfTest() {
         named <code>self_test_&lt;id&gt;_&lt;n&gt;</code> and tests only inside them, so nothing else changes and runs can be repeated.
         The same runs come from <code>eax test</code> and CI. Fixtures stay until you purge them (Test fixtures).</p>
       <div className="tabs sub" role="tablist" aria-label="Self-test">
-        {[["run", "Run"], ["summary", "Summary"], ["history", "History"], ["security", "Security"], ["performance", "Performance"], ["fixtures", "Test data"], ["harness", "API harness"], ["manual", "Manual tests"], ["risky", "Risky tests"], ["replication", "Full site replication"], ["story", "Story"], ["api-scenarios", "API scenarios"]].map(([k, l]) => (
+        {[["run", "Run"], ["summary", "Summary"], ["history", "History"], ["security", "Security"], ["performance", "Performance"], ["fixtures", "Test data"], ["harness", "API harness"], ["manual", "Manual tests"], ["risky", "Risky tests"], ["replication", "Full site replication"], ["story", "Story"], ["tutorials", "Tutorials"], ["api-scenarios", "API scenarios"]].map(([k, l]) => (
           <button key={k} role="tab" aria-selected={tab === k} className={`tab${tab === k ? " on" : ""}`} onClick={() => setTab(k)}>{l}</button>))}
       </div>
       {err && <p className="status bad">{err}</p>}
@@ -200,6 +202,7 @@ export default function SelfTest() {
       {tab === "risky" && data && <SuiteRunsTab kind="risky" runner={data.runner || {}} busy={!!live} onStarted={() => { setTab("run"); void load(); }} onOpen={setOpen} />}
       {tab === "replication" && data && <SuiteRunsTab kind="replication" runner={data.runner || {}} busy={!!live} onStarted={() => { setTab("run"); void load(); }} onOpen={setOpen} />}
       {tab === "story" && data && <StoryTab runs={data.runs} />}
+      {tab === "tutorials" && data && <TutorialsTab busy={!!live} onStarted={() => { setTab("run"); void load(); }} onOpen={setOpen} />}
       {tab === "api-scenarios" && data && <ApiScenariosTab runs={data.runs} />}
       {open && <RunDetail id={open} busy={!!live} onRepeat={repeated} onClose={() => { setOpen(null); void load(); }} />}
       {watchRun !== null && (watchRun || live) && <TestWatch runId={watchRun || live.id} live

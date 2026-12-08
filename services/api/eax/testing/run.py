@@ -469,7 +469,7 @@ def creation_tests(r: Run, tokens: dict[str, str], ids: dict[str, str]) -> dict[
     return counts
 
 
-def tutorial_tests(r: Run, tokens: dict[str, str], ids: dict[str, str]) -> dict[str, int]:
+def tutorial_tests(r: Run, tokens: dict[str, str], ids: dict[str, str], film: bool = False, ticket: str = "") -> dict[str, int]:
     """The tutorials, as a learner does them (tutorials_check.py, D1131): every file downloaded from the tutorials
     repository, every load its lesson makes run in models of the run's own (removed at the end), every answer file read.
     A suite of its own, with a card of its own on the full test's summary page."""
@@ -488,8 +488,16 @@ def tutorial_tests(r: Run, tokens: dict[str, str], ids: dict[str, str]) -> dict[
                 fixtures.mark_model(r.repo, ident)
             except Exception as exc:  # noqa: BLE001 - still removed at the end; only the lists may show it meanwhile
                 r.log(f"tutorials: {name} not marked as test data: {exc}")
-    r.log("tutorials: every file downloaded, every lesson's loads run in models of the run's own, every answer read")
-    counts = tutorials_check.run(API, token, ids, r.recorder("tutorials"), register, r.log, version=__version__)
+    doer = None
+    if film:                                     # only when asked (D1133): the loads done on the screens, a video a chain
+        from . import tutorials_film
+        doer, why = tutorials_film.doer(API, token, ticket, r.dir, r.log)
+        if doer is None:
+            r.recorder("tutorials")("tutorial: filmed", "failed", why, 0)
+            r.log(f"tutorials: not filmed ({why}); done through the API")
+    r.log("tutorials: every file downloaded, every lesson's loads run in models of the run's own, every answer read"
+          + (", filmed on the screens" if doer else ""))
+    counts = tutorials_check.run(API, token, ids, r.recorder("tutorials"), register, r.log, version=__version__, doer=doer)
     r.counts.update({f"tutorials {k}": v for k, v in counts.items()})
     return counts
 
@@ -1143,6 +1151,8 @@ def _repeat_detailed(r: Run, p: dict, spec: dict, tokens: dict[str, str], test_t
         api_scenario_tests(r, test_tokens, ids)
     if "story" in p["suites"] and not role:          # the story again, whole: its parts depend on each other (D1026)
         story_tests(r, ids, ticket)
+    if "tutorials" in p["suites"] and not role:      # the tutorials again, whole: each lesson's load needs the one before (D1133)
+        tutorial_tests(r, tokens, ids, ticket=ticket)
     routes = [x for x in (repeat.fill(rt, ids) for rt in p["routes"]) if x]
     if routes or p["journeys"]:
         names = set(p["journeys"])
@@ -1283,8 +1293,6 @@ def cmd_run(args) -> int:
                 saved_cases(r, tokens, ids)                # the API test harness's saved cases (R3.16)
                 if not area or area in ("models", "projects"):
                     creation_tests(r, tokens, ids)           # models and projects made every way (D1007)
-                if not area:
-                    tutorial_tests(r, tokens, ids)           # the tutorials, as a learner does them (D1131)
                 negative_tests(r, spec, tokens, ids, area)   # bad input to every endpoint (R3.9)
                 if not area:                                 # data discovery and ingestion, black-box (R3 epic)
                     from . import discovery_check
@@ -1297,6 +1305,8 @@ def cmd_run(args) -> int:
                     discovery_projects_check.run(API, tokens, ids, r.recorder("api"))
             if "api-scenario" in suites and not area:   # each screen's calls in order, positive and negative (D1019)
                 api_scenario_tests(r, test_tokens, ids)
+            if "tutorials" in suites and not area and not role:   # the tutorials, as a learner does them (D1131, D1133)
+                tutorial_tests(r, tokens, ids, film=bool(getattr(args, "film", False)), ticket=ticket)
             guarded = "ui" in suites and _admin_journey(journeys, role, args.pages_only)
             if guarded:                                  # the real banner and schedules, put back however the run ends (D583)
                 admin_before = _admin_guard(tokens, "before", r.log)
@@ -1395,7 +1405,7 @@ def _close_access(engine, run_id: int, by: str, repo=None) -> None:
 
 
 STORY_WAIT = 30 * 60              # seconds the story may wait for its project's repository (story.REPO_READY, D1052)
-WHOLE_AGAIN = ("story",)          # suites a repeat plays again whole: any failure in them is recorded (D1046)
+WHOLE_AGAIN = ("story", "tutorials")          # suites a repeat plays again whole: any failure in them is recorded (D1046)
 SUITE_NAMES = {"smoke": "Smoke", "api": "API", "api-scenario": "API scenarios", "ui": "Pages and journeys", "story": "The story", "db": "Database", "jobs": "Jobs", "mcp": "MCP", "tutorials": "Tutorials", "security": "Security", "reports": "Reports",
                "performance": "Performance", "attack": "Attack", "backup": "Backups", "restore": "Restore",
                "risky": "Risky", "replication": "Full site replication"}
@@ -1575,6 +1585,8 @@ def main(argv: list[str] | None = None) -> int:
     a.add_argument("--repeat", type=int, default=None, help="repeat run N's failed checks (0: the newest finished run)")
     a.add_argument("--warnings", action="store_true", help="with --repeat: its warnings too")
     a.add_argument("--live-slow", action="store_true", help="slow motion and pause after each step, to be watched (R5.20)")
+    a.add_argument("--film", action="store_true", help="the tutorials filmed: their loads done on the screens, a video a chain "
+                                                         "(D1133); never on by default")
     a.add_argument("--bench-size", default="small", choices=["small", "medium", "large"], help="the benchmark's data (R5.18)")
     a.add_argument("--bench-users", type=int, default=20, help="people at once in the load test (R5.18)")
     a.add_argument("--bench-minutes", type=float, default=2, help="minutes of the load test (R5.18)")

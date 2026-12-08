@@ -202,10 +202,10 @@ def test_both_endpoints_are_for_whoever_runs_the_self_test():
 # ---------------------------------------------------------------- the tabs
 def test_each_has_its_own_tab():
     jsx = _src("services/web/src/TestRuns.jsx")
-    assert '["story", "Story"], ["api-scenarios", "API scenarios"]]' in jsx
+    assert '["story", "Story"], ["tutorials", "Tutorials"], ["api-scenarios", "API scenarios"]]' in jsx
     assert '{tab === "api-scenarios" && data && <ApiScenariosTab runs={data.runs} />}' in jsx
     assert 'import ApiScenariosTab from "./ApiScenariosTab";' in jsx
-    assert '["story", "Story"], ["api-scenarios", "API scenarios"]] }' in _src("services/web/src/adminNav.js")
+    assert '["story", "Story"], ["tutorials", "Tutorials"], ["api-scenarios", "API scenarios"]] }' in _src("services/web/src/adminNav.js")
 
 
 def test_the_story_tab_shows_the_plan_with_no_run():

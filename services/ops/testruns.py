@@ -33,7 +33,7 @@ import threading
 import time
 
 H: dict = {}                                   # ops.py's globals: docker, containers, jobs, _in_background...
-SUITES = ("api", "api-scenario", "ui", "story", "db", "jobs", "mcp", "security", "reports", "performance", "attack", "backup", "restore")   # story (D1026); performance (R5.18); attack (R8.2); backup (R2.45), then restore (R3.8, the command line only)
+SUITES = ("api", "api-scenario", "ui", "story", "tutorials", "db", "jobs", "mcp", "security", "reports", "performance", "attack", "backup", "restore")   # story (D1026); performance (R5.18); attack (R8.2); backup (R2.45), then restore (R3.8, the command line only)
 # only when asked for by name, never in the full test (owner, 15 Nov 2026: "I dont want full test to run performance test"; R5.29)
 ON_DEMAND = ("performance", "attack")            # by name only, never in the full test (R5.29, R8.2)
 FULL_SUITES = tuple(s for s in SUITES if s not in ON_DEMAND)
@@ -704,7 +704,8 @@ def _trivy(hostdir: str, images: list[str], say) -> None:
 def run_sequence(level: str, suites: list[str], role: str = "", area: str = "", watch: bool = False, run_id: int = 0,
                  by: str = "", trigger: str = "web", follow=None, journeys: list[str] | None = None,
                  pages_only: bool = False, repeat: int | None = None, warnings: bool = False,
-                 bench: dict | None = None, live_slow: bool = False, risky: bool = False, replication: bool = False) -> dict:
+                 bench: dict | None = None, live_slow: bool = False, risky: bool = False, replication: bool = False,
+                 film: bool = False) -> dict:
     """The whole run: the runner, then (detailed with security) ZAP and Trivy, then collect. Returns {run_id, folder, code}."""
     say = follow or (lambda _m: None)
     with _lock:
@@ -753,6 +754,8 @@ def run_sequence(level: str, suites: list[str], role: str = "", area: str = "", 
             cmd.append("--replication")
         if live_slow:                                  # slow motion and pause after each step, to be watched (R5.20)
             cmd.append("--live-slow")
+        if film and "tutorials" in suites:             # the tutorials filmed, only when asked (D1133)
+            cmd.append("--film")
         for k, v in (bench or {}).items():             # the benchmark's size, people and minutes (R5.18)
             if v:
                 cmd += [f"--bench-{k}", str(v)]
@@ -892,6 +895,7 @@ def start(body: dict) -> dict:
         "repeat": int(body["repeat"]) if body.get("repeat") is not None else None,   # a repeat (R2.36)
         "warnings": bool(body.get("warnings")), "live_slow": bool(body.get("live_slow")),
         "risky": bool(body.get("risky")), "replication": bool(body.get("replication")),   # D927, D999: checked in run_sequence
+        "film": bool(body.get("film")),                # the tutorials filmed, only when asked (D1133)
         "bench": {k: body.get(f"bench_{k}") for k in ("size", "users", "minutes") if body.get(f"bench_{k}")}}, daemon=True).start()
     return {"run_id": int(body.get("run_id") or 0), "suites": suites, "message": "The self-test is starting."}
 
@@ -945,6 +949,15 @@ def cli(args: list[str]) -> int:
             return 0
     journeys = [args[i + 1] for i, a in enumerate(args) if a == "--journey" and i + 1 < len(args)]
     pages_only = "--pages-only" in args
+    # the tutorials filmed (D1133; owner, 8 Dec 2026, 22:03: "Fllming is not on by default command line or UI"): only
+    # with --film, and only the tutorials suite is filmed (eax test tutorials --film)
+    film = "--film" in args
+    if film and "tutorials" not in suites:
+        print("--film films the tutorials only: eax test tutorials --film. This run is not filmed.", flush=True)
+        film = False
+    elif film:
+        print("The tutorials are filmed: their loads done on the screens in a browser, a video a chain "
+              "(System admin > Self-test > Tutorials).", flush=True)
     if journeys or pages_only:                        # a journey or the page sweep: the browser suite, detailed (D577)
         suites, level = ["ui"], "detailed"
     if picked and level == "smoke":
@@ -990,7 +1003,7 @@ def cli(args: list[str]) -> int:
         return 2
     r = run_sequence(level, suites, role, area, False, by="eax test", trigger="ci" if "--ci" in args else "eax",
                      follow=lambda line: print(line, flush=True), journeys=journeys, pages_only=pages_only, bench=bench,
-                     risky=risky, replication=replication)
+                     risky=risky, replication=replication, film=film)
     if r.get("error"):
         print(f"The self-test could not finish: {r['error']}")
         return 1
