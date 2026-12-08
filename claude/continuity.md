@@ -64,12 +64,11 @@ This file adds what those don't: how the owner likes to work with Claude, and th
 ## State on 8 Dec 2026
 
 - Accepted: 17.0.0 (videos, operating models, URLs without version, favicon, installers that scale),
-  17.0.1 (industry packs from GitHub bring their models; D1118 to D1122).
-- 17.0.2 (D1124): documentation release, everything pushed, tagged and images published; the owner was publishing the
-  GitHub release with the Lite exe. Three pictures failed on slow screens (see-whats-new, roll-back-an-update, maybe
-  read-the-documentation); their old pictures were kept. He said: once uploaded, "we are done".
-  If he says "17.0.2 is accepted": README status, releases/README row and "Now:" line, notes, build-phases R34,
-  a decision row and test_d1066 change from "made" to "accepted <date>".
+  17.0.1 (industry packs from GitHub bring their models; D1118 to D1122), and 17.0.2 (the documentation made again:
+  every picture retaken, the guides printed again; D1124, accepted 8 Dec 2026, D1126). 17.0.2 is the current release,
+  published in full. Three pictures on slow screens (see-whats-new, roll-back-an-update) kept their earlier copies.
+- When a release is accepted: README status, releases/README row and "Now:" line, the notes, build-phases, a decision
+  row, test_d1066 and this file change from "made" to "accepted <date>".
 - Releases 18, 18.5 and 19 removed (D1123). Industry packs are added in `industry-packs/<id>/` (pack.json + files,
   `python tools/industry_packs_index.py` writes index.json) and pushed, no release needed.
 - The old `services/web/src/OperatingModels.css` must be gone (`git rm`); `operating-models.css` replaces it.
