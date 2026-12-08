@@ -740,6 +740,32 @@
     "Ridgeview City Council: where it differs",
     "Karoo Re: where it differs"
    ]
+  },
+  "Tutorials-foundation": {
+   "version": 1,
+   "date": "8 Dec 2026",
+   "for": "17.0.2",
+   "fingerprint": "429a2213cd6f84707241ad6179c5dae2a4e909b15b53206ca23e0906cbb26318",
+   "chapters": {
+    "Finding your way": "f3ed605a161f409756c67899a322036a58949e4361113f7e77f1b5e538978faa",
+    "F-01 Install EA Explorer Lite": "984c2f4d76a695f050609a55dd418633513f62dcd02e59711b603d72f2bdd79a",
+    "F-02 Sign in to a full installation and find your way": "4ae1a6d612d519b66c32aa7768731af807a6d1e89ab8ffd4ead50298fcc894b7",
+    "F-03 Import your first model from Excel": "105796a51c8ad22ea380daca3beee63c58a3076741093b6c2017afdc31dc1ef2",
+    "F-04 Search and navigate a model": "e496f871e3afedabd209595ccebcc27fbcef5b2cc4623730c178b3d21d9d12b7",
+    "F-05 Read a view": "3e20e3c627b7ad3d4c0c022848e03aef30bc134cc824ce4d99f95769c5f7ca11",
+    "F-06 Run your first reports": "e2bd4e2d719a5ec0f76949ff7cdc2eb6b576b0e0738e3f7ae00ef057dd19b437",
+    "F-07 Ask the AI about a model": "1b2ac075947077023f0131a6ced323c770271b1426625581610af38df913262a"
+   },
+   "changed": [
+    "Finding your way",
+    "F-01 Install EA Explorer Lite",
+    "F-02 Sign in to a full installation and find your way",
+    "F-03 Import your first model from Excel",
+    "F-04 Search and navigate a model",
+    "F-05 Read a view",
+    "F-06 Run your first reports",
+    "F-07 Ask the AI about a model"
+   ]
   }
  },
  "site-guides": {
