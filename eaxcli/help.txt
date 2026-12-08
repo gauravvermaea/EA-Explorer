@@ -1088,7 +1088,9 @@ installation with the demo data, then make the website again (shots does that it
             Printed guides (--only: those guides, by id, e.g. 01-overview). Run shots first: the PDFs use its pictures.
             Each guide has its own version: only a guide whose content changed is printed, one version up, as
             EA-Explorer-<id>-v<version>.pdf, and its older files are removed (--all prints every one again). It ends
-            with the git commands to push each guide on its own.
+            with the git commands to push each guide on its own. With the EA-Explorer-Tutorials repository next to
+            this one, each tutorial path's workbook is printed into its workbooks/ first; --tutorials prints only
+            those, no guide.
 $ {eax} site build
 $ {eax} site shots --missing
 $ {eax} site shots --wait-samples 30
@@ -1096,6 +1098,7 @@ $ {eax} site shots --only back-up-now,add-an-entity
 $ {eax} site pdfs
 $ {eax} site pdfs --only 14-emergency
 $ {eax} site pdfs --all
+$ {eax} site pdfs --tutorials
 
 ### document [--console|--web]
 > Every command in full, with examples: in the console (page by page) or as a web page in your browser.

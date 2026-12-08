@@ -137,3 +137,28 @@ def test_the_catalogue_has_14_paths_and_80_tutorials_in_10_phases():
     assert len(cat["paths"]) == 14 and len(cat["tutorials"]) == 80
     assert {t["phase"] for t in cat["tutorials"]} == set(range(2, 11)) and set(cat["phases"]) == {str(n) for n in range(1, 11)}
     assert T.check(cat, where, ROLES) == []
+
+
+def test_eax_site_pdfs_tutorials_prints_the_workbooks_alone(tmp_path, monkeypatch):
+    """Owner, 8 Dec 2026, 20:38: "All we want to print is tutortials ... give command for tutorials only":
+    eax site pdfs --tutorials runs the workbooks' print and the website, never the guides'."""
+    sys.path.insert(0, str(REPO))
+    from eaxcli import site_cli
+    where = _repo(tmp_path)
+    monkeypatch.setenv("EAX_TUTORIALS", str(where))
+    ran: list[list[str]] = []
+    monkeypatch.setattr(site_cli, "compose", lambda args, **_k: ran.append(args) or 0)
+    monkeypatch.setattr(site_cli, "say", lambda *_a, **_k: None)
+
+    class Builder:
+        TUT = T
+
+        @staticmethod
+        def build(write=True):
+            return []
+    monkeypatch.setattr(site_cli, "_builder", lambda: Builder)
+    assert site_cli.main(["pdfs", "--tutorials"]) == 0
+    printed = [a for a in ran if "/repo/tools/build_manuals.py" in a]
+    assert len(printed) == 1 and "--tutorials" in printed[0]
+    assert not any("/repo/documents" in a for args in ran for a in args)
+

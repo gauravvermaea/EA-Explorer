@@ -6,7 +6,8 @@
                                          the How do I pages' pictures taken from this installation's own screens,
                                          then the website made again
     eax site pdfs [--only ID,ID] [--all] the printed guides (docs/manuals/manuals.json) as PDFs in documents/, and
-                                         the tutorials' workbooks in EA-Explorer-Tutorials/workbooks (D1127),
+                                         the tutorials' workbooks in EA-Explorer-Tutorials/workbooks (D1127);
+                                         --tutorials prints the workbooks alone, no guide,
                                          with the pictures shots took (D783); then the website made again, with them.
                                          Only a guide whose content changed is printed, one version up (R15.1);
                                          --all prints every one again. Ends with the git commands, one guide each (D1064)
@@ -25,7 +26,8 @@ from pathlib import Path
 
 from .core import EAX, ROOT, Failure, compose, say
 
-USAGE = f"Usage: {EAX} site build|check|shots|pdfs [--only PAGE,PAGE] [--missing] [--wait-samples MINUTES] [--all]"
+USAGE = (f"Usage: {EAX} site build|check|shots|pdfs [--only PAGE,PAGE] [--missing] [--wait-samples MINUTES] [--all] "
+         "[--tutorials]")
 
 
 def _builder():
@@ -93,16 +95,25 @@ def main(rest: list[str]) -> int:
     if what not in ("build", "check", "shots", "pdfs"):
         raise Failure(USAGE)
     if what == "pdfs":
-        bad = [a for a in rest[1:] if a.startswith("--") and a not in ("--only", "--all")]
+        bad = [a for a in rest[1:] if a.startswith("--") and a not in ("--only", "--all", "--tutorials")]
         if bad:
             raise Failure(USAGE)
-        compose(["--profile", "test", "build", "testrunner"])
+        only_tutorials = "--tutorials" in rest[1:]   # the tutorials' workbooks alone, no guide (owner, 8 Dec 2026, 20:38)
         tutorials = _builder().TUT.folder(Path(ROOT))
+        if only_tutorials and tutorials is None:
+            raise Failure("No EA-Explorer-Tutorials repository next to this one: nothing to print for --tutorials.")
+        compose(["--profile", "test", "build", "testrunner"])
         if tutorials is not None:   # the tutorials' workbooks first (D1127), so the guides' git commands come last
             say("Printing the tutorials' workbooks in the test runner...")
             compose(workbooks_command(tutorials, rest[1:]))
             say(f"The workbooks are in {tutorials / 'workbooks'}. Push them from there, one at a time: "
                 "git add -A -- workbooks/EA-Explorer-Tutorials-<path>*.pdf, then commit and push.")
+        if only_tutorials:
+            say("Making the website again, with the workbooks...")
+            problems = _builder().build(write=True)
+            for p in problems:
+                say(f"  {p}", "red")
+            return 1 if problems else 0
         say("Printing the guides in the test runner (Chromium): a few minutes...")
         compose(pdfs_command(rest[1:]))
         say("The guides are in documents/ (EA-Explorer-<nn>-<name>-v<version>.pdf). Making the website again, with them...")
