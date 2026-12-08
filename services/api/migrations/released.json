@@ -329,6 +329,15 @@
     "sql/0136_r17_operating_models.sql": "d85aeae6ef3900360d0c89eb2e46423594ea1dc595c8c998408a1b158e11d57f",
     "sql/0137_release_17_0_0.sql": "d7226b364c47b503b1703f1d0782fc1706175ad4222460b8f97d847b3aa0170b"
    }
+  },
+  {
+   "version": "17.0.1",
+   "from": "17.0.0",
+   "head": "0138_release_17_0_1",
+   "files": {
+    "versions/0138_release_17_0_1.py": "946f8dd09ef312520b387ef301dbae920bfd2deeece44c3ad9a7d6bad5fe4795",
+    "sql/0138_release_17_0_1.sql": "6f43a67b0257ddfa876b70b465a384c7d27df63f61c925b28f8bc94f67ececb2"
+   }
   }
  ]
 }

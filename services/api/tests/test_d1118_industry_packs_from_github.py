@@ -103,6 +103,9 @@ class Conn:
             def first(self):
                 return self._rows[0] if self._rows else None
 
+        if q.startswith("SET LOCAL"):                                 # the install's short waits (D1121)
+            self.waits = getattr(self, "waits", []) + [q]
+            return R([])
         if "SELECT code FROM core.data_types" in q:              # a model package's metamodel checked (D1119)
             return R([{"code": c} for c in ("text", "long_text", "integer", "decimal", "date", "boolean", "list", "url")])
         if "SELECT code FROM core.rule_types" in q:

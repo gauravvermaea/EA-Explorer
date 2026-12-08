@@ -24,12 +24,13 @@ from urllib.parse import quote
 from flask import Response, g
 from flask.views import MethodView
 from flask_smorest import Blueprint, abort
+from sqlalchemy.exc import DBAPIError
 
 from .. import industry_packs as ip
 from .. import pack_sources as ps
 from ..auth import require_auth
 from ..db import get_engine
-from ..metamodel_edit import EditError
+from ..metamodel_edit import EditError, _db_message
 from .models import Free, FreeIn
 
 blp = Blueprint("industry_packs", __name__, url_prefix="/api/v1", description="The industry packs' files (phase 39)")
@@ -45,6 +46,8 @@ def _run(fn, write: bool = False):
         abort(getattr(exc, "status", 400), message=str(exc))
     except mayan.MayanError as exc:
         abort(exc.status, message=str(exc))
+    except DBAPIError as exc:          # said in words, as the models' calls do (owner's run, 8 Dec 2026: a 500 with no why)
+        abort(403 if "Not allowed" in str(exc.orig) else 409, message=_db_message(exc))
 
 
 @blp.route("/industry-packs")

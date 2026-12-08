@@ -354,6 +354,10 @@ def install(conn, user, source_id: str, pack_id: str, opener=None, store=None, i
     s = next((x for x in sources(conn) if x["id"] == source_id), None)
     if not s:
         raise EditError("No such source of industry packs.", 404)
+    # a lock this cannot get, or a statement that runs on, is said in words in a minute or two, never a request
+    # left waiting (the owner's run, 8 Dec 2026: the install answered 500 after five minutes)
+    conn.execute(text("SET LOCAL lock_timeout = '30s'"))
+    conn.execute(text("SET LOCAL statement_timeout = '180s'"))
     if not PACK_ID.match(str(pack_id or "")):
         raise EditError("No such pack.", 404)
     if pack_id in ip.BY_CODE:
@@ -393,7 +397,14 @@ def install(conn, user, source_id: str, pack_id: str, opener=None, store=None, i
     for f, package in contents:
         if f["kind"] != MODEL:
             continue
-        got = (import_model or _to_library)(conn, m, f, package, user.username)
+        try:
+            got = (import_model or _to_library)(conn, m, f, package, user.username)
+        except EditError:
+            raise
+        except Exception as exc:  # noqa: BLE001 - said in words: which model, and why, with nothing installed
+            raise EditError(f"{m['name']}: its model {f['name']} could not be put in the library "
+                            f"({exc.__class__.__name__}: {' '.join(str(exc).split())[:400]}): nothing was installed.",
+                            500) from exc
         made_models.append(got)
         models = [x for x in models if not (x.get("guid") == got.get("guid"))] + [got]
     gone = [n for n in (other or {}).get("files", []) if n not in {f["name"] for f in m["files"] if f["kind"] != MODEL}]
@@ -441,20 +452,25 @@ def _to_library(conn, m: dict, f: dict, package: dict, actor: str) -> dict:
     man = package.setdefault("manifest", {})
     mm = man.setdefault("model", {})
     name = f.get("model_name") or mm.get("name") or m["name"]
+    conn.execute(text("SELECT set_config('eax.rls_bypass', 'on', true)"))      # every model counts, as a restore's check
     have = conn.execute(text("""SELECT guid::text AS guid, library_state FROM core.models WHERE NOT is_deleted
                                    AND lower(name) = lower(:n) AND version_label = :v"""),
                         {"n": name, "v": m["version"]}).mappings().first()
+    conn.execute(text("SELECT set_config('eax.rls_bypass', '', true)"))
     if have:                                   # installed before: put back in the library if the pack was removed
         if have["library_state"] == "withdrawn":
             mo.withdraw(conn, have["guid"], actor, restore=True)
         return {"file": f["name"], "name": name, "version": m["version"], "guid": have["guid"], "state": "there already"}
     mm.update(kind="reference", version=m["version"], industry=mm.get("industry") or m["industry"])
+    conn.execute(text("SAVEPOINT pack_model_root"))          # as a restore does (backups.py): a try under the root undone
     try:
         out = mo.import_package(conn, package, "root", actor, name=name, as_kind="library")
+        conn.execute(text("RELEASE SAVEPOINT pack_model_root"))
         placed = "under " + (out.get("root") or {}).get("name", "its root metamodel")
     except EditError as exc:
         if getattr(exc, "status", 400) != 409:
             raise
+        conn.execute(text("ROLLBACK TO SAVEPOINT pack_model_root"))
         out = mo.import_package(conn, package, "own_root", actor, name=name, as_kind="library")
         placed = "under Root, its metamodel a root of its own"
         _publish(conn, out["root"], actor, m)

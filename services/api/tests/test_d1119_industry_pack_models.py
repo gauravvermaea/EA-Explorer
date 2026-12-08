@@ -133,6 +133,9 @@ def test_the_model_goes_in_the_library_locked_at_the_packs_version(monkeypatch):
     out = ps._to_library(c, m, f, _pkg(), "user_library_admin")
     # its root metamodel first; this installation has none: under Root as a root of its own, both published and locked
     assert [x[0] for x in calls] == ["root", "own_root"] and calls[1][1:] == ("Sample dummy industry model", "library", "1.1.0", "reference")
+    order = [q for q, _p in c.sql if "SAVEPOINT" in q or "rls_bypass" in q]           # as a restore does (D1121)
+    assert order == ["SELECT set_config('eax.rls_bypass', 'on', true)", "SELECT set_config('eax.rls_bypass', '', true)",
+                     "SAVEPOINT pack_model_root", "ROLLBACK TO SAVEPOINT pack_model_root"]
     assert out["state"] == "imported" and out["guid"] == "model-guid" and out["version"] == "1.1.0" and "own" in out["placed"]
     locks = [p["i"] for q, p in c.sql if "SET is_locked = true, library_state = 'published'" in q]
     assert sorted(locks) == [6, 7] and sorted(published) == [(6, "approved"), (7, "approved")]
@@ -181,3 +184,24 @@ def test_the_full_test_installs_the_sample_pack_with_its_model():
     assert neg["kind"] == "negative" and any(s.get("refused") for s in neg["steps"])
     doc = (REPO / "docs" / "api-scenarios.md").read_text(encoding="utf-8")
     assert "AS-111" in doc and "AS-112" in doc
+
+
+def test_whatever_stops_a_model_is_said_in_words_and_installs_nothing(monkeypatch):
+    """The owner's run, 8 Dec 2026: the install answered 500 after five minutes with no why (D1121). Now short waits,
+    a database refusal in words, and anything else stopping the model named with its reason."""
+    T = _t()
+    conn = T.Conn()
+    from eax import audit
+    monkeypatch.setattr(audit, "record", lambda c, **k: None)
+    monkeypatch.setattr(ps, "_running", lambda: "17.0.1")
+
+    def broken(*a):
+        raise RuntimeError("duplicate key value violates unique constraint models_name_version")
+    stored = []
+    with pytest.raises(EditError, match="its model sample-dummy-model.zip could not be put in the library .*duplicate key.*nothing was installed"):
+        ps.install(conn, T.User(), "ea-explorer", SAMPLE.name, T.github(), store=lambda *a: stored.append(a) or "loaded",
+                   import_model=broken)
+    assert ps.installed(conn) == {}
+    assert conn.waits == ["SET LOCAL lock_timeout = '30s'", "SET LOCAL statement_timeout = '180s'"]
+    api = (API / "eax/api/industry_packs.py").read_text(encoding="utf-8")
+    assert "except DBAPIError as exc:" in api and "message=_db_message(exc)" in api
