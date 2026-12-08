@@ -169,6 +169,8 @@ The working rules, written once (AGENTS.md has them in full):
 
 ## What was just done
 
+8 Dec 2026, 20:30 (D1127): **Tutorials, phase 1 of 10 (the overall structure) built**: EA-Explorer-Tutorials holds catalogue.json (14 paths, 80 tutorials), its README, the CC BY 4.0 licence and how a lesson is written; tools/tutorials.py and build_website.py add the Tutorials section (no lesson is written yet, so every tutorial is listed, none linked); links from the README, CONTRIBUTING, the home page, the top bar and the deploy page; test_d1127. The owner pushes the tutorials repository, runs eax site build, and pushes the site. Next: phase 2, Foundation (F-01 to F-07), once he accepts phase 1.
+
 8 Dec 2026, 16:20 (D1126): **17.0.2 accepted**, published in full (the GitHub release with the Lite exe; the deploy page shows it as the newest). The owner is done for now: he builds industry packs on the side and uploads the videos; linking them from the website comes later.
 
 8 Dec 2026, 15:15 (D1125): claude/continuity.md, a note for the next Claude on any account (how the owner works, the security rules, how a release is done, where the work stands), checked in; CLAUDE.md points to it. Keep it current with this file.

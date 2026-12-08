@@ -1,0 +1,114 @@
+"""The tutorials (D1127; owner, 8 Dec 2026, 20:11: "Build it on main website with content on tutorial website. This way
+when someone downloads the repo everything doesnt come"): the lessons are in the EA-Explorer-Tutorials repository,
+tools/tutorials.py makes the website's Tutorials section from it, and a build without it makes the same pages again from
+the ones the last build kept (tutorials/pages.json)."""
+
+from __future__ import annotations
+
+import importlib.util
+import json
+import sys
+from pathlib import Path
+
+import pytest
+
+REPO = Path(__file__).resolve().parents[3]
+spec = importlib.util.spec_from_file_location("tutorials", REPO / "tools" / "tutorials.py")
+T = importlib.util.module_from_spec(spec)
+sys.modules["tutorials"] = T
+spec.loader.exec_module(T)
+ROLES = {"user", "executive", "project-admin", "model-admin", "system-admin", "developer", "platform-developer",
+         "industry-modeller"}
+TITLES = {"load-data-from-excel": ("how-do-i", "Load data from Excel")}
+
+
+def _repo(tmp: Path, lesson: bool = True) -> Path:
+    where = tmp / "EA-Explorer-Tutorials"
+    (where / "lessons").mkdir(parents=True)
+    cat = {"paths": [{"id": "foundation", "letter": "F", "title": "Foundation", "for": "Everyone", "roles": ["user"],
+                      "summary": "Start here.", "phase": 2}],
+           "tutorials": [
+               {"id": "F-01", "path": "foundation", "slug": "f-01-install-lite", "title": "Install Lite", "start": [],
+                "answers": [], "produces": "A running Lite", "phase": 2},
+               {"id": "F-02", "path": "foundation", "slug": "f-02-import-from-excel", "title": "Import from Excel",
+                "start": ["protea-starter.xlsx"], "answers": [], "produces": "The model loaded", "phase": 2}]}
+    (where / "catalogue.json").write_text(json.dumps(cat), encoding="utf-8")
+    if lesson:
+        (where / "lessons" / "f-02-import-from-excel.md").write_text(
+            "---\nid: F-02\ntitle: Import from Excel\nsummary: Load the starter model.\n---\n\n## Steps\n\n"
+            "1. Open **Import and export**: [[load-data-from-excel]].\n", encoding="utf-8")
+        (where / "files" / "F-02").mkdir(parents=True)
+        (where / "files" / "F-02" / "protea-starter.xlsx").write_bytes(b"xlsx")
+    return where
+
+
+def _pages(where: Path, monkeypatch, tmp: Path):
+    monkeypatch.setenv("EAX_TUTORIALS", str(where))
+    return T.pages(REPO, tmp / "site", "17.1.0", TITLES, ROLES)
+
+
+def test_a_path_lists_every_tutorial_and_links_only_the_written_ones(tmp_path, monkeypatch):
+    rows, problems = _pages(_repo(tmp_path), monkeypatch, tmp_path)
+    assert problems == []
+    by = {r["out"]: r for r in rows}
+    assert set(by) == {"tutorials/index.html", "tutorials/foundation.html", "tutorials/f-02-import-from-excel.html"}
+    path = by["tutorials/foundation.html"]["extra_html"]
+    assert "F-01  Install Lite" in path and 'href="f-01-install-lite.html"' not in path and "Being written" in path
+    assert 'href="f-02-import-from-excel.html"' in path
+    assert "1 of 2 tutorials ready" in by["tutorials/index.html"]["extra_html"]
+
+
+def test_a_lesson_downloads_its_files_from_the_tutorials_repository_at_the_release_tag(tmp_path, monkeypatch):
+    rows, _ = _pages(_repo(tmp_path), monkeypatch, tmp_path)
+    page = next(r for r in rows if r["out"] == "tutorials/f-02-import-from-excel.html")
+    assert (f"{T.REPO_URL}/raw/v17.1.0/files/F-02/protea-starter.xlsx") in page["extra_html"]
+    assert "[Load data from Excel](../how-do-i/load-data-from-excel.html)" in page["body_md"]
+    assert page["printable"] and page["section"] == "tutorials/index.html"
+
+
+def test_what_is_wrong_is_named(tmp_path, monkeypatch):
+    where = _repo(tmp_path)
+    (where / "files" / "F-02" / "protea-starter.xlsx").unlink()
+    (where / "lessons" / "z-99-stray.md").write_text("---\nid: Z-99\nsummary: x\n---\n", encoding="utf-8")
+    (where / "lessons" / "f-02-import-from-excel.md").write_text(
+        "---\nid: F-02\nsummary: s\n---\n\n[[no-such-page]]\n", encoding="utf-8")
+    _rows, problems = _pages(where, monkeypatch, tmp_path)
+    text = "\n".join(problems)
+    assert "files/F-02/protea-starter.xlsx is missing" in text
+    assert "lessons/z-99-stray.md is in no path" in text
+    assert "[[no-such-page]] names no page" in text
+
+
+def test_a_build_without_the_repository_makes_the_kept_pages_again(tmp_path, monkeypatch):
+    rows, _ = _pages(_repo(tmp_path), monkeypatch, tmp_path)
+    site = tmp_path / "site"
+    (site / "tutorials").mkdir(parents=True)
+    (site / T.SNAPSHOT).write_text(T.snapshot(rows), encoding="utf-8")
+    monkeypatch.setenv("EAX_TUTORIALS", str(tmp_path / "nowhere"))
+    again, problems = T.pages(tmp_path / "code", site, "17.1.0", TITLES, ROLES)
+    assert problems == [] and T.snapshot(again) == T.snapshot(rows)
+
+
+def test_with_neither_one_page_points_to_the_repository(tmp_path, monkeypatch):
+    monkeypatch.setenv("EAX_TUTORIALS", str(tmp_path / "nowhere"))
+    rows, _ = T.pages(tmp_path / "code", tmp_path / "site", "17.1.0", TITLES, ROLES)
+    assert [r["out"] for r in rows] == ["tutorials/index.html"] and T.REPO_URL in rows[0]["body_md"]
+
+
+def test_the_main_repository_points_to_the_tutorials():
+    web = (REPO / "tools" / "build_website.py").read_text(encoding="utf-8")
+    assert '("tutorials/index.html", "Tutorials")' in web
+    assert "tutorials/index.html" in (REPO / "docs" / "site" / "index.md").read_text(encoding="utf-8")
+    for doc in ("README.md", "CONTRIBUTING.md"):
+        assert "github.com/gauravvermaea/EA-Explorer-Tutorials" in (REPO / doc).read_text(encoding="utf-8"), doc
+    assert "EA-Explorer/tutorials/index.html" in (REPO / "deploy" / "repo" / "index.html").read_text(encoding="utf-8")
+
+
+def test_the_catalogue_has_14_paths_and_80_tutorials_in_10_phases():
+    where = T.folder(REPO)
+    if where is None:
+        pytest.skip("the EA-Explorer-Tutorials repository is not next to this one")
+    cat = T.load(where)
+    assert len(cat["paths"]) == 14 and len(cat["tutorials"]) == 80
+    assert {t["phase"] for t in cat["tutorials"]} == set(range(2, 11)) and set(cat["phases"]) == {str(n) for n in range(1, 11)}
+    assert T.check(cat, where, ROLES) == []

@@ -50,6 +50,9 @@ PDF: press **Print or save as PDF** at the top of the page.
 [Guides](guides/index.html) take a topic from start to end (making a model, restoring, merging a child model, a DR
 site): how its tasks fit together, each task linked to its own How do I page.
 
+[Tutorials](tutorials/index.html) teach EA Explorer by doing it, on the Protea Insurance sample data: a path for each
+role, each tutorial a lesson to follow with its starting files to load from Excel and its answers.
+
 ## Printed guides
 
 [Printed guides](printed-guides/index.html) has the same content as 33 guides to print and keep, each a PDF with a

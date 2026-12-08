@@ -73,6 +73,10 @@ Every command and the console: [docs/command-line-and-console.md](docs/command-l
   page for every task, guides, concepts, every report explained, and 33 printed guides, among them four books: the
   project types guide, scenario planning and Monte Carlo with your AI, discovery with your AI, and the Architect's
   Bible. The same documentation is inside EA Explorer (**Documentation**, beside your name).
+- **Tutorials**: learn it by doing it, on the Protea Insurance sample data: [the Tutorials section of the website](https://gauravvermaea.github.io/EA-Explorer/tutorials/index.html),
+  a path for each role, each tutorial a lesson with its starting files and answers. The lessons and their files are
+  kept in their own repository, [EA-Explorer-Tutorials](https://github.com/gauravvermaea/EA-Explorer-Tutorials)
+  (CC BY 4.0), so this one does not carry them.
 - **Videos**: the YouTube channel [EA Explorer](https://www.youtube.com/@ea-explorer-os).
 - **Every document in this repository**, with what each covers: [docs/index.md](docs/index.md).
 - **The detailed summary**: the full README as it was, with every release, the quick start in full and every

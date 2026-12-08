@@ -1,0 +1,222 @@
+[
+ {
+  "out": "tutorials/index.html",
+  "title": "Tutorials",
+  "body_md": "Learn EA Explorer by doing it, on the Protea Insurance sample data: 14 paths and 80 tutorials, 0 of them ready. Each tutorial is a lesson to read and follow in EA Explorer, with its starting files to load from Excel and its answers to check your work against; each path has a printed workbook. Start with Foundation.\n\nThe lessons and their files are kept in their own repository, [EA-Explorer-Tutorials](https://github.com/gauravvermaea/EA-Explorer-Tutorials) (free to reuse under CC BY 4.0), so the EA Explorer code does not carry them. The files for this release are at its tag, v17.0.2.",
+  "section": "tutorials/index.html",
+  "summary": "Learn EA Explorer by doing it: paths for every role, each tutorial a lesson with its files.",
+  "roles": [],
+  "group": "",
+  "source": "",
+  "printable": false,
+  "extra_html": "<ul class=\"cards\"><li><a href=\"foundation.html\"><strong>F  Foundation</strong><span>Everyone new to EA Explorer. 0 of 7 tutorials ready.</span></a></li><li><a href=\"archimate.html\"><strong>N  ArchiMate in EA Explorer</strong><span>Architects and analysts. 0 of 6 tutorials ready.</span></a></li><li><a href=\"architect.html\"><strong>A  Architect</strong><span>Practising architects. 0 of 8 tutorials ready.</span></a></li><li><a href=\"project-lead.html\"><strong>P  Project lead and the TOGAF ADM</strong><span>Architecture office and project leads. 0 of 12 tutorials ready.</span></a></li><li><a href=\"portfolio.html\"><strong>R  Portfolio and rationalisation</strong><span>Portfolio managers and architects. 0 of 7 tutorials ready.</span></a></li><li><a href=\"technology.html\"><strong>T  Technology</strong><span>Technology and infrastructure architects. 0 of 3 tutorials ready.</span></a></li><li><a href=\"business.html\"><strong>B  Business and strategy</strong><span>Business and strategy architects. 0 of 6 tutorials ready.</span></a></li><li><a href=\"data.html\"><strong>D  Data</strong><span>Data architects and data owners. 0 of 3 tutorials ready.</span></a></li><li><a href=\"risk.html\"><strong>K  Risk and compliance</strong><span>Risk, security and compliance architects. 0 of 3 tutorials ready.</span></a></li><li><a href=\"model-admin.html\"><strong>M  Model administrator</strong><span>Model administrators. 0 of 6 tutorials ready.</span></a></li><li><a href=\"system-admin.html\"><strong>S  System administrator</strong><span>System administrators. 0 of 7 tutorials ready.</span></a></li><li><a href=\"developer.html\"><strong>X  Developer</strong><span>Developers and platform developers. 0 of 6 tutorials ready.</span></a></li><li><a href=\"executive.html\"><strong>E  Executive</strong><span>Executives and sponsors. 0 of 2 tutorials ready.</span></a></li><li><a href=\"capstones.html\"><strong>C  Capstones</strong><span>Anyone who has finished a path. 0 of 4 tutorials ready.</span></a></li></ul>"
+ },
+ {
+  "out": "tutorials/foundation.html",
+  "title": "Foundation",
+  "body_md": "**For:** Everyone new to EA Explorer. Work through the tutorials in order: each one starts where the one before it ends.",
+  "section": "tutorials/index.html",
+  "summary": "Install EA Explorer or Lite, load the Protea Insurance starter model from Excel, and learn to find, read and report on a model.",
+  "roles": [
+   "user",
+   "executive",
+   "project-admin",
+   "model-admin",
+   "system-admin",
+   "developer"
+  ],
+  "group": "",
+  "source": "",
+  "printable": false,
+  "extra_html": "<ol class=\"tutorial-list\"><li class=\"planned\"><strong>F-01  Install EA Explorer Lite</strong><span>A running EA Explorer Lite. Being written.</span></li><li class=\"planned\"><strong>F-02  Sign in to a full installation and find your way</strong><span>Your way around the screens and the help. Being written.</span></li><li class=\"planned\"><strong>F-03  Import your first model from Excel</strong><span>The Protea model loaded. Being written.</span></li><li class=\"planned\"><strong>F-04  Search and navigate a model</strong><span>Five questions answered. Being written.</span></li><li class=\"planned\"><strong>F-05  Read a view</strong><span>Three views explained. Being written.</span></li><li class=\"planned\"><strong>F-06  Run your first reports</strong><span>Three reports read. Being written.</span></li><li class=\"planned\"><strong>F-07  Ask the AI about a model</strong><span>AI answers checked against the model. Being written.</span></li></ol>"
+ },
+ {
+  "out": "tutorials/archimate.html",
+  "title": "ArchiMate in EA Explorer",
+  "body_md": "**For:** Architects and analysts. Work through the tutorials in order: each one starts where the one before it ends.",
+  "section": "tutorials/index.html",
+  "summary": "The ArchiMate 4 layers as EA Explorer holds them: strategy, business, application, technology, motivation, implementation and migration.",
+  "roles": [
+   "user",
+   "industry-modeller"
+  ],
+  "group": "",
+  "source": "",
+  "printable": false,
+  "extra_html": "<ol class=\"tutorial-list\"><li class=\"planned\"><strong>N-01  Strategy: capabilities, value streams and resources</strong><span>The strategy layer. Being written.</span></li><li class=\"planned\"><strong>N-02  Business layer: actors, processes and services</strong><span>The business layer. Being written.</span></li><li class=\"planned\"><strong>N-03  Application layer: components, interfaces and data</strong><span>The application layer. Being written.</span></li><li class=\"planned\"><strong>N-04  Technology layer: nodes, platforms and networks</strong><span>The technology layer. Being written.</span></li><li class=\"planned\"><strong>N-05  Motivation: drivers, goals, principles and requirements</strong><span>The motivation layer. Being written.</span></li><li class=\"planned\"><strong>N-06  Implementation and migration: work packages and plateaus</strong><span>Work packages and plateaus. Being written.</span></li></ol>"
+ },
+ {
+  "out": "tutorials/architect.html",
+  "title": "Architect",
+  "body_md": "**For:** Practising architects. Work through the tutorials in order: each one starts where the one before it ends.",
+  "section": "tutorials/index.html",
+  "summary": "Model a domain as-is, build the core views, design the target, find the gaps and turn them into work packages, trace and check quality.",
+  "roles": [
+   "user"
+  ],
+  "group": "",
+  "source": "",
+  "printable": false,
+  "extra_html": "<ol class=\"tutorial-list\"><li class=\"planned\"><strong>A-01  Model the claims domain as-is</strong><span>The claims domain as it is. Being written.</span></li><li class=\"planned\"><strong>A-02  Relationships and what the metamodel allows</strong><span>Rejected rows understood and fixed. Being written.</span></li><li class=\"planned\"><strong>A-03  Build the core views</strong><span>Structure, cooperation, usage and layered views. Being written.</span></li><li class=\"planned\"><strong>A-04  Design the target as a child model</strong><span>A target model linked to today&#x27;s. Being written.</span></li><li class=\"planned\"><strong>A-05  Compare current and target</strong><span>The differences between two states. Being written.</span></li><li class=\"planned\"><strong>A-06  Gap analysis to work packages</strong><span>A gap view and work packages. Being written.</span></li><li class=\"planned\"><strong>A-07  Trace requirements and principles</strong><span>A traceability view. Being written.</span></li><li class=\"planned\"><strong>A-08  Run a health check</strong><span>Orphans and broken links found and fixed. Being written.</span></li></ol>"
+ },
+ {
+  "out": "tutorials/project-lead.html",
+  "title": "Project lead and the TOGAF ADM",
+  "body_md": "**For:** Architecture office and project leads. Work through the tutorials in order: each one starts where the one before it ends.",
+  "section": "tutorials/index.html",
+  "summary": "Run an architecture project phase by phase: templates, stakeholders, Preliminary to Phase H, requirements, sprints, sign-off and the report.",
+  "roles": [
+   "project-admin",
+   "user"
+  ],
+  "group": "",
+  "source": "",
+  "printable": false,
+  "extra_html": "<ol class=\"tutorial-list\"><li class=\"planned\"><strong>P-01  Choose and tailor a project template</strong><span>A tailored project. Being written.</span></li><li class=\"planned\"><strong>P-02  Stakeholders, concerns, power and interest</strong><span>A stakeholder map and its viewpoints. Being written.</span></li><li class=\"planned\"><strong>P-03  Preliminary: principles, governance and the tailored framework</strong><span>The Preliminary deliverables. Being written.</span></li><li class=\"planned\"><strong>P-04  Phase A: vision, scope and the statement of architecture work</strong><span>The Architecture Vision. Being written.</span></li><li class=\"planned\"><strong>P-05  Phase B: business architecture</strong><span>The business architecture. Being written.</span></li><li class=\"planned\"><strong>P-06  Phase C: data and application architecture</strong><span>The data and application architecture. Being written.</span></li><li class=\"planned\"><strong>P-07  Phase D: technology architecture</strong><span>The technology architecture. Being written.</span></li><li class=\"planned\"><strong>P-08  Phases E and F: opportunities and migration planning</strong><span>Work packages, transition states and the roadmap. Being written.</span></li><li class=\"planned\"><strong>P-09  Phases G and H: implementation governance and change</strong><span>Compliance reviews and change requests. Being written.</span></li><li class=\"planned\"><strong>P-10  Requirements management across the phases</strong><span>Requirements traced through the phases. Being written.</span></li><li class=\"planned\"><strong>P-11  Agile architecture in sprints</strong><span>Two sprints run. Being written.</span></li><li class=\"planned\"><strong>P-12  Reviews, sign-off and the project report</strong><span>A signed-off report as PDF and PowerPoint. Being written.</span></li></ol>"
+ },
+ {
+  "out": "tutorials/portfolio.html",
+  "title": "Portfolio and rationalisation",
+  "body_md": "**For:** Portfolio managers and architects. Work through the tutorials in order: each one starts where the one before it ends.",
+  "section": "tutorials/index.html",
+  "summary": "Load the application portfolio, assess fit, health and overlap, decide what to keep, invest in, migrate or retire, and build the board pack.",
+  "roles": [
+   "user",
+   "executive"
+  ],
+  "group": "",
+  "source": "",
+  "printable": false,
+  "extra_html": "<ol class=\"tutorial-list\"><li class=\"planned\"><strong>R-01  Load the application portfolio</strong><span>The application inventory. Being written.</span></li><li class=\"planned\"><strong>R-02  Lifecycle, cost and hosting</strong><span>SR-01 read and checked. Being written.</span></li><li class=\"planned\"><strong>R-03  Functional and technical fit: the TIME quadrant</strong><span>SR-18 read and checked. Being written.</span></li><li class=\"planned\"><strong>R-04  Criticality against technical health</strong><span>SR-19 read and checked. Being written.</span></li><li class=\"planned\"><strong>R-05  Overlaps by capability</strong><span>SR-25 and the rationalisation candidates. Being written.</span></li><li class=\"planned\"><strong>R-06  Decide keep, invest, migrate or retire, and record it</strong><span>The target state with every decision. Being written.</span></li><li class=\"planned\"><strong>R-07  Waves, roadmap, business case and board pack</strong><span>A board pack. Being written.</span></li></ol>"
+ },
+ {
+  "out": "tutorials/technology.html",
+  "title": "Technology",
+  "body_md": "**For:** Technology and infrastructure architects. Work through the tutorials in order: each one starts where the one before it ends.",
+  "section": "tutorials/index.html",
+  "summary": "The technology portfolio and its lifecycle, cloud migration in waves, standards and a refresh roadmap.",
+  "roles": [
+   "user"
+  ],
+  "group": "",
+  "source": "",
+  "printable": false,
+  "extra_html": "<ol class=\"tutorial-list\"><li class=\"planned\"><strong>T-01  Technology portfolio and lifecycle</strong><span>The technology portfolio. Being written.</span></li><li class=\"planned\"><strong>T-02  Cloud migration in waves</strong><span>Migration waves as transition states. Being written.</span></li><li class=\"planned\"><strong>T-03  Standards and a refresh roadmap</strong><span>Standards and a refresh roadmap. Being written.</span></li></ol>"
+ },
+ {
+  "out": "tutorials/business.html",
+  "title": "Business and strategy",
+  "body_md": "**For:** Business and strategy architects. Work through the tutorials in order: each one starts where the one before it ends.",
+  "section": "tutorials/index.html",
+  "summary": "Business model canvas, capability maps and maturity, value streams and journeys, operating models and digital transformation.",
+  "roles": [
+   "user",
+   "executive"
+  ],
+  "group": "",
+  "source": "",
+  "printable": false,
+  "extra_html": "<ol class=\"tutorial-list\"><li class=\"planned\"><strong>B-01  Business model canvas and value proposition</strong><span>The canvas. Being written.</span></li><li class=\"planned\"><strong>B-02  Capability map</strong><span>A capability map. Being written.</span></li><li class=\"planned\"><strong>B-03  Capability maturity heat map</strong><span>A maturity heat map. Being written.</span></li><li class=\"planned\"><strong>B-04  Value streams and customer journeys</strong><span>A value stream view. Being written.</span></li><li class=\"planned\"><strong>B-05  Operating model: current, target and the gap list</strong><span>Two operating models and their gaps. Being written.</span></li><li class=\"planned\"><strong>B-06  Digital transformation: from the business model to platforms</strong><span>A trace from business model to platforms. Being written.</span></li></ol>"
+ },
+ {
+  "out": "tutorials/data.html",
+  "title": "Data",
+  "body_md": "**For:** Data architects and data owners. Work through the tutorials in order: each one starts where the one before it ends.",
+  "section": "tutorials/index.html",
+  "summary": "Data entities and their owners, flows and lineage, quality, the catalogue and privacy.",
+  "roles": [
+   "user",
+   "developer"
+  ],
+  "group": "",
+  "source": "",
+  "printable": false,
+  "extra_html": "<ol class=\"tutorial-list\"><li class=\"planned\"><strong>D-01  Data entities and ownership</strong><span>A data catalogue with owners. Being written.</span></li><li class=\"planned\"><strong>D-02  Data flows and lineage</strong><span>A data flow view. Being written.</span></li><li class=\"planned\"><strong>D-03  Quality, the catalogue and privacy</strong><span>Quality and privacy findings. Being written.</span></li></ol>"
+ },
+ {
+  "out": "tutorials/risk.html",
+  "title": "Risk and compliance",
+  "body_md": "**For:** Risk, security and compliance architects. Work through the tutorials in order: each one starts where the one before it ends.",
+  "section": "tutorials/index.html",
+  "summary": "Risks, threats and controls, a regulation's obligations as requirements, and the compliance gap report.",
+  "roles": [
+   "user"
+  ],
+  "group": "",
+  "source": "",
+  "printable": false,
+  "extra_html": "<ol class=\"tutorial-list\"><li class=\"planned\"><strong>K-01  Risks, threats and controls</strong><span>Controls against risks. Being written.</span></li><li class=\"planned\"><strong>K-02  A regulation&#x27;s obligations as requirements</strong><span>Obligations traced to requirements. Being written.</span></li><li class=\"planned\"><strong>K-03  The compliance gap report</strong><span>A compliance gap report. Being written.</span></li></ol>"
+ },
+ {
+  "out": "tutorials/model-admin.html",
+  "title": "Model administrator",
+  "body_md": "**For:** Model administrators. Work through the tutorials in order: each one starts where the one before it ends.",
+  "section": "tutorials/index.html",
+  "summary": "Extend the metamodel, bring data in through deliveries, fix and undo loads, publish and version models, use industry packs.",
+  "roles": [
+   "model-admin"
+  ],
+  "group": "",
+  "source": "",
+  "printable": false,
+  "extra_html": "<ol class=\"tutorial-list\"><li class=\"planned\"><strong>M-01  Extend the metamodel safely</strong><span>A new type and attribute. Being written.</span></li><li class=\"planned\"><strong>M-02  Attributes and picklists</strong><span>Attributes with allowed values. Being written.</span></li><li class=\"planned\"><strong>M-03  Delivery sources, the import folder, accept and decline</strong><span>Deliveries accepted and declined. Being written.</span></li><li class=\"planned\"><strong>M-04  Fix failed rows and undo a load</strong><span>A clean load. Being written.</span></li><li class=\"planned\"><strong>M-05  Publish, lock and version models</strong><span>A published version. Being written.</span></li><li class=\"planned\"><strong>M-06  The library and industry packs</strong><span>A reference model from an industry pack. Being written.</span></li></ol>"
+ },
+ {
+  "out": "tutorials/system-admin.html",
+  "title": "System administrator",
+  "body_md": "**For:** System administrators. Work through the tutorials in order: each one starts where the one before it ends.",
+  "section": "tutorials/index.html",
+  "summary": "Install and size EA Explorer, manage people and access, back up and restore, upgrade and roll back, diagnose, and look after Lite.",
+  "roles": [
+   "system-admin"
+  ],
+  "group": "",
+  "source": "",
+  "printable": false,
+  "extra_html": "<ol class=\"tutorial-list\"><li class=\"planned\"><strong>S-01  Install the full EA Explorer</strong><span>A running installation. Being written.</span></li><li class=\"planned\"><strong>S-02  Sizing and sites</strong><span>A sized installation. Being written.</span></li><li class=\"planned\"><strong>S-03  Users, roles and access</strong><span>People with the right roles. Being written.</span></li><li class=\"planned\"><strong>S-04  Back up, restore and a disaster recovery drill</strong><span>A restored installation. Being written.</span></li><li class=\"planned\"><strong>S-05  Upgrade and roll back</strong><span>An upgraded installation. Being written.</span></li><li class=\"planned\"><strong>S-06  Diagnose and self-test</strong><span>A clean diagnosis. Being written.</span></li><li class=\"planned\"><strong>S-07  Lite: backups to OneDrive or GitHub</strong><span>Lite backed up off the computer. Being written.</span></li></ol>"
+ },
+ {
+  "out": "tutorials/developer.html",
+  "title": "Developer",
+  "body_md": "**For:** Developers and platform developers. Work through the tutorials in order: each one starts where the one before it ends.",
+  "section": "tutorials/index.html",
+  "summary": "The API, syncing from other systems, MCP with Claude, Superset reports and building an industry pack.",
+  "roles": [
+   "developer",
+   "platform-developer"
+  ],
+  "group": "",
+  "source": "",
+  "printable": false,
+  "extra_html": "<ol class=\"tutorial-list\"><li class=\"planned\"><strong>X-01  The API: reading models</strong><span>Models read through the API. Being written.</span></li><li class=\"planned\"><strong>X-02  The API: writing and importing</strong><span>Content written through the API. Being written.</span></li><li class=\"planned\"><strong>X-03  Sync from another system</strong><span>An automated import. Being written.</span></li><li class=\"planned\"><strong>X-04  MCP with Claude</strong><span>Questions answered by an agent. Being written.</span></li><li class=\"planned\"><strong>X-05  Build a Superset report</strong><span>A new report. Being written.</span></li><li class=\"planned\"><strong>X-06  Build and publish an industry pack</strong><span>A pack on GitHub. Being written.</span></li></ol>"
+ },
+ {
+  "out": "tutorials/executive.html",
+  "title": "Executive",
+  "body_md": "**For:** Executives and sponsors. Work through the tutorials in order: each one starts where the one before it ends.",
+  "section": "tutorials/index.html",
+  "summary": "Read the dashboards and follow a decision from strategy to delivery.",
+  "roles": [
+   "executive"
+  ],
+  "group": "",
+  "source": "",
+  "printable": false,
+  "extra_html": "<ol class=\"tutorial-list\"><li class=\"planned\"><strong>E-01  Read the dashboards</strong><span>The CIO, CFO, portfolio and board dashboards read. Being written.</span></li><li class=\"planned\"><strong>E-02  Follow a decision from strategy to delivery</strong><span>A decision traced end to end. Being written.</span></li></ol>"
+ },
+ {
+  "out": "tutorials/capstones.html",
+  "title": "Capstones",
+  "body_md": "**For:** Anyone who has finished a path. Work through the tutorials in order: each one starts where the one before it ends.",
+  "section": "tutorials/index.html",
+  "summary": "Four end-to-end exercises that bring the paths together on a fresh copy of the Protea data.",
+  "roles": [
+   "user",
+   "project-admin"
+  ],
+  "group": "",
+  "source": "",
+  "printable": false,
+  "extra_html": "<ol class=\"tutorial-list\"><li class=\"planned\"><strong>C-01  Acquisition due diligence: two estates, one target</strong><span>Two current states, the overlaps and a combined target. Being written.</span></li><li class=\"planned\"><strong>C-02  Application rationalisation board pack</strong><span>A board-ready pack. Being written.</span></li><li class=\"planned\"><strong>C-03  Regulatory change from start to finish</strong><span>A compliance programme. Being written.</span></li><li class=\"planned\"><strong>C-04  Establish the EA capability</strong><span>An EA capability set up from Preliminary. Being written.</span></li></ol>"
+ }
+]

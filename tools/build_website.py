@@ -104,6 +104,20 @@ def _guide_versions():
 
 
 GV = _guide_versions()
+
+
+def _tutorials():
+    """tools/tutorials.py: the Tutorials section, from the EA-Explorer-Tutorials repository (D1127)."""
+    import importlib.util
+    spec = importlib.util.spec_from_file_location("tutorials", Path(__file__).with_name("tutorials.py"))
+    mod = importlib.util.module_from_spec(spec)
+    sys.modules["tutorials"] = mod
+    spec.loader.exec_module(mod)
+    return mod
+
+
+TUT = _tutorials()
+TUTORIAL_PROBLEMS: list[str] = []
 WIKI = re.compile(r"\[\[([a-z0-9-]+)(?:\|([^\]]+))?\]\]")
 WIKI_MISSES: list[str] = []
 SHOTS = SRC / "shots"
@@ -157,6 +171,7 @@ GROUP_ORDER = ["Start here", "The practice", "Getting around", "Working with con
                "Surveys and maturity", "AI", "Connectors", "Reading and reporting", "Running locally", "The code"]
 SECTIONS = [("index.html", "Home"), ("features.html", "Features"), ("roles/index.html", "Your role"), ("concepts/index.html", "Concepts"),
             ("how-do-i/index.html", "How do I"), ("faq.html", "Questions"), ("guides/index.html", "Guides"),
+            ("tutorials/index.html", "Tutorials"),
             ("printed-guides/index.html", "Printed guides"), ("reports/index.html", "Reports"),
             ("integrate/index.html", "Integrate"),
             ("platform/index.html", "Platform"),
@@ -443,7 +458,21 @@ def collect() -> list[Page]:
                       printable=False, extra_html="<ul class=\"cards-list\">" + "".join(
                           f'<li><a href="{p.stem}.html">{html.escape(_title_of(p.read_text(encoding="utf-8"), p.stem)[0])}</a></li>'
                           for p in notes) + "</ul>"))
+    pages += tutorial_pages()
     return pages
+
+
+def tutorial_pages() -> list[Page]:
+    """The Tutorials section (D1127; owner, 8 Dec 2026, 20:11: "Build it on main website with content on tutorial
+    website"): its lessons are in the EA-Explorer-Tutorials repository next to this one (tools/tutorials.py); without
+    it, the pages the last build kept (tutorials/pages.json) are made again."""
+    titles = {}
+    for d in ("concepts", "how-do-i", "guides", "reports", "integrate", "platform", "roles"):
+        for p in listed(SRC / d):
+            titles[p.stem] = (d, front_matter(p.read_text(encoding="utf-8"))[0].get("title", p.stem.replace("-", " ")))
+    rows, problems = TUT.pages(ROOT, SITE, version(), titles, set(ROLE_NAME))
+    TUTORIAL_PROBLEMS[:] = problems
+    return [Page(**r) for r in rows]
 
 
 CAPABILITIES = ROOT / "docs" / "capabilities.md"
@@ -901,6 +930,7 @@ def build(write: bool = True, made: dict | None = None) -> list[str]:
             if target.startswith("..") or (target not in outs and not target.startswith("assets/")):
                 problems.append(f"{p.source or p.out}: a link to nowhere: {href}")
     problems += WIKI_MISSES
+    problems += TUTORIAL_PROBLEMS
     for code, _name, _line in ROLES:
         if f"roles/{code}.html" not in outs:
             problems.append(f"no page for {code} (docs/site/roles/{code}.md)")
@@ -921,6 +951,7 @@ def build(write: bool = True, made: dict | None = None) -> list[str]:
     printed: dict[str, bytes] = {f"manuals/{g['file']}": (DOCUMENTS / g["file"]).read_bytes() for g in guides if g["bytes"]}
     files["manuals/manuals.json"] = json.dumps({"version": version(), "guides": [g for g in guides if g["bytes"]]}, indent=1)
     files["search.html"] = search_page()
+    files[TUT.SNAPSHOT] = TUT.snapshot([vars(p) for p in pages if p.out.startswith("tutorials/")])
     files["assets/search-index.js"] = search_index(pages)
     for name in ("site.css", "site.js"):
         files[f"assets/{name}"] = (SRC / "assets" / name).read_text(encoding="utf-8")

@@ -78,7 +78,10 @@ This file adds what those don't: how the owner likes to work with Claude, and th
 - He builds industry packs on the side and uploads the videos to YouTube, keeping their links in an Excel.
   When all are up: link each website page (How do I, stories, guides) to its video.
 - The operating model video and its picture.
-- Release 20: training by role with certificates, done with Marketing (R30).
+- Tutorials (D1127, R35): 80 in 14 paths, in 10 phases, in the EA-Explorer-Tutorials repository (clone it next to this one;
+  `catalogue.json` lists them, a lesson is ready when `lessons/<slug>.md` exists, `lessons/README.md` says how one is
+  written). The website's Tutorials section is made from it by `tools/tutorials.py`. Phase 1, the structure, is built;
+  phase 2 is Foundation. No videos for tutorials. Certificates (Release 20, R30) wait until people use EA Explorer.
 - Open: three API self-test checks with no answer (since 16.5); the documentation page takes about 20 seconds to open
   (noticed while taking pictures, worth a look).
 - Ideas he declined for now: a web-based Lite installer (the `.cmd` stays).

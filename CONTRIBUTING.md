@@ -13,6 +13,9 @@ ask of every change. Please read it before you open an issue or a pull request.
 5. **Be kind**: [CODE_OF_CONDUCT.md](CODE_OF_CONDUCT.md).
 6. **Picking up the work?** [claude/continuity.md](claude/continuity.md) says where it stands, how a release is done
    end to end and what comes next, for a person or an AI agent continuing it (D1125).
+7. **Writing a tutorial?** The tutorials are in their own repository,
+   [EA-Explorer-Tutorials](https://github.com/gauravvermaea/EA-Explorer-Tutorials): its `lessons/README.md` says how
+   a lesson is written. Clone it next to this one; `eax site build` shows its lessons on the website (D1127).
 
 ## Licence and sign-off
 

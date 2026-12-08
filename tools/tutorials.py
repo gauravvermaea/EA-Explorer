@@ -1,0 +1,233 @@
+"""The tutorials on the EA Explorer website (D1127): written in their own repository, shown on this one's website.
+
+The owner, 8 Dec 2026, 20:11: "Build it on main website with content on tutorial website. This way when someone
+downloads the repo everything doesnt come". The tutorials live in EA-Explorer-Tutorials
+(https://github.com/gauravvermaea/EA-Explorer-Tutorials, CC BY 4.0), cloned next to this repository:
+
+    catalogue.json             the paths and their tutorials, in order (14 paths, 80 tutorials, written in 10 phases)
+    lessons/<slug>.md          a tutorial's lesson: it is ready when its file is there
+    files/<id>/                its starting and answer files (Excel and the like), downloaded from GitHub
+    workbooks/                 each path's printed workbook (PDF)
+
+tools/build_website.py adds the Tutorials section from it: tutorials/index.html (the paths), tutorials/<path>.html (a
+path's tutorials in order; one not yet written is listed, not linked) and tutorials/<slug>.html (a lesson, with its
+downloads from the tutorials repository at this release's tag, v<version>). The pages it made are kept in the site as
+tutorials/pages.json, so a build where the tutorials repository is not next to this one (the test runner, a fresh clone)
+makes the same pages again from them instead of losing the section. Python's own library only.
+"""
+
+from __future__ import annotations
+
+import html
+import json
+import os
+import posixpath
+import re
+from pathlib import Path
+
+REPO_URL = "https://github.com/gauravvermaea/EA-Explorer-Tutorials"
+FOLDER_NAME = "EA-Explorer-Tutorials"
+SNAPSHOT = "tutorials/pages.json"      # the pages made, kept in the site
+INDEX = "tutorials/index.html"
+WIKI = re.compile(r"\[\[([a-z0-9-]+)(?:\|([^\]]+))?\]\]")
+SLUG = re.compile(r"^[a-z]-\d{2}-[a-z0-9-]+$")
+ID = re.compile(r"^[A-Z]-\d{2}$")
+FIELDS = ("out", "title", "body_md", "section", "summary", "roles", "group", "source", "printable", "extra_html")
+
+
+def folder(root: Path) -> Path | None:
+    """The tutorials repository: EAX_TUTORIALS if set, else EA-Explorer-Tutorials next to this repository; None when
+    it is not there (it has no catalogue.json)."""
+    where = Path(os.environ["EAX_TUTORIALS"]) if os.environ.get("EAX_TUTORIALS") else root.parent / FOLDER_NAME
+    return where if (where / "catalogue.json").is_file() else None
+
+
+def load(where: Path) -> dict:
+    return json.loads((where / "catalogue.json").read_text(encoding="utf-8"))
+
+
+def front_matter(text: str) -> tuple[dict, str]:
+    """A lesson's front matter (title, summary, id) and the Markdown under it."""
+    text = text.replace("\r\n", "\n")
+    if not text.startswith("---\n"):
+        return {}, text
+    end = text.find("\n---", 4)
+    if end < 0:
+        return {}, text
+    meta = {}
+    for line in text[4:end].split("\n"):
+        key, sep, value = line.partition(":")
+        if sep and key.strip():
+            meta[key.strip()] = value.strip()
+    return meta, text[end + 4:].lstrip("\n")
+
+
+def lesson(where: Path, t: dict) -> tuple[dict, str] | None:
+    p = where / "lessons" / f"{t['slug']}.md"
+    return front_matter(p.read_text(encoding="utf-8")) if p.is_file() else None
+
+
+def check(cat: dict, where: Path, roles: set[str]) -> list[str]:
+    """What is wrong with the catalogue and the lessons written so far."""
+    problems: list[str] = []
+    paths = {p["id"]: p for p in cat.get("paths", [])}
+    if not paths:
+        problems.append("tutorials: catalogue.json lists no path")
+    for p in paths.values():
+        for r in p.get("roles", []):
+            if r not in roles:
+                problems.append(f"tutorials: path {p['id']} names no role called {r}")
+        if not any(t["path"] == p["id"] for t in cat.get("tutorials", [])):
+            problems.append(f"tutorials: path {p['id']} has no tutorial")
+    seen_id, seen_slug = set(), set()
+    for t in cat.get("tutorials", []):
+        tid = t.get("id", "")
+        if not ID.match(tid) or tid in seen_id:
+            problems.append(f"tutorials: {tid or '(no id)'}: an id is a letter and two digits, used once")
+        if not SLUG.match(t.get("slug", "")) or t.get("slug") in seen_slug or not t["slug"].startswith(tid.lower()):
+            problems.append(f"tutorials: {tid}: its slug starts with its id and is used once: {t.get('slug')}")
+        seen_id.add(tid)
+        seen_slug.add(t.get("slug"))
+        if t.get("path") not in paths:
+            problems.append(f"tutorials: {tid}: no path called {t.get('path')}")
+        if not 1 <= int(t.get("phase", 0)) <= 10:
+            problems.append(f"tutorials: {tid}: its phase is 1 to 10")
+        got = lesson(where, t)
+        if got is None:
+            continue
+        meta, _md = got
+        if meta.get("id") != tid:
+            problems.append(f"tutorials: lessons/{t['slug']}.md: its front matter says id: {meta.get('id')}, not {tid}")
+        if not meta.get("summary"):
+            problems.append(f"tutorials: lessons/{t['slug']}.md: no summary")
+        for name in t.get("start", []) + t.get("answers", []):
+            if not (where / "files" / tid / name).is_file():
+                problems.append(f"tutorials: {tid}: files/{tid}/{name} is missing")
+    known = {t["slug"] for t in cat.get("tutorials", [])}
+    lessons = where / "lessons"
+    for f in sorted(lessons.glob("*.md")) if lessons.is_dir() else []:
+        if f.stem not in known and f.name != "README.md":
+            problems.append(f"tutorials: lessons/{f.name} is in no path of catalogue.json")
+    return problems
+
+
+def workbook(where: Path, path_id: str) -> str | None:
+    """A path's newest printed workbook in workbooks/ (EA-Explorer-Tutorials-<path>-v<n>.pdf), if printed."""
+    found = sorted(where.glob(f"workbooks/EA-Explorer-Tutorials-{path_id}-v*.pdf"),
+                   key=lambda f: int(re.search(r"-v(\d+)\.pdf$", f.name).group(1)) if re.search(r"-v(\d+)\.pdf$", f.name) else 0)
+    return found[-1].name if found else None
+
+
+def _raw(version: str, rel: str) -> str:
+    return f"{REPO_URL}/raw/v{version}/{rel}"
+
+
+def _wiki(md: str, titles: dict[str, tuple[str, str]], misses: list[str], where: str) -> str:
+    """[[name]] or [[name|words]] as a link to that page of the website (a How do I page, a concept, a guide...)."""
+    def one(m: re.Match) -> str:
+        hit = titles.get(m.group(1))
+        if not hit:
+            misses.append(f"tutorials: {where}: [[{m.group(1)}]] names no page of the website")
+            return m.group(2) or m.group(1)
+        folder_name, title = hit
+        return f"[{m.group(2) or title}]({posixpath.relpath(f'{folder_name}/{m.group(1)}.html', 'tutorials')})"
+    return WIKI.sub(one, md)
+
+
+def _li_card(href: str, title: str, line: str) -> str:
+    return (f'<li><a href="{html.escape(href)}"><strong>{html.escape(title)}</strong>'
+            f'<span>{html.escape(line)}</span></a></li>')
+
+
+def made_pages(where: Path, version: str, titles: dict[str, tuple[str, str]], roles: set[str]) -> tuple[list[dict], list[str]]:
+    """The Tutorials section's pages (as the fields of tools/build_website.py's Page) and what is wrong."""
+    cat = load(where)
+    problems = check(cat, where, roles)
+    paths = cat["paths"]
+    by_path = {p["id"]: [t for t in cat["tutorials"] if t["path"] == p["id"]] for p in paths}
+    ready = {t["id"]: lesson(where, t) for t in cat["tutorials"]}
+    ready = {k: v for k, v in ready.items() if v is not None}
+    total, done = len(cat["tutorials"]), len(ready)
+    pages: list[dict] = []
+    cards = "".join(_li_card(f"{p['id']}.html", f"{p['letter']}  {p['title']}",
+                             f"{p['for']}. {sum(t['id'] in ready for t in by_path[p['id']])} of "
+                             f"{len(by_path[p['id']])} tutorials ready.") for p in paths)
+    intro = (f"Learn EA Explorer by doing it, on the Protea Insurance sample data: {len(paths)} paths and {total} "
+             f"tutorials, {done} of them ready. Each tutorial is a lesson to read and follow in EA Explorer, with its "
+             "starting files to load from Excel and its answers to check your work against; each path has a printed "
+             "workbook. Start with Foundation.\n\n"
+             f"The lessons and their files are kept in their own repository, [EA-Explorer-Tutorials]({REPO_URL}) "
+             "(free to reuse under CC BY 4.0), so the EA Explorer code does not carry them. The files for this "
+             f"release are at its tag, v{version}.")
+    pages.append({"out": INDEX, "title": "Tutorials", "body_md": intro, "section": INDEX,
+                  "summary": "Learn EA Explorer by doing it: paths for every role, each tutorial a lesson with its files.",
+                  "roles": [], "group": "", "source": "", "printable": False,
+                  "extra_html": f'<ul class="cards">{cards}</ul>'})
+    for p in paths:
+        items = []
+        for t in by_path[p["id"]]:
+            label = f"{t['id']}  {t['title']}"
+            if t["id"] in ready:
+                items.append(f'<li><a href="{t["slug"]}.html"><strong>{html.escape(label)}</strong>'
+                             f'<span>{html.escape(ready[t["id"]][0].get("summary", t["produces"]))}</span></a></li>')
+            else:
+                items.append(f'<li class="planned"><strong>{html.escape(label)}</strong>'
+                             f'<span>{html.escape(t["produces"])}. Being written.</span></li>')
+        book = workbook(where, p["id"])
+        get = (f'<p class="downloads"><a class="go" href="{html.escape(_raw(version, "workbooks/" + book))}">'
+               f'Download the workbook (PDF)</a></p>' if book else "")
+        body = (f"**For:** {p['for']}. Work through the tutorials in order: each one starts where the one before it "
+                "ends.")
+        pages.append({"out": f"tutorials/{p['id']}.html", "title": p["title"], "body_md": body, "section": INDEX,
+                      "summary": p["summary"], "roles": list(p.get("roles", [])), "group": "", "source": "",
+                      "printable": False, "extra_html": get + f'<ol class="tutorial-list">{"".join(items)}</ol>'})
+        written = [t for t in by_path[p["id"]] if t["id"] in ready]
+        for i, t in enumerate(written):
+            meta, md = ready[t["id"]]
+            md = _wiki(md, titles, problems, f"lessons/{t['slug']}.md")
+            files = [("Starting file", n) for n in t.get("start", [])] + [("Answers", n) for n in t.get("answers", [])]
+            rows = "".join(f'<li>{kind}: <a href="{html.escape(_raw(version, f"files/{t["id"]}/{n}"))}">'
+                           f'{html.escape(n)}</a></li>' for kind, n in files)
+            box = ('<aside class="tutorial-files"><strong>Files for this tutorial</strong>'
+                   + (f"<ul>{rows}</ul>" if rows else "<p>None: it starts from what you already have.</p>")
+                   + f'<p class="quiet small">From <a href="{REPO_URL}/tree/v{version}/files/{t["id"]}">'
+                   f'EA-Explorer-Tutorials, v{version}</a>.</p></aside>')
+            prev = written[i - 1] if i else None
+            nxt = written[i + 1] if i + 1 < len(written) else None
+            nav = ('<nav class="tutorial-nav">'
+                   + (f'<a href="{prev["slug"]}.html">Before: {html.escape(prev["id"] + " " + prev["title"])}</a>' if prev else "")
+                   + f'<a href="{p["id"]}.html">All of {html.escape(p["title"])}</a>'
+                   + (f'<a href="{nxt["slug"]}.html">Next: {html.escape(nxt["id"] + " " + nxt["title"])}</a>' if nxt else "")
+                   + "</nav>")
+            pages.append({"out": f"tutorials/{t['slug']}.html", "title": f"{t['id']}  {meta.get('title', t['title'])}",
+                          "body_md": md, "section": INDEX, "summary": meta.get("summary", ""),
+                          "roles": list(p.get("roles", [])), "group": p["title"], "source": "", "printable": True,
+                          "extra_html": box + nav})
+    return pages, problems
+
+
+def without_repository() -> list[dict]:
+    """The section when neither the tutorials repository nor an earlier build of it is there: one page pointing to it."""
+    return [{"out": INDEX, "title": "Tutorials", "section": INDEX, "roles": [], "group": "", "source": "",
+             "printable": False, "extra_html": "",
+             "summary": "Learn EA Explorer by doing it: paths for every role, each tutorial a lesson with its files.",
+             "body_md": (f"The tutorials are kept in their own repository, [EA-Explorer-Tutorials]({REPO_URL}). "
+                         "Clone it next to EA Explorer's own repository and build the website again to show them here.")}]
+
+
+def pages(root: Path, site: Path, version: str, titles: dict[str, tuple[str, str]], roles: set[str]) -> tuple[list[dict], list[str]]:
+    """The Tutorials section: from the tutorials repository when it is there, else from the pages the last build kept
+    (tutorials/pages.json in the site), else one page pointing to the repository."""
+    where = folder(root)
+    if where is not None:
+        return made_pages(where, version, titles, roles)
+    kept = site / SNAPSHOT
+    if kept.is_file():
+        rows = json.loads(kept.read_text(encoding="utf-8"))
+        return [{k: r[k] for k in FIELDS if k in r} for r in rows], []
+    return without_repository(), []
+
+
+def snapshot(rows: list[dict]) -> str:
+    """tutorials/pages.json: the Tutorials pages as built, so a build without the tutorials repository makes them again."""
+    return json.dumps([{k: r[k] for k in FIELDS if k in r} for r in rows], indent=1, ensure_ascii=False) + "\n"
