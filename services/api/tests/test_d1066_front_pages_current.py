@@ -42,7 +42,7 @@ def test_the_releases_are_in_order_with_no_gaps():
     assert "Lite" in _row("16") and "accepted 3 Dec 2026" in _row("16") and "16.0.0.md" in _row("16")   # D1095
     assert "Testing everything" in _row("16.5") and "accepted 5 Dec 2026" in _row("16.5") and "16.5.0.md" in _row("16.5")   # D1101
     assert "videos" in _row("17") and "accepted 7 Dec 2026" in _row("17") and "17.0.0.md" in _row("17")   # D1117
-    assert "industry pack" in _row("17.0.1") and "17.0.1.md" in _row("17.0.1")                           # D1119
+    assert "industry pack" in _row("17.0.1") and "17.0.1.md" in _row("17.0.1") and "accepted 8 Dec 2026" in _row("17.0.1")  # D1122
     assert "industry packs" in _row("18") and "after Release 17" in _row("18")
     assert "final testing" in _row("18.5") and "after Release 18" in _row("18.5")
     assert "final publish" in _row("19") and "after Release 18.5" in _row("19")
@@ -52,7 +52,7 @@ def test_the_releases_are_in_order_with_no_gaps():
     assert majors == sorted(majors), whole                                  # in order
     assert sorted(set(majors)) == list(range(1, max(majors) + 1)), whole    # no number skipped
     flat = " ".join(RELEASES.split())
-    assert ("Now: version 17.0.1, made 7 Dec 2026, being tested (17.0.0 accepted the same day).** Next: "
+    assert ("Now: version 17.0.1, accepted 8 Dec 2026.** Next: "
             "more industry packs (Release 18), the full and final testing (Release 18.5), then the final publish (Release 19)") in flat
     assert "D1062" in flat
 

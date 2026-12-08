@@ -169,6 +169,8 @@ The working rules, written once (AGENTS.md has them in full):
 
 ## What was just done
 
+8 Dec 2026, 07:50 (D1122): **17.0.1 accepted.** Releases 18 (industry packs: a folder and a push now, no release), 19 (the final publish: every release does it) and 20 (training: the website, unless certificates live in EA Explorer) wait on the owner's word to change the plan.
+
 8 Dec 2026, 07:30 (D1121): the sample pack's install (AS-111's 500): every model seen in the check for one there already, the try under the root undone before the next, short waits, database refusals and model errors said in words. If AS-111 fails again, its message now says why.
 
 7 Dec 2026, 23:55 (D1120): the run's findings put right: AS-111 waits for the install, the dev check's 14 (operating-models.css replaces OperatingModels.css: delete the old one with git rm), and the six guides to print again with eax site pdfs.

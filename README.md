@@ -3,7 +3,7 @@
 A free, open-source enterprise architecture platform you run yourself: a governed repository of your architecture,
 the TOGAF ADM to change it, and your own AI to work on it with you.
 
-**Status: version 17.0.1, made 7 Dec 2026, being tested (17.0.0 accepted 7 Dec 2026).** Latest release: [17.0.1](releases/17.0.1.md) (industry packs from GitHub with their models; the videos on the [YouTube channel](https://www.youtube.com/@ea-explorer-os) and operating models since [17.0.0](releases/17.0.0.md)); every release: [releases](releases/README.md).
+**Status: version 17.0.1, accepted 8 Dec 2026.** Latest release: [17.0.1](releases/17.0.1.md) (industry packs from GitHub with their models; the videos on the [YouTube channel](https://www.youtube.com/@ea-explorer-os) and operating models since [17.0.0](releases/17.0.0.md)); every release: [releases](releases/README.md).
 
 ## What it does
 
