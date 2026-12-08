@@ -122,8 +122,20 @@ def workbook(where: Path, path_id: str) -> str | None:
     return found[-1].name if found else None
 
 
-def _raw(version: str, rel: str) -> str:
-    return f"{REPO_URL}/raw/v{version}/{rel}"
+def ref(where: Path, version: str) -> str:
+    """Where the downloads point: the tag v<version> once the tutorials repository has it (the release's own files,
+    tagged with each release), else main (between releases, while a phase's files are new)."""
+    tag = f"v{version}"
+    git = where / ".git"
+    packed = git / "packed-refs"
+    if (git / "refs" / "tags" / tag).is_file() or (packed.is_file() and f"refs/tags/{tag}\n" in
+                                                    packed.read_text(encoding="utf-8", errors="replace") + "\n"):
+        return tag
+    return "main"
+
+
+def _raw(at: str, rel: str) -> str:
+    return f"{REPO_URL}/raw/{at}/{rel}"
 
 
 def _wiki(md: str, titles: dict[str, tuple[str, str]], misses: list[str], where: str) -> str:
@@ -147,13 +159,17 @@ def made_pages(where: Path, version: str, titles: dict[str, tuple[str, str]], ro
     """The Tutorials section's pages (as the fields of tools/build_website.py's Page) and what is wrong."""
     cat = load(where)
     problems = check(cat, where, roles)
+    at = ref(where, version)
     paths = cat["paths"]
     by_path = {p["id"]: [t for t in cat["tutorials"] if t["path"] == p["id"]] for p in paths}
     ready = {t["id"]: lesson(where, t) for t in cat["tutorials"]}
     ready = {k: v for k, v in ready.items() if v is not None}
     total, done = len(cat["tutorials"]), len(ready)
     common = where / "lessons" / "_finding-your-way.md"
-    start = front_matter(common.read_text(encoding="utf-8"))[1].strip() + "\n\n" if common.is_file() else ""
+    start = ""
+    if common.is_file():   # its title as the section's heading, then its words (D1127)
+        meta, words = front_matter(common.read_text(encoding="utf-8"))
+        start = (f"## {meta['title']}\n\n" if meta.get("title") else "") + words.strip() + "\n\n"
     pages: list[dict] = []
     cards = "".join(_li_card(f"{p['id']}.html", f"{p['letter']}  {p['title']}",
                              f"{p['for']}. {sum(t['id'] in ready for t in by_path[p['id']])} of "
@@ -163,8 +179,8 @@ def made_pages(where: Path, version: str, titles: dict[str, tuple[str, str]], ro
              "starting files to load from Excel and its answers to check your work against; each path has a printed "
              "workbook. Start with Foundation.\n\n"
              f"The lessons and their files are kept in their own repository, [EA-Explorer-Tutorials]({REPO_URL}) "
-             "(free to reuse under CC BY 4.0), so the EA Explorer code does not carry them. The files for this "
-             f"release are at its tag, v{version}.")
+             "(free to reuse under CC BY 4.0), so the EA Explorer code does not carry them. Each EA Explorer release's "
+             "files are kept at its tag there.")
     pages.append({"out": INDEX, "title": "Tutorials", "body_md": intro, "section": INDEX,
                   "summary": "Learn EA Explorer by doing it: paths for every role, each tutorial a lesson with its files.",
                   "roles": [], "group": "", "source": "", "printable": False,
@@ -180,7 +196,7 @@ def made_pages(where: Path, version: str, titles: dict[str, tuple[str, str]], ro
                 items.append(f'<li class="planned"><strong>{html.escape(label)}</strong>'
                              f'<span>{html.escape(t["produces"])}. Being written.</span></li>')
         book = workbook(where, p["id"])
-        get = (f'<p class="downloads"><a class="go" href="{html.escape(_raw(version, "workbooks/" + book))}">'
+        get = (f'<p class="downloads"><a class="go" href="{html.escape(_raw(at, "workbooks/" + book))}">'
                f'Download the workbook (PDF)</a></p>' if book else "")
         body = (f"**For:** {p['for']}. Work through the tutorials in order: each one starts where the one before it "
                 "ends.")
@@ -192,12 +208,12 @@ def made_pages(where: Path, version: str, titles: dict[str, tuple[str, str]], ro
             meta, md = ready[t["id"]]
             md = _wiki(start + md, titles, problems, f"lessons/{t['slug']}.md")
             files = [("Starting file", n) for n in t.get("start", [])] + [("Answers", n) for n in t.get("answers", [])]
-            rows = "".join(f'<li>{kind}: <a href="{html.escape(_raw(version, f"files/{t["id"]}/{n}"))}">'
+            rows = "".join(f'<li>{kind}: <a href="{html.escape(_raw(at, f"files/{t["id"]}/{n}"))}">'
                            f'{html.escape(n)}</a></li>' for kind, n in files)
             box = ('<aside class="tutorial-files"><strong>Files for this tutorial</strong>'
                    + (f"<ul>{rows}</ul>" if rows else "<p>None: it starts from what you already have.</p>")
-                   + f'<p class="quiet small">From <a href="{REPO_URL}/tree/v{version}/files/{t["id"]}">'
-                   f'EA-Explorer-Tutorials, v{version}</a>.</p></aside>')
+                   + f'<p class="quiet small">From <a href="{REPO_URL}/tree/{at}/files/{t["id"]}">'
+                   f'EA-Explorer-Tutorials, {at}</a>.</p></aside>')
             prev = written[i - 1] if i else None
             nxt = written[i + 1] if i + 1 < len(written) else None
             nav = ('<nav class="tutorial-nav">'
@@ -210,6 +226,27 @@ def made_pages(where: Path, version: str, titles: dict[str, tuple[str, str]], ro
                           "roles": list(p.get("roles", [])), "group": p["title"], "source": "", "printable": True,
                           "extra_html": box + nav})
     return pages, problems
+
+
+def workbook_specs(where: Path) -> list[dict]:
+    """Each path's printed workbook, as tools/build_manuals.py prints a guide: a cover, what it is for, Finding your way,
+    then each written lesson in order (owner, 8 Dec 2026: "files ... pdf"; D1127). A path with no lesson yet has none."""
+    cat = load(where)
+    common = where / "lessons" / "_finding-your-way.md"
+    specs = []
+    for p in cat["paths"]:
+        written = [t for t in cat["tutorials"] if t["path"] == p["id"] and (where / "lessons" / f"{t['slug']}.md").is_file()]
+        if not written:
+            continue
+        chapters = ([{"title": "Finding your way", "sources": [f"page:{common.as_posix()}"]}] if common.is_file() else [])
+        chapters += [{"title": f"{t['id']} {t['title']}", "sources": [f"page:{(where / 'lessons' / (t['slug'] + '.md')).as_posix()}"]}
+                     for t in written]
+        specs.append({"id": f"Tutorials-{p['id']}", "title": f"Tutorials: {p['title']}", "audience": p["for"],
+                      "purpose": (f"{p['summary']} Each tutorial is a lesson to follow in EA Explorer on the Protea "
+                                  "Insurance sample data; its starting files and answers are in the EA-Explorer-Tutorials "
+                                  f"repository ({REPO_URL}), under files/, at the tag for your release."),
+                      "chapters": chapters})
+    return specs
 
 
 def without_repository() -> list[dict]:

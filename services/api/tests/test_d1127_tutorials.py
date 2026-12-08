@@ -61,9 +61,16 @@ def test_a_path_lists_every_tutorial_and_links_only_the_written_ones(tmp_path, m
 
 
 def test_a_lesson_downloads_its_files_from_the_tutorials_repository_at_the_release_tag(tmp_path, monkeypatch):
-    rows, _ = _pages(_repo(tmp_path), monkeypatch, tmp_path)
+    """Its files at the tag v<version> once the tutorials repository has it, else on main (between releases)."""
+    where = _repo(tmp_path)
+    rows, _ = _pages(where, monkeypatch, tmp_path)
     page = next(r for r in rows if r["out"] == "tutorials/f-02-import-from-excel.html")
-    assert (f"{T.REPO_URL}/raw/v17.1.0/files/F-02/protea-starter.xlsx") in page["extra_html"]
+    assert f"{T.REPO_URL}/raw/main/files/F-02/protea-starter.xlsx" in page["extra_html"]
+    (where / ".git" / "refs" / "tags").mkdir(parents=True)
+    (where / ".git" / "refs" / "tags" / "v17.1.0").write_text("0" * 40, encoding="utf-8")
+    rows, _ = _pages(where, monkeypatch, tmp_path)
+    page = next(r for r in rows if r["out"] == "tutorials/f-02-import-from-excel.html")
+    assert f"{T.REPO_URL}/raw/v17.1.0/files/F-02/protea-starter.xlsx" in page["extra_html"]
     assert "[Load data from Excel](../how-do-i/load-data-from-excel.html)" in page["body_md"]
     assert page["printable"] and page["section"] == "tutorials/index.html"
 
@@ -113,6 +120,13 @@ def test_the_main_repository_points_to_the_tutorials():
     for doc in ("README.md", "CONTRIBUTING.md"):
         assert "github.com/gauravvermaea/EA-Explorer-Tutorials" in (REPO / doc).read_text(encoding="utf-8"), doc
     assert "EA-Explorer/tutorials/index.html" in (REPO / "deploy" / "repo" / "index.html").read_text(encoding="utf-8")
+
+
+def test_each_written_path_has_a_workbook_starting_with_finding_your_way(tmp_path):
+    specs = T.workbook_specs(_repo(tmp_path))
+    assert [s["id"] for s in specs] == ["Tutorials-foundation"]
+    assert [c["title"] for c in specs[0]["chapters"]] == ["Finding your way", "F-02 Import from Excel"]
+    assert specs[0]["chapters"][1]["sources"][0].endswith("lessons/f-02-import-from-excel.md")
 
 
 def test_the_catalogue_has_14_paths_and_80_tutorials_in_10_phases():

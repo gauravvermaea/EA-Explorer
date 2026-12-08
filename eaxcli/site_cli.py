@@ -5,7 +5,8 @@
     eax site shots [--only P,P] [--missing] [--wait-samples MINUTES]
                                          the How do I pages' pictures taken from this installation's own screens,
                                          then the website made again
-    eax site pdfs [--only ID,ID] [--all] the printed guides (docs/manuals/manuals.json) as PDFs in documents/,
+    eax site pdfs [--only ID,ID] [--all] the printed guides (docs/manuals/manuals.json) as PDFs in documents/, and
+                                         the tutorials' workbooks in EA-Explorer-Tutorials/workbooks (D1127),
                                          with the pictures shots took (D783); then the website made again, with them.
                                          Only a guide whose content changed is printed, one version up (R15.1);
                                          --all prints every one again. Ends with the git commands, one guide each (D1064)
@@ -64,6 +65,15 @@ def pdfs_command(rest: list[str]) -> list[str]:
             "testrunner", "/repo/tools/build_manuals.py", "--out", "/repo/documents", *rest]
 
 
+def workbooks_command(tutorials: Path, rest: list[str]) -> list[str]:
+    """The compose arguments that print the tutorials' workbooks (D1127): the tutorials repository mounted at /tutorials,
+    the PDFs written to its workbooks/."""
+    repo = Path(ROOT).resolve().as_posix()
+    return ["--profile", "test", "run", "--rm", "--no-deps", "-v", f"{repo}:/repo", "-v", f"{tutorials.resolve().as_posix()}:/tutorials",
+            "-e", "EAX_TUTORIALS=/tutorials", "--entrypoint", "python", "testrunner", "/repo/tools/build_manuals.py",
+            "--tutorials", *[a for a in rest if a == "--all"]]
+
+
 def push_commands(site_version: str) -> list[str]:
     """What to run once each printed guide has been looked at: one guide added, committed and pushed at a time (owner,
     2 Dec 2026, 12:13: "when we push things to git especially the pdf's I want to do them one at a time"; D1064)."""
@@ -87,6 +97,12 @@ def main(rest: list[str]) -> int:
         if bad:
             raise Failure(USAGE)
         compose(["--profile", "test", "build", "testrunner"])
+        tutorials = _builder().TUT.folder(Path(ROOT))
+        if tutorials is not None:   # the tutorials' workbooks first (D1127), so the guides' git commands come last
+            say("Printing the tutorials' workbooks in the test runner...")
+            compose(workbooks_command(tutorials, rest[1:]))
+            say(f"The workbooks are in {tutorials / 'workbooks'}. Push them from there, one at a time: "
+                "git add -A -- workbooks/EA-Explorer-Tutorials-<path>*.pdf, then commit and push.")
         say("Printing the guides in the test runner (Chromium): a few minutes...")
         compose(pdfs_command(rest[1:]))
         say("The guides are in documents/ (EA-Explorer-<nn>-<name>-v<version>.pdf). Making the website again, with them...")

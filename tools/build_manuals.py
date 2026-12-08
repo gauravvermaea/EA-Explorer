@@ -4,6 +4,8 @@ keep them (the owner, 18 Nov 2026, 19:11: "Please make pdf's professional with c
 documents from the content we have created. We expect people to print and keep them").
 
     python tools/build_manuals.py [--only 01-overview,15-eax-commands] [--out documents] [--html]
+    python tools/build_manuals.py --tutorials     each tutorial path's workbook, in the EA-Explorer-Tutorials
+                                                  repository's workbooks/ (D1127): EA-Explorer-Tutorials-<path>-v<n>.pdf
 
 What goes in each guide is docs/manuals/manuals.json: its chapters, and for each chapter the pages, the sections of
 documents, the How do I pages (with their pictures, docs/site/shots) and the parts of the eax command's own help that
@@ -536,7 +538,7 @@ def print_guides(guides: list[Guide], out: Path, on_printed=None) -> list[str]:
 
 def main(argv: list[str]) -> int:
     """Builds the guides asked for (all by default): those whose content changed, one version up (R15.1)."""
-    only, out, html_only, every = set(), ROOT / "documents", False, False
+    only, out, html_only, every, tutorials = set(), None, False, False, False
     i = 0
     while i < len(argv):
         if argv[i] == "--only" and i + 1 < len(argv):
@@ -549,11 +551,23 @@ def main(argv: list[str]) -> int:
             html_only = True
         elif argv[i] == "--all":
             every = True
+        elif argv[i] == "--tutorials":
+            tutorials = True
         else:
-            print(f"Not understood: {argv[i]}. Usage: build_manuals.py [--only ID,ID] [--out FOLDER] [--html] [--all]")
+            print(f"Not understood: {argv[i]}. Usage: build_manuals.py [--only ID,ID] [--out FOLDER] [--html] [--all] "
+                  "[--tutorials]")
             return 2
         i += 1
-    specs = json.loads(MANIFEST.read_text(encoding="utf-8"))["manuals"]
+    if tutorials:   # each tutorial path's workbook, from the EA-Explorer-Tutorials repository (D1127)
+        where = W.TUT.folder(ROOT)
+        if where is None:
+            print("No EA-Explorer-Tutorials repository next to this one (or EAX_TUTORIALS): no workbook printed.")
+            return 1
+        specs = W.TUT.workbook_specs(where)
+        out = out or where / "workbooks"
+    else:
+        specs = json.loads(MANIFEST.read_text(encoding="utf-8"))["manuals"]
+        out = out or ROOT / "documents"
     names = titles()
     guides = [Guide(s, names) for s in specs if not only or s["id"] in only]
     problems = [p for g in guides for p in g.problems]
@@ -585,9 +599,11 @@ def main(argv: list[str]) -> int:
         printed.append({"id": g.spec["id"], "title": g.spec["title"], "version": g.entry["version"],
                         "file": V.file_name(g.spec["id"], g.entry["version"])})
     made = print_guides(todo, out, recorded) if todo else []
-    (out / "README.md").write_text(readme(specs, data, out), encoding="utf-8")
+    if not tutorials:   # the tutorials repository's workbooks/README.md is its own
+        (out / "README.md").write_text(readme(specs, data, out), encoding="utf-8")
     V.PRINTED.parent.mkdir(parents=True, exist_ok=True)
-    V.PRINTED.write_text(json.dumps(printed, indent=1), encoding="utf-8")
+    (V.PRINTED.with_name("printed-workbooks.json") if tutorials else V.PRINTED).write_text(json.dumps(printed, indent=1),
+                                                                                          encoding="utf-8")
     print(f"{len(made)} guide(s) printed in {out}; {len(guides) - len(made)} unchanged.")
     return 0
 
