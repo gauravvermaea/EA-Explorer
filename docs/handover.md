@@ -169,6 +169,8 @@ The working rules, written once (AGENTS.md has them in full):
 
 ## What was just done
 
+8 Dec 2026, 22:00 (D1129): **Tutorials, phases 3 to 10 built** (the owner asked for all of them at once): 73 more lessons, so all 80 are written, and 85 more files from tools/tutorial_files.py, all in EA-Explorer-Tutorials. The owner pushes the tutorials repository (lessons and catalogue together; the .xlsx, .zip and .http files in batches), runs eax site pdfs --tutorials (14 workbooks) and eax site build, and reviews the set. Next: his review of all 80 (phase 10's review); then the in-app copy with the next release.
+
 8 Dec 2026, 21:00 (D1128): **Tutorials, phase 2 of 10 (Foundation) built**: lessons F-01 to F-07 and their files (protea-starter.xlsx and the F-04 to F-07 question and answer files, made by tools/tutorial_files.py from the sample estate) in EA-Explorer-Tutorials; the Foundation workbook is printed by eax site pdfs (build_manuals.py --tutorials). Phase 1 accepted. The owner pushes the tutorials repository, runs eax site pdfs (the workbook) and eax site build, and pushes both. Next: phase 3, ArchiMate in EA Explorer, once he accepts phase 2.
 
 8 Dec 2026, 20:30 (D1127): **Tutorials, phase 1 of 10 (the overall structure) built**: EA-Explorer-Tutorials holds catalogue.json (14 paths, 80 tutorials), its README, the CC BY 4.0 licence and how a lesson is written; tools/tutorials.py and build_website.py add the Tutorials section (no lesson is written yet, so every tutorial is listed, none linked); links from the README, CONTRIBUTING, the home page, the top bar and the deploy page; test_d1127. The owner pushes the tutorials repository, runs eax site build, and pushes the site. Next: phase 2, Foundation (F-01 to F-07), once he accepts phase 1.

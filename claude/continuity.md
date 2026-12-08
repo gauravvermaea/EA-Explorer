@@ -80,8 +80,8 @@ This file adds what those don't: how the owner likes to work with Claude, and th
 - The operating model video and its picture.
 - Tutorials (D1127, R35): 80 in 14 paths, in 10 phases, in the EA-Explorer-Tutorials repository (clone it next to this one;
   `catalogue.json` lists them, a lesson is ready when `lessons/<slug>.md` exists, `lessons/README.md` says how one is
-  written). The website's Tutorials section is made from it by `tools/tutorials.py`. Phases 1 (structure) and 2
-  (Foundation) are built; phase 3 is ArchiMate. Tutorial Excel files are made by `tools/tutorial_files.py` from the sample
+  written). The website's Tutorials section is made from it by `tools/tutorials.py`. All 10 phases are built (D1127 to
+  D1129): 80 lessons; the owner reviews them as one set. Tutorial Excel files are made by `tools/tutorial_files.py` from the sample
   estate, never by hand (D1128). No videos for tutorials. Certificates (Release 20, R30) wait until people use EA Explorer.
 - Open: three API self-test checks with no answer (since 16.5); the documentation page takes about 20 seconds to open
   (noticed while taking pictures, worth a look).

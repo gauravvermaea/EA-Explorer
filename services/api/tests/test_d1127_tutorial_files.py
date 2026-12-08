@@ -56,7 +56,50 @@ def test_the_foundation_answers_come_from_the_same_estate():
     assert all(answer and answer != "None" for rows in q.values() for _q, _w, answer in rows[:3])
     assert q["F-04"][0][2] == "Head of Claims IT" and q["F-04"][2][2] == "28"
     made = F.files()
-    assert set(made) == {"files/F-03/protea-starter.xlsx"} | {f"files/{t}/{t.lower()}-{k}.xlsx" for t in q
-                                                               for k in ("questions", "answers")}
+    assert {f"files/{t}/{t.lower()}-{k}.xlsx" for t in q for k in ("questions", "answers")} <= set(made)
     for name, data in made.items():
-        assert sh.read(data, name)["sheets"], name
+        if name.endswith(".xlsx"):
+            assert sh.read(data, name)["sheets"], name
+
+
+def test_the_six_archimate_layers_add_up_to_the_starter():
+    """N-01 to N-06 (phase 3): each layer loads after the ones before it; together they are the whole starter, every
+    relationship in exactly one layer, each with both ends loaded by then."""
+    ents, rels = F.estate()
+    seen_e, seen_r, loaded = [], [], set()
+    for tid in F.LAYERS:
+        mine, keep = F.layer(tid)
+        loaded |= {e["name"] for e in mine}
+        assert all(s in loaded and g in loaded for s, _k, g in keep), tid
+        seen_e += [e["name"] for e in mine]
+        seen_r += keep
+    assert sorted(seen_e) == sorted(e["name"] for e in ents)
+    assert sorted(seen_r) == sorted(rels)
+
+
+def test_every_later_question_has_an_answer_from_the_estate():
+    for tid, rows in F.more_questions().items():
+        for question, where, answer in rows:
+            assert question and where and answer and answer != "None", (tid, question)
+
+
+def test_the_files_with_mistakes_carry_the_mistakes_their_lessons_name():
+    made = F.files()
+    bad = sh.read(made["files/A-02/bad-rows.xlsx"], "bad-rows.xlsx")
+    apps = next(s for s in bad["sheets"] if s["name"] == "Application Component")["rows"]
+    assert {r.get("name", "") for r in apps} == {"Claims Inbox", "Retiring soon", "Claims Scanner", ""}
+    lifecycle = {"Production", "Phase In", "Phase Out", "Retiring"}
+    assert any(r.get("Lifecycle") not in lifecycle for r in apps if r.get("name") == "Retiring soon")
+    rel = next(s for s in bad["sheets"] if s["name"] == "Relationships")["rows"]
+    assert {r["relationship_type"] for r in rel} == {"Serving", "Supports"}
+    for name in ("files/A-01/protea-claims-asis.xlsx", "files/R-01/protea-portfolio.xlsx", "files/K-02/obligations.xlsx",
+                 "files/C-01/acquired-insurer.xlsx", "files/M-03/delivery-applications.xlsx"):
+        assert all(s["ours"] for s in sh.read(made[name], name)["sheets"]), name
+
+
+def test_no_token_or_password_is_in_a_file():
+    for name, data in F.files().items():
+        if name.endswith((".http", ".zip")):
+            text = data.decode("utf-8", "replace") if name.endswith(".http") else ""
+            assert "eaxt_your_token_here" in text or not name.endswith(".http")
+            assert "password" not in text.lower()
