@@ -169,6 +169,10 @@ The working rules, written once (AGENTS.md has them in full):
 
 ## What was just done
 
+8 Dec 2026, 09:00 (D1124): **17.0.2 made**: the documentation release. The six How do I pages on deliveries and loads point at their own screen; version.toml 17.0.2, migration 0139, notes releases/17.0.2.md. The owner runs work/release-17.0.2.ps1: it restarts, takes every picture again, prints the guides again, freezes and checks 17.0.2, builds the website, commits and pushes in batches, tags v17.0.2, waits for Publish images, builds the Lite tray app to attach, tags the deploy repository and runs the published-release test.
+
+8 Dec 2026, 08:20 (D1123): Releases 18, 18.5 and 19 removed from the plan; next is the training by role (R30). The owner uploads the videos and keeps their links in the Excel; when all are up, each page is linked to its own.
+
 8 Dec 2026, 07:50 (D1122): **17.0.1 accepted.** Releases 18 (industry packs: a folder and a push now, no release), 19 (the final publish: every release does it) and 20 (training: the website, unless certificates live in EA Explorer) wait on the owner's word to change the plan.
 
 8 Dec 2026, 07:30 (D1121): the sample pack's install (AS-111's 500): every model seen in the check for one there already, the try under the root undone before the next, short waits, database refusals and model errors said in words. If AS-111 fails again, its message now says why.

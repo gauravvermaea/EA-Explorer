@@ -2,7 +2,7 @@
  {
   "page": "accept-a-delivery",
   "title": "Accept a delivery",
-  "screen": "#/metamodel/{m}/import",
+  "screen": "#/metamodel/{m}/import/deliveries",
   "file": "accept-a-delivery.png"
  },
  {
@@ -399,13 +399,13 @@
  {
   "page": "correct-a-row-that-failed-to-load",
   "title": "Correct a row that failed to load",
-  "screen": "#/metamodel/{m}/import",
+  "screen": "#/metamodel/{m}/import/loads",
   "file": "correct-a-row-that-failed-to-load.png"
  },
  {
   "page": "decline-a-delivery",
   "title": "Decline a delivery",
-  "screen": "#/metamodel/{m}/import",
+  "screen": "#/metamodel/{m}/import/deliveries",
   "file": "decline-a-delivery.png"
  },
  {
@@ -484,7 +484,7 @@
  {
   "page": "drop-a-file-in-the-import-folder",
   "title": "Drop a file in the import folder",
-  "screen": "#/metamodel/{m}/import",
+  "screen": "#/metamodel/{m}/import/deliveries",
   "file": "drop-a-file-in-the-import-folder.png"
  },
  {
@@ -1442,7 +1442,7 @@
  {
   "page": "set-up-a-delivery-source",
   "title": "Set up a delivery source",
-  "screen": "#/metamodel/{m}/import",
+  "screen": "#/metamodel/{m}/import/deliveries",
   "file": "set-up-a-delivery-source.png"
  },
  {
@@ -1586,7 +1586,7 @@
  {
   "page": "undo-a-load",
   "title": "Undo a load",
-  "screen": "#/metamodel/{m}/import",
+  "screen": "#/metamodel/{m}/import/loads",
   "file": "undo-a-load.png"
  },
  {

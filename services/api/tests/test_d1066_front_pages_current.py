@@ -43,17 +43,17 @@ def test_the_releases_are_in_order_with_no_gaps():
     assert "Testing everything" in _row("16.5") and "accepted 5 Dec 2026" in _row("16.5") and "16.5.0.md" in _row("16.5")   # D1101
     assert "videos" in _row("17") and "accepted 7 Dec 2026" in _row("17") and "17.0.0.md" in _row("17")   # D1117
     assert "industry pack" in _row("17.0.1") and "17.0.1.md" in _row("17.0.1") and "accepted 8 Dec 2026" in _row("17.0.1")  # D1122
-    assert "industry packs" in _row("18") and "after Release 17" in _row("18")
-    assert "final testing" in _row("18.5") and "after Release 18" in _row("18.5")
-    assert "final publish" in _row("19") and "after Release 18.5" in _row("19")
-    assert "GitHub" not in " ".join(_row(r) for r in ("18", "18.5", "19"))          # backing up to GitHub dropped
+    assert "documentation" in _row("17.0.2") and "17.0.2.md" in _row("17.0.2") and "D1124" in _row("17.0.2")  # D1124
+    # 18 (industry packs: from GitHub, no release), 18.5 (the testing: done in 17.0.1) and 19 (the final publish: every
+    # release is) removed (owner, 8 Dec 2026, 08:16: "Remove 18, 19"; D1123)
+    assert not any(ln.startswith(("| 18 |", "| 18.5 |", "| 19 |")) for ln in RELEASES.splitlines())
     whole = [ln.split("|")[1].strip() for ln in RELEASES.splitlines() if re.match(r"^\| \d", ln)]
     majors = [int(r.split(".")[0]) for r in whole]
     assert majors == sorted(majors), whole                                  # in order
     assert sorted(set(majors)) == list(range(1, max(majors) + 1)), whole    # no number skipped
     flat = " ".join(RELEASES.split())
-    assert ("Now: version 17.0.1, accepted 8 Dec 2026.** Next: "
-            "more industry packs (Release 18), the full and final testing (Release 18.5), then the final publish (Release 19)") in flat
+    assert ("Now: version 17.0.2, made 8 Dec 2026.** Next: training by role with certificates, done with Marketing; "
+            "industry packs are added from GitHub without a release") in flat
     assert "D1062" in flat
 
 
