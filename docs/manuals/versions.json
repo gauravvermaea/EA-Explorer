@@ -17,30 +17,30 @@
    ]
   },
   "02-architecture-and-platform-developer": {
-   "version": 3,
-   "date": "7 Dec 2026",
-   "for": "17.0.1",
-   "fingerprint": "c0791ffa179852ad00fec55772bf8829482f068ddce86acc91e2c105a0854882",
+   "version": 4,
+   "date": "9 Dec 2026",
+   "for": "17.1.1",
+   "fingerprint": "eeed40a9d5385d08038dd3bebf36dd52437e4f655877ecf701ea41cf1ef0398c",
    "chapters": {
     "Your role": "39c28f8af25b6eff869d2f768c7f8b8f3e4c1cba5dec33d3647e8315385504ec",
     "How EA Explorer is built": "6a93ba84c84c145b5e302b16362c812cadbcc1f330fa9c18dd315eb70b9ab5c6",
     "The repository database": "30b91baba50348113026682c0812c09a9b674921f01a7337e3e21cc27da4a3df",
     "Working on the platform": "c65a4d8ba5ac459825adb084d5b11a256b4f5b54c73f80093928d9db7a26244c",
-    "Contributing and releasing": "d7c4cf6ca69d2b98d7448365f9104c54086e646f8ec7846f6cb0822c0422226e"
+    "Contributing and releasing": "57da87f324b5b5fe7d1b2ed64263f0d9898c5913e0709c59ccf7a07c60e3931e"
    },
    "changed": [
-    "The repository database"
+    "Contributing and releasing"
    ]
   },
   "03-install": {
-   "version": 4,
-   "date": "8 Dec 2026",
-   "for": "17.0.2",
-   "fingerprint": "45f1f55f3452326d96044ab774b830f60941db70362d629c71d9253096e1096b",
+   "version": 5,
+   "date": "9 Dec 2026",
+   "for": "17.1.1",
+   "fingerprint": "cf9e0f544cee7beab390601617b795d4f612ade53b63c369a54ce1febdc78638",
    "chapters": {
     "Choosing where it runs": "e27c9eceff35a80e6f167c3e1e37bc303304ed2f6c34d03fe882af489634eb94",
     "Preparing the machine": "afd6039c3192f3c63cea2dc81b39e3b36faa48e61445c54c2907b0a1be3f45a1",
-    "Deploying from the deploy project": "fe70b1227dfca584b751c06313252f4bb6bac156176ba58346be381603895d9c",
+    "Deploying from the deploy project": "eaafbe55b0cd469455543c6612e7d0bc70b38b07fdcd7fc83d8a34c0b3852417",
     "In the cloud: AWS and Azure": "4037d0b5bb137ab4bc3f3c3ca81d9c9a6eef0ea08d4901672670084a33063e14",
     "Installing": "48245674028859bdf4645bd8527e6006b3073e61ebab9cc5549f675b59b241af",
     "Your own database server": "36bfa0c91b3c871d72885da3b6e8b585bd29af121dbc30a48569ecdca768359f",
@@ -48,10 +48,7 @@
     "After installing": "3097f013c7f10b94da4305e6b1e0a40f2bb533b0b6b4f7ba2507e7c90d95ba69"
    },
    "changed": [
-    "Preparing the machine",
-    "Deploying from the deploy project",
-    "Certificates",
-    "After installing"
+    "Deploying from the deploy project"
    ]
   },
   "04-system-admin": {
@@ -252,13 +249,13 @@
    ]
   },
   "15-eax-commands": {
-   "version": 2,
-   "date": "7 Dec 2026",
-   "for": "17.0.1",
-   "fingerprint": "63cd68b611b1812a5f3ca333c00c68cdc8a375f461968ccbd06289281d9f2dbd",
+   "version": 3,
+   "date": "9 Dec 2026",
+   "for": "17.1.1",
+   "fingerprint": "d49b8404a95eb6a97e0da1d0bd3ad4349168320735806b0ca923a1d8c12c8c29",
    "chapters": {
     "The command line and the console": "d325523ac0c14902815f8834c30ea898e21416911f09d758ca70094a417e8194",
-    "Every command": "b3d21546cd685acf72bc69ae0936b0d86c97886bd2940bda95b7481825928587"
+    "Every command": "dba9abfb357c2002f81dae7f35db4f2eceef0f3390ac72b5468a8d4b78fa7a64"
    },
    "changed": [
     "Every command"
@@ -431,17 +428,17 @@
    ]
   },
   "26-security-and-performance-testing": {
-   "version": 2,
-   "date": "8 Dec 2026",
-   "for": "17.0.2",
-   "fingerprint": "2526af3629eaba91ee33466afc5bcee6cb75edbe2aff1bac2c80f7a2a73273f2",
+   "version": 3,
+   "date": "9 Dec 2026",
+   "for": "17.1.1",
+   "fingerprint": "f03e62d4206e07bf5167c7cb0b6d92ca14fcb80844526cf3d91034e43c8397f7",
    "chapters": {
     "Security and performance testing": "356af49251e157cecad3e51f83a29594c7c2c862b83c380ee60bc3035bec7c17",
     "Running and watching a test": "8913aeaa01348b2612d4bf504c6ce3c3246fb6dbe8d3f1411fa8631320999f03",
-    "The commands": "e9fb6da6bcb2ac40a0e75986740e2dcf8cd493ae34ab23f60ac6199864210a84"
+    "The commands": "ec0d8c988f40f85d5031969e47063c71762dc6f79b6bd4162882dd3fb2873137"
    },
    "changed": [
-    "Running and watching a test"
+    "The commands"
    ]
   },
   "27-project-types": {
@@ -766,14 +763,14 @@
    ]
   },
   "Tutorials-architect": {
-   "version": 1,
-   "date": "8 Dec 2026",
-   "for": "17.0.2",
-   "fingerprint": "6ba0c63baa7efc0b4a2a7223269b0837bf549d5ad6fd836c94638989e9b34f69",
+   "version": 2,
+   "date": "9 Dec 2026",
+   "for": "17.1.1",
+   "fingerprint": "519c0185c51e6ebe1e0944ffcd7d458e11e11d72f3adfc0c66e91c59a33a0a2d",
    "chapters": {
     "Finding your way": "f3ed605a161f409756c67899a322036a58949e4361113f7e77f1b5e538978faa",
     "A-01 Model the claims domain as-is": "2cb1de67bd6092cfc630afb4eb5c96a652cae726ebc57440bec9954ebc02077a",
-    "A-02 Relationships and what the metamodel allows": "cf688f1a16f441fb8c20ba07498769f23a61db51c7b165dd4a1fb9a1bb32bc5b",
+    "A-02 Relationships and what the metamodel allows": "8ce626f5096b7699bfd0bc7231406b59d38de41b95671a6c1ba6f32657895fb2",
     "A-03 Build the core views": "66b6cf98d0da0f0f7bcabf93bb567af910ea68ba370fb88ef69766de214a76e6",
     "A-04 Design the target as a child model": "0dbd3decc2044099bf7069a184a1de1b2a3f8bbfbe8e098fefe2502743c6aa10",
     "A-05 Compare current and target": "d2ceff8e0b7a707c8f9ab2438558fd6016d8693dbe2edfb3f3941f437f60e036",
@@ -782,15 +779,7 @@
     "A-08 Run a health check": "4e2efa13c55659ee754e6235ecf383b484a3a9caf26e003cf554196f5e7ef20c"
    },
    "changed": [
-    "Finding your way",
-    "A-01 Model the claims domain as-is",
-    "A-02 Relationships and what the metamodel allows",
-    "A-03 Build the core views",
-    "A-04 Design the target as a child model",
-    "A-05 Compare current and target",
-    "A-06 Gap analysis to work packages",
-    "A-07 Trace requirements and principles",
-    "A-08 Run a health check"
+    "A-02 Relationships and what the metamodel allows"
    ]
   },
   "Tutorials-business": {
@@ -922,27 +911,21 @@
    ]
   },
   "Tutorials-model-admin": {
-   "version": 1,
-   "date": "8 Dec 2026",
-   "for": "17.0.2",
-   "fingerprint": "93c808e8b2c90cb1751951ea3f150fc0f628f4c8b7b9c931277cd5d85f9a511e",
+   "version": 2,
+   "date": "9 Dec 2026",
+   "for": "17.1.1",
+   "fingerprint": "f2286be220b5be88b6c7fdee4ddc0d83fd62411352e1198caf33cc521280715c",
    "chapters": {
     "Finding your way": "f3ed605a161f409756c67899a322036a58949e4361113f7e77f1b5e538978faa",
     "M-01 Extend the metamodel safely": "102a638f1458d3e807b6a6d02d57b4cc6ce616fb78585f1f826b6a37d5fab69f",
     "M-02 Attributes and picklists": "dcfcbf81b241dedff23807bcdf27f49fae6e6d067d55d29215f1de4ba9bb2444",
     "M-03 Delivery sources, the import folder, accept and decline": "d7a8259e42e3a70bab5b9eb8515aa38f0a15808bc203a768ee4abb841212527d",
-    "M-04 Fix failed rows and undo a load": "2fc9722338e46296764d267a03d46518f97cea44aaa6fdc3dce7b7b3506fce0e",
+    "M-04 Fix failed rows and undo a load": "62526a44c066fe1d62bafb66502798eb7003a7a0e0961807eda4216267501161",
     "M-05 Publish, lock and version models": "0daca44cfcec50d83595dc2e3152be52bc6bc0a158c249ea486d5140fdcbdea7",
     "M-06 The library and industry packs": "02e5be21f805f1777da1b3a1a23f5f5ddc9952f0759ecf11bfecb346ae4d1fd8"
    },
    "changed": [
-    "Finding your way",
-    "M-01 Extend the metamodel safely",
-    "M-02 Attributes and picklists",
-    "M-03 Delivery sources, the import folder, accept and decline",
-    "M-04 Fix failed rows and undo a load",
-    "M-05 Publish, lock and version models",
-    "M-06 The library and industry packs"
+    "M-04 Fix failed rows and undo a load"
    ]
   },
   "Tutorials-portfolio": {

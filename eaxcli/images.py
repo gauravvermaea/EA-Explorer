@@ -12,7 +12,7 @@ the same name (`docker buildx imagetools inspect`, which reads the registry and 
 high and critical findings the last security test found in it (security-findings.json of the newest test run).
 
 Nothing is changed: taking the newer images is a deliberate step afterwards (a clean restart fetches them and builds on
-them; then eax test full). A schedule runs this on the first of every third month (System Admin > Command centre >
+them; then eax test full). A schedule runs this on the first of every month (D1140) (System Admin > Command centre >
 Schedules); when it finds something newer, the Super Admins and IT Admins are told, with the report
 (work/images/check-<time>.md).
 """

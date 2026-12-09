@@ -1741,7 +1741,10 @@ def check(step: dict, status: int, answer, saved: dict[str, str]) -> tuple[str, 
     """passed, warning or failed for one step's answer: its status, then the data it must (or must not) hold."""
     outcome, detail = judge(status, step.get("ok", {200}), step.get("refused", False), step.get("refused_also", set()))
     if outcome != "passed":
-        return outcome, detail
+        # what the server said, so a failure says why (D1136: "500: server error" alone hid "its model could not be
+        # put in the library")
+        said = " ".join(message(answer).split())
+        return outcome, (f"{detail}: {said[:300]}" if said and outcome == "failed" else detail)
     text = answer if isinstance(answer, str) else json.dumps(answer, ensure_ascii=False)
     if step.get("refusal"):
         said = message(answer)

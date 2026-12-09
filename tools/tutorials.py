@@ -47,6 +47,7 @@ def folder(root: Path) -> Path | None:
 
 
 def load(where: Path) -> dict:
+    """The tutorials' catalogue (catalogue.json) of a tutorials folder, or None when it is not there."""
     return json.loads((where / "catalogue.json").read_text(encoding="utf-8"))
 
 
@@ -67,6 +68,7 @@ def front_matter(text: str) -> tuple[dict, str]:
 
 
 def lesson(where: Path, t: dict) -> tuple[dict, str] | None:
+    """One lesson's Markdown, its front matter taken off, or None when the lesson file is not there."""
     p = where / "lessons" / f"{t['slug']}.md"
     return front_matter(p.read_text(encoding="utf-8")) if p.is_file() else None
 

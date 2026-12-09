@@ -229,6 +229,7 @@ def questions() -> dict[str, list[tuple[str, str, str]]]:
 
 
 def question_book(tid: str, title: str, rows: list[tuple[str, str, str]], answers: bool) -> bytes:
+    """A tutorial's questions workbook: what to find in the model, with the answers in their own file."""
     wb = _book()
     ws = wb.create_sheet("Answers" if answers else "Questions")
     if answers:
@@ -250,9 +251,9 @@ def question_book(tid: str, title: str, rows: list[tuple[str, str, str]], answer
 
 
 # ---------------------------------------------------------------- the other paths' files (D1127, phases 3 to 10)
-LAYERS = {"N-01": ("Strategy",), "N-02": ("Business", "Common"), "N-03": ("Application",), "N-04": ("Technology",),
+DOMAIN_STEPS = {"N-01": ("Strategy",), "N-02": ("Business", "Common"), "N-03": ("Application",), "N-04": ("Technology",),
           "N-05": ("Motivation",), "N-06": ("Implementation & Migration",)}
-LAYER_FILE = {"N-01": "protea-strategy.xlsx", "N-02": "protea-business.xlsx", "N-03": "protea-applications.xlsx",
+DOMAIN_FILE = {"N-01": "protea-strategy.xlsx", "N-02": "protea-business.xlsx", "N-03": "protea-applications.xlsx",
               "N-04": "protea-technology.xlsx", "N-05": "protea-motivation.xlsx", "N-06": "protea-workpackages.xlsx"}
 PRACTICE = "Protea ArchiMate practice"
 
@@ -310,21 +311,22 @@ def table_book(title: str, sheet: str, headers: list[str], rows: list[list], lin
 
 
 def domain_of() -> dict[str, str]:
+    """Each entity type's ArchiMate domain, read from the ArchiMate 4 template."""
     return {c: d for c, _n, d, _a, _p in A.ENTITY_TYPES}
 
 
-def layer(tid: str) -> tuple[list[dict], list[tuple[str, str, str]]]:
-    """One ArchiMate layer of the estate, with the relationships to the layers loaded before it (N-01 to N-06)."""
+def domain_step(tid: str) -> tuple[list[dict], list[tuple[str, str, str]]]:
+    """One ArchiMate domain of the estate, with the relationships to the domains loaded before it (N-01 to N-06)."""
     ents, rels = estate()
     dom = domain_of()
-    order = list(LAYERS)
-    upto = {d for k in order[:order.index(tid) + 1] for d in LAYERS[k]}
-    mine = [e for e in ents if dom[e["type"]] in LAYERS[tid]]
+    order = list(DOMAIN_STEPS)
+    upto = {d for k in order[:order.index(tid) + 1] for d in DOMAIN_STEPS[k]}
+    mine = [e for e in ents if dom[e["type"]] in DOMAIN_STEPS[tid]]
     names_mine = {e["name"] for e in mine}
     ty = {e["name"]: e["type"] for e in ents}
     loaded = {e["name"] for e in ents if dom[e["type"]] in upto}
     keep = [(s, k, g) for s, k, g in rels if (s in names_mine or g in names_mine) and s in loaded and g in loaded
-            and not (dom[ty[s]] not in LAYERS[tid] and dom[ty[g]] not in LAYERS[tid])]
+            and not (dom[ty[s]] not in DOMAIN_STEPS[tid] and dom[ty[g]] not in DOMAIN_STEPS[tid])]
     return mine, keep
 
 
@@ -397,8 +399,8 @@ def more_questions() -> dict[str, list[tuple[str, str, str]]]:
                 out.append(s)
         return sorted(set(out))
 
-    def count_layer(tid):
-        mine, keep = layer(tid)
+    def count_domain(tid):
+        mine, keep = domain_step(tid)
         c = Counter(t[e["type"]]["name"] for e in mine)
         return f"{len(mine)} entities ({', '.join(f'{n} {v}' for n, v in sorted(c.items()))}) and {len(keep)} relationships"
 
@@ -413,8 +415,8 @@ def more_questions() -> dict[str, list[tuple[str, str, str]]]:
     vs = of("ValueStream")
     j = _join
     q: dict[str, list[tuple[str, str, str]]] = {}
-    for tid in LAYERS:
-        q[tid] = [("What did the load add?", "The preview, then the model's Content.", count_layer(tid))]
+    for tid in DOMAIN_STEPS:
+        q[tid] = [("What did the load add?", "The preview, then the model's Content.", count_domain(tid))]
     q["N-01"] += [("Which capabilities are at the top (no parent)?", "Content > Grid, Capability, the Parent column.", j(top)),
                   (f"Which stages make up the value stream {vs[0]}?", "Open the value stream; its relationships (Composition).",
                    j(rel(vs[0], {"Composition"}, False))),
@@ -458,7 +460,7 @@ def more_questions() -> dict[str, list[tuple[str, str, str]]]:
                   j(sorted(e["name"] for e in cm if e["type"] == "ApplicationComponent"))),
                  ("Which processes are in it?", "Content > Grid, Process.", j(sorted(e["name"] for e in cm if e["type"] == "Process")))]
     q["A-02"] = [("Row 'Retiring soon' (Application Component)", "The preview names the problem.",
-                  "Lifecycle 'Retiring soon' is not in the Lifecycle pick list: choose one of the list, for example Phase Out."),
+                  "Retirement Date 'next year' is not a date: write it as YYYY-MM-DD, for example 2027-06-30."),
                  ("Row 'Claims Scanner' (Application Component)", "The preview.",
                   "Criticality must be a whole number (1 to 5), not 'High': put 4."),
                  ("A row with no name (Application Component)", "The preview.", "A new row needs a name: give it one, or delete the row."),
@@ -546,18 +548,18 @@ def extra_files() -> dict[str, bytes]:
     by = {e["name"]: e for e in ents}
     t = types()
     out: dict[str, bytes] = {}
-    for tid, name in LAYER_FILE.items():
-        mine, keep = layer(tid)
-        out[f"files/{tid}/{name}"] = load_book(mine, keep, f"Protea Insurance, {', '.join(LAYERS[tid]).lower()} layer ({tid})", [
-            f"Load it into the model {PRACTICE}, made from the ArchiMate 4 template, after the layers before it.",
-            f"{len(mine)} entities and {len(keep)} relationships. A relationship to an entity of an earlier layer names it by its name."])
+    for tid, name in DOMAIN_FILE.items():
+        mine, keep = domain_step(tid)
+        out[f"files/{tid}/{name}"] = load_book(mine, keep, f"Protea Insurance, {', '.join(DOMAIN_STEPS[tid]).lower()} domain ({tid})", [
+            f"Load it into the model {PRACTICE}, made from the ArchiMate 4 template, after the domains before it.",
+            f"{len(mine)} entities and {len(keep)} relationships. A relationship to an entity of an earlier domain names it by its name."])
     cm, crel = claims_domain()
     out["files/A-01/protea-claims-asis.xlsx"] = load_book(cm, crel, "Protea Insurance, the claims domain as it is (A-01)", [
         "Load it into a new model, Protea Claims (as-is), made from the ArchiMate 4 template."])
     out["files/A-02/bad-rows.xlsx"] = load_book([], [], "Rows with mistakes in them (A-02)", [
         "Load it into Protea Claims (as-is). Every row but one has a mistake: read the preview, then put each right."],
         {"ApplicationComponent": [("Claims Inbox", {"Owner": "Head of Claims IT", "Lifecycle": "Production"}),
-                                  ("Retiring soon", {"Owner": "Head of Claims IT", "Lifecycle": "Retiring soon"}),
+                                  ("Retiring soon", {"Owner": "Head of Claims IT", "Lifecycle": "Phase Out", "RetirementDate": "next year"}),
                                   ("Claims Scanner", {"Owner": "Head of Claims IT", "Lifecycle": "Production", "Criticality": "High"}),
                                   ("", {"Owner": "Head of Claims IT", "Lifecycle": "Production"})],
          "Relationships": [["Claims Inbox", "Serving", "NEW-APP-9999", "", "Claims Inbox", "(nothing)", ""],
@@ -650,7 +652,7 @@ def extra_files() -> dict[str, bytes]:
         {"Capability": [("Claims Automation", {"Owner": "COO"}), ("Customer Self-Service", {"Owner": "COO"})]})
     out["files/M-04/broken-load.xlsx"] = load_book([], [], "A load with two broken rows (M-04)", [
         "Load it into Protea Insurance (tutorials). Correct one row on screen, load, then undo the whole load."],
-        {"ApplicationComponent": [("Claims Archive", {"Owner": "Head of Claims IT", "Lifecycle": "Archived"}),
+        {"ApplicationComponent": [("Claims Archive", {"Owner": "Head of Claims IT", "Lifecycle": "Phase Out", "GoLiveDate": "31/12/2019"}),
                                   ("Claims Dashboard", {"Owner": "Head of Claims IT", "Lifecycle": "Production", "Criticality": "Very"}),
                                   ("Claims Reports", {"Owner": "Head of Claims IT", "Lifecycle": "Production"})]})
     out["files/S-03/users.xlsx"] = table_book("People to set up (S-03)", "People", ["Name", "Email", "Installation role", "Model", "Role on the model"], [
@@ -748,6 +750,7 @@ def files() -> dict[str, bytes]:
 
 
 def main(argv: list[str]) -> int:
+    """Writes every tutorial file into the tutorials repository's files folder, or lists them with --list."""
     to = Path(argv[argv.index("--to") + 1]) if "--to" in argv else ROOT.parent / "EA-Explorer-Tutorials"
     if not (to / "catalogue.json").is_file():
         print(f"No tutorials repository at {to} (no catalogue.json).")

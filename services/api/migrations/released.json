@@ -356,6 +356,17 @@
     "versions/0140_release_17_1_0.py": "33b9e6f658e5fc6f1e54bb2a0b592195a0645089d3b89bec3d8c41f9c4617bd7",
     "sql/0140_release_17_1_0.sql": "8203d0c0db7657420a73f7c6eff8fc5ee5363264b257de0d212eda5e0415fb4d"
    }
+  },
+  {
+   "version": "17.1.1",
+   "from": "17.1.0",
+   "head": "0142_release_17_1_1",
+   "files": {
+    "versions/0141_selftest_tutorials_suite.py": "85f1083d64d28ec7153996f02f729d108c65758dc72ba1810109c84695fa5f9c",
+    "versions/0142_release_17_1_1.py": "8e4d136dc763449c040a1c2af65a29512b277ff9fa20c95d5631705165be5eaf",
+    "sql/0141_selftest_tutorials_suite.sql": "4ec3d6b9ad6f8768a71379c27d426939a548a61eeb6789528f63fe230ff4db65",
+    "sql/0142_release_17_1_1.sql": "4ece09e56d7faad055427bbcc30e6bd07f463a89e4c32502837f3925e20bfc1d"
+   }
   }
  ]
 }

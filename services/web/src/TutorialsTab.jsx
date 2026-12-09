@@ -1,8 +1,9 @@
 // System Admin › Tools › Self-test › Tutorials (D1133; owner, 8 Dec 2026, 22:03: "I need a tab to run these tests with or
 // wothout folming"; "Fllming is not on by default command line or UI"). The tutorials suite (services/api/eax/testing/
 // tutorials_check.py, D1131): every tutorial's files downloaded from the tutorials repository, every lesson's loads done
-// in models of the run's own, every answer file read. Run it here, filmed or not (not by default): filmed, the loads are
-// done on the screens in a browser, one video a chain, played and downloaded here. A run's checks, by tutorial.
+// on the screens in a browser in models of the run's own (D1138: always on the screens, counted in the screens' coverage),
+// every answer file read. Run it here, filmed or not (not by default): filmed, one video a chain, played and downloaded
+// here. A run's checks, by tutorial.
 import { useEffect, useState } from "react";
 import { apiBlobUrl, apiDownload, apiFetch } from "./auth";
 import { fmtDateTime } from "./fmt";
@@ -55,13 +56,13 @@ export default function TutorialsTab({ busy, onStarted, onOpen }) {
   return (
     <section className="tutorials-tab" aria-label="Tutorials">
       <p className="quiet small">The tutorials, done as a learner does them: every tutorial's starting and answer files downloaded from the
-        tutorials repository, every lesson's Excel loads done in models of the run's own (previewed, mapped where the lesson says,
-        added and committed; the lessons about mistakes must show exactly their mistakes), and every answer file read. It is part of
-        the Full test too. Filmed, the loads are done on the screens in a browser and each group of tutorials is one video, kept
-        with the run.</p>
+        tutorials repository, every lesson's Excel loads done on the screens in models of the run's own (uploaded, mapped where the
+        lesson says, added and committed; the lessons about mistakes must show exactly their mistakes), and every answer file read.
+        It is part of the Full test too, where its screens count in the screens' coverage. Filmed, each group of tutorials is
+        also one video, kept with the run.</p>
       <div className="row-gap">
-        <label><input type="checkbox" checked={film} onChange={(e) => setFilm(e.target.checked)} /> Film it (slower: the loads done on the
-          screens, a video a group of tutorials)</label>
+        <label><input type="checkbox" checked={film} onChange={(e) => setFilm(e.target.checked)} /> Film it (slower: a video a group of
+          tutorials)</label>
         <button className="primary" disabled={busy || starting} title={busy ? "A run is going on: wait for it." : ""} onClick={start}>
           {starting ? "Starting..." : film ? "▶ Run the tutorials, filmed" : "▶ Run the tutorials"}</button>
         {busy && <span className="quiet small">A run is going on: wait for it.</span>}

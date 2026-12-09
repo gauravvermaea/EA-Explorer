@@ -62,13 +62,13 @@ def test_the_foundation_answers_come_from_the_same_estate():
             assert sh.read(data, name)["sheets"], name
 
 
-def test_the_six_archimate_layers_add_up_to_the_starter():
-    """N-01 to N-06 (phase 3): each layer loads after the ones before it; together they are the whole starter, every
-    relationship in exactly one layer, each with both ends loaded by then."""
+def test_the_six_archimate_domains_add_up_to_the_starter():
+    """N-01 to N-06 (phase 3): each domain loads after the ones before it; together they are the whole starter, every
+    relationship in exactly one domain, each with both ends loaded by then."""
     ents, rels = F.estate()
     seen_e, seen_r, loaded = [], [], set()
-    for tid in F.LAYERS:
-        mine, keep = F.layer(tid)
+    for tid in F.DOMAIN_STEPS:
+        mine, keep = F.domain_step(tid)
         loaded |= {e["name"] for e in mine}
         assert all(s in loaded and g in loaded for s, _k, g in keep), tid
         seen_e += [e["name"] for e in mine]

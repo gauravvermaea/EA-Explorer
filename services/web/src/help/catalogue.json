@@ -4457,6 +4457,16 @@
     ]
   },
   "button:▶ Play the story": "Shows the story's pictures one after another, with their captions.",
+  "tab:Tutorials": {
+    "what": "The tutorials, done as a learner does them: every tutorial's starting and answer files downloaded from the tutorials repository, every lesson's Excel loads done in models of the run's own, and every answer file read.",
+    "how": [
+      "Run the tutorials starts the tutorials suite alone (5 to 15 minutes); it is part of the Full test too.",
+      "Film it (off unless ticked) does the loads on the screens in a browser and keeps a video of each group of tutorials; play or download it here.",
+      "Choose a run to see its checks by tutorial: how each went and, when one failed, why."
+    ]
+  },
+  "button:▶ Play": "Plays this video here, with its controls.",
+  "button:the whole run": "Opens the whole run on the History tab: every suite's checks, its log and its files.",
   "button:⬇ Captions and pictures (zip)": "Downloads the story's captions, its pictures in order and story.json in one zip: the material for a video of the whole app.",
   "button:⬇ The whole story as a video": "Downloads the whole story as one video, as the browser recorded it.",
   "button:‹ Back": "Goes back one step.",

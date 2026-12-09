@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# EA Explorer 17.0.1: the basic install on this computer (the laptop setup, no questions). Run: bash ea-explorer-basic.sh
+# EA Explorer 17.1.1: the basic install on this computer (the laptop setup, no questions). Run: bash ea-explorer-basic.sh
 # Written by the deploy page; it holds no password.
 set -euo pipefail
 # --silent [folder] [--test] (eax test release, D980; a script of your own): no question, no browser, the passwords not
@@ -9,7 +9,7 @@ SILENT=""; [ "${1:-}" = "--silent" ] && { SILENT=1; shift; }
 FOLDER="${1:-$HOME/ea-explorer}"
 TEST=""; for a in "$@"; do [ "$a" = "--test" ] && TEST=1; done
 [ "$FOLDER" = "--test" ] && FOLDER="$HOME/ea-explorer"
-TARBALL="https://github.com/gauravvermaea/EA-Explorer-Deploy/archive/refs/tags/v17.0.1.tar.gz"   # this release exactly (D986)
+TARBALL="https://github.com/gauravvermaea/EA-Explorer-Deploy/archive/refs/tags/v17.1.1.tar.gz"   # this release exactly (D986)
 MAIN="https://github.com/gauravvermaea/EA-Explorer-Deploy/archive/refs/heads/main.tar.gz"                  # only when the release is not tagged there
 step() { printf '\n\033[36m== %s\033[0m\n' "$*"; }
 stop() { printf '\033[31mSTOPPED: %s\033[0m\n' "$*"; exit 1; }
@@ -57,7 +57,7 @@ step "3 of 7: getting EA Explorer"
 if [ ! -f "$FOLDER/eax" ]; then
   mkdir -p "$FOLDER"
   got=$(mktemp)
-  curl -fsSL "$TARBALL" -o "$got" || { echo "   v17.0.1 is not tagged in the deploy repository: taking its newest (main)"; curl -fsSL "$MAIN" -o "$got"; } || stop "EA Explorer could not be downloaded"
+  curl -fsSL "$TARBALL" -o "$got" || { echo "   v17.1.1 is not tagged in the deploy repository: taking its newest (main)"; curl -fsSL "$MAIN" -o "$got"; } || stop "EA Explorer could not be downloaded"
   tar -xzf "$got" --strip-components=1 -C "$FOLDER"; rm -f "$got"
 else
   echo "   already here: $FOLDER"

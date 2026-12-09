@@ -476,7 +476,15 @@ def tutorial_pages() -> list[Page]:
 
 
 CAPABILITIES = ROOT / "docs" / "capabilities.md"
-NOTES = re.compile(r"\s*\((?=[^()]*\b(?:D\d{2,4}|R\d+(?:\.\d+)*|[Pp]hases? \d[\d.,/ ]*|owner|MOD-\d+|RPT-\d+|AI-\d+)\b)[^()]*\)")
+# a note for builders in brackets: "(D863)", "(R16.3; owner, ...)", "(phase 13.0.4)". Found as two simple patterns, a
+# bracket with no bracket inside, then a marker in it, not one pattern with a look-ahead (SonarQube python:S8786)
+BRACKET = re.compile(r"\s*\(([^()]*)\)")
+MARKER = re.compile(r"\b(?:D\d{2,4}|R\d+(?:\.\d+)*|[Pp]hases? \d+|owner|MOD-\d+|RPT-\d+|AI-\d+)\b")
+
+
+def without_notes(md: str) -> str:
+    """The text with every bracket that holds a note for builders (a decision, a release, a phase, the owner) taken out."""
+    return BRACKET.sub(lambda m: "" if MARKER.search(m.group(1)) else m.group(0), md)
 
 
 def features_page() -> Page:
@@ -488,7 +496,7 @@ def features_page() -> Page:
     start = md.find("## The main screens")
     md = md[start:] if start >= 0 else md
     md = re.sub(r"\[([^\]]+)\]\((?!https?://)[^)]*\)", r"\1", md)   # its links to the repository's own documents
-    md = NOTES.sub("", md)
+    md = without_notes(md)
     md = re.sub(r"^Built\s*\(\s*\):\s*$", "", md, flags=re.M)
     return Page("features.html", "Features", md, "features.html",
                 "Everything EA Explorer does, area by area: the main screens, the metamodel and standards, diagrams, "

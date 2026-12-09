@@ -169,6 +169,20 @@ The working rules, written once (AGENTS.md has them in full):
 
 ## What was just done
 
+9 Dec 2026 (D1140): **the images check monthly** (r9images, 05:23 on the 1st; an installation on the old three-monthly time moved to it). Needs the ops image rebuilt (clean restart). The owner sets his "EA Explorer version review" scheduled task to monthly and on (Claude could not). Written, not run.
+
+9 Dec 2026 (D1139): **draw.io stays on its named release, 32.6.10**: the full test's one failure (the security gate, CVE-2026-136270 in draw.io's glibc) is left failing on purpose until jgraph publishes a named release with the fix; then the pin is raised to it. No package upgrade, never `latest`, not accepted. Open: `eax images check` leaves out draw.io and Superset and read no published version.
+
+9 Dec 2026 (D1138): **the tutorials done on the screens**, always, filmed or not (filming only adds the video); no browser: every load fails and says why, never the API instead. In a full test their actions count in the screens' coverage. tutorials_film.py, tutorials_check.py, run.py, ui_journeys.py, help.txt, TutorialsTab.jsx; tests/test_d1138_tutorials_on_screens.py. Written, not run; needs the test runner and web images rebuilt (`eax clean-restart`). The tutorials suite is slower now (a browser each run).
+
+9 Dec 2026, 08:05 (D1137): the full run's tutorials suite: 139 of 141; A-02 and M-04's pick-list mistakes are only warnings in EA Explorer, so those rows' mistakes are now dates that are not dates (tutorial_files.py, the two lessons, A-02's answers, in EA-Explorer-Tutorials; the N files' Read me says domain). The owner pushes the tutorials repository (the release script does).
+
+9 Dec 2026, 07:55 (D1136): the full test's AS-111 (the sample industry pack's install, 500): its model's own root metamodel, a draft, was published without a request, which the database refuses; now asked for, then approved. A failed scenario step now shows the server's message. In 17.1.1. Written, not run.
+
+9 Dec 2026, 05:20 (D1135): **17.1.1 made**: the Tutorials tab (D1133) and the full test put right (D1134), the four older SonarQube findings fixed, migrations 0141 and 0142, notes releases/17.1.1.md; work/release-17.1.1.ps1 publishes it. Written, not run. The owner: clean restart, full test, then the script.
+
+9 Dec 2026, 04:50 (D1134): **the full test put right.** The self-test never ran: the database did not take the `tutorials` suite (migration 0141 now does; 17.1.0 as published has the same fault, so 17.1.1). The dev check's other failures from D1131 and D1133 fixed; SonarQube no longer scans the ignored folders. Owner: `eax site pdfs` (four guides), move away C:\Users\gaura\Github\EA-Enterpise-release-test, clean restart, full test again. Older SonarQube findings (fullreport.py:120, build_website.py:479, OperatingModels.jsx:58, :70) not yet fixed.
+
 8 Dec 2026, 22:40 (D1133): **the Tutorials tab**: the tutorials are a self-test suite of their own (`eax test tutorials`, `--film` to film), in every full test, run from System admin > Self-test > Tutorials ("Film it" off by default), its runs, checks by tutorial and videos shown there. New: eax/testing/tutorials_film.py, web TutorialsTab.jsx, GET /api/v1/admin/tests/<run>/tutorials, tests/test_d1133_tutorials_tab.py. Written, not run; needs a rebuild of the api, ops, web and test runner images (`eax clean-restart`). The owner runs the full test next.
 
 8 Dec 2026, 21:40 (D1132): **17.1.0 accepted**, published in full by work/release-17.1.0.ps1 (now publishing only; -Restart and -Test when wanted). The owner runs the full test later (the Tutorials card). Open for 17.2.0: a Tutorials tab on the Self-test page; filming in EA Explorer's screens or in videos/eax-videos (D1060), not yet answered.
@@ -400,6 +414,8 @@ EAX-AREA-NNN, each with meaning, cause and what to do; eax/errors.py reads it):
 - Test: services/api/tests/test_r7_9_error_codes.py. A new code goes in errors.json, then `python tools/error_guide.py`.
 
 ## In progress
+
+The owner's full test, evening of 9 Dec 2026, after `eax clean-restart`: what was built since 17.1.1 was made, all already in it. D1136: API scenario AS-111 (the sample industry pack installs) passes. D1137: the Tutorials card, 141 of 141 once the tutorials repository is pushed. D1138: the tutorials' loads done on the screens (each row's detail; no "through the API"), and the "coverage: the screens used by the journeys" figure counting the import, load and Changes screens. Their unit tests (test_d1136_pack_model_root_published.py, test_d1138_tutorials_on_screens.py) run in `eax dev check`, not the full test. A run with --film adds a video each chain.
 
 Release 14.10.1 accepted on 2 Dec 2026 (D1061): what the full tests of 29 Nov to 1 Dec 2026 found, put right
 (D998 to D1058), published as v14.10.1. Still to run on it: `eax test backup-cases` (D1058's fix) and the clean

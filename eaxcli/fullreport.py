@@ -114,7 +114,10 @@ def unit_counts(log: Path) -> tuple[int, int] | None:
         text = log.read_text(encoding="utf-8", errors="replace")
     except OSError:
         return None
-    found = re.findall(r"^=+ (.*?) in [\d.]+s", text, re.M)     # the last such line is pytest's summary
+    # pytest's summary lines ("===== 3 failed, 10 passed in 4.2s ====="), read line by line: no lazy regular
+    # expression over the whole log (SonarQube python:S8786); the last one is the run's summary
+    found = [ln.strip("= ").rsplit(" in ", 1)[0] for ln in text.splitlines()
+             if ln.startswith("=") and re.search(r" in [\d.]+s\b", ln)]
     if not found:
         return None
     got = {w: int(n) for n, w in re.findall(r"(\d+) (failed|passed|error|errors)\b", found[-1])}

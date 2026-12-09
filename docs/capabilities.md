@@ -1,4 +1,4 @@
-# What EA Explorer does today (version 17.1.0)
+# What EA Explorer does today (version 17.1.1)
 
 One page for anyone weighing EA Explorer up: what is **built and in the box today**, area by area, and what is still
 **planned**, with its build phase. "Planned" adds to what is already there; it does not mean an area is missing.
@@ -16,6 +16,12 @@ Every phase in detail: [build-phases.md](build-phases.md). Decisions: [decisions
 | Documents and libraries | Document management (Mayan EDMS) inside projects, the reference library, the enterprise and project libraries with search |
 | Integration | A REST API (OpenAPI), signed webhooks, Excel and CSV in and out with mappings, model packages, the MCP server; discovery: OData feeds read, pushes taken and documents read by AI, proposed as deliveries to review (Release 3, in progress) |
 | Operations | One command (`eax`, full screen or numbered menu) and a console, start-up in two tiers, health, tagged backups and restores, every service switchable, a file explorer in every container |
+
+## New in 17.1.1 (made 9 Dec 2026)
+
+**The Tutorials tab**: System admin > Self-test > Tutorials runs the tutorials suite on its own (`eax test tutorials`),
+filmed only when asked (Film it, or `--film`: the loads done on the screens, a video per group of tutorials), and shows
+each run's checks by tutorial and its videos (D1133). The full test records the tutorials suite again (D1134).
 
 ## New in 17.1.0 (made 8 Dec 2026)
 

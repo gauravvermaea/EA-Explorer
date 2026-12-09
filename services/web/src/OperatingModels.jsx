@@ -5,7 +5,7 @@
 // (＋ add, ✎ change, ↑ ↓ move, × remove), lanes have their steps, suppliers, locations, information and systems may
 // link to an element of the project's models. Compare with another state: the differences are orange, listed as gaps,
 // and the gaps chosen become tasks of the project. Export as PDF, PNG or PowerPoint; save a state as a template.
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { apiDownload, apiFetch } from "./auth";
 import { refreshAll, useApi } from "./ModelViews";
 import { liveProjects } from "./ModelMarks";
@@ -54,8 +54,17 @@ function ItemForm({ area, spec, item, cadences, journeys, url, busy, onSave, onC
     onSave(body);
   };
   const ready = !!(f[main] || "").trim() || (spec?.chips && f.entity);
+  // Escape closes the form, and the main field is ready to type in: done here, not by a key handler on the form's box
+  // or autoFocus (SonarQube javascript:S6848, S9379)
+  const mainRef = useRef(null);
+  useEffect(() => { mainRef.current?.focus(); }, []);
+  useEffect(() => {
+    const esc = (e) => { if (e.key === "Escape") onCancel(); };
+    document.addEventListener("keydown", esc);
+    return () => document.removeEventListener("keydown", esc);
+  }, [onCancel]);
   return (
-    <div className="om-form" onKeyDown={(e) => { if (e.key === "Escape") onCancel(); }}>
+    <div className="om-form">
       {fields.map((x) => x.key === "journey" ? (
         <select key="journey" value={f.journey_id} onChange={(e) => setF({ ...f, journey_id: e.target.value })} aria-label="Customer journey">
           <option value="">no customer journey</option>
@@ -67,7 +76,7 @@ function ItemForm({ area, spec, item, cadences, journeys, url, busy, onSave, onC
           {cadences.map((c) => <option key={c} value={c}>{c}</option>)}
         </select>
       ) : (
-        <input key={x.key} autoFocus={x.key === main} value={f[x.key]} placeholder={x.label} aria-label={x.label}
+        <input key={x.key} ref={x.key === main ? mainRef : undefined} value={f[x.key]} placeholder={x.label} aria-label={x.label}
           inputMode={x.key === "count" ? "numeric" : undefined}
           onChange={(e) => setF({ ...f, [x.key]: e.target.value })}
           onKeyDown={(e) => { if (e.key === "Enter" && ready) save(); }} />

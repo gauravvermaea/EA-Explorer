@@ -106,6 +106,7 @@ class Run:
         self.ready: dict[str, str] = {}               # each container under test: up, starting, failed, off
         self.dog: watchdog.Watchdog | None = None     # the stall watchdog (D942), started by cmd_run
         self.run_info: dict = {}                      # its id and guid (the story's own project, D1026)
+        self.tutorial_screens: list = []              # the tutorials' actions on the screens (D1138), for the coverage
 
     def where(self) -> str:
         """How far the run is, for the command line (R2.40): "[120 of about 900, 780 left]"."""
@@ -472,7 +473,9 @@ def creation_tests(r: Run, tokens: dict[str, str], ids: dict[str, str]) -> dict[
 def tutorial_tests(r: Run, tokens: dict[str, str], ids: dict[str, str], film: bool = False, ticket: str = "") -> dict[str, int]:
     """The tutorials, as a learner does them (tutorials_check.py, D1131): every file downloaded from the tutorials
     repository, every load its lesson makes run in models of the run's own (removed at the end), every answer file read.
-    A suite of its own, with a card of its own on the full test's summary page."""
+    A suite of its own, with a card of its own on the full test's summary page. The loads are always done on the screens
+    (tutorials_film.py, D1138), filmed only when asked (D1133); their actions are kept in r.tutorial_screens for the
+    browser suite's screens' coverage."""
     from .. import __version__
     from . import tutorials_check
     token = tokens.get("super-admin", "")
@@ -488,16 +491,20 @@ def tutorial_tests(r: Run, tokens: dict[str, str], ids: dict[str, str], film: bo
                 fixtures.mark_model(r.repo, ident)
             except Exception as exc:  # noqa: BLE001 - still removed at the end; only the lists may show it meanwhile
                 r.log(f"tutorials: {name} not marked as test data: {exc}")
-    doer = None
-    if film:                                     # only when asked (D1133): the loads done on the screens, a video a chain
-        from . import tutorials_film
-        doer, why = tutorials_film.doer(API, token, ticket, r.dir, r.log)
-        if doer is None:
-            r.recorder("tutorials")("tutorial: filmed", "failed", why, 0)
-            r.log(f"tutorials: not filmed ({why}); done through the API")
-    r.log("tutorials: every file downloaded, every lesson's loads run in models of the run's own, every answer read"
-          + (", filmed on the screens" if doer else ""))
-    counts = tutorials_check.run(API, token, ids, r.recorder("tutorials"), register, r.log, version=__version__, doer=doer)
+    from . import tutorials_film
+    # always on the screens (D1138; owner, 9 Dec 2026: "The tutorials should work via screens"); filmed only when asked
+    doer, why = tutorials_film.doer(API, token, ticket, r.dir, r.log, film=film)
+    if doer is None:                             # no browser: every load fails and says why, never done through the API
+        r.recorder("tutorials")("tutorial: on the screens", "failed", why, 0)
+        r.log(f"tutorials: the screens cannot be used ({why}); every load fails")
+        doer = tutorials_film.NoScreens(why)
+    r.log("tutorials: every file downloaded, every lesson's loads run on the screens in models of the run's own, every "
+          "answer read" + (", filmed" if doer.filmed else ""))
+    try:
+        counts = tutorials_check.run(API, token, ids, r.recorder("tutorials"), register, r.log, version=__version__,
+                                     doer=doer)
+    finally:
+        r.tutorial_screens = list(getattr(doer, "acted", []))   # counted in the screens' coverage (ui_journeys.run_all)
     r.counts.update({f"tutorials {k}": v for k, v in counts.items()})
     return counts
 
@@ -1315,7 +1322,7 @@ def cmd_run(args) -> int:
                     r.log("browser: every page, then the journeys (Chromium, headless)" if not (journeys or args.pages_only)
                           else "browser: the page sweep" if args.pages_only else f"browser: journey {', '.join(journeys)}")
                     r.counts.update(ui_journeys.run_all(ids, ticket, r.dir, r.recorder("ui"), role=role, journeys=journeys, live=_live(r),
-                                                        pages_only=args.pages_only))
+                                                        pages_only=args.pages_only, extra=r.tutorial_screens))
                 if "ui" in suites and args.watch:
                     _wait_for_browser(engine, run_id, r)
             finally:
@@ -1585,8 +1592,8 @@ def main(argv: list[str] | None = None) -> int:
     a.add_argument("--repeat", type=int, default=None, help="repeat run N's failed checks (0: the newest finished run)")
     a.add_argument("--warnings", action="store_true", help="with --repeat: its warnings too")
     a.add_argument("--live-slow", action="store_true", help="slow motion and pause after each step, to be watched (R5.20)")
-    a.add_argument("--film", action="store_true", help="the tutorials filmed: their loads done on the screens, a video a chain "
-                                                         "(D1133); never on by default")
+    a.add_argument("--film", action="store_true", help="the tutorials filmed: a video a chain of their loads, which are "
+                                                         "always done on the screens (D1133, D1138); never on by default")
     a.add_argument("--bench-size", default="small", choices=["small", "medium", "large"], help="the benchmark's data (R5.18)")
     a.add_argument("--bench-users", type=int, default=20, help="people at once in the load test (R5.18)")
     a.add_argument("--bench-minutes", type=float, default=2, help="minutes of the load test (R5.18)")

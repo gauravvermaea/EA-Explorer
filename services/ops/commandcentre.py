@@ -559,16 +559,19 @@ SYSTEM_SCHEDULES = [
     # tab please add ability to clean up logs and all these test result files"): off until chosen on Scheduled upkeep
     {"id": "r12tests", "name": "Delete the test results' detailed files older than 14 days; the summaries stay (D825)",
      "argv": ["test", "prune", "--older-than", "14", "--yes"], "cron": "47 4 * * *", "enabled": False},
-    # the images in use against the ones published, on the first day of every third month (R9.12; owner, 22 Nov 2026:
-    # "Add a schedule to check for latets images every 3 months"; D841, D843): it only reads, so it is on; the admins
-    # are told when something newer is published
-    {"id": "r9images", "name": "Check for newer images every 3 months (R9.12)", "argv": ["images", "check"],
-     "cron": "23 5 1 1,4,7,10 *", "enabled": True},
+    # the images in use against the ones published, on the first day of every month (R9.12, D841, D843; monthly since
+    # D1140, owner, 9 Dec 2026: "remember we check latest release of all containers every month"; "make it monthly
+    # please"): it only reads, so it is on; the admins are told when something newer is published
+    {"id": "r9images", "name": "Check for newer images every month (R9.12)", "argv": ["images", "check"],
+     "cron": "23 5 1 * *", "enabled": True},
 ]
 # off by default until rotation and renewal are fully tested (the owner, 18 Nov 2026, 10:58: "For now disable key and
 # certificate rotation by default until this is fully tested"): switched off once on installations that have them,
 # unless an admin has switched them on since (chosen)
 OFF_UNTIL_CHOSEN = ("r6rotate", "r6certs")
+# the images check's time before D1140 (every third month): an installation still on it is moved to monthly; a time an
+# admin chose is kept
+IMAGES_QUARTERLY = "23 5 1 1,4,7,10 *"
 
 
 def ensure_system_schedules(now: str | None = None) -> int:
@@ -582,6 +585,11 @@ def ensure_system_schedules(now: str | None = None) -> int:
     for x in items:
         if x.get("id") in OFF_UNTIL_CHOSEN and x.get("enabled") and not x.get("chosen"):
             x["enabled"] = False
+            made += 1
+    for x in items:                    # the images check made every 3 months before D1140: monthly now, unless changed
+        if x.get("id") == "r9images" and x.get("cron") == IMAGES_QUARTERLY:
+            new = next(s for s in SYSTEM_SCHEDULES if s["id"] == "r9images")
+            x["cron"], x["name"] = new["cron"], new["name"]
             made += 1
     at = now or time.strftime("%Y-%m-%dT%H:%M:%S", time.gmtime())
     for x in SYSTEM_SCHEDULES:

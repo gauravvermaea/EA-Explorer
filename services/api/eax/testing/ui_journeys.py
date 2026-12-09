@@ -126,13 +126,16 @@ def run(ids: dict[str, str], ticket: str, folder: Path, record: Record, role: st
 
 def run_all(ids: dict[str, str], ticket: str, folder: Path, record: Record, role: str = "", smoke: bool = False,
             journeys: list[str] | None = None, pages_only: bool = False, routes: list[str] | None = None,
-            names: set[str] | None = None, live: dict | None = None) -> dict[str, int]:
+            names: set[str] | None = None, live: dict | None = None,
+            extra: list[tuple[str, list[dict], dict]] | None = None) -> dict[str, int]:
     """The browser suite (D575, D576): the page sweep (every page, group, tab and sub-tab, as Super Admin) and the journeys
     that click, type and save (each as the roles allowed, and refused to one that is not), headless. Returns the counts
     for the report's coverage summary. A repeat (R2.36) gives names (the "journey: …" results to run again) and routes
     (the pages to open again, no crawl): only those run. live (R5.20): {engine, run_id, slow, keep}: every page can be
     watched on Self-test > Watch > Live browser (streamed only while someone watches, screencast.py); slow: Playwright's
-    slow motion and pause after each step; keep: every journey's video and Playwright trace kept, passed or not."""
+    slow motion and pause after each step; keep: every journey's video and Playwright trace kept, passed or not.
+    extra (D1138): actions done on the screens before this suite, by the tutorials suite: (screen, the controls it
+    showed, the step), counted in the screens' coverage as the journeys' own."""
     repeat = names is not None
     from . import ui_flows, ui_pages
     try:
@@ -257,8 +260,22 @@ def run_all(ids: dict[str, str], ticket: str, folder: Path, record: Record, role
             counts.update({f"journeys_{k}" if k != "journeys" else k: v for k, v in jc.items()})
         browser.close()
     if screens is not None:
+        add_actions(screens, extra)
         counts.update(screens_result(screens, folder, rec, risky=bool(ids.get("risky"))))
     return counts
+
+
+def add_actions(screens, extra) -> int:
+    """Actions done on the screens outside the journeys (the tutorials suite, D1138) counted in the screens' coverage,
+    as ui_flows.run_one counts a journey step: what the screen showed, then the action on it. How many were counted."""
+    n = 0
+    for here, seen, step in extra or []:
+        if not here:
+            continue
+        screens.page(here, seen, True)
+        screens.action(here, step)
+        n += 1
+    return n
 
 
 def screens_result(screens, folder: Path, rec, risky: bool = False) -> dict[str, float]:

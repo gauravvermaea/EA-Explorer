@@ -87,7 +87,7 @@ def test_a_document_is_added_only_when_its_pop_up_has_closed():
 # ---------------------------------------------------------------- a repeat records a failure anywhere in the story
 def test_a_repeat_records_the_storys_failures_whatever_was_repeated():
     from eax.testing import run
-    assert run.WHOLE_AGAIN == ("story",)
+    assert run.WHOLE_AGAIN == ("story", "tutorials")   # the tutorials too: each load needs the one before (D1133)
     src = (__import__("pathlib").Path(run.__file__)).read_text(encoding="utf-8")
     body = src[src.index("    def recorder(self, suite: str):"):src.index("        record.wants = ")]
     assert 'and not (outcome == "failed" and suite in WHOLE_AGAIN)' in body

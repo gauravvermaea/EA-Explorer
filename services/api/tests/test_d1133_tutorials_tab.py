@@ -140,3 +140,17 @@ def test_without_a_browser_the_film_says_why_and_nothing_breaks(monkeypatch):
     d, why = TF.doer("http://x", "t", "ticket", Path("/tmp"))
     assert d is None and "Playwright" in why
     assert T.ApiDoer("http://x", "t").filmed is False
+
+
+def test_the_database_takes_every_suite_the_code_runs():
+    """The full test of 9 Dec 2026 stopped 18 seconds in: the database refused a run with the tutorials suite (its
+    constraint, 0131, did not name it). The newest migration that sets the constraints names every suite."""
+    import re
+    sql_dir = REPO / "services" / "api" / "migrations" / "sql"
+    newest = sorted(p for p in sql_dir.glob("*.sql") if "test_runs_suites_check" in p.read_text(encoding="utf-8"))[-1]
+    text = newest.read_text(encoding="utf-8")
+    runs = set(re.findall(r"'([a-z-]+)'", text.split("test_runs_suites_check", 2)[2].split(";", 1)[0]))
+    results = set(re.findall(r"'([a-z-]+)'", text.split("test_results_suite_check", 2)[2].split(";", 1)[0]))
+    assert newest.name == "0141_selftest_tutorials_suite.sql"
+    assert set(SUITES) <= runs, set(SUITES) - runs
+    assert set(SUITES) | {"smoke", "risky", "replication"} <= results, (set(SUITES) | {"smoke"}) - results

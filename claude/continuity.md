@@ -58,7 +58,7 @@ This file adds what those don't: how the owner likes to work with Claude, and th
    `EA-Explorer-Lite.exe`). Until it is published, the deploy page shows that version as "release candidate, to try"
    (D1088) and the Lite download for it fails.
 6. Deploy repo regenerated, committed, tagged vX, pushed. Then `eax test release --published`.
-   The script used for 17.1.0 is `work/release-17.1.0.ps1` (publishes only; -Restart, -Test when wanted) (copy it for the next release; work/ can be deleted, so
+   The script used for 17.1.1 is `work/release-17.1.1.ps1` (publishes only; -Restart, -Test when wanted) (copy it for the next release; work/ can be deleted, so
    the steps above are the record).
 
 ## State on 8 Dec 2026
@@ -66,7 +66,8 @@ This file adds what those don't: how the owner likes to work with Claude, and th
 - Accepted: 17.0.0 (videos, operating models, URLs without version, favicon, installers that scale),
   17.0.1 (industry packs from GitHub bring their models; D1118 to D1122), and 17.0.2 (the documentation made again:
   every picture retaken, the guides printed again; D1124, accepted 8 Dec 2026, D1126), and 17.1.0 (the tutorials and
-  their self-test suite; D1130, D1131, accepted 8 Dec 2026, D1132). 17.1.0 is the current release, published in full. Three pictures on slow screens (see-whats-new, roll-back-an-update) kept their earlier copies.
+  their self-test suite; D1130, D1131, accepted 8 Dec 2026, D1132). 17.1.1 (the Tutorials tab and the full test put right; D1133 to D1135) is
+  made, not yet published; 17.1.0's full test cannot record the tutorials suite. Three pictures on slow screens (see-whats-new, roll-back-an-update) kept their earlier copies.
 - When a release is accepted: README status, releases/README row and "Now:" line, the notes, build-phases, a decision
   row, test_d1066 and this file change from "made" to "accepted <date>".
 - Releases 18, 18.5 and 19 removed (D1123). Industry packs are added in `industry-packs/<id>/` (pack.json + files,
@@ -82,7 +83,7 @@ This file adds what those don't: how the owner likes to work with Claude, and th
   `catalogue.json` lists them, a lesson is ready when `lessons/<slug>.md` exists, `lessons/README.md` says how one is
   written). The website's Tutorials section is made from it by `tools/tutorials.py`. All 10 phases are built (D1127 to
   D1129): 80 lessons; the owner reviews them as one set.
-  They ship in 17.1.0 (D1130); each release's script tags EA-Explorer-Tutorials v<version> before the website is built. The self-test's Tutorials suite (D1131) downloads every tutorial file and runs every lesson's loads in each full test (tutorials_check.py; a card on the full test's page). Since D1133 it is a suite of its own with a Tutorials tab on the Self-test page, filmed only when asked (`eax test tutorials --film`, or the tab's box). Tutorial Excel files are made by `tools/tutorial_files.py` from the sample
+  They ship in 17.1.0 (D1130); each release's script tags EA-Explorer-Tutorials v<version> before the website is built. The self-test's Tutorials suite (D1131) downloads every tutorial file and runs every lesson's loads in each full test (tutorials_check.py; a card on the full test's page). Since D1133 it is a suite of its own with a Tutorials tab on the Self-test page, its loads always done on the screens, counted in the screens' coverage, filmed only when asked (`eax test tutorials --film`, or the tab's box; D1138). Tutorial Excel files are made by `tools/tutorial_files.py` from the sample
   estate, never by hand (D1128). No videos for tutorials. Certificates (Release 20, R30) wait until people use EA Explorer.
 - Open: three API self-test checks with no answer (since 16.5); the documentation page takes about 20 seconds to open
   (noticed while taking pictures, worth a look).

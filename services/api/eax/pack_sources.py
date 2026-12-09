@@ -484,8 +484,16 @@ def _publish(conn, model: dict, actor: str, m: dict) -> None:
     from . import model_ops as mo
     mid = model.get("_id") or conn.execute(text("SELECT id FROM core.models WHERE guid::text = :g"),
                                            {"g": str(model["id"])}).scalar()
+    note = f"From the industry pack {m['name']} {m['version']} (D1119)"
+    row = conn.execute(text("SELECT is_draft, approval_state FROM core.models WHERE id = :i"), {"i": mid}).mappings().first()
+    if row and row["is_draft"] and row["approval_state"] != "requested":
+        # a draft (the metamodel made for a pack's model that is a root of its own starts as one, as every new model
+        # does) is asked for, then approved, as a Library Admin does it: the database refuses a draft published
+        # without a request (D134; the full test of 9 Dec 2026: the sample pack's install answered 500, D1136)
+        conn.execute(text("UPDATE core.models SET approval_state = 'requested' WHERE id = :i"), {"i": mid})
+        mo._publish_event(conn, mid, "requested", note, actor)
     conn.execute(text("UPDATE core.models SET is_locked = true, library_state = 'published' WHERE id = :i"), {"i": mid})
-    mo._publish_event(conn, mid, "approved", f"From the industry pack {m['name']} {m['version']} (D1119)", actor)
+    mo._publish_event(conn, mid, "approved", note, actor)
 
 
 def _to_documents(conn, m: dict, f: dict, data: bytes, actor: str) -> str:

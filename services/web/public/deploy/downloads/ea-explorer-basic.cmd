@@ -4,7 +4,7 @@ if /i "%~1"=="/silent" powershell -NoProfile -ExecutionPolicy Bypass -STA -Comma
 start "" /min powershell -NoProfile -ExecutionPolicy Bypass -STA -WindowStyle Hidden -Command "try { Invoke-Expression ([IO.File]::ReadAllText('%~f0')) } catch { ($_ | Out-String) | Set-Content (Join-Path $env:TEMP 'ea-explorer-basic-error.log'); Add-Type -AssemblyName System.Windows.Forms; [Windows.Forms.MessageBox]::Show('The EA Explorer basic install stopped: ' + $_.Exception.Message + [Environment]::NewLine + [Environment]::NewLine + 'The details: ' + (Join-Path $env:TEMP 'ea-explorer-basic-error.log'), 'EA Explorer') | Out-Null; exit 1 }"
 exit /b
 #>
-# EA Explorer 17.0.1: the basic install on this computer (the laptop setup, no questions). Written by EA Explorer's
+# EA Explorer 17.1.1: the basic install on this computer (the laptop setup, no questions). Written by EA Explorer's
 # deploy page (https://github.com/gauravvermaea/EA-Explorer-Deploy); it holds no password. It installs what is missing, gets EA Explorer, starts it, runs
 # shows the passwords and opens the browser. No test runs by itself (owner, 30 Nov 2026, 13:22: "post install auto
 # tests" off by default, D1017): the smoke and full tests are on System admin > Self-test, or eax.cmd test.
@@ -24,11 +24,11 @@ function Px([double]$V) { [int][Math]::Round($V * $Scale) }
 function Pt([double]$X, [double]$Y) { New-Object Drawing.Point((Px $X), (Px $Y)) }
 function Sz([double]$W, [double]$H) { New-Object Drawing.Size((Px $W), (Px $H)) }
 
-$Version = "17.0.1"
+$Version = "17.1.1"
 $Silent = $env:EAX_BASIC_SILENT -eq "1"
 $RunSmoke = $env:EAX_BASIC_TEST -eq "/test"              # the smoke test only when asked (D1017)
 $Folder = $(if ($env:EAX_BASIC_FOLDER) { $env:EAX_BASIC_FOLDER } else { Join-Path $env:USERPROFILE "EA-Explorer" })
-$Zip = "https://github.com/gauravvermaea/EA-Explorer-Deploy/archive/refs/tags/v17.0.1.zip"   # this release exactly (D986)
+$Zip = "https://github.com/gauravvermaea/EA-Explorer-Deploy/archive/refs/tags/v17.1.1.zip"   # this release exactly (D986)
 $MainZip = "https://github.com/gauravvermaea/EA-Explorer-Deploy/archive/refs/heads/main.zip"   # only when the release is not tagged there
 $Log = Join-Path $env:TEMP "ea-explorer-basic.log"
 Set-Content $Log "EA Explorer $Version basic install, $(Get-Date)"

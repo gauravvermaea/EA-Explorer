@@ -105,7 +105,7 @@ def test_the_self_test_has_a_jobs_item():
     from eax import testing
     assert "jobs" in testing.SUITES and "jobs" in testing.FULL_SUITES and "jobs" in testing.WEB_FULL_SUITES
     ops = (REPO / "services" / "ops" / "testruns.py").read_text()
-    assert 'SUITES = ("api", "api-scenario", "ui", "story", "db", "jobs",' in ops
+    assert 'SUITES = ("api", "api-scenario", "ui", "story", "tutorials", "db", "jobs",' in ops
     run = (API / "eax" / "testing" / "run.py").read_text()
     assert run.count("jobs_check.run(") == 2 and '"jobs": "Jobs"' in run
     store = (API / "eax" / "testing" / "store.py").read_text()

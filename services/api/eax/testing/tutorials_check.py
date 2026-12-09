@@ -10,7 +10,7 @@ has a card of its own on the full test's summary page.
              the ArchiMate 4 root, recorded as the run's test data, so the end of the run removes them):
                the starter (F-03), then the privacy act (K-02), the deliveries (M-03), the CMDB export with its columns
                mapped (X-03) and the broken load (M-04, not added);
-               the six ArchiMate layers in order (N-01 to N-06);
+               the six ArchiMate domains in order (N-01 to N-06);
                the claims domain (A-01), the rows with mistakes (A-02, not added) and the messy rows (A-08);
                the portfolio (R-01) and the insurer to acquire (C-01).
              Each preview must show no problem row, except where the lesson's point is the problems (A-02, M-04): there,
@@ -21,10 +21,11 @@ has a card of its own on the full test's summary page.
 One result each, "tutorial: <id> <what>". Standard library only (urllib), as the other API suites.
 
 Its own suite, "tutorials" (D1133): run in the full test, or alone from System admin > Self-test > Tutorials or
-`eax test tutorials`. Filmed only when asked (owner, 8 Dec 2026, 22:03: "I need a tab to run these tests with or wothout
-folming"; "Fllming is not on by default command line or UI"): --film, or the tab's "Film it" box. Filmed, the loads are
-done on the screens in a browser, as a learner does them (tutorials_film.py), a video each chain; the same checks are
-made through the API either way."""
+`eax test tutorials`. The loads are always done on the screens in a browser, as a learner does them (tutorials_film.py;
+D1138, owner, 9 Dec 2026: "The tutorials should work via screens"), and in a full test they count in the screens'
+coverage; what the screens did is checked through the API. Filmed only when asked (owner, 8 Dec 2026, 22:03: "I need a
+tab to run these tests with or wothout folming"; "Fllming is not on by default command line or UI"): --film, or the
+tab's "Film it" box, adds a video each chain."""
 
 from __future__ import annotations
 
@@ -36,6 +37,7 @@ import urllib.request
 import zipfile
 from collections.abc import Callable
 
+from .. import httpopen
 from .api_writes import call, upload
 from .creation_check import _id, _models, _wait_task, sources
 
@@ -71,7 +73,7 @@ CMDB_MAPPING = {"Applications": {"entity_type": "ApplicationComponent",
 def fetch(url: str, timeout: int = 60) -> tuple[int, bytes]:
     """One download (redirects followed, as a browser does from the lesson's link); 0 with no answer at all."""
     try:
-        with urllib.request.urlopen(urllib.request.Request(url, headers={"User-Agent": "EA-Explorer-self-test"}),
+        with httpopen.urlopen(urllib.request.Request(url, headers={"User-Agent": "EA-Explorer-self-test"}),
                                     timeout=timeout) as r:
             return r.status, r.read()
     except urllib.error.HTTPError as exc:
@@ -81,6 +83,7 @@ def fetch(url: str, timeout: int = 60) -> tuple[int, bytes]:
 
 
 def raw(ref: str, path: str) -> str:
+    """The address of a file of the tutorials repository at a tag or a branch, as a learner's link opens it."""
     return f"{REPO}/raw/{ref}/{path}"
 
 
@@ -124,7 +127,9 @@ def answers_ok(content: bytes) -> tuple[bool, str]:
         return False, f"the Answers sheet is not in the workbook ({path})"
     shared = []
     if "xl/sharedStrings.xml" in names:
-        shared = [re.sub(r"<[^>]+>", "", s) for s in re.findall(r"<si>(.*?)</si>", z.read("xl/sharedStrings.xml").decode("utf-8", "replace"), re.S)]
+        strings = z.read("xl/sharedStrings.xml").decode("utf-8", "replace")
+        # each <si>...</si> cut out by splitting, not a lazy regular expression (SonarQube python:S8786)
+        shared = [re.sub(r"<[^>]+>", "", s.split("</si>", 1)[0]) for s in strings.split("<si>")[1:]]
     xml = z.read(path).decode("utf-8", "replace")
     rows = re.findall(r'<row[^>]*r="(\d+)"[^>]*>(.*?)</row>', xml, re.S)
     empty = []
@@ -171,16 +176,19 @@ def _wait_load(base: str, token: str, load: str, seconds: int = 900) -> dict:
 
 
 class ApiDoer:
-    """The loads done through the API (the default; nothing filmed)."""
+    """The loads done through the API: only for the unit tests and a caller with no browser of its own. The suite itself
+    never uses it: run.tutorial_tests always passes the screens' doer (tutorials_film.ScreenDoer, D1138)."""
     filmed = False
 
     def __init__(self, base: str, token: str):
         self.base, self.token = base, token
 
     def start_chain(self, chain: str, mid: str) -> None:
+        """Nothing to get ready: the API needs no browser for a chain."""
         pass
 
     def end_chain(self, chain: str) -> str:
+        """No video when the loads are done through the API."""
         return ""
 
     def upload(self, mid: str, file: str, content: bytes) -> tuple[str, str]:
@@ -190,25 +198,31 @@ class ApiDoer:
         return (load, "") if st in (200, 201, 202) and load else ("", f"the upload answered {st}: {str(up)[:300]}")
 
     def map(self, load: str) -> str:
+        """The CMDB export's columns mapped as tutorial X-03 says; why not, or nothing when done."""
         st, m = call(self.base, "POST", f"/api/v1/loads/{load}/mapping", self.token, {"mapping": CMDB_MAPPING})
         if st not in (200, 202):
             return f"mapping its columns answered {st}: {str(m)[:300]}"
         _wait_task(self.base, self.token, m)
         return ""
 
-    def forget(self, load: str) -> None:
-        call(self.base, "DELETE", f"/api/v1/loads/{load}", self.token)
+    def forget(self, load: str) -> str:
+        """A lesson about mistakes: its load forgotten once its mistakes are checked, so nothing is added."""
+        st, got = call(self.base, "DELETE", f"/api/v1/loads/{load}", self.token)
+        return "" if st in (200, 202, 204) else f"forgetting it answered {st}: {str(got)[:200]}"
 
     def add(self, load: str) -> str:
+        """The previewed rows added to the run's uncommitted changes; why not, or nothing when done."""
         st, task = call(self.base, "POST", f"/api/v1/loads/{load}/add", self.token)
         done, why, _a = _wait_task(self.base, self.token, task) if st in (200, 202) else (False, f"answered {st}: {str(task)[:200]}", {})
         return "" if done else why or "not done"
 
     def commit(self, mid: str, message: str) -> str:
+        """The model's uncommitted changes committed with the lesson's message; why not, or nothing."""
         st, c = call(self.base, "POST", f"/api/v1/models/{mid}/changes/commit", self.token, {"message": message}, timeout=600)
         return "" if st in (200, 201) else f"the commit answered {st}: {str(c)[:300]}"
 
     def close(self) -> None:
+        """Nothing to close when the loads are done through the API."""
         pass
 
 
@@ -221,7 +235,7 @@ def pending(base: str, token: str, mid: str) -> int | None:
 def run(base: str, token: str, ids: dict[str, str], record: Record, register: Register, log=print,
         version: str = "", get=fetch, doer=None) -> dict[str, int]:
     """Every tutorial's files downloaded, its loads run as its lesson says, its answers read. doer: how the loads are
-    done (ApiDoer, the default; tutorials_film.ScreenDoer when filmed)."""
+    done (the suite always passes tutorials_film.ScreenDoer, filmed or not, D1138; ApiDoer only when none is given)."""
     doer = doer or ApiDoer(base, token)
     counts = {"passed": 0, "failed": 0, "skipped": 0}
 
@@ -272,8 +286,8 @@ def run(base: str, token: str, ids: dict[str, str], record: Record, register: Re
             continue
         try:
             doer.start_chain(chain, mid)
-        except Exception as exc:  # noqa: BLE001 - the browser did not start: the chain is not filmed, the run goes on
-            rec(f"{chain}: filmed", "failed", f"the browser did not start: {str(exc)[:300]}", t1)
+        except Exception as exc:  # noqa: BLE001 - its screen did not open: the chain's loads are not done, the run goes on
+            rec(f"{chain}: on the screens", "failed", f"its first screen did not open: {str(exc)[:300]}", t1)
             continue
         _steps(base, token, chain, mid, steps, files, doer, rec)
         video = ""
@@ -318,8 +332,8 @@ def _steps(base: str, token: str, chain: str, mid: str, steps, files: dict[str, 
         summary = got.get("summary") or {}
         if how == "problems":
             ok, detail = problems_match(tid, got.get("rows") or [])
-            rec(what, "passed" if ok else "failed", detail, t2)
-            doer.forget(load)
+            gone = doer.forget(load)
+            rec(what, "passed" if ok and not gone else "failed", detail + (f"; {gone}" if gone else ""), t2)
             continue
         if summary.get("problem"):
             bad = [f"{r.get('sheet')} row {r.get('row')}: {'; '.join(r.get('problems') or [])}"

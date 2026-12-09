@@ -1,6 +1,7 @@
 """R9.12 (D841, D843; owner, 22 Nov 2026: "Add a schedule to check for latets images every 3 months"): `eax images`
 lists every image in use (our Dockerfiles' bases and the others), whether a newer one is published and its fixable
-findings, changes nothing, and a system schedule runs it on the first day of every third month, telling the admins."""
+findings, changes nothing, and a system schedule runs it on the first day of every month (D1140; every third month
+before), telling the admins."""
 
 from __future__ import annotations
 
@@ -108,10 +109,10 @@ def test_eax_images_end_to_end_changes_nothing(monkeypatch, tmp_path):
     assert all("pull" not in c and "rm" not in c for c in calls)
 
 
-def test_a_schedule_every_three_months_that_is_a_command_of_the_catalogue():
+def test_a_schedule_every_month_that_is_a_command_of_the_catalogue():
     import commandcentre
     s = next(x for x in commandcentre.SYSTEM_SCHEDULES if x["id"] == "r9images")
-    assert s["argv"] == ["images", "check"] and s["enabled"] and s["cron"].split()[2:4] == ["1", "1,4,7,10"]
+    assert s["argv"] == ["images", "check"] and s["enabled"] and s["cron"].split()[2:4] == ["1", "*"]
     assert C.check_argv(s["argv"]) == ["images", "check"]
     assert "r9images" not in commandcentre.OFF_UNTIL_CHOSEN
 

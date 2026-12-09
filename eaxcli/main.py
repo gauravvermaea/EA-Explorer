@@ -937,7 +937,7 @@ def main(argv: list[str]) -> int:
         if command == "sonar":                  # SonarQube's own pages, the last scan's results, nothing scanned (D805)
             from . import sonar
             return sonar.dashboard(rest)
-        if command == "images":                 # the images in use and the ones published, every 3 months (R9.12, D841)
+        if command == "images":                 # the images in use and the ones published, every month (R9.12, D841, D1140)
             from . import images
             return images.main(rest)
         if command == "errors":                 # what an error code means and what to do (Release 7.9, D787)

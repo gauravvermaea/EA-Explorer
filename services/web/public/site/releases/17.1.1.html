@@ -1,0 +1,62 @@
+<!doctype html>
+<html lang="en-GB">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>EA Explorer 17.1.1 · EA Explorer</title>
+<meta name="description" content="EA Explorer 17.1.1">
+<link rel="canonical" href="https://gauravvermaea.github.io/EA-Explorer/releases/17.1.1.html">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="EA Explorer">
+<meta property="og:title" content="EA Explorer 17.1.1 · EA Explorer">
+<meta property="og:description" content="EA Explorer 17.1.1">
+<meta property="og:url" content="https://gauravvermaea.github.io/EA-Explorer/releases/17.1.1.html">
+<link rel="stylesheet" href="../assets/site.css">
+<link rel="icon" href="../assets/favicon.svg" type="image/svg+xml">
+<link rel="icon" href="../assets/favicon-32.png" type="image/png" sizes="32x32">
+<link rel="alternate icon" href="../assets/favicon.ico" sizes="any">
+<link rel="apple-touch-icon" href="../assets/apple-touch-icon.png">
+<meta property="og:image" content="https://gauravvermaea.github.io/EA-Explorer/assets/apple-touch-icon.png">
+</head>
+<body data-root="../">
+<a class="skip" href="#main">Skip to the page</a>
+<header class="top">
+  <a class="brand" href="../index.html"><img src="../assets/favicon.svg" alt="">EA Explorer</a>
+  <nav class="sections" aria-label="The site"><a href="../index.html">Home</a><a href="../features.html">Features</a><a href="../roles/index.html">Your role</a><a href="../concepts/index.html">Concepts</a><a href="../how-do-i/index.html">How do I</a><a href="../faq.html">Questions</a><a href="../guides/index.html">Guides</a><a href="../tutorials/index.html">Tutorials</a><a href="../printed-guides/index.html">Printed guides</a><a href="../reports/index.html">Reports</a><a href="../integrate/index.html">Integrate</a><a href="../platform/index.html">Platform</a><a href="../install/index.html">Install and run</a><a href="../releases/index.html" class="here">Releases</a><a href="../videos.html">Videos</a><a href="../further-reading.html">Further reading</a></nav>
+  <form class="search" role="search" action="../search.html">
+    <input type="search" name="q" placeholder="Search the site" aria-label="Search the site">
+  </form>
+</header>
+<main id="main" class="page">
+  <article>
+    <h1>EA Explorer 17.1.1</h1>
+    <p class="page-tools"><button type="button" class="print">Print or save as PDF</button></p>
+    
+    
+    
+    <nav class="toc" aria-label="On this page"><strong>On this page</strong><ul><li><a href="#what-is-new">What is new</a></li><li><a href="#put-right">Put right</a></li><li><a href="#before-you-update">Before you update</a></li><li><a href="#decisions">Decisions</a></li></ul></nav>
+    
+    <p>Release of 9 December 2026: <strong>the Tutorials tab, and the full test put right</strong>. Made on 9 Dec 2026.</p>
+<h2 id="what-is-new">What is new</h2>
+<ul><li><strong>System admin &gt; Self-test &gt; Tutorials</strong>: runs the tutorials suite on its own and shows each run's checks by tutorial. Every tutorial's files are downloaded from the tutorials repository, every lesson's loads are done in models of the run's own, and every answer file is read.</li><li><strong>Filmed, only when asked</strong>: tick <strong>Film it</strong> on the tab, or <code>eax test tutorials --film</code>. The loads are then done on the screens in a browser, and each group of tutorials is a video you can play and download on the tab. A full test never films.</li><li><code>eax test tutorials</code> runs the suite from the command line; it is part of every full test.</li></ul>
+<h2 id="put-right">Put right</h2>
+<ul><li><strong>17.1.0's full test could not record the tutorials suite</strong>: the database did not take it, so the self-test stopped at the start. Migration 0141 lets it.</li><li><strong>Installing an industry pack from GitHub answered a server error</strong> when its model needed a metamodel of its own: that metamodel is now asked for and approved, as a Library Admin does, and the pack installs.</li><li>Two tutorials (A-02 and M-04) planted a mistake EA Explorer only warns about; their files now hold mistakes the load refuses, as the lessons say, and A-02 explains the difference.</li><li>When an API scenario fails, the self-test's report now says what the server said.</li><li>The tutorials' downloads go through EA Explorer's safe web-address opener (http and https only).</li><li>SonarQube no longer reads folders that are not EA Explorer's code (the Lite build, the video tools, the documentation working copy), and four regular expressions and the operating models' form were tidied as it asked.</li></ul>
+<h2 id="before-you-update">Before you update</h2>
+<ul><li>A full EA Explorer upgrades from 17.1.0, backed up first (<code>eax upgrade</code>, the deploy page's Upgrade tile).</li><li>EA Explorer Lite: download the install file again from the deploy page's EA Explorer Lite tile.</li></ul>
+<h2 id="decisions">Decisions</h2>
+<p>D1133 to D1137 (docs/decisions.md).</p>
+    
+  </article>
+</main>
+<footer class="foot">
+  <span>EA Explorer: free and open source (AGPL-3.0).</span>
+  <span class="site-build" data-version="17.1.1">Version 17.1.1</span>
+  <a href="https://www.youtube.com/@ea-explorer-os" target="_blank" rel="noopener">Videos on YouTube ↗</a>
+  <a href="https://gauravvermaea.github.io/EA-Explorer-Deploy/" target="_blank" rel="noopener">Install it: the deploy page ↗</a>
+  <a href="https://github.com/gauravvermaea/EA-Explorer" target="_blank" rel="noopener">The code on GitHub ↗</a>
+  <span class="printed-from">Printed from the EA Explorer website: releases/17.1.1.html</span>
+</footer>
+<script src="../assets/search-index.js"></script>
+<script src="../assets/site.js"></script>
+</body>
+</html>

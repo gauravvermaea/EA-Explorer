@@ -4,7 +4,7 @@ Every release of EA Explorer in short, newest last, each linked to its notes; ev
 decisions: [build-phases.md](../docs/build-phases.md). What it does today, area by area:
 [capabilities.md](../docs/capabilities.md).
 
-**Now: version 17.1.0, accepted 8 Dec 2026.** Next: training by role with certificates, done with Marketing; industry
+**Now: version 17.1.1, made 9 Dec 2026.** Next: training by role with certificates, done with Marketing; industry
 packs are added from GitHub without a release (D1118, D1119), and every release is published in full (D1123). The
 releases are numbered in the order they are built, with no gaps (D1075); the rest of the upgrade work is done in every
 release that builds new features (D1062).
@@ -45,6 +45,7 @@ release that builds new features (D1062).
 | 17.0.1 | [17.0.1](17.0.1.md) | An industry pack's model put in the library as a locked reference model when the pack is installed from GitHub, at the pack's version, an update beside the old, withdrawn when the pack is removed; tested in the full test (AS-111, AS-112); and what the owner's testing round found (D1119 to D1122) | accepted 8 Dec 2026 |
 | 17.0.2 | [17.0.2](17.0.2.md) | The documentation made again: every picture taken again from the release, the six How do I pages on deliveries and loads showing the screen they describe, the printed guides made again, and the website and the documentation inside EA Explorer from them (D1124, D1126) | accepted 8 Dec 2026 |
 | 17.1.0 | [17.1.0](17.1.0.md) | The tutorials: 80 lessons in 14 paths, each with its starting files and answers and a workbook per path, in their own repository and inside EA Explorer's Documentation as on the website; eax site pdfs --tutorials; the Tutorials suite in the self-test and its card on the full test (D1127 to D1132) | accepted 8 Dec 2026 |
+| 17.1.1 | [17.1.1](17.1.1.md) | The Tutorials tab on the Self-test page, its suite run alone (eax test tutorials) and filmed only when asked; the full test put right: the database takes the tutorials suite (0141), SonarQube reads EA Explorer's own code only; an industry pack whose model needs a metamodel of its own installs again (D1133 to D1136) | made 9 Dec 2026 |
 
 Not releases of their own: Release 21 (deploying in a container or on distributed servers) was done by 14.8 and the
 rest dropped (D983); the rest of the upgrade work (once Release 22) is done in every release that builds new features
