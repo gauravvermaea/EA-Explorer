@@ -169,6 +169,8 @@ The working rules, written once (AGENTS.md has them in full):
 
 ## What was just done
 
+10 Dec 2026 (D1141): **17.1.1 accepted.** Open for the next release: the DR drill's 6 missing documents, backup-restore's S1 sign-in time-out, SonarQube's 3 (python:S8786), `eax images check` missing draw.io and Superset, the site sync's weak spots (a batch committed with an item failed, a failed batch not holding the next ones back), and D1137 to D1140.
+
 9 Dec 2026 (D1140): **the images check monthly** (r9images, 05:23 on the 1st; an installation on the old three-monthly time moved to it). Needs the ops image rebuilt (clean restart). The owner sets his "EA Explorer version review" scheduled task to monthly and on (Claude could not). Written, not run.
 
 9 Dec 2026 (D1139): **draw.io stays on its named release, 32.6.10**: the full test's one failure (the security gate, CVE-2026-136270 in draw.io's glibc) is left failing on purpose until jgraph publishes a named release with the fix; then the pin is raised to it. No package upgrade, never `latest`, not accepted. Open: `eax images check` leaves out draw.io and Superset and read no published version.

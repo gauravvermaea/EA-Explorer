@@ -66,8 +66,8 @@ This file adds what those don't: how the owner likes to work with Claude, and th
 - Accepted: 17.0.0 (videos, operating models, URLs without version, favicon, installers that scale),
   17.0.1 (industry packs from GitHub bring their models; D1118 to D1122), and 17.0.2 (the documentation made again:
   every picture retaken, the guides printed again; D1124, accepted 8 Dec 2026, D1126), and 17.1.0 (the tutorials and
-  their self-test suite; D1130, D1131, accepted 8 Dec 2026, D1132). 17.1.1 (the Tutorials tab and the full test put right; D1133 to D1135) is
-  made, not yet published; 17.1.0's full test cannot record the tutorials suite. Three pictures on slow screens (see-whats-new, roll-back-an-update) kept their earlier copies.
+  their self-test suite; D1130, D1131, accepted 8 Dec 2026, D1132). 17.1.1 (the Tutorials tab and the full test put right; D1133 to D1136;
+  accepted 10 Dec 2026, D1141). Since 17.1.1 was made, not yet released: D1137 to D1140 (the tutorials on the screens, draw.io pinned with its security finding left showing, the images check monthly). Three pictures on slow screens (see-whats-new, roll-back-an-update) kept their earlier copies.
 - When a release is accepted: README status, releases/README row and "Now:" line, the notes, build-phases, a decision
   row, test_d1066 and this file change from "made" to "accepted <date>".
 - Releases 18, 18.5 and 19 removed (D1123). Industry packs are added in `industry-packs/<id>/` (pack.json + files,
