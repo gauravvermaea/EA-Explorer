@@ -1,0 +1,62 @@
+<!doctype html>
+<html lang="en-GB">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>EA Explorer 18.0.0 (Release 18) · EA Explorer</title>
+<meta name="description" content="EA Explorer 18.0.0 (Release 18)">
+<link rel="canonical" href="https://gauravvermaea.github.io/EA-Explorer/releases/18.0.0.html">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="EA Explorer">
+<meta property="og:title" content="EA Explorer 18.0.0 (Release 18) · EA Explorer">
+<meta property="og:description" content="EA Explorer 18.0.0 (Release 18)">
+<meta property="og:url" content="https://gauravvermaea.github.io/EA-Explorer/releases/18.0.0.html">
+<link rel="stylesheet" href="../assets/site.css">
+<link rel="icon" href="../assets/favicon.svg" type="image/svg+xml">
+<link rel="icon" href="../assets/favicon-32.png" type="image/png" sizes="32x32">
+<link rel="alternate icon" href="../assets/favicon.ico" sizes="any">
+<link rel="apple-touch-icon" href="../assets/apple-touch-icon.png">
+<meta property="og:image" content="https://gauravvermaea.github.io/EA-Explorer/assets/apple-touch-icon.png">
+</head>
+<body data-root="../">
+<a class="skip" href="#main">Skip to the page</a>
+<header class="top">
+  <a class="brand" href="../index.html"><img src="../assets/favicon.svg" alt="">EA Explorer</a>
+  <nav class="sections" aria-label="The site"><a href="../index.html">Home</a><a href="../features.html">Features</a><a href="../roles/index.html">Your role</a><a href="../concepts/index.html">Concepts</a><a href="../how-do-i/index.html">How do I</a><a href="../faq.html">Questions</a><a href="../guides/index.html">Guides</a><a href="../tutorials/index.html">Tutorials</a><a href="../printed-guides/index.html">Printed guides</a><a href="../reports/index.html">Reports</a><a href="../integrate/index.html">Integrate</a><a href="../platform/index.html">Platform</a><a href="../install/index.html">Install and run</a><a href="../releases/index.html" class="here">Releases</a><a href="../videos.html">Videos</a><a href="../further-reading.html">Further reading</a></nav>
+  <form class="search" role="search" action="../search.html">
+    <input type="search" name="q" placeholder="Search the site" aria-label="Search the site">
+  </form>
+</header>
+<main id="main" class="page">
+  <article>
+    <h1>EA Explorer 18.0.0 (Release 18)</h1>
+    <p class="page-tools"><button type="button" class="print">Print or save as PDF</button></p>
+    
+    
+    
+    <nav class="toc" aria-label="On this page"><strong>On this page</strong><ul><li><a href="#what-is-new">What is new</a></li><li><a href="#put-right">Put right</a></li><li><a href="#before-you-update">Before you update</a></li><li><a href="#decisions">Decisions</a></li></ul></nav>
+    
+    <p>Release of 10 December 2026: <strong>what 17.1.1 left open, put right</strong>. Made on 10 Dec 2026.</p>
+<h2 id="what-is-new">What is new</h2>
+<ul><li><strong>The tutorials are done on the screens</strong>: every run of the tutorials suite does its loads on the screens (the Download and upload screen, Map the columns, Add, the Changes tab's Commit all), filmed or not, so it counts in the screens' coverage; what the screens did is still checked through the API (D1138).</li><li><strong>The images check every month</strong>, on the 1st, and it now sees every image: draw.io's and Superset's bases too, and the version published now, asked from the registry itself when Docker cannot say. Nothing is downloaded (D1140, D1144).</li><li><strong>Findings in images EA Explorer does not build</strong> (draw.io's, and the Docker command line in the operations helper) are accepted a month at a time and looked at in the monthly check: a fixed image is taken, never a package upgrade on top (D1139, D1142).</li></ul>
+<h2 id="put-right">Put right</h2>
+<ul><li><strong>The drill counted 6 documents fewer after the restore</strong>: Documents went on emptying its trash while the backup was taken. Its own background work now stops while a backup, the backup and restore test, the drill or a DR pack runs, and starts again at the end; its web pages stay up (D1145).</li><li><strong>The first sign-in after a restore could time out</strong>: a restored database now has its statistics made before it goes live, and the test tries an account's first call once more, 30 seconds later, only when there was no answer (D1146).</li><li><strong>Site sync</strong>: a batch with an item that cannot be taken is failed, no longer committed with that item left out. It is tried again (3 times at once, then every 15 minutes) and the batches after it wait, so older content never goes over newer; Discard lets the next one go, and Site 1 sends a discarded batch's items again (D1147). Commit reads <strong>Try again</strong> on a failed batch.</li><li>Every screen a lesson names is checked against the screens (D1148).</li><li>SonarQube's three last findings put right (D1143).</li></ul>
+<h2 id="before-you-update">Before you update</h2>
+<ul><li>A full EA Explorer upgrades from 17.1.1, backed up first (<code>eax upgrade</code>, the deploy page's Upgrade tile).</li><li>EA Explorer Lite: download the install file again from the deploy page's EA Explorer Lite tile.</li></ul>
+<h2 id="decisions">Decisions</h2>
+<p>D1138 to D1150 (docs/decisions.md).</p>
+    
+  </article>
+</main>
+<footer class="foot">
+  <span>EA Explorer: free and open source (AGPL-3.0).</span>
+  <span class="site-build" data-version="18.0.0">Version 18.0.0</span>
+  <a href="https://www.youtube.com/@ea-explorer-os" target="_blank" rel="noopener">Videos on YouTube ↗</a>
+  <a href="https://gauravvermaea.github.io/EA-Explorer-Deploy/" target="_blank" rel="noopener">Install it: the deploy page ↗</a>
+  <a href="https://github.com/gauravvermaea/EA-Explorer" target="_blank" rel="noopener">The code on GitHub ↗</a>
+  <span class="printed-from">Printed from the EA Explorer website: releases/18.0.0.html</span>
+</footer>
+<script src="../assets/search-index.js"></script>
+<script src="../assets/site.js"></script>
+</body>
+</html>
