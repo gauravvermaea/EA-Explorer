@@ -117,6 +117,52 @@ def check(cat: dict, where: Path, roles: set[str]) -> list[str]:
     return problems
 
 
+# a screen a lesson names that is not EA Explorer's own (D1148): the lesson's words are that application's
+ELSEWHERE = {"Users > Add user": "Keycloak's own administration console"}
+
+
+def screen_paths(md: str) -> list[str]:
+    """The screens a lesson sends the reader to (pure): every bold menu path, **A > B > C**, once, in order."""
+    out: list[str] = []
+    at = 0
+    while (start := md.find("**", at)) >= 0:
+        end = md.find("**", start + 2)
+        if end < 0:
+            break
+        inner = md[start + 2:end]
+        if " > " in inner and "\n" not in inner and inner not in out:
+            out.append(inner)
+        at = end + 2
+    return out
+
+
+def web_text(web_src: Path) -> str:
+    """The screens' own code (services/web/src), where every menu, tab and button name is written."""
+    return "\n".join(p.read_text(encoding="utf-8", errors="replace") for p in sorted(web_src.rglob("*"))
+                     if p.suffix in (".js", ".jsx", ".json") and p.is_file())
+
+
+def named_in(word: str, text: str) -> bool:
+    """Whether the screens' code names this exactly, as a label (pure): in quotes, or as a JSX text of its own."""
+    return any(form in text for form in (f'"{word}"', f"'{word}'", f"`{word}`", f">{word}<"))
+
+
+def screen_problems(where: Path, web_src: Path) -> list[str]:
+    """Every menu path a lesson names, each of its parts a name the screens' code has (D1148: a lesson
+    that names a screen the way it is not called sends the reader nowhere). A path to another application's screen is in ELSEWHERE."""
+    text = web_text(web_src)
+    problems: list[str] = []
+    lessons = where / "lessons"
+    for f in sorted(lessons.glob("*.md")) if lessons.is_dir() else []:
+        for path in screen_paths(f.read_text(encoding="utf-8")):
+            if path in ELSEWHERE:
+                continue
+            missing = [w for w in (x.strip() for x in path.split(" > ")) if not named_in(w, text)]
+            if missing:
+                problems.append(f"tutorials: lessons/{f.name}: **{path}**: no screen names {', '.join(missing)}")
+    return problems
+
+
 def workbook(where: Path, path_id: str) -> str | None:
     """A path's newest printed workbook in workbooks/ (EA-Explorer-Tutorials-<path>-v<n>.pdf), if printed."""
     found = sorted(where.glob(f"workbooks/EA-Explorer-Tutorials-{path_id}-v*.pdf"),

@@ -478,13 +478,30 @@ def tutorial_pages() -> list[Page]:
 CAPABILITIES = ROOT / "docs" / "capabilities.md"
 # a note for builders in brackets: "(D863)", "(R16.3; owner, ...)", "(phase 13.0.4)". Found as two simple patterns, a
 # bracket with no bracket inside, then a marker in it, not one pattern with a look-ahead (SonarQube python:S8786)
-BRACKET = re.compile(r"\s*\(([^()]*)\)")
 MARKER = re.compile(r"\b(?:D\d{2,4}|R\d+(?:\.\d+)*|[Pp]hases? \d+|owner|MOD-\d+|RPT-\d+|AI-\d+)\b")
 
 
 def without_notes(md: str) -> str:
     """The text with every bracket that holds a note for builders (a decision, a release, a phase, the owner) taken out."""
-    return BRACKET.sub(lambda m: "" if MARKER.search(m.group(1)) else m.group(0), md)
+    # read bracket by bracket, not by a pattern that backtracks over long runs of spaces (SonarQube python:S8786,
+    # D1143): a bracket with no bracket inside, and the spaces just before it, go when a marker is in it
+    out, i = [], 0
+    while (j := md.find("(", i)) >= 0:
+        close = md.find(")", j + 1)
+        if close < 0:
+            break
+        inner = md[j + 1:close]
+        if "(" in inner:                    # not a bracket with no bracket inside: the next "(" may be
+            out.append(md[i:j + 1])
+            i = j + 1
+            continue
+        k = j
+        while k > i and md[k - 1].isspace():
+            k -= 1
+        out.append(md[i:k] if MARKER.search(inner) else md[i:close + 1])
+        i = close + 1
+    out.append(md[i:])
+    return "".join(out)
 
 
 def features_page() -> Page:
