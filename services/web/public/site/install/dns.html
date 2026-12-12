@@ -1,0 +1,110 @@
+<!doctype html>
+<html lang="en-GB">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Host names, DNS and DR · EA Explorer</title>
+<meta name="description" content="Host names, DNS and DR">
+<link rel="canonical" href="https://gauravvermaea.github.io/EA-Explorer/install/dns.html">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="EA Explorer">
+<meta property="og:title" content="Host names, DNS and DR · EA Explorer">
+<meta property="og:description" content="Host names, DNS and DR">
+<meta property="og:url" content="https://gauravvermaea.github.io/EA-Explorer/install/dns.html">
+<link rel="stylesheet" href="../assets/site.css">
+<link rel="icon" href="../assets/favicon.svg" type="image/svg+xml">
+<link rel="icon" href="../assets/favicon-32.png" type="image/png" sizes="32x32">
+<link rel="alternate icon" href="../assets/favicon.ico" sizes="any">
+<link rel="apple-touch-icon" href="../assets/apple-touch-icon.png">
+<meta property="og:image" content="https://gauravvermaea.github.io/EA-Explorer/assets/apple-touch-icon.png">
+</head>
+<body data-root="../">
+<a class="skip" href="#main">Skip to the page</a>
+<header class="top">
+  <a class="brand" href="../index.html"><img src="../assets/favicon.svg" alt="">EA Explorer</a>
+  <nav class="sections" aria-label="The site"><a href="../index.html">Home</a><a href="../features.html">Features</a><a href="../roles/index.html">Your role</a><a href="../concepts/index.html">Concepts</a><a href="../how-do-i/index.html">How do I</a><a href="../faq.html">Questions</a><a href="../guides/index.html">Guides</a><a href="../tutorials/index.html">Tutorials</a><a href="../printed-guides/index.html">Printed guides</a><a href="../reports/index.html">Reports</a><a href="../integrate/index.html">Integrate</a><a href="../platform/index.html">Platform</a><a href="../install/index.html" class="here">Install and run</a><a href="../releases/index.html">Releases</a><a href="../videos.html">Videos</a><a href="../further-reading.html">Further reading</a></nav>
+  <form class="search" role="search" action="../search.html">
+    <input type="search" name="q" placeholder="Search the site" aria-label="Search the site">
+  </form>
+</header>
+<main id="main" class="page">
+  <article>
+    <h1>Host names, DNS and DR</h1>
+    <p class="page-tools"><button type="button" class="print">Print or save as PDF</button></p>
+    
+    
+    
+    
+    
+    <p>The name people open EA Explorer at, its DNS records or a hosts file to try it, the certificate for it (your organisation's or your own for a test), and the DR site's name.</p>
+<p>On screen: System Admin &gt; Tools &gt; Setup &gt; Setup guides &gt; Host names, DNS and DR (the deploy page, the same as the deploy repository's: https://gauravvermaea.github.io/EA-Explorer-Deploy/), where you fill in your values and get every command ready to copy. On the machine: <code>eax setup dns</code> with <code>--set KEY=VALUE</code> for each value. In Jenkins: the <code>setup</code> pipeline with <code>dns</code>.</p>
+<h2 id="your-values">Your values</h2>
+<div class="table"><table><thead><tr><th>Value</th><th>What it is</th><th>For example</th></tr></thead><tbody><tr><td><code>&lt;HOSTNAME&gt;</code></td><td>The name people open EA Explorer at</td><td><code>ea.example.org</code></td></tr><tr><td><code>&lt;IP&gt;</code></td><td>The address of the machine EA Explorer runs on</td><td><code>203.0.113.10</code></td></tr><tr><td><code>&lt;CERT_FILE&gt;</code></td><td>The certificate file (PEM)</td><td><code>C:/certs/ea.crt</code></td></tr><tr><td><code>&lt;KEY_FILE&gt;</code></td><td>Its private key file (PEM, no password)</td><td><code>C:/certs/ea.key</code></td></tr><tr><td><code>&lt;CHAIN_FILE&gt;</code></td><td>The chain file (the issuers' certificates) (may be left out)</td><td><code>C:/certs/chain.crt</code></td></tr><tr><td><code>&lt;DR_IP&gt;</code></td><td>The DR site's address</td><td><code>198.51.100.20</code></td></tr><tr><td><code>&lt;DR_HOSTNAME&gt;</code></td><td>A name of the DR site's own, to try it before it takes over</td><td><code>dr.ea.example.org</code></td></tr></tbody></table></div>
+<h2 id="steps">Steps</h2>
+<h3 id="1-the-names">1. The names</h3>
+<p>People open <code>&lt;HOSTNAME&gt;</code>; Reports is at reports.<code>&lt;HOSTNAME&gt;</code> and Documents at docs.<code>&lt;HOSTNAME&gt;</code>, so all three need to reach this machine (<code>&lt;IP&gt;</code>) and all three go on the certificate. A server's name has dots in it (localhost is for a laptop only): with localhost, signing in sends people's browsers to their own computer. For a test, a name ending in .test is never a real one (for example ea-explorer.test).</p>
+<h3 id="2-dns-records">2. DNS records</h3>
+<p>At your DNS provider: an A record for <code>&lt;HOSTNAME&gt;</code> pointing at <code>&lt;IP&gt;</code>; reports.<code>&lt;HOSTNAME&gt;</code> and docs.<code>&lt;HOSTNAME&gt;</code> as CNAME records pointing at <code>&lt;HOSTNAME&gt;</code> (or A records pointing at <code>&lt;IP&gt;</code>). A name with nothing in front (example.org) can only have an A record. A short TTL (300 seconds) moves people quickly when the DR site takes over. Check from any computer: <code>nslookup &lt;HOSTNAME&gt;</code>, <code>nslookup reports.&lt;HOSTNAME&gt;</code> and <code>nslookup docs.&lt;HOSTNAME&gt;</code> each answer <code>&lt;IP&gt;</code>.</p>
+<h3 id="3-or-a-hosts-file-to-try-it-first">3. Or a hosts file, to try it first</h3>
+<p>No DNS needed: on each computer that opens EA Explorer, one line in its hosts file, <code>&lt;IP&gt; &lt;HOSTNAME&gt; reports.&lt;HOSTNAME&gt; docs.&lt;HOSTNAME&gt;</code> (127.0.0.1 on the machine EA Explorer runs on). Windows: Notepad run as administrator, C:\Windows\System32\drivers\etc\hosts, then <code>ipconfig /flushdns</code>. Linux and macOS: /etc/hosts, with sudo. <code>ping &lt;HOSTNAME&gt;</code> answers from <code>&lt;IP&gt;</code>. Take the line out once DNS has the records.</p>
+<h3 id="4-the-firewall">4. The firewall</h3>
+<p>443 (HTTPS) open to the people who use it, and 80 (it only sends them on to HTTPS); everything else closed, Jenkins' 8088 too.</p>
+<h3 id="5-the-name-in-ea-explorer">5. The name in EA Explorer</h3>
+<p>Written to the config file as EAX_HOSTNAME (a dated copy of the file first).</p>
+<p>Windows (PowerShell):</p>
+<pre class="code"><code>.\eax hostname set &lt;HOSTNAME&gt;</code></pre>
+<p>Linux or macOS:</p>
+<pre class="code"><code>./eax.sh hostname set &lt;HOSTNAME&gt;</code></pre>
+<h3 id="6-restart">6. Restart</h3>
+<p>The name is used from the restart: sign-in, the links to Reports and Documents, the front door.</p>
+<p>Windows (PowerShell):</p>
+<pre class="code"><code>.\eax restart</code></pre>
+<p>Linux or macOS:</p>
+<pre class="code"><code>./eax.sh restart</code></pre>
+<h3 id="7-its-addresses">7. Its addresses</h3>
+<p>The three addresses people open.</p>
+<p>Windows (PowerShell):</p>
+<pre class="code"><code>.\eax hostname</code></pre>
+<p>Linux or macOS:</p>
+<pre class="code"><code>./eax.sh hostname</code></pre>
+<h3 id="8-a-certificate-your-organisation-s">8. A certificate: your organisation's</h3>
+<p>Make the private key and the request on this machine (OpenSSL comes with Git for Windows), send only the request (ea.csr) to your organisation or a certificate provider, and keep ea.key to yourself: <code>openssl req -new -newkey rsa:2048 -nodes -keyout ea.key -out ea.csr -subj &quot;/CN=&lt;HOSTNAME&gt;&quot; -addext &quot;subjectAltName=DNS:&lt;HOSTNAME&gt;,DNS:reports.&lt;HOSTNAME&gt;,DNS:docs.&lt;HOSTNAME&gt;&quot;</code>. You get back the certificate and the chain (the issuers' certificates). The Real certificates guide says more.</p>
+<h3 id="9-or-your-own-for-a-test">9. Or your own, for a test</h3>
+<p>A test authority of your own, then a certificate for the three names signed by it; in PowerShell, in a folder of its own: <code>openssl req -x509 -newkey rsa:2048 -nodes -days 825 -keyout ca.key -out ca.crt -subj &quot;/CN=EA Explorer test authority&quot;</code>, then <code>openssl req -new -newkey rsa:2048 -nodes -keyout ea.key -out ea.csr -subj &quot;/CN=&lt;HOSTNAME&gt;&quot;</code>, then <code>Set-Content san.txt &quot;subjectAltName=DNS:&lt;HOSTNAME&gt;,DNS:reports.&lt;HOSTNAME&gt;,DNS:docs.&lt;HOSTNAME&gt;&quot;</code> and <code>Add-Content san.txt &quot;extendedKeyUsage=serverAuth&quot;</code>, then <code>openssl x509 -req -in ea.csr -CA ca.crt -CAkey ca.key -CAcreateserial -days 397 -extfile san.txt -out ea.crt</code>. The certificate is ea.crt, its key ea.key, the chain ca.crt. Each computer that opens it trusts the authority once: <code>Import-Certificate -FilePath ca.crt -CertStoreLocation Cert:\CurrentUser\Root</code> (Windows asks you to confirm; Firefox has its own list: Settings &gt; Certificates &gt; Import). ca.key signs anything for those computers: keep it safe and delete it when the test is over.</p>
+<h3 id="10-put-it-in">10. Put it in</h3>
+<p>Checked against the name first, then used at once: no restart, nobody signed out, the one before kept. Or upload it on System Admin &gt; Secrets &gt; Front door certificate.</p>
+<p>Windows (PowerShell):</p>
+<pre class="code"><code>.\eax certs front install --cert &lt;CERT_FILE&gt; --key &lt;KEY_FILE&gt; --chain &lt;CHAIN_FILE&gt;</code></pre>
+<p>Linux or macOS:</p>
+<pre class="code"><code>./eax.sh certs front install --cert &lt;CERT_FILE&gt; --key &lt;KEY_FILE&gt; --chain &lt;CHAIN_FILE&gt;</code></pre>
+<h3 id="11-check-it">11. Check it</h3>
+<p>The names it covers (all three), who issued it and until when. certs front undo puts the one before back.</p>
+<p>Windows (PowerShell):</p>
+<pre class="code"><code>.\eax certs front</code></pre>
+<p>Linux or macOS:</p>
+<pre class="code"><code>./eax.sh certs front</code></pre>
+<h3 id="12-open-it">12. Open it</h3>
+<p>From another computer: https://<code>&lt;HOSTNAME&gt;</code> opens with no warning; signing in stays on <code>&lt;HOSTNAME&gt;</code>; Reports and Documents open from the menu on reports.<code>&lt;HOSTNAME&gt;</code> and docs.<code>&lt;HOSTNAME&gt;</code>.</p>
+<h3 id="13-the-dr-site-the-same-name">13. The DR site: the same name</h3>
+<p>On the DR site (<code>&lt;DR_IP&gt;</code>), the same name and the same certificate: there, eax hostname set <code>&lt;HOSTNAME&gt;</code>, eax restart and the certificate put in as above. Nothing in DNS points at it until it takes over, so people never reach it by mistake.</p>
+<h3 id="14-trying-the-dr-site-under-a-name-of-its-own">14. Trying the DR site under a name of its own</h3>
+<p>To open the DR site before it takes over: <code>&lt;DR_HOSTNAME&gt;</code>, reports.<code>&lt;DR_HOSTNAME&gt;</code> and docs.<code>&lt;DR_HOSTNAME&gt;</code> pointing at <code>&lt;DR_IP&gt;</code> (DNS records, or a hosts file line as above), a certificate covering those three, and on the DR site eax hostname set <code>&lt;DR_HOSTNAME&gt;</code>, then eax restart. Before it takes over, give it the real name back: eax hostname set <code>&lt;HOSTNAME&gt;</code>, eax restart, and the real name's certificate.</p>
+<h3 id="15-taking-over">15. Taking over</h3>
+<p>Point <code>&lt;HOSTNAME&gt;</code> at the DR site: its A record changed to <code>&lt;DR_IP&gt;</code> (reports and docs follow, being CNAMEs), or with hosts files the address in the line changed on each computer. People's bookmarks keep working; they sign in again. The rest (stopping the pairing, the checks): the Switching to DR and back guide.</p>
+<h3 id="16-back-to-the-primary">16. Back to the primary</h3>
+<p>The A record back to <code>&lt;IP&gt;</code> once the primary has everything again (Switching to DR and back).</p>
+    
+  </article>
+</main>
+<footer class="foot">
+  <span>EA Explorer: free and open source (AGPL-3.0).</span>
+  <span class="site-build" data-version="18.0.0">Version 18.0.0</span>
+  <a href="https://www.youtube.com/@ea-explorer-os" target="_blank" rel="noopener">Videos on YouTube ↗</a>
+  <a href="https://gauravvermaea.github.io/EA-Explorer-Deploy/" target="_blank" rel="noopener">Install it: the deploy page ↗</a>
+  <a href="https://github.com/gauravvermaea/EA-Explorer" target="_blank" rel="noopener">The code on GitHub ↗</a>
+  <span class="printed-from">Printed from the EA Explorer website: install/dns.html</span>
+</footer>
+<script src="../assets/search-index.js"></script>
+<script src="../assets/site.js"></script>
+</body>
+</html>

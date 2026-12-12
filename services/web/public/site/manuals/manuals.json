@@ -1,5 +1,5 @@
 {
- "version": "17.1.1",
+ "version": "18.0.0",
  "guides": [
   {
    "id": "01-overview",
@@ -26,10 +26,10 @@
    "title": "Install guide",
    "audience": "System administrators installing EA Explorer on a laptop or a server",
    "purpose": "Everything needed to put EA Explorer on a machine and have it running: the choices (laptop, server, the cloud, your own database), deploying from the deploy project, the machine to prepare, the installation itself, your certificate on the front door, and the first-run setup.",
-   "file": "EA-Explorer-03-install-v5.pdf",
-   "bytes": 1132653,
-   "version": 5,
-   "date": "9 Dec 2026"
+   "file": "EA-Explorer-03-install-v6.pdf",
+   "bytes": 1132353,
+   "version": 6,
+   "date": "10 Dec 2026"
   },
   {
    "id": "04-system-admin",
@@ -146,10 +146,10 @@
    "title": "EAX command guide",
    "audience": "Anyone who runs EA Explorer from the machine",
    "purpose": "The eax command, in full: how it is used, what each group of commands does, and every command with its options and examples, as `eax help` gives them.",
-   "file": "EA-Explorer-15-eax-commands-v3.pdf",
-   "bytes": 622276,
-   "version": 3,
-   "date": "9 Dec 2026"
+   "file": "EA-Explorer-15-eax-commands-v4.pdf",
+   "bytes": 621999,
+   "version": 4,
+   "date": "10 Dec 2026"
   },
   {
    "id": "16-jenkins",
@@ -196,10 +196,10 @@
    "title": "Upgrade guide",
    "audience": "Super Admins and IT Admins upgrading EA Explorer",
    "purpose": "Upgrading EA Explorer, either directly from a release on git (Updates, or eax update) or by getting the latest code by hand and upgrading; choosing channels, and rolling an update back.",
-   "file": "EA-Explorer-20-upgrade-v2.pdf",
-   "bytes": 520260,
-   "version": 2,
-   "date": "8 Dec 2026"
+   "file": "EA-Explorer-20-upgrade-v3.pdf",
+   "bytes": 523078,
+   "version": 3,
+   "date": "11 Dec 2026"
   },
   {
    "id": "21-troubleshooting",
@@ -256,10 +256,10 @@
    "title": "Security and performance testing guide",
    "audience": "Super Admins and IT Admins who test that EA Explorer is safe and quick, and developers who fix what they find",
    "purpose": "The four tests that check EA Explorer is safe and quick: the security suite, the attack test that tries to break it with tools kept up to date, the SonarQube scan of the code, and the benchmark under load; how to run each, read its results, fix or accept a finding in writing, and run it again.",
-   "file": "EA-Explorer-26-security-and-performance-testing-v3.pdf",
-   "bytes": 546613,
-   "version": 3,
-   "date": "9 Dec 2026"
+   "file": "EA-Explorer-26-security-and-performance-testing-v4.pdf",
+   "bytes": 546582,
+   "version": 4,
+   "date": "10 Dec 2026"
   },
   {
    "id": "27-project-types",

@@ -37,44 +37,44 @@
     
     
     <p>A new release put in, and taken back out if needed.</p>
-<p>On screen: System Admin &gt; Tools &gt; Setup &gt; Setup guides &gt; Upgrades and rollbacks (the deploy page, the same as the deploy repository's: https://gauravvermaea.github.io/EA-Explorer-Deploy/), where you fill in your values and get every command ready to copy. On the machine: <code>eax setup upgrades</code>. In Jenkins: the <code>setup</code> pipeline with <code>upgrades</code>.</p>
+<p>On screen: System Admin &gt; Tools &gt; Setup &gt; Setup guides &gt; Upgrades and rollbacks (the deploy page, the same as the deploy repository's: https://gauravvermaea.github.io/EA-Explorer-Deploy/), where you fill in your values and get every command ready to copy. On the machine: <code>eax setup upgrades</code> with <code>--set KEY=VALUE</code> for each value. In Jenkins: the <code>setup</code> pipeline with <code>upgrades</code>.</p>
+<h2 id="your-values">Your values</h2>
+<div class="table"><table><thead><tr><th>Value</th><th>What it is</th><th>For example</th></tr></thead><tbody><tr><td><code>&lt;VERSION&gt;</code></td><td>The version this installation runs now (step 1 shows it)</td><td><code>17.1.1</code></td></tr></tbody></table></div>
 <h2 id="steps">Steps</h2>
-<h3 id="1-what-is-new">1. What is new</h3>
-<p>The releases and their notes.</p>
+<h3 id="1-your-version">1. Your version</h3>
+<p>The version this installation runs, the update running or planned, and the history.</p>
 <p>Windows (PowerShell):</p>
-<pre class="code"><code>.\eax update --list</code></pre>
+<pre class="code"><code>.\eax update --status</code></pre>
 <p>Linux or macOS:</p>
-<pre class="code"><code>./eax.sh update --list</code></pre>
+<pre class="code"><code>./eax.sh update --status</code></pre>
 <h3 id="2-a-backup-first">2. A backup first</h3>
-<p>Taken by the update itself too.</p>
+<p>Taken by the upgrade itself too; one now marks the moment before.</p>
 <p>Windows (PowerShell):</p>
 <pre class="code"><code>.\eax backup</code></pre>
 <p>Linux or macOS:</p>
 <pre class="code"><code>./eax.sh backup</code></pre>
-<h3 id="3-update">3. Update</h3>
-<p>To the newest release of your channel, or a named one.</p>
+<h3 id="3-upgrade-one-release">3. Upgrade one release</h3>
+<p>From <code>&lt;VERSION&gt;</code> (what this installation runs now) to the next published release only: a full backup; the DR check (a copy restored beside this installation and tested); the upgrade (the new images pulled before anything stops, the release's database scripts, every container, the settings merged); then the test you chose. A failed step stops and asks: roll back, or leave it to look at. The report: work/tests/upgrade-&lt;time&gt;/report.md.</p>
 <p>Windows (PowerShell):</p>
-<pre class="code"><code>.\eax update</code></pre>
+<pre class="code"><code>.\eax upgrade --from &lt;VERSION&gt; --dr-test smoke --test smoke</code></pre>
 <p>Linux or macOS:</p>
-<pre class="code"><code>./eax.sh update</code></pre>
-<h3 id="4-check-it">4. Check it</h3>
-<p>The smoke test.</p>
-<p>Windows (PowerShell):</p>
-<pre class="code"><code>.\eax test smoke</code></pre>
-<p>Linux or macOS:</p>
-<pre class="code"><code>./eax.sh test smoke</code></pre>
+<pre class="code"><code>./eax.sh upgrade --from &lt;VERSION&gt; --dr-test smoke --test smoke</code></pre>
+<h3 id="4-several-releases-behind">4. Several releases behind</h3>
+<p>One release at a time, never skipping one: step 3 again for each release, each time from the version just reached (for example from 17.1.1 to 18.0.0, then from 18.0.0 to the next). Nothing older than 14.8.0 can be upgraded.</p>
 <h3 id="5-roll-back-if-needed">5. Roll back if needed</h3>
-<p>The release before, with its data as it was.</p>
+<p>The release before: its code and its pre-upgrade backup put back. Work done since the upgrade is lost; the state you leave is backed up first and kept.</p>
 <p>Windows (PowerShell):</p>
 <pre class="code"><code>.\eax rollback</code></pre>
 <p>Linux or macOS:</p>
 <pre class="code"><code>./eax.sh rollback</code></pre>
+<h3 id="6-never-one-container-at-a-time">6. Never one container at a time</h3>
+<p>Every container's version, PostgreSQL's too, changes only with a release and only through this upgrade: never an image pulled, replaced or upgraded by hand. A release that needs a new major PostgreSQL version moves the data as part of its own upgrade (D1155).</p>
     
   </article>
 </main>
 <footer class="foot">
   <span>EA Explorer: free and open source (AGPL-3.0).</span>
-  <span class="site-build" data-version="17.1.1">Version 17.1.1</span>
+  <span class="site-build" data-version="18.0.0">Version 18.0.0</span>
   <a href="https://www.youtube.com/@ea-explorer-os" target="_blank" rel="noopener">Videos on YouTube ↗</a>
   <a href="https://gauravvermaea.github.io/EA-Explorer-Deploy/" target="_blank" rel="noopener">Install it: the deploy page ↗</a>
   <a href="https://github.com/gauravvermaea/EA-Explorer" target="_blank" rel="noopener">The code on GitHub ↗</a>
