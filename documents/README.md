@@ -10,7 +10,7 @@ changes, and only the newest is kept.
 |---|---|---|---|---|
 | 01 | [Overview: capabilities and roles](EA-Explorer-01-overview-v3.pdf) | 3 | 8 Dec 2026 | Everyone: sponsors, architects, administrators and developers |
 | 02 | [System architecture and platform developer guide](EA-Explorer-02-architecture-and-platform-developer-v4.pdf) | 4 | 9 Dec 2026 | Platform developers who change EA Explorer itself, and architects who review how it is built |
-| 03 | [Install guide](EA-Explorer-03-install-v5.pdf) | 5 | 9 Dec 2026 | System administrators installing EA Explorer on a laptop or a server |
+| 03 | [Install guide](EA-Explorer-03-install-v6.pdf) | 6 | 10 Dec 2026 | System administrators installing EA Explorer on a laptop or a server |
 | 04 | [System administrator guide](EA-Explorer-04-system-admin-v3.pdf) | 3 | 8 Dec 2026 | Super Admins, IT Admins and User Admins |
 | 05 | [Day-to-day operations guide](EA-Explorer-05-day-to-day-operations-v3.pdf) | 3 | 8 Dec 2026 | IT Admins and Super Admins who keep EA Explorer running |
 | 06 | [Tuning and optimisation guide](EA-Explorer-06-tuning-and-optimisation-v2.pdf) | 2 | 8 Dec 2026 | IT Admins and Super Admins sizing and tuning an installation |
@@ -22,18 +22,18 @@ changes, and only the newest is kept.
 | 12 | [Disaster recovery guide](EA-Explorer-12-disaster-recovery-v3.pdf) | 3 | 8 Dec 2026 | Super Admins and IT Admins responsible for recovery |
 | 13 | [Site pairing for hot-standby DR](EA-Explorer-13-site-pairing-v3.pdf) | 3 | 8 Dec 2026 | Super Admins setting up a second site |
 | 14 | [Emergency guide](EA-Explorer-14-emergency-v3.pdf) | 3 | 8 Dec 2026 | Super Admins and IT Admins, when something urgent has gone wrong |
-| 15 | [EAX command guide](EA-Explorer-15-eax-commands-v3.pdf) | 3 | 9 Dec 2026 | Anyone who runs EA Explorer from the machine |
+| 15 | [EAX command guide](EA-Explorer-15-eax-commands-v4.pdf) | 4 | 10 Dec 2026 | Anyone who runs EA Explorer from the machine |
 | 16 | [Jenkins guide](EA-Explorer-16-jenkins-v1.pdf) | 1 | 2 Dec 2026 | Super Admins and IT Admins who run eax commands from Jenkins |
 | 17 | [An example project, end to end](EA-Explorer-17-example-project-v3.pdf) | 3 | 8 Dec 2026 | Architects and Project Admins learning EA Explorer |
 | 18 | [Guide to testing the installation](EA-Explorer-18-testing-the-installation-v2.pdf) | 2 | 8 Dec 2026 | IT Admins and Super Admins checking an installation works |
 | 19 | [Guide to testing backup and DR](EA-Explorer-19-testing-backup-and-dr-v3.pdf) | 3 | 8 Dec 2026 | Super Admins and IT Admins proving that backups and DR work |
-| 20 | [Upgrade guide](EA-Explorer-20-upgrade-v2.pdf) | 2 | 8 Dec 2026 | Super Admins and IT Admins upgrading EA Explorer |
+| 20 | [Upgrade guide](EA-Explorer-20-upgrade-v3.pdf) | 3 | 11 Dec 2026 | Super Admins and IT Admins upgrading EA Explorer |
 | 21 | [Troubleshooting guide for administrators](EA-Explorer-21-troubleshooting-v3.pdf) | 3 | 8 Dec 2026 | IT Admins and Super Admins finding out what is wrong |
 | 22 | [AI and MCP user guide](EA-Explorer-22-ai-and-mcp-v3.pdf) | 3 | 8 Dec 2026 | Everyone who works with EA Explorer through an AI assistant |
 | 23 | [Setting up Keycloak with your directory or identity provider](EA-Explorer-23-keycloak-identity-v3.pdf) | 3 | 8 Dec 2026 | Super Admins and User Admins connecting sign-in to the organisation's directory |
 | 24 | [Security best practice guide](EA-Explorer-24-security-v2.pdf) | 2 | 8 Dec 2026 | Super Admins, IT Admins and security reviewers |
 | 25 | [Error code guide](EA-Explorer-25-error-codes-v2.pdf) | 2 | 8 Dec 2026 | IT Admins, Super Admins and anyone who is shown an error code |
-| 26 | [Security and performance testing guide](EA-Explorer-26-security-and-performance-testing-v3.pdf) | 3 | 9 Dec 2026 | Super Admins and IT Admins who test that EA Explorer is safe and quick, and developers who fix what they find |
+| 26 | [Security and performance testing guide](EA-Explorer-26-security-and-performance-testing-v4.pdf) | 4 | 10 Dec 2026 | Super Admins and IT Admins who test that EA Explorer is safe and quick, and developers who fix what they find |
 | 27 | [The project types guide](EA-Explorer-27-project-types-v1.pdf) | 1 | 2 Dec 2026 | Project Admins who set projects up, the architects who work in them, and the sponsors who pay for them |
 | 28 | [Scenario planning and Monte Carlo with your AI](EA-Explorer-28-scenario-planning-and-monte-carlo-v1.pdf) | 1 | 2 Dec 2026 | Architects and Lead Architects who run studies, and the sponsors and boards who read them |
 | 29 | [Discovery with your AI](EA-Explorer-29-discovery-v1.pdf) | 1 | 2 Dec 2026 | Architects who keep models up to date, the model admins who review what arrives, and the Discovery Admins and IT staff who set sources up |
