@@ -94,11 +94,12 @@ GUIDES: list[dict] = [
                ("Accept", "On the receiving site: commit by hand (look first) or by itself.", "", ""),
                ("Sync now", "On the sending site; the batches show what arrived and what was committed.", "", "")]},
     {"id": "upgrades", "title": "Upgrades and rollbacks", "for": "A new release put in, and taken back out if needed",
-     "steps": [("What is new", "The releases and their notes.", "update --list", ""),
-               ("A backup first", "Taken by the update itself too.", "backup", ""),
-               ("Update", "To the newest release of your channel, or a named one.", "update", ""),
-               ("Check it", "The smoke test.", "test smoke", ""),
-               ("Roll back if needed", "The release before, with its data as it was.", "rollback", "")]},
+     "steps": [("Your version", "The version this installation runs, the update running or planned, and the history.", "update --status", ""),
+               ("A backup first", "Taken by the upgrade itself too; one now marks the moment before.", "backup", ""),
+               ("Upgrade one release", "From <VERSION> (what this installation runs now) to the next published release only: a full backup; the DR check (a copy restored beside this installation and tested); the upgrade (the new images pulled before anything stops, the release's database scripts, every container, the settings merged); then the test you chose. A failed step stops and asks: roll back, or leave it to look at. The report: work/tests/upgrade-<time>/report.md.", "upgrade --from <VERSION> --dr-test smoke --test smoke", ""),
+               ("Several releases behind", "One release at a time, never skipping one: step 3 again for each release, each time from the version just reached (for example from 17.1.1 to 18.0.0, then from 18.0.0 to the next). Nothing older than 14.8.0 can be upgraded.", "", ""),
+               ("Roll back if needed", "The release before: its code and its pre-upgrade backup put back. Work done since the upgrade is lost; the state you leave is backed up first and kept.", "rollback", ""),
+               ("Never one container at a time", "Every container's version, PostgreSQL's too, changes only with a release and only through this upgrade: never an image pulled, replaced or upgraded by hand. A release that needs a new major PostgreSQL version moves the data as part of its own upgrade (D1155).", "", "")]},
     {"id": "move", "title": "Moving to a new machine", "for": "A laptop to a server, or one server to another, nothing lost",
      "steps": [("A DR pack on the old machine", "Everything in one folder (<PACK>), checked; copy it to the new machine.", "dr-pack <PACK>", ""),
                ("The new machine", "The new machine guide.", "", ""),
@@ -123,6 +124,23 @@ GUIDES: list[dict] = [
                ("Point EA Explorer at it", "<DB_HOST>, port <DB_PORT>: tested before it is saved.", "setup external-db --host <DB_HOST> --port <DB_PORT>", "external_db"),
                ("Start", "The db container passes connections through; nothing else changes.", "restart", "running"),
                ("Backups still run", "EA Explorer's own backups, over the network; your DBA's on top.", "backup", "")]},
+    {"id": "dns", "title": "Host names, DNS and DR", "for": "The name people open EA Explorer at, its DNS records or a hosts file to try it, the certificate for it (your organisation's or your own for a test), and the DR site's name",
+     "steps": [("The names", "People open <HOSTNAME>; Reports is at reports.<HOSTNAME> and Documents at docs.<HOSTNAME>, so all three need to reach this machine (<IP>) and all three go on the certificate. A server's name has dots in it (localhost is for a laptop only): with localhost, signing in sends people's browsers to their own computer. For a test, a name ending in .test is never a real one (for example ea-explorer.test).", "", ""),
+               ("DNS records", "At your DNS provider: an A record for <HOSTNAME> pointing at <IP>; reports.<HOSTNAME> and docs.<HOSTNAME> as CNAME records pointing at <HOSTNAME> (or A records pointing at <IP>). A name with nothing in front (example.org) can only have an A record. A short TTL (300 seconds) moves people quickly when the DR site takes over. Check from any computer: `nslookup <HOSTNAME>`, `nslookup reports.<HOSTNAME>` and `nslookup docs.<HOSTNAME>` each answer <IP>.", "", ""),
+               ("Or a hosts file, to try it first", "No DNS needed: on each computer that opens EA Explorer, one line in its hosts file, `<IP> <HOSTNAME> reports.<HOSTNAME> docs.<HOSTNAME>` (127.0.0.1 on the machine EA Explorer runs on). Windows: Notepad run as administrator, C:\\Windows\\System32\\drivers\\etc\\hosts, then `ipconfig /flushdns`. Linux and macOS: /etc/hosts, with sudo. `ping <HOSTNAME>` answers from <IP>. Take the line out once DNS has the records.", "", ""),
+               ("The firewall", "443 (HTTPS) open to the people who use it, and 80 (it only sends them on to HTTPS); everything else closed, Jenkins' 8088 too.", "", ""),
+               ("The name in EA Explorer", "Written to the config file as EAX_HOSTNAME (a dated copy of the file first).", "hostname set <HOSTNAME>", ""),
+               ("Restart", "The name is used from the restart: sign-in, the links to Reports and Documents, the front door.", "restart", "running"),
+               ("Its addresses", "The three addresses people open.", "hostname", ""),
+               ("A certificate: your organisation's", "Make the private key and the request on this machine (OpenSSL comes with Git for Windows), send only the request (ea.csr) to your organisation or a certificate provider, and keep ea.key to yourself: `openssl req -new -newkey rsa:2048 -nodes -keyout ea.key -out ea.csr -subj \"/CN=<HOSTNAME>\" -addext \"subjectAltName=DNS:<HOSTNAME>,DNS:reports.<HOSTNAME>,DNS:docs.<HOSTNAME>\"`. You get back the certificate and the chain (the issuers' certificates). The Real certificates guide says more.", "", ""),
+               ("Or your own, for a test", "A test authority of your own, then a certificate for the three names signed by it; in PowerShell, in a folder of its own: `openssl req -x509 -newkey rsa:2048 -nodes -days 825 -keyout ca.key -out ca.crt -subj \"/CN=EA Explorer test authority\"`, then `openssl req -new -newkey rsa:2048 -nodes -keyout ea.key -out ea.csr -subj \"/CN=<HOSTNAME>\"`, then `Set-Content san.txt \"subjectAltName=DNS:<HOSTNAME>,DNS:reports.<HOSTNAME>,DNS:docs.<HOSTNAME>\"` and `Add-Content san.txt \"extendedKeyUsage=serverAuth\"`, then `openssl x509 -req -in ea.csr -CA ca.crt -CAkey ca.key -CAcreateserial -days 397 -extfile san.txt -out ea.crt`. The certificate is ea.crt, its key ea.key, the chain ca.crt. Each computer that opens it trusts the authority once: `Import-Certificate -FilePath ca.crt -CertStoreLocation Cert:\\CurrentUser\\Root` (Windows asks you to confirm; Firefox has its own list: Settings > Certificates > Import). ca.key signs anything for those computers: keep it safe and delete it when the test is over.", "", ""),
+               ("Put it in", "Checked against the name first, then used at once: no restart, nobody signed out, the one before kept. Or upload it on System Admin > Secrets > Front door certificate.", "certs front install --cert <CERT_FILE> --key <KEY_FILE> --chain <CHAIN_FILE>", ""),
+               ("Check it", "The names it covers (all three), who issued it and until when. certs front undo puts the one before back.", "certs front", ""),
+               ("Open it", "From another computer: https://<HOSTNAME> opens with no warning; signing in stays on <HOSTNAME>; Reports and Documents open from the menu on reports.<HOSTNAME> and docs.<HOSTNAME>.", "", ""),
+               ("The DR site: the same name", "On the DR site (<DR_IP>), the same name and the same certificate: there, eax hostname set <HOSTNAME>, eax restart and the certificate put in as above. Nothing in DNS points at it until it takes over, so people never reach it by mistake.", "", ""),
+               ("Trying the DR site under a name of its own", "To open the DR site before it takes over: <DR_HOSTNAME>, reports.<DR_HOSTNAME> and docs.<DR_HOSTNAME> pointing at <DR_IP> (DNS records, or a hosts file line as above), a certificate covering those three, and on the DR site eax hostname set <DR_HOSTNAME>, then eax restart. Before it takes over, give it the real name back: eax hostname set <HOSTNAME>, eax restart, and the real name's certificate.", "", ""),
+               ("Taking over", "Point <HOSTNAME> at the DR site: its A record changed to <DR_IP> (reports and docs follow, being CNAMEs), or with hosts files the address in the line changed on each computer. People's bookmarks keep working; they sign in again. The rest (stopping the pairing, the checks): the Switching to DR and back guide.", "", ""),
+               ("Back to the primary", "The A record back to <IP> once the primary has everything again (Switching to DR and back).", "", "")]},
     {"id": "certificates", "title": "Real certificates", "for": "The front door's certificate: your organisation's, uploaded",
      "steps": [("Ask for one", "Covering <HOSTNAME>, reports.<HOSTNAME> and docs.<HOSTNAME>; with its private key (no password) and the chain.", "", ""),
                ("Put it in", "From files on this machine (or upload it on System Admin > Secrets > Front door certificate): checked, used at once, no restart, the one before kept.", "certs front install --cert <CERT_FILE> --key <KEY_FILE> --chain <CHAIN_FILE>", ""),
@@ -143,6 +161,9 @@ GUIDES: list[dict] = [
 # <guide> --set KEY=VALUE, and shown as it is in the written guide. key: (what it is, an example)
 PARAMS: dict[str, tuple[str, str]] = {
     "HOSTNAME": ("The name people open EA Explorer at", "ea.example.org"),
+    "IP": ("The address of the machine EA Explorer runs on", "203.0.113.10"),   # documentation ranges (RFC 5737), never real ones (D1039)
+    "DR_HOSTNAME": ("A name of the DR site's own, to try it before it takes over", "dr.ea.example.org"),
+    "DR_IP": ("The DR site's address", "198.51.100.20"),
     "CERT_FILE": ("The certificate file (PEM)", "C:/certs/ea.crt"),
     "KEY_FILE": ("Its private key file (PEM, no password)", "C:/certs/ea.key"),
     "CHAIN_FILE": ("The chain file (the issuers' certificates)", "C:/certs/chain.crt"),
@@ -152,6 +173,7 @@ PARAMS: dict[str, tuple[str, str]] = {
     "INSTALL": ("The folder EA Explorer is put in on the new machine", "C:/EA-Explorer"),
     "ADDRESS": ("An address or range to let in", "192.0.2.0/24"),   # a documentation range (RFC 5737), never a real network (D1039)
     "USER": ("The administrator's user name", "eaadmin"),
+    "VERSION": ("The version this installation runs now (step 1 shows it)", "17.1.1"),
     "DB_HOST": ("Your database server's name", "db.example.org"),
     "DB_PORT": ("Its port", "5432"),
 }
@@ -204,13 +226,20 @@ def markdown(gid: str) -> str:
         lines += [""]
     lines += ["## Steps", ""]
     for i, (title, said, command, _chk) in enumerate(g["steps"], 1):
-        lines += [f"### {i}. {title}", "", _PLACE.sub(lambda m: f"`{m.group(0)}`", said), ""]
+        lines += [f"### {i}. {title}", "", _marked(said), ""]
         if command and g.get("windows_only"):          # EA Explorer Lite: Windows only for now (D1086)
             lines += ["Windows (PowerShell):", "", "```", windows(command), "```", ""]
         elif command:
             lines += ["Windows (PowerShell):", "", "```", windows(command), "```", "", "Linux or macOS:", "", "```",
                       unix(command), "```", ""]
     return "\n".join(lines).rstrip() + "\n"
+
+
+def _marked(said: str) -> str:
+    """A step's words for the written guide: each <KEY> as code, except inside a command already written as code (pure;
+    D1163: the DNS guide's openssl and hosts lines)."""
+    parts = said.split("`")
+    return "`".join(p if i % 2 else _PLACE.sub(lambda m: f"`{m.group(0)}`", p) for i, p in enumerate(parts))
 
 
 def windows(command: str) -> str:
@@ -235,7 +264,7 @@ def _ps_flag(a: str) -> str:
 
 
 BY_ID = {g["id"]: g for g in GUIDES}
-CHANGES_EVERYTHING = ("restore ", "update", "rollback", "clean-", "cleanup")
+CHANGES_EVERYTHING = ("restore ", "update", "upgrade", "rollback", "clean-", "cleanup")
 
 
 def listing() -> list[dict]:

@@ -56,7 +56,7 @@ import time
 from datetime import UTC, datetime, timedelta
 from pathlib import Path
 
-from .backup_restore import config_secrets, run_in, secrets_in
+from .backup_restore import config_secrets, keep_alive, run_in, secrets_in
 from .command_tests import run_one
 from .core import EAX, ROOT, WORK, log_only, say
 from .release_test import WARN, mark, word
@@ -536,7 +536,11 @@ def main(args: list[str]) -> int:
     say(f"Backup and restore cases: model and project backups through the eax commands; the report goes to "
         f"{folder.relative_to(ROOT)}. The test makes its own models and project, and removes them at the end.", "cyan")
     c = Cases(folder)
-    run(c)
+    alive = keep_alive(folder)          # the run shows Running, not Stopped, on the Test runs screen (D1156)
+    try:
+        run(c)
+    finally:
+        alive.set()
     rep = report(c)
     say(f"Backup and restore cases {'PASSED' if rep['passed'] else 'FAILED'} in {rep['minutes']} minutes "
         f"({rep['counts']['passed']} passed, {rep['counts']['failed']} failed, {rep['counts']['warnings']} warning(s)). Report: {(folder / 'report.md').relative_to(ROOT)}",

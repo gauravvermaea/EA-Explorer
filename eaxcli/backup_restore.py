@@ -34,6 +34,7 @@ import re
 import secrets as _secrets
 import subprocess
 import sys
+import threading
 import time
 from datetime import UTC, datetime
 from pathlib import Path
@@ -332,7 +333,9 @@ def run(t: Test) -> dict:
     made_backups: list[str] = []
     try:
         # owner, 16 Nov 2026, 19:28: "put mantainance page and stop everything in background" before the test
-        t.step("the maintenance page on and everything in the background stopped", lambda: t.ops("quiet", "on"))
+        # Documents' background kept running: the test uploads a document and Documents stores it there (D1157)
+        t.step("the maintenance page on and everything in the background stopped",
+               lambda: t.ops("quiet", "on", "--keep-documents"))
         t.quiet = True
         ready = t.step("the backup container runs and the disk has room (S12)", lambda: t.ops("ready"))
         t.check("S12: the disk needed is free", True, f"{ready.get('need_bytes', 0) / 1e9:.1f} GB needed, "
@@ -510,15 +513,38 @@ def to_markdown(rep: dict) -> str:
     return "\n".join(lines) + "\n"
 
 
+BEAT_FILE, BEAT_EVERY = ".alive", 20      # as eax.testing.alive: the Test runs screen closes as stopped a run with no beat
+
+
+def keep_alive(folder: Path) -> threading.Event:
+    """The run's heartbeat while this test runs on the machine (D1156; the full test of 11 Dec 2026: the backup cases'
+    run, "Detailed: backup", showed Stopped while it was still running, because nothing beat in its folder and the
+    Test runs screen closes such a run after five minutes). Set the event it returns to stop. Never stops the test."""
+    stop = threading.Event()
+
+    def loop() -> None:
+        while not stop.is_set():
+            try:
+                folder.mkdir(parents=True, exist_ok=True)
+                (folder / BEAT_FILE).write_text(str(int(time.time())), encoding="utf-8")
+            except OSError:
+                pass
+            stop.wait(BEAT_EVERY)
+    threading.Thread(target=loop, daemon=True, name="eax-test-heartbeat").start()
+    return stop
+
+
 def main(args: list[str]) -> int:
     """eax test backup-restore: says what it does, then runs; it asks nothing."""
     warn()
     folder = WORK / "tests" / f"backup-restore-{datetime.now(UTC).strftime('%Y%m%dT%H%M%SZ')}"
     say(f"Backup and restore test: one step after another; the report goes to {folder.relative_to(ROOT)}.", "cyan")
     t = Test(folder)
+    alive = keep_alive(folder)
     try:
         rep = run(t)
     finally:
+        alive.set()
         if t.quiet:                                   # stopped hard (Ctrl+C): the installation is not left paused
             t.ops("quiet", "off")
     say("")

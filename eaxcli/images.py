@@ -8,8 +8,9 @@ Add a schedule to check for latets images every 3 months and we will tackle it t
 What it looks at: each image the installation runs or builds on. For our own images (api, web, ops and the rest, built
 here) that is the image each Dockerfile starts FROM; for the others (PostgreSQL, Keycloak, Superset and the rest) the
 image itself. For each: the one on this machine (its digest and when it was made) against the one published now under
-the same name (`docker buildx imagetools inspect`, which reads the registry and downloads nothing), and the fixable
-high and critical findings the last security test found in it (security-findings.json of the newest test run).
+the same name (`docker buildx imagetools inspect`, which reads the registry and downloads nothing; when buildx cannot
+say, the registry is asked directly: a HEAD of the manifest, anonymously, with the token it asks for, D1144), and the
+fixable high and critical findings the last security test found in it (security-findings.json of the newest test run).
 
 Nothing is changed: taking the newer images is a deliberate step afterwards (a clean restart fetches them and builds on
 them; then eax test full). A schedule runs this on the first of every month (D1140) (System Admin > Command centre >
@@ -22,6 +23,8 @@ from __future__ import annotations
 import json
 import os
 import re
+import urllib.error
+import urllib.parse
 import urllib.request
 from datetime import UTC, datetime
 from pathlib import Path
@@ -31,15 +34,41 @@ from .core import EAX, ROOT, WORK, Failure, capture, compose_args, say, setting
 FROM = re.compile(r"^\s*FROM\s+(?:--platform=\S+\s+)?(\S+)(?:\s+AS\s+(\S+))?", re.IGNORECASE)
 
 
-def from_lines(dockerfile: str) -> list[str]:
-    """The images a Dockerfile builds on (pure): every FROM, leaving out its own stages and anything with a variable."""
+def _arg_line(line: str) -> tuple[str, str] | None:
+    """An `ARG NAME[=default]` line as (name, default) (pure); None for any other line."""
+    words = line.strip().split(None, 1)
+    if len(words) != 2 or words[0].upper() != "ARG":
+        return None
+    name, _, default = words[1].strip().partition("=")
+    return name.strip(), default.strip().strip('"').strip("'")
+
+
+def _filled(ref: str, values: dict[str, str]) -> str:
+    """${NAME} and $NAME in a FROM filled from the values (pure); a name with no value is left as it is."""
+    for name, value in values.items():
+        if value:
+            ref = ref.replace("${" + name + "}", value)
+            if ref == "$" + name:
+                ref = value
+    return ref
+
+
+def from_lines(dockerfile: str, args: dict | None = None) -> list[str]:
+    """The images a Dockerfile builds on (pure): every FROM, leaving out its own stages. A variable in a FROM is filled
+    from the build's args (compose's build: args) or else the ARG's default (D1144: draw.io's and Superset's FROM
+    ${..._IMAGE} were left out before); one still a variable is left out."""
     stages: set[str] = set()
     out: list[str] = []
+    values: dict[str, str] = {}
     for line in dockerfile.splitlines():
+        arg = _arg_line(line)
+        if arg:
+            values[arg[0]] = str((args or {}).get(arg[0]) or arg[1])
+            continue
         m = FROM.match(line)
         if not m:
             continue
-        ref, alias = m.group(1), m.group(2)
+        ref, alias = _filled(m.group(1), {**{k: str(v) for k, v in (args or {}).items() if v}, **values}), m.group(2)
         if ref.lower() not in stages and "$" not in ref and ref.lower() != "scratch" and ref not in out:
             out.append(ref)
         if alias:
@@ -59,7 +88,7 @@ def images_of(config: dict, root: Path = ROOT) -> list[dict]:
             ctx = ctx if ctx.is_absolute() else root / ctx
             df = ctx / ((build.get("dockerfile") if isinstance(build, dict) else None) or "Dockerfile")
             try:
-                refs = [(r, "base") for r in from_lines(df.read_text(encoding="utf-8"))]
+                refs = [(r, "base") for r in from_lines(df.read_text(encoding="utf-8"), build_args(build))]
             except OSError:
                 refs = []
         elif svc.get("image"):
@@ -67,6 +96,18 @@ def images_of(config: dict, root: Path = ROOT) -> list[dict]:
         for ref, kind in refs:
             found.setdefault(ref, {"ref": ref, "kind": kind, "services": []})["services"].append(name)
     return list(found.values())
+
+
+def build_args(build) -> dict[str, str]:
+    """A compose service's build args as a dict (pure): compose gives a mapping, or a list of NAME=value."""
+    args = build.get("args") if isinstance(build, dict) else None
+    if isinstance(args, dict):
+        return {str(k): "" if v is None else str(v) for k, v in args.items()}
+    out: dict[str, str] = {}
+    for item in args or []:
+        name, _, value = str(item).partition("=")
+        out[name] = value
+    return out
 
 
 def _digest_of(text: str) -> str:
@@ -87,15 +128,97 @@ def local(ref: str, run=capture) -> dict:
     return {"digests": [_digest_of(x) for x in names if _digest_of(x)], "created": created.strip()[:19]}
 
 
-def published(ref: str, run=capture) -> str:
-    """The digest published now under the same name (read from the registry, nothing downloaded); "" when unknown."""
+def _buildx(ref: str, run=capture) -> str:
     code, out = run(["docker", "buildx", "imagetools", "inspect", ref, "--format", "{{json .Manifest}}"])
     if code != 0:
         return ""
     try:
         return str(json.loads(out).get("digest") or "")
-    except ValueError:
+    except (ValueError, AttributeError):
         return _digest_of(out)
+
+
+def published(ref: str, run=capture, ask=None) -> str:
+    """The digest published now under the same name (read from the registry, nothing downloaded): docker buildx first,
+    then, when it cannot say and `ask` is given, the registry asked directly (registry_digest, D1144); "" when unknown."""
+    found = _buildx(ref, run)
+    if found or ask is None:
+        return found
+    try:
+        return str(ask(ref) or "")
+    except (OSError, ValueError):
+        return ""
+
+
+DOCKER_HUB = "registry-1.docker.io"
+MANIFESTS = ("application/vnd.oci.image.index.v1+json, application/vnd.docker.distribution.manifest.list.v2+json, "
+             "application/vnd.oci.image.manifest.v1+json, application/vnd.docker.distribution.manifest.v2+json")
+
+
+def parse_ref(ref: str) -> tuple[str, str, str]:
+    """An image reference as the registry names it (pure): (registry host, repository, tag or digest). Docker Hub's
+    official images are library/<name>; no tag is latest."""
+    name, at, digest = ref.partition("@")
+    first, slash, rest = name.partition("/")
+    if slash and ("." in first or ":" in first or first == "localhost"):
+        host, path = first, rest
+    else:
+        host, path = DOCKER_HUB, name
+    if host == DOCKER_HUB and "/" not in path:
+        path = "library/" + path
+    head, sep, last = path.rpartition("/")
+    repo_name, colon, tag = last.partition(":")
+    path = head + sep + repo_name
+    return host, path, digest if at else (tag if colon else "latest")
+
+
+def _challenge(header: str) -> dict[str, str]:
+    """A WWW-Authenticate Bearer challenge's realm, service and scope (pure). Read without a regular expression: the one
+    it had could backtrack on a long header (SonarQube python:S8786, the full test of 12 Dec 2026; D1162)."""
+    s, out, i = header or "", {}, 0
+    while (eq := s.find('="', i)) >= 0:
+        end = s.find('"', eq + 2)
+        if end < 0:
+            break
+        start = eq
+        while start > i and (s[start - 1].isalnum() or s[start - 1] == "_"):
+            start -= 1
+        if start < eq:
+            out[s[start:eq]] = s[eq + 2:end]
+        i = end + 1
+    return out
+
+
+def registry_digest(ref: str, opener=urllib.request.urlopen) -> str:
+    """The digest a registry publishes under the name, asked over HTTPS with a HEAD of the manifest (nothing
+    downloaded); anonymously, with the pull token the registry asks for when it answers 401 (D1144). Raises OSError
+    when the registry cannot be reached or refuses."""
+    host, path, tag = parse_ref(ref)
+    url = f"https://{host}/v2/{path}/manifests/{tag}"
+
+    def head(token: str = ""):
+        headers = {"Accept": MANIFESTS, **({"Authorization": f"Bearer {token}"} if token else {})}
+        req = urllib.request.Request(url, method="HEAD", headers=headers)
+        with opener(req, timeout=20) as r:  # https to the image's own registry
+            return str(r.headers.get("Docker-Content-Digest") or "")
+
+    try:
+        return head()
+    except urllib.error.HTTPError as e:
+        if e.code != 401:
+            raise
+        wanted = _challenge(str((e.headers or {}).get("WWW-Authenticate") or ""))
+    realm = wanted.pop("realm", "")
+    if not realm.startswith("https://"):
+        raise OSError(f"{host} asked for sign-in this check cannot give")
+    query = urllib.parse.urlencode({k: v for k, v in wanted.items() if k in ("service", "scope")})
+    req = urllib.request.Request(realm + ("&" if "?" in realm else "?") + query, method="GET")
+    with opener(req, timeout=20) as r:  # the registry's own token service
+        answer = json.loads(r.read() or b"{}")
+    token = str(answer.get("token") or answer.get("access_token") or "")
+    if not token:
+        raise OSError(f"{host} gave no pull token")
+    return head(token)
 
 
 def repo(ref: str) -> str:
@@ -133,12 +256,13 @@ def status(here: dict, latest: str) -> str:
     return "current" if latest in here.get("digests", []) else "newer"
 
 
-def check(images: list[dict], findings: list[dict], run=capture) -> list[dict]:
-    """Each image looked at: what is here, what is published, the fixable findings."""
+def check(images: list[dict], findings: list[dict], run=capture, ask=None) -> list[dict]:
+    """Each image looked at: what is here, what is published (asking the registry itself when buildx cannot, if `ask`
+    is given), the fixable findings."""
     rows = []
     for im in images:
         here = local(im["ref"], run)
-        latest = published(im["ref"], run)
+        latest = published(im["ref"], run, ask)
         rows.append({**im, "created": here.get("created", ""), "status": status(here, latest),
                      "fixable": fixable(findings, im["ref"]) if im["kind"] == "image" else
                      sum(fixable(findings, f"eaexplorer/{s}") for s in im["services"])})
@@ -173,7 +297,7 @@ def tell(rows: list[dict], path: Path, post=None) -> bool:
     if not newer:
         return False
     event = {"event": "reminder", "service": "images", "kind": "images",
-             "text": f"Newer images published: {len(newer)} of {len(rows)} (the 3-monthly image check)",
+             "text": f"Newer images published: {len(newer)} of {len(rows)} (the monthly image check)",
              "detail": "; ".join(f"{r['ref']} ({r['fixable']} fixable findings)" for r in newer)[:1500]
              + f". The report: {path.relative_to(ROOT) if path.is_relative_to(ROOT) else path}."}
     if post:
@@ -261,7 +385,7 @@ def main(argv: list[str], run=capture) -> int:
     images = images_of(json.loads(out))
     findings, findings_from = last_findings()
     say(f"Looking at {len(images)} images (nothing is downloaded or changed)...")
-    rows = check(images, findings, run)
+    rows = check(images, findings, run, registry_digest)
     path = report(rows, findings_from, WORK / "images")
     for r in sorted(rows, key=lambda r: r["status"] != "newer"):
         colour = "yellow" if r["status"] == "newer" else "red" if r["status"] == "unknown" else None

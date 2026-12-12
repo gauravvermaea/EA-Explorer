@@ -108,6 +108,49 @@ def part_summary(folder: Path, kind: str, title: str) -> dict:
             "warnings": [n[:200] for o, n in rows if o == "warning"][:10]}
 
 
+def _word_char(ch: str) -> bool:
+    """What a regular expression's \\w is: a letter, a digit or the underscore."""
+    return ch.isalnum() or ch == "_"
+
+
+def _has_duration(line: str) -> bool:
+    """Whether a line says how long pytest took (" in 4.2s"), read character by character (SonarQube python:S8786,
+    D1143)."""
+    i = line.find(" in ")
+    while i >= 0:
+        j = i + 4
+        while j < len(line) and (line[j].isdecimal() or line[j] == "."):
+            j += 1
+        if j > i + 4 and j < len(line) and line[j] == "s" and (j + 1 == len(line) or not _word_char(line[j + 1])):
+            return True
+        i = line.find(" in ", i + 1)
+    return False
+
+
+SUMMARY_WORDS = ("failed", "passed", "error", "errors")
+
+
+def _summary_counts(summary: str) -> dict[str, int]:
+    """pytest's counts in its summary ("3 failed, 10 passed, 2 errors"), the last of each word kept (D1143)."""
+    got, i, n = {}, 0, len(summary)
+    while i < n:
+        if not summary[i].isdecimal():
+            i += 1
+            continue
+        j = i
+        while j < n and summary[j].isdecimal():
+            j += 1
+        if j < n and summary[j] == " ":
+            for w in SUMMARY_WORDS:
+                end = j + 1 + len(w)
+                if summary.startswith(w, j + 1) and (end == n or not _word_char(summary[end])):
+                    got[w] = int(summary[i:j])
+                    j = end
+                    break
+        i = j
+    return got
+
+
 def unit_counts(log: Path) -> tuple[int, int] | None:
     """The unit tests' failed and passed from the dev check's log (pytest's last line: "6 failed, 4175 passed ..")."""
     try:
@@ -117,11 +160,39 @@ def unit_counts(log: Path) -> tuple[int, int] | None:
     # pytest's summary lines ("===== 3 failed, 10 passed in 4.2s ====="), read line by line: no lazy regular
     # expression over the whole log (SonarQube python:S8786); the last one is the run's summary
     found = [ln.strip("= ").rsplit(" in ", 1)[0] for ln in text.splitlines()
-             if ln.startswith("=") and re.search(r" in [\d.]+s\b", ln)]
+             if ln.startswith("=") and _has_duration(ln)]
     if not found:
         return None
-    got = {w: int(n) for n, w in re.findall(r"(\d+) (failed|passed|error|errors)\b", found[-1])}
+    got = _summary_counts(found[-1])
     return got.get("failed", 0) + got.get("error", 0) + got.get("errors", 0), got.get("passed", 0)
+
+
+def unit_skipped(log: Path) -> int:
+    """The unit tests skipped, from pytest's last summary line (0 when it does not say)."""
+    try:
+        text = log.read_text(encoding="utf-8", errors="replace")
+    except OSError:
+        return 0
+    found = [ln.strip("= ").rsplit(" in ", 1)[0] for ln in text.splitlines() if ln.startswith("=") and _has_duration(ln)]
+    return _summary_counts(found[-1]).get("skipped", 0) if found else 0
+
+
+def pytest_failures(log: Path, most: int = 200) -> list[str]:
+    """The unit tests that failed, as pytest's short summary names them ("FAILED tests/x.py::test_y - why")."""
+    try:
+        lines = log.read_text(encoding="utf-8", errors="replace").splitlines()
+    except OSError:
+        return []
+    return [ln.strip()[:400] for ln in lines if ln.startswith(("FAILED ", "ERROR "))][:most]
+
+
+def runner_failures(log: Path, most: int = 300) -> list[str]:
+    """The self-test's failed checks, as its output names them ("  FAILED  <suite><check>: why")."""
+    try:
+        lines = log.read_text(encoding="utf-8", errors="replace").splitlines()
+    except OSError:
+        return []
+    return [" ".join(ln.split())[:400] for ln in lines if ln.strip().startswith("FAILED ")][:most]
 
 
 def failed_of(s: dict, kind: str, step: dict) -> tuple[int, int] | None:
@@ -180,7 +251,9 @@ def gather(tests: Path, since: float, steps: list[tuple[str, bool, str]], *, ver
     if dev:
         d = _json(dev) or {}
         out["dev"] = {"file": d.get("log") or dev.name, "passed": bool(d.get("passed")), "coverage": d.get("coverage"),
-                      "steps": d.get("steps") or [], "unit": unit_counts(tests / (d.get("log") or ""))}
+                      "steps": d.get("steps") or [], "unit": unit_counts(tests / (d.get("log") or "")),
+                      "unit_skipped": unit_skipped(tests / (d.get("log") or "")),
+                      "unit_failures": pytest_failures(tests / (d.get("log") or ""))}
         out["details"] += [dev.name] + ([d["log"]] if d.get("log") else [])
     run = _newest(tests, lambda p: p.is_dir() and RUN_FOLDER.match(p.name), since)
     if run:
@@ -192,7 +265,7 @@ def gather(tests: Path, since: float, steps: list[tuple[str, bool, str]], *, ver
                     "api": c.get("goal_percent"), "api_lines": c.get("goal_lines"), "api_run": c.get("goal_run"),
                     "api_left_out": c.get("goal_left_out_lines"),
                     "jobs": c.get("jobs_percent"), "jobs_lines": c.get("jobs_lines"), "jobs_run": c.get("jobs_run")}
-        out["selftest"] = {**s, "folder": run.name}
+        out["selftest"] = {**s, "folder": run.name, "failed_lines": runner_failures(run / "runner-output.log")}
         out["details"].append(run.name)
         out["gaps"] = gaps(_json(run / "coverage.json") or {}, _json(run / "screens-coverage.json") or {})
     br = _newest(tests, lambda p: p.is_dir() and p.name.startswith("backup-restore-"), since)
@@ -201,6 +274,9 @@ def gather(tests: Path, since: float, steps: list[tuple[str, bool, str]], *, ver
         checks = r.get("results") or []
         out["backup"] = {"folder": br.name, "passed": bool(r.get("passed")), "checks": len(checks),
                          "failed": sum(1 for c in checks if isinstance(c, dict) and c.get("ok") is False),
+                         "skipped": sum(1 for c in checks if isinstance(c, dict) and c.get("ok") is None),
+                         "all_failures": [f"{c.get('name') or c.get('check') or ''}: {c.get('detail') or ''}".rstrip(": ")[:400]
+                                          for c in checks if isinstance(c, dict) and c.get("ok") is False],
                          "failures": [str(c.get("name") or c.get("check") or "")[:160] for c in checks
                                       if isinstance(c, dict) and c.get("ok") is False][:10]}
         out["details"].append(br.name)
@@ -632,6 +708,169 @@ def step_line(x: dict) -> str:
     return "passed" if x.get("passed") else "failed"
 
 
+# ---------------------------------------------------------------- at the end on the command line (D1158)
+def _p(passed: int, failed: int) -> str:
+    """Passed of those that ran (skipped left out), one decimal, rounded down: a run with a failure never shows 100.0%;
+    "-" when none ran (pure)."""
+    if not passed + failed:
+        return "-"
+    return f"{math.floor(passed * 1000 / (passed + failed)) / 10:.1f}%"
+
+
+def test_rows(s: dict) -> tuple[list[list], list]:
+    """Set 1 (owner, 11 Dec 2026, 14:56: "Test Type, Number of tests, Pass, Fail, Skipped, % With a total line"): a row a
+    kind of test with figures, [type, tests, passed, failed, skipped]; a warning counts as passed (it never fails a test).
+    The steps with no tests to count (SonarQube, the security gate, the containers) are in the step list above it."""
+    rows: list[list] = []
+    d = s.get("dev") or {}
+    if d.get("unit"):
+        f, p, k = int(d["unit"][0]), int(d["unit"][1]), int(d.get("unit_skipped") or 0)
+        rows.append(["Unit tests (dev check)", p + f + k, p, f, k])
+    for suite, c in sorted(((s.get("selftest") or {}).get("by_suite") or {}).items()):
+        if isinstance(c, dict):
+            p, f, k = int(c.get("passed") or 0) + int(c.get("warning") or 0), int(c.get("failed") or 0), int(c.get("skipped") or 0)
+            rows.append([f"Self-test: {suite}", p + f + k, p, f, k])
+    b = s.get("backup")
+    if b:
+        f, k = int(b.get("failed") or 0), int(b.get("skipped") or 0)
+        rows.append(["Backup and restore test", int(b.get("checks") or 0), int(b.get("checks") or 0) - f - k, f, k])
+    for m in s.get("more") or []:
+        c = m.get("counts") or {}
+        p, f, k = int(c.get("passed") or 0) + int(c.get("warning") or 0), int(c.get("failed") or 0), int(c.get("skipped") or 0)
+        if p + f + k:
+            rows.append([str(m.get("title")), p + f + k, p, f, k])
+    dr = (s.get("dr") or {}).get("steps") or []
+    if dr:
+        f = sum(1 for x in dr if x.get("state") == "FAILED")
+        rows.append(["DR drill", len(dr), len(dr) - f, f, 0])
+    total = ["Total", *(sum(int(r[i]) for r in rows) for i in range(1, 5))]
+    return rows, total
+
+
+def coverage_rows(s: dict) -> tuple[list[list], list, str]:
+    """Set 2: the code coverage as the summary page gives it, [part, lines, run, percent, goal], the total line (our
+    code, the live run joined with the unit tests) and the screens' line."""
+    c = (s.get("selftest") or {}).get("coverage") or {}
+    rows: list[list] = []
+    goal = c.get("goal") or BAR
+    lines, ran = int(c.get("lines") or 0), int(c.get("run") or 0)
+    api_l, api_r = int(c.get("api_lines") or 0), int(c.get("api_run") or 0)
+    job_l, job_r = int(c.get("jobs_lines") or 0), int(c.get("jobs_run") or 0)
+    if api_l:
+        rows.append(["The API", api_l, api_r, c.get("api"), goal])
+    if job_l:
+        rows.append(["The background jobs", job_l, job_r, c.get("jobs"), goal])
+    if lines and (api_l or job_l):
+        rest_l, rest_r = lines - api_l - job_l, ran - api_r - job_r
+        rows.append(["The rest of our code", rest_l, rest_r, round(rest_r * 100 / rest_l, 1) if rest_l else None, None])
+    total = ["Total (our code)", lines, ran, c.get("percent"), goal]
+    sc = (s.get("selftest") or {}).get("screens") or {}
+    screens = (f"Screens: {sc.get('covered')} of {sc.get('screens')} used ({sc.get('percent')}%, goal {sc.get('bar') or BAR}%)"
+               if sc.get("screens") else "")
+    return rows, total, screens
+
+
+def _table(head: list[str], rows: list[list], total: list) -> list[str]:
+    """A plain text table with a line under the head and above the total (pure)."""
+    def cell(v) -> str:
+        if v is None:
+            return "-"
+        if isinstance(v, int):
+            return f"{v:,}"
+        if isinstance(v, float):
+            return f"{v:.1f}"
+        return str(v)
+    body = [[cell(v) for v in r] for r in rows]
+    tot = [cell(v) for v in total]
+    widths = [max(len(x[i]) for x in [head, *body, tot]) for i in range(len(head))]
+
+    def line(cells: list[str]) -> str:
+        return "  " + "  ".join(c.ljust(w) if i == 0 else c.rjust(w) for i, (c, w) in enumerate(zip(cells, widths, strict=True)))
+    rule = "  " + "  ".join("-" * w for w in widths)
+    return [line(head), rule, *(line(r) for r in body), rule, line(tot)]
+
+
+def console(s: dict, failures_file: str = "") -> list[str]:
+    """What the full test prints at its end (D1158): set 1, the tests by kind; set 2, the code coverage; then where the
+    failures and their logs are listed."""
+    rows, total = test_rows(s)
+    out = ["", "Set 1: the tests"]
+    if rows:
+        out += _table(["Test type", "Tests", "Pass", "Fail", "Skipped", "% passed"],
+                      [[*r, _p(r[2], r[3])] for r in rows], [*total, _p(total[2], total[3])])
+        out.append("  (a warning counts as passed; % passed leaves the skipped out)")
+    else:
+        out.append("  no test figures were found")
+    c_rows, c_total, screens = coverage_rows(s)
+    out += ["", "Set 2: code coverage"]
+    if c_total[1]:
+        pct_ = [[r[0], r[1], r[2], f"{r[3]}%" if r[3] is not None else "-", f"{r[4]}%" if r[4] else "-"] for r in c_rows]
+        tot = [c_total[0], c_total[1], c_total[2], f"{c_total[3]}%" if c_total[3] is not None else "-", f"{c_total[4]}%"]
+        out += _table(["Code", "Lines", "Run", "Covered", "Goal"], pct_, tot)
+        if screens:
+            out.append("  " + screens)
+    else:
+        out.append("  no coverage figures were found (the self-test did not run, or did not measure)")
+    if failures_file:
+        out += ["", f"What failed, with where its logs are: {failures_file}"]
+    return out
+
+
+def failures_md(s: dict, tests: Path) -> str:
+    """Every failure of the run, step by step, each with the report and the logs to read (owner, 11 Dec 2026, 14:56:
+    "with a link to file with what failed with logs etc", D1158)."""
+    def where(name: str) -> str:
+        return str(tests / name)
+    lines = [f"# What failed: the full test of {s.get('finished_at', '')}", "",
+             f"Version {s.get('version') or '?'}. The summary page: {where(s['folder'])}/index.html", ""]
+    n = 0
+    d = s.get("dev") or {}
+    if d and (not d.get("passed") or d.get("unit_failures")):
+        lines += ["## Dev check", "", f"Log: {where(d.get('file') or '')}", ""]
+        lines += [f"- {x['title']}: {x.get('why') or 'failed'}" for x in d.get("steps") or [] if not x.get("passed")]
+        lines += [f"- {x}" for x in d.get("unit_failures") or []]
+        n += sum(1 for x in d.get("steps") or [] if not x.get("passed")) + len(d.get("unit_failures") or [])
+        lines.append("")
+    st = s.get("selftest") or {}
+    if st.get("failed_lines") or (st.get("tally") or {}).get("failed"):
+        f = st.get("folder") or ""
+        lines += ["## Self-test", "", f"Report: {where(f)}/report.html (and report.xlsx); its output: {where(f)}/runner-output.log; "
+                  f"the API's log: .\\eax logs api", ""]
+        lines += [f"- {x}" for x in st.get("failed_lines") or []] or ["- (see the report)"]
+        n += len(st.get("failed_lines") or []) or int((st.get("tally") or {}).get("failed") or 0)
+        lines.append("")
+    b = s.get("backup") or {}
+    if b and (b.get("failed") or not b.get("passed")):
+        lines += ["## Backup and restore test", "", f"Report: {where(b['folder'])}/report.md; the restores' logs: .\\eax restores; "
+                  "the API's log: .\\eax logs api", ""]
+        lines += [f"- {x}" for x in b.get("all_failures") or b.get("failures") or []]
+        n += int(b.get("failed") or 0)
+        lines.append("")
+    for m in s.get("more") or []:
+        if (m.get("counts") or {}).get("failed"):
+            lines += [f"## {m['title']}", "", f"Report: {where(m['folder'])}/report.md", ""]
+            lines += [f"- {x}" for x in m.get("failures") or []]
+            n += int(m["counts"]["failed"])
+            lines.append("")
+    sq = s.get("sonar") or {}
+    if sq and sq.get("passed") is False:
+        lines += ["## SonarQube", "", f"Report: {where(sq['folder'])}/report.md", "", f"- {sq.get('to_fix')} to fix", ""]
+        n += 1
+    dr = s.get("dr") or {}
+    if dr and dr.get("passed") is False:
+        lines += ["## DR drill", "", f"Report: {where(dr['folder'])}/report.md", ""]
+        lines += [f"- {x['step']}" for x in dr.get("steps") or [] if x.get("state") == "FAILED"]
+        n += 1
+        lines.append("")
+    for x in s.get("steps") or []:
+        if not x.get("passed") and x.get("kind") in ("", "containers") and x.get("why"):
+            lines += [f"## {x['title']}", "", f"- {x['why']}", ""]
+            n += 1
+    if n == 0:
+        lines += ["Nothing failed.", ""]
+    return "\n".join(lines).rstrip() + "\n"
+
+
 def page(s: dict) -> str:
     """The whole page."""
     rows, total = step_rows(s.get("steps") or [], s.get("began_local") or "", s.get("ended_local") or "", s.get("minutes"))
@@ -655,4 +894,5 @@ def write(tests: Path, summary: dict) -> Path:
     folder.mkdir(parents=True, exist_ok=True)
     (folder / "summary.json").write_text(json.dumps(summary, indent=1, default=str), encoding="utf-8")
     (folder / "index.html").write_text(page(summary), encoding="utf-8")
+    (folder / "failures.md").write_text(failures_md(summary, tests), encoding="utf-8")     # D1158
     return folder

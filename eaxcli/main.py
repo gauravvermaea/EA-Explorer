@@ -201,6 +201,8 @@ def full_summary(steps: list[tuple[str, bool, str]], began: float | None = None,
             who = os.environ.get("USERNAME") or os.environ.get("USER") or ""
             summary = fullreport.gather(WORK / "tests", began, steps, version=version(), by=who, times=STEP_TIMES)
             folder = fullreport.write(WORK / "tests", summary)
+            for line in fullreport.console(summary, str(folder / "failures.md")):    # the two tables (D1158)
+                say(line)
             say(f"The summary page: {folder / 'index.html'} (System admin > Self-test > Summary)")
             (keep or (lambda f: stack.interactive(["api", "python", "-m", "eax.testing.cli", "full-save"], [f])))(folder.name)
         except Exception as exc:  # noqa: BLE001 - every step's own report is still there

@@ -192,7 +192,10 @@ def run(t: Test, ver: str) -> None:
         stopped = True
         t.rec("3 this installation stopped (its data kept)", code == 0, _last(out))
         # 4. the basic install, silent
-        env = {**os.environ, "EAX_NONINTERACTIVE": "1", "EAX_NO_BROWSER": "1", "COMPOSE_PROJECT_NAME": PROJECT}
+        # the install uses the images just built (eax images pull --missing): never a clean rebuild's pull of everything,
+        # which this window may still carry from a clean restart (D1159)
+        env = {k: v for k, v in os.environ.items() if k != "EAX_BUILD_PULL"} | {
+            "EAX_NONINTERACTIVE": "1", "EAX_NO_BROWSER": "1", "COMPOSE_PROJECT_NAME": PROJECT}
         cmd = basic_command(f)
         code, out = t.sh("the basic install", cmd, cwd=f, env=env, seconds=90 * 60)   # well under an hour as a rule (D1039)
         installed = t.rec(f"4 the basic install ({Path(cmd[2] if cmd[0] == 'cmd.exe' else cmd[1]).name}, silent): installed, "

@@ -418,6 +418,10 @@ def maintenance(arg: str, rest: list[str] | None = None) -> None:
     for rel, what, _ in left:
         (WORK / rel).unlink(missing_ok=True)
         say(f"  cleared: {what}", "green")
+    if any(rel == "quiet.json" for rel, _, _ in left):
+        # the quiet also stopped Documents' own background (D1145): started again (nothing happens when it runs)
+        compose_out(["exec", "-T", "dms", "supervisorctl", "start", "all"])
+        say("  Documents' background started again", "green")
     say("EA Explorer is open again and the background runs; what was missed runs at its next turn.", "green")
 
 

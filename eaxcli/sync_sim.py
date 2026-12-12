@@ -25,7 +25,8 @@ without a second one:
         pairing refuses, the organisation's content, content of the entire site (never the people), DR (the entire
         site and its people, never a password); receiving
         (every answer, committed in order only, discarded, the model made again from the batch, a later change over
-        it, stopped, removed, refused, committed by itself, a batch with every kind an entire-site sync holds; DR: read only once accepted, a DR batch committed by
+        it, stopped, removed, refused, committed by itself, an item that cannot be taken (the batch failed, the later
+        one waiting behind it, tried again by itself, discarded and Site 1 told: D1147), a batch with every kind an entire-site sync holds; DR: read only once accepted, a DR batch committed by
         itself with the model and the people, a test person made with their role, nobody else changed, then taken
         over). So content sync and DR sync are each tested both ways. Everything it makes is deleted at its end.
         Keeping pairing keys needs EAX_REMOTE_SECRET_KEY: when the config file has none, one is made (never shown)
@@ -443,7 +444,7 @@ def run_test(port: int) -> int:
     r = Report()
     st = f"{began:%H%M%S}"
     n = {k: f"sync-sim {k} {st}" for k in ("out", "refused", "waiting", "trust", "inputs", "org", "site", "dr",
-                                         "in", "in-refused", "in-auto", "in-site", "in-dr")}
+                                         "in", "in-refused", "in-auto", "in-site", "in-dr", "in-partial", "in-partial-auto")}
     model_name, project_name = f"Site mirror test {began:%Y-%m-%d %H%M%S}", f"Site mirror test project {st}"
     person_name = f"sync-sim-dr-{st}"
     print("eax test site-mirror: every path of the site pairing, both ways, with a model and a project of the test's own.")
@@ -723,6 +724,49 @@ def run_test(port: int) -> int:
         r.check(ok, "committed by itself within 150 seconds (the minute job)", json.dumps(helper("batches", n["in-auto"]))[:300])
         helper("remove", n["in-auto"])
 
+    def partial_in() -> None:
+        """A batch with an item that cannot be taken (D1147): failed, not committed; the later batch waits behind it;
+        Site 1 is told when it is discarded; and by itself the minute job tries a failed batch again."""
+        broken = ({"kind": "model", "id": str(uuid.uuid4()), "name": "sync-sim broken model"}, b"not a model file")
+        good = item_from(real[1].read_bytes(), "model", made["model"]) if real.get(1) and made.get("model") else None
+        k = helper("make-key", n["in-partial"])
+        src = Source(site_url(), k.get("key", ""))
+        src.hello()
+        helper("accept", n["in-partial"])
+        src.batch(1, batch_of([x for x in (good, broken) if x]))
+        src.batch(2, batch_of([good]) if good else empty_batch())
+        c = helper("commit-seq", n["in-partial"], "1")
+        r.check(c.get("status") == "failed" and len(c.get("failed") or []) == 1 and len(c.get("done") or []) == (1 if good else 0),
+                "an item that cannot be taken: the batch is failed, not committed (the others still went in)", json.dumps(c)[:400])
+        r.check(_err(helper("commit-seq", n["in-partial"], "2"), 409, "or it failed"),
+                "the later batch waits behind the failed one (older content never goes over newer)", "")
+        again = helper("commit-seq", n["in-partial"], "1")
+        r.check(again.get("status") == "failed", "Try again: still failed while the item cannot be taken", json.dumps(again)[:300])
+        d = helper("discard-seq", n["in-partial"], "1")
+        c = helper("commit-seq", n["in-partial"], "2")
+        r.check(d.get("status") == "discarded" and c.get("status") == "committed",
+                "discarded by the admin: the later batch then goes in", json.dumps({"discard": d, "commit": c})[:300])
+        code, st = src.status()
+        told = {b.get("seq"): b.get("status") for b in st.get("batches") or []}
+        r.check(code == 200 and told.get(1) == "discarded" and told.get(2) == "committed",
+                "Site 1 is told: 1 discarded (its items go again), 2 committed", f"{code} {told}")
+        helper("remove", n["in-partial"])
+        k = helper("make-key", n["in-partial-auto"])
+        src = Source(site_url(), k.get("key", ""))
+        src.hello()
+        helper("accept", n["in-partial-auto"], "auto")
+        src.batch(1, batch_of([broken]))
+        src.batch(2, empty_batch())
+
+        def tries() -> dict:
+            return {b["seq"]: b for b in helper("batches", n["in-partial-auto"]).get("batches", [])}
+        ok = _wait(lambda: int(tries().get(1, {}).get("attempts") or 0) >= 2, 200)
+        now = tries()
+        r.check(ok and now.get(1, {}).get("status") == "failed" and now.get(2, {}).get("status") == "received",
+                "by itself: the failed batch is tried again by the minute job, the next one waits",
+                json.dumps({s: (b.get("status"), b.get("attempts")) for s, b in now.items()}))
+        helper("remove", n["in-partial-auto"])
+
     def site_in() -> None:
         """Content of every kind an entire-site sync holds (a model, a project, the organisation), received and
         committed: this site's own, as Part 1 sent them minutes before, so nothing here changes."""
@@ -813,6 +857,7 @@ def run_test(port: int) -> int:
         section("  content: waiting, accepted, every answer, committed in order, the model back", content_in)
         section("  refused here", refused_in)
         section("  committed by itself", auto_in)
+        section("  an item that cannot be taken: failed, the later batch waits, tried again, discarded", partial_in)
         section("  content of every kind an entire-site sync holds", site_in)
         section("  DR: read only while accepted, committed by itself (the model, the people), taken over", dr_in)
     except Stop as exc:
