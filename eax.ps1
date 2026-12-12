@@ -326,13 +326,31 @@ function Get-ApiServers {
 # background (Reports, Documents, draw.io, backups, the operations helper), while the API loads the sample data and
 # measures data quality. The screens show each part red, amber or green (down, starting, up).
 $CoreServices = @("db", "setup", "proxy", "web", "keycloak", "api")
+# docker compose's list of the services, asked again when it comes back empty (D1164: the release test of 12 Dec 2026,
+# "the smoke test failed": the basic install's second start found no services to start after the core, so Reports,
+# Documents, draw.io, the library and the views were never started, and it still said "Everything is started.";
+# docker had failed to answer once, on a laptop busy building the release's images)
+function Get-ServiceNames {
+    for ($try = 1; $try -le 6; $try++) {
+        $old = $ErrorActionPreference; $ErrorActionPreference = "Continue"
+        $all = @(Invoke-Quiet docker @(Get-ComposeArgs @("config", "--services")) | Where-Object { $_ })
+        $ErrorActionPreference = $old
+        if ($all.Count -gt 0 -and $global:QuietExit -eq 0) { return $all }
+        if ($try -lt 6) {
+            Write-Log "  docker compose did not list the services (exit $global:QuietExit); asking again in 10 seconds." "Yellow"
+            Start-Sleep -Seconds 10
+        }
+    }
+    return @()
+}
 function Get-Tiers {
     $off = @(Get-OffContainers)
-    $old = $ErrorActionPreference; $ErrorActionPreference = "Continue"
-    $all = @(Invoke-Quiet docker @(Get-ComposeArgs @("config", "--services")) | Where-Object { $_ })
-    $ErrorActionPreference = $old
+    $all = @(Get-ServiceNames)
+    if ($all.Count -eq 0) {   # not known: the core still starts; the rest is said not started (Invoke-Later), never skipped silently
+        return @{ First = @($CoreServices); Later = @(); Off = @(); Unknown = $true }
+    }
     $on = @($all | Where-Object { $_ -notin $off })
-    return @{ First = @($on | Where-Object { $_ -in $CoreServices }); Later = @($on | Where-Object { $_ -notin $CoreServices }); Off = $off }
+    return @{ First = @($on | Where-Object { $_ -in $CoreServices }); Later = @($on | Where-Object { $_ -notin $CoreServices }); Off = $off; Unknown = $false }
 }
 # one look at the containers failed because Windows could not start docker.exe (out of memory: "The paging file is too
 # small"); said once per minute, with what helps, and the wait goes on (R5.41)
@@ -425,6 +443,7 @@ function Invoke-Up([string[]]$Names, [switch]$NoThrow) {
     $ready = Wait-Core -Want $(if ($t.First -contains "keycloak") { 2 } else { 1 })
     if ($WaitAll) {          # --wait-all: the rest now, in this window, and wait until everything is up
         Invoke-Later
+        if ($script:LaterFailed) { if ($NoThrow) { return 1 }; throw "Reports, Documents, draw.io, the library and the views were not started (see above): run .\eax up again." }
         Wait-All
         return 0
     }
@@ -471,6 +490,11 @@ function Remove-Extras {
 # start-later: the second tier (run by Start-Later): the rest without touching the core, then the switched-off ones created
 function Invoke-Later {
     $t = Get-Tiers
+    $script:LaterFailed = [bool]$t.Unknown
+    if ($t.Unknown) {
+        Write-Log "docker compose did not list the services six times: Reports, Documents, draw.io, the library, the views, backups and the operations helper were NOT started. Run .\eax up again (D1164)." "Red"
+        return
+    }
     if ($t.Later.Count -gt 0) {
         Write-Log "Starting after the core (D255): $($t.Later -join ', ')"
         Invoke-Compose (@("up", "-d", "--build", "--no-deps") + $t.Later) -NoThrow | Out-Null
@@ -1137,7 +1161,7 @@ try {
             try { Invoke-Up $RestArgs | Out-Null } finally { if ($page) { Remove-Item -Force "work/proxy/maintenance" -ErrorAction SilentlyContinue } }
             if ($RestArgs.Count -gt 0) { Show-PartUrls $RestArgs } else { Show-Urls; Show-Logins }
         }
-        "start-later" { Invoke-Later }
+        "start-later" { Invoke-Later; if ($script:LaterFailed) { exit 1 } }
         "debug" {
             & (Join-Path $PSScriptRoot "eaxpy.ps1") secrets fill; $global:LASTEXITCODE = 0   # a newer release's new settings (R6)
             if ($RestArgs.Count -eq 0) { & (Join-Path $PSScriptRoot "eaxpy.ps1") packs auto; $global:LASTEXITCODE = 0 }   # D584

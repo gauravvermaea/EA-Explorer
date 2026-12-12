@@ -169,6 +169,8 @@ The working rules, written once (AGENTS.md has them in full):
 
 ## What was just done
 
+12 Dec 2026, 14:30 (D1164): the release test failed again at the basic install's smoke test: the rest after the core was never started because docker compose's service list came back empty once; now asked again, and said plainly if it stays empty. The menu fix passed.
+
 12 Dec 2026, 10:30 (D1163): the setup guide "Host names, DNS and DR" (DNS records, a hosts file, the hostname, your own or your organisation's certificate, the DR name). The owner tests it with a hosts file and his own certificates; .\eax site pdfs prints it.
 
 12 Dec 2026, 10:00 (D1162): the full test of 12 Dec had five failures: the menu bar (a click shut a sub-menu the hover had opened), a SonarQube regex, the site mirror (its test project still being built), the dev check (my D1160), and A-08 (D1161). All fixed. They can be checked without a clean restart: .\eax rebuild web, then the single suites.
