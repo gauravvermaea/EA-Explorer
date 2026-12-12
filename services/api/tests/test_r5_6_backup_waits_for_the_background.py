@@ -102,7 +102,7 @@ def test_every_backup_the_test_drill_and_pack_take_waits_for_the_background_firs
     for before in ('f0 = t.step("fingerprint before B1', 'snap2 = t.step("what the test made, read back"'):
         i = src.index(before)
         assert 't.api("idle", {})' in src[i - 400:i], before
-    assert src.index('t.api("idle"') > src.index('t.ops("quiet", "on")')       # the background paused first, then drained
+    assert src.index('t.api("idle"') > src.index('t.ops("quiet", "on"')       # the background paused first, then drained
     sh = (REPO / "dr/eax-drill.sh").read_text()
     assert sh.index("eax drill idle") < sh.index('eax drill fingerprint "$RUN/before.json"') and sh.index("quiet_on") < sh.index("eax drill idle")
     ps = (REPO / "dr/eax-drill.ps1").read_text()

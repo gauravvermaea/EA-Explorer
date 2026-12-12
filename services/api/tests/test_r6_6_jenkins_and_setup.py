@@ -88,10 +88,15 @@ def test_a_guide_with_yes_does_not_run_what_changes_everything_without_the_name(
     monkeypatch.setattr(S, "setting", lambda k, d="": "meridian-prod" if k == "EAX_INSTALLATION_NAME" else d)
     ran, said = [], []
     assert S.walk("upgrades", yes=True, run=lambda c: ran.append(c) or 0, out=said.append) == 0
-    assert "update" not in ran and "rollback" not in ran and "backup" in ran
+    assert not any(c.startswith(("update", "upgrade")) for c in ran) and "rollback" not in ran and "backup" in ran
     ran.clear()
     S.walk("upgrades", yes=True, confirm="meridian-prod", run=lambda c: ran.append(c) or 0, out=said.append)
-    assert "update" in ran and "rollback" in ran
+    assert "update --status" in ran and "rollback" in ran
+    assert not any(c.startswith("upgrade") for c in ran)            # its <VERSION> not given: shown, never run (D1155)
+    ran.clear()
+    S.walk("upgrades", yes=True, confirm="meridian-prod", run=lambda c: ran.append(c) or 0, out=said.append,
+           values={"VERSION": "17.1.1"})
+    assert "upgrade --from 17.1.1 --dr-test smoke --test smoke" in ran
 
 
 def test_external_db_is_refused_when_the_server_does_not_answer(monkeypatch, tmp_path):

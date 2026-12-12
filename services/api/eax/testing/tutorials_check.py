@@ -101,6 +101,70 @@ def catalogue(version: str, get=fetch) -> tuple[str, dict | None, str]:
     return "main", None, "catalogue.json was not found at the tag or on main"
 
 
+def _between(text: str, start: str, end: str, at: int = 0) -> str | None:
+    """What lies between the first start (from at) and the end after it, or None (D1143: no lazy patterns)."""
+    a = text.find(start, at)
+    if a < 0:
+        return None
+    b = text.find(end, a + len(start))
+    return None if b < 0 else text[a + len(start):b]
+
+
+def _text_of(cell: str) -> str | None:
+    """The text of a cell's first <t ...>...</t>, or None."""
+    p = cell.find("<t")
+    while p >= 0:
+        q = cell.find(">", p)
+        if q < 0:
+            return None
+        end = cell.find("</t>", q + 1)
+        if end >= 0:
+            return cell[q + 1:end]
+        p = cell.find("<t", p + 1)
+    return None
+
+
+def sheet_rows(xml: str) -> list[tuple[str, str]]:
+    """Each <row ... r="n" ...>cells</row> of a sheet as (n, cells), read tag by tag (SonarQube python:S8786, D1143)."""
+    out, p = [], xml.find("<row")
+    while p >= 0:
+        q = xml.find(">", p)
+        if q < 0:
+            break
+        tag, number = xml[p:q], None
+        k = tag.rfind('r="')
+        while k >= 0 and number is None:
+            m = k + 3
+            while m < len(tag) and tag[m].isdecimal():
+                m += 1
+            if m > k + 3 and m < len(tag) and tag[m] == '"':
+                number = tag[k + 3:m]
+            k = tag.rfind('r="', 0, k)
+        end = xml.find("</row>", q + 1) if number is not None else -1
+        if end < 0:
+            p = xml.find("<row", p + 1)
+            continue
+        out.append((number, xml[q + 1:end]))
+        p = xml.find("<row", end + len("</row>"))
+    return out
+
+
+def cell_c(cells: str) -> tuple[str, str] | None:
+    """A row's first cell in column C as (its attributes, its content), or None."""
+    p = cells.find('<c r="C')
+    while p >= 0:
+        m = p + len('<c r="C')
+        while m < len(cells) and cells[m].isdecimal():
+            m += 1
+        if m > p + len('<c r="C') and m < len(cells) and cells[m] == '"':
+            q = cells.find(">", m)
+            end = cells.find("</c>", q + 1) if q >= 0 else -1
+            if end >= 0:
+                return cells[m + 1:q], cells[q + 1:end]
+        p = cells.find('<c r="C', p + 1)
+    return None
+
+
 def answers_ok(content: bytes) -> tuple[bool, str]:
     """An answer file: a workbook whose Answers sheet has an answer on every row (read without openpyxl: the cells of
     the sheet's XML, the shared strings resolved)."""
@@ -131,17 +195,16 @@ def answers_ok(content: bytes) -> tuple[bool, str]:
         # each <si>...</si> cut out by splitting, not a lazy regular expression (SonarQube python:S8786)
         shared = [re.sub(r"<[^>]+>", "", s.split("</si>", 1)[0]) for s in strings.split("<si>")[1:]]
     xml = z.read(path).decode("utf-8", "replace")
-    rows = re.findall(r'<row[^>]*r="(\d+)"[^>]*>(.*?)</row>', xml, re.S)
+    rows = sheet_rows(xml)
     empty = []
     for n, cells in rows:
         if n == "1":
             continue
-        c = re.search(r'<c r="C\d+"([^>]*)>(.*?)</c>', cells, re.S)
+        c = cell_c(cells)
         value = ""
         if c:
-            v = re.search(r"<v>(.*?)</v>", c.group(2), re.S)
-            t = re.search(r"<t[^>]*>(.*?)</t>", c.group(2), re.S)
-            value = (shared[int(v.group(1))] if 't="s"' in c.group(1) and v else (v.group(1) if v else (t.group(1) if t else "")))
+            v, t = _between(c[1], "<v>", "</v>"), _text_of(c[1])
+            value = (shared[int(v)] if 't="s"' in c[0] and v is not None else (v if v is not None else (t or "")))
         if not value.strip():
             empty.append(n)
     if len(rows) < 2:

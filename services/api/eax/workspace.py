@@ -37,7 +37,7 @@ def search(conn, q: str = "", model: Any = None, entity_type: str = "", attribut
     if not model and not lm.routed():
         try:
             with lm.connect() as lc:
-                lib = _search(lc, q, None, entity_type, attribute, tag, status, limit, keep_rank=True)
+                lib = _search(lc, q, None, entity_type, attribute, tag, status, limit, keep_rank=True, own_models=False)
         except Exception:  # noqa: BLE001 - the library schema away: the working models' results still answer
             lib = {"results": [], "more": False}
         if lib["results"]:
@@ -55,8 +55,22 @@ def out_limit(limit) -> int:
     return max(1, min(int(limit or 100), 500))
 
 
+def readable_ids(conn) -> list[int] | None:
+    """The models the person may read, asked once (D1154): None for those who see every model, else their models (and
+    those they inherit from) and the library's. A search filters on these first, so the row-level check (which asks
+    for the person's models again on every row it looks at) runs only on rows of those models: after the full test an
+    Architect's search scanned every model's rows that way and ran past two minutes (the backup and restore test of 11
+    Dec 2026, S1: "the test's Architect account signs in: 599: no answer: timed out")."""
+    r = conn.execute(text("""SELECT core.readable_models() AS mine,
+                                    ARRAY(SELECT id FROM core.models WHERE kind_code IN ('template', 'reference')) AS lib""")
+                     ).mappings().first()
+    if r is None or r["mine"] is None:
+        return None
+    return sorted({int(i) for i in (r["mine"] or [])} | {int(i) for i in (r["lib"] or [])})
+
+
 def _search(conn, q: str = "", model: Any = None, entity_type: str = "", attribute: str = "", tag: str = "",
-            status: str = "", limit: int = 100, keep_rank: bool = False) -> dict:
+            status: str = "", limit: int = 100, keep_rank: bool = False, own_models: bool = True) -> dict:
     """Entities matching the text in their name, display ID, description, tags or any attribute value (or
     only the given attribute), with the field that matched. Filters: model, entity type (name or code),
     tag, status. At most `limit` results, best first (exact names, then names, then the rest)."""
@@ -67,6 +81,12 @@ def _search(conn, q: str = "", model: Any = None, entity_type: str = "", attribu
     limit = max(1, min(int(limit or 100), 500))
     like = f"%{q}%"
     attr_filter = "AND (lower(at.code) = lower(:attr) OR lower(at.name) = lower(:attr))" if attribute else ""
+    mine = readable_ids(conn) if own_models else None     # the library database: open to everyone signed in (D98)
+    if mine is not None and not mine:
+        return {"query": q, "results": [], "total": 0, "more": False}
+    # only when the person does not see every model: a plain comparison, so it can be used first (D1154)
+    e_mine = "AND e.model_id = ANY (CAST(:mine AS bigint[]))" if mine is not None else ""
+    av_mine = "AND av.model_id = ANY (CAST(:mine AS bigint[]))" if mine is not None else ""
     rows = _rows(conn, f"""
         WITH hits AS (
             SELECT e.id, CASE WHEN lower(e.name) = lower(:q) THEN 0 WHEN e.name ILIKE :like THEN 1
@@ -75,7 +95,7 @@ def _search(conn, q: str = "", model: Any = None, entity_type: str = "", attribu
                         WHEN e.description ILIKE :like THEN 'Description' ELSE 'Tags' END AS field,
                    CASE WHEN e.description ILIKE :like AND NOT e.name ILIKE :like THEN left(e.description, 160) ELSE '' END AS snippet
               FROM core.entities e
-             WHERE NOT e.is_deleted AND :attr = '' AND :q <> ''
+             WHERE NOT e.is_deleted AND :attr = '' AND :q <> '' {e_mine}
                AND (e.name ILIKE :like OR e.display_id ILIKE :like OR e.description ILIKE :like
                     OR EXISTS (SELECT 1 FROM unnest(e.tags) t WHERE t ILIKE :like))
             UNION ALL
@@ -84,11 +104,11 @@ def _search(conn, q: str = "", model: Any = None, entity_type: str = "", attribu
                             CASE WHEN av.value_bool THEN 'Yes' WHEN NOT av.value_bool THEN 'No' END, re.name)
               FROM core.attribute_values av JOIN core.attribute_types at ON at.id = av.attribute_type_id
               LEFT JOIN core.entities re ON re.id = av.value_ref
-             WHERE NOT av.is_deleted AND av.entity_id IS NOT NULL AND :q <> '' {attr_filter}
+             WHERE NOT av.is_deleted AND av.entity_id IS NOT NULL AND :q <> '' {attr_filter} {av_mine}
                AND (av.value_text ILIKE :like OR av.value_number::text = :q OR av.value_date::text LIKE :q || '%'
                     OR re.name ILIKE :like)
             UNION ALL
-            SELECT e.id, 5, 'Type or tag', '' FROM core.entities e WHERE NOT e.is_deleted AND :q = ''
+            SELECT e.id, 5, 'Type or tag', '' FROM core.entities e WHERE NOT e.is_deleted AND :q = '' {e_mine}
         ), best AS (
             SELECT DISTINCT ON (id) id, rank, field, snippet FROM hits ORDER BY id, rank
         )
@@ -103,7 +123,7 @@ def _search(conn, q: str = "", model: Any = None, entity_type: str = "", attribu
            AND (:status = '' OR e.status_code = :status)
          ORDER BY b.rank, e.name LIMIT :n""",
                  q=q, like=like, attr=attribute or "", m=m["_id"] if m else None, etype=entity_type or "",
-                 tag=(tag or "").strip().lower(), status=status or "", n=limit + 1)
+                 tag=(tag or "").strip().lower(), status=status or "", n=limit + 1, mine=mine or [])
     more = len(rows) > limit
     if not keep_rank:
         for r in rows:

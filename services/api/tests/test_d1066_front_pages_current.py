@@ -46,15 +46,18 @@ def test_the_releases_are_in_order_with_no_gaps():
     assert "documentation" in _row("17.0.2") and "17.0.2.md" in _row("17.0.2") and "D1124" in _row("17.0.2") and "accepted 8 Dec 2026" in _row("17.0.2")  # D1124, D1126
     assert "tutorials" in _row("17.1.0") and "17.1.0.md" in _row("17.1.0") and "D1127 to D1132" in _row("17.1.0") and "accepted 8 Dec 2026" in _row("17.1.0")  # D1130, D1132
     assert "Tutorials tab" in _row("17.1.1") and "17.1.1.md" in _row("17.1.1") and "D1133 to D1136" in _row("17.1.1") and "accepted 10 Dec 2026" in _row("17.1.1")  # D1135, D1141
-    # 18 (industry packs: from GitHub, no release), 18.5 (the testing: done in 17.0.1) and 19 (the final publish: every
-    # release is) removed (owner, 8 Dec 2026, 08:16: "Remove 18, 19"; D1123)
-    assert not any(ln.startswith(("| 18 |", "| 18.5 |", "| 19 |")) for ln in RELEASES.splitlines())
+    assert "screens" in _row("18") and "18.0.0.md" in _row("18") and "D1138 to D1150" in _row("18") and "made 10 Dec 2026" in _row("18")  # D1149, D1150
+    # 18.5 (the testing: done in 17.0.1) and 19 (the final publish: every release is) removed (owner, 8 Dec 2026, 08:16:
+    # "Remove 18, 19"; D1123); 18 is no longer the industry packs (from GitHub, no release) but the fixes after 17.1.1
+    # (owner, 10 Dec 2026, 14:37: "can we call it release 18?"; D1150)
+    assert not any(ln.startswith(("| 18.5 |", "| 19 |")) for ln in RELEASES.splitlines())
+    assert "industry pack" not in _row("18")
     whole = [ln.split("|")[1].strip() for ln in RELEASES.splitlines() if re.match(r"^\| \d", ln)]
     majors = [int(r.split(".")[0]) for r in whole]
     assert majors == sorted(majors), whole                                  # in order
     assert sorted(set(majors)) == list(range(1, max(majors) + 1)), whole    # no number skipped
     flat = " ".join(RELEASES.split())
-    assert ("Now: version 17.1.1, accepted 10 Dec 2026.** Next: training by role with certificates, done with Marketing; "
+    assert ("Now: version 18.0.0 (Release 18), made 10 Dec 2026.** Next: training by role with certificates, done with Marketing; "
             "industry packs are added from GitHub without a release") in flat
     assert "D1062" in flat
 

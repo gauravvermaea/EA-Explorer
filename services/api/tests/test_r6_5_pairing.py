@@ -178,7 +178,8 @@ def test_one_item_failing_does_not_stop_the_others(conn):
             raise RuntimeError("Documents is away")
         return "fine"
     out = sp.commit(conn, conn, todo[0], "sync", apply=apply)
-    assert out["status"] == "committed" and out["failed"] == ["Org: Documents is away"] and out["done"] == ["Users: fine"]
+    # the others still go in, but the batch is failed and tried again in order (D1147; it was committed before)
+    assert out["status"] == "failed" and out["failed"] == ["Org: Documents is away"] and out["done"] == ["Users: fine"]
 
 
 @real_db

@@ -213,7 +213,9 @@ def test_the_summary_page_has_a_card_a_step_from_their_own_files(tmp_path):
     assert s["passed"] is False and [x["kind"] for x in s["steps"]] == ["dev", "selftest", "backup", "sonar"]
     assert s["selftest"]["folder"] == "20261121T121000Z" and s["selftest"]["coverage"]["percent"] == 82.5
     assert s["backup"] == {"folder": "backup-restore-20261121T130000Z", "passed": False, "checks": 3, "failed": 1,
-                           "failures": ["B2 restored: files"]}
+                           "failures": ["B2 restored: files"],
+                           # D1158: the skipped for the table at the end, every failure for failures.md
+                           "skipped": s["backup"]["skipped"], "all_failures": ["B2 restored: files"]}
     assert s["sonar"]["folder"] == "sonar-20261121T140000Z"               # this test's scan, not an older one
     assert set(s["details"]) == {"dev-check-20261121-120000.json", "dev-check-20261121-120000.log", "20261121T121000Z",
                                  "backup-restore-20261121T130000Z", "sonar-20261121T140000Z"}

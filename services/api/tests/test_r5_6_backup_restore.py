@@ -433,12 +433,14 @@ def test_quiet_puts_the_maintenance_page_on_pauses_the_background_and_survives_t
         flag.unlink(missing_ok=True)                 # a restore ends its own maintenance page
         return {"status": "ok", "before": "x"}
     b.bind({"PROXY_FLAG": str(flag), "maintenance": lambda: None, "_block": Lock(), "RESTORE_WHAT": {"full": {}},
-            "new_restore": lambda *a: ({"id": 1}, None), "_do_restore": do_restore})
-    assert b.quiet("on", "test") == {"quiet": True, "page": True}
+            "new_restore": lambda *a: ({"id": 1}, None), "_do_restore": do_restore,
+            "_container": lambda s: None})          # no Documents here: its background is left as it is (D1145)
+    assert b.quiet("on", "test") == {"quiet": True, "page": True, "documents": "not running"}
     assert b.is_quiet() and flag.exists() and (tmp_path / "quiet.json").exists()
     b.restore("B1", "full", "test", "5.6.0")
     assert flag.exists()                                   # the test's page stays up across the restore
-    assert b.quiet("off", "test") == {"quiet": False, "page": False} and not b.is_quiet() and not flag.exists()
+    assert b.quiet("off", "test") == {"quiet": False, "page": False, "documents": "not running"} and not b.is_quiet() \
+        and not flag.exists()
     b.quiet("on", "test")
     old = (tmp_path / "quiet.json")
     os.utime(old, (0, 0))

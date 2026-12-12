@@ -7,10 +7,9 @@ from __future__ import annotations
 import json
 from pathlib import Path
 
-from eax.testing import screen_coverage
+from eax.testing import screen_coverage, ui_journeys
 from eax.testing import tutorials_check as T
 from eax.testing import tutorials_film as TF
-from eax.testing import ui_journeys
 
 REPO = Path(__file__).resolve().parents[3]
 

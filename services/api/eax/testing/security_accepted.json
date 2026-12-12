@@ -151,16 +151,16 @@
     {
       "id": "CVE-2026-17106",
       "where": "image ops",
-      "reason": "Inside Docker's own command-line plug-ins of the ops image (docker:29-cli): github.com/moby/go-archive 0.2.0 in docker-buildx, fixed in 0.3.0. No release has the fix yet (compose 5.8.0 still has golang.org/x/net 0.60.0, buildx still github.com/moby/go-archive 0.2.0, checked 24 Nov 2026); nothing of ours can change it. The only exception to D835 (package updates are updated, not accepted). To take away when docker:29-cli carries the fix; a clean rebuild picks it up.",
-      "until": "2026-12-31",
-      "by": "owner, 24 Nov 2026, 19:59: \"accept the 2 issues\" (D912)"
+      "reason": "Inside Docker's own command-line plug-ins of the ops image (docker:29-cli): github.com/moby/go-archive 0.2.0 in docker-buildx, fixed in 0.3.0. No release has the fix yet (compose 5.8.0 still has golang.org/x/net 0.60.0, buildx still github.com/moby/go-archive 0.2.0, checked 24 Nov 2026); nothing of ours can change it. The only exception to D835 (package updates are updated, not accepted). To take away when docker:29-cli carries the fix; a clean rebuild picks it up. Reviewed every month (owner, 10 Dec 2026, 10:00: \"mark the external ones as accepted and we check on them every month\"; D1142): the date is a few days after the monthly images check (the 1st, D1140); if no fixed release is out by then, the date moves on a month, with the date checked written here.",
+      "until": "2027-01-05",
+      "by": "owner, 24 Nov 2026, 19:59: \"accept the 2 issues\" (D912); owner, 10 Dec 2026, 10:00: \"mark the external ones as accepted and we check on them every month\" (D1142)"
     },
     {
       "id": "CVE-2026-78661",
       "where": "image ops",
-      "reason": "Inside Docker's own command-line plug-ins of the ops image (docker:29-cli): golang.org/x/net 0.60.0 in docker-compose, fixed in 0.62.0. No release has the fix yet (compose 5.8.0 still has golang.org/x/net 0.60.0, buildx still github.com/moby/go-archive 0.2.0, checked 24 Nov 2026); nothing of ours can change it. The only exception to D835 (package updates are updated, not accepted). To take away when docker:29-cli carries the fix; a clean rebuild picks it up.",
-      "until": "2026-12-31",
-      "by": "owner, 24 Nov 2026, 19:59: \"accept the 2 issues\" (D912)"
+      "reason": "Inside Docker's own command-line plug-ins of the ops image (docker:29-cli): golang.org/x/net 0.60.0 in docker-compose, fixed in 0.62.0. No release has the fix yet (compose 5.8.0 still has golang.org/x/net 0.60.0, buildx still github.com/moby/go-archive 0.2.0, checked 24 Nov 2026); nothing of ours can change it. The only exception to D835 (package updates are updated, not accepted). To take away when docker:29-cli carries the fix; a clean rebuild picks it up. Reviewed every month (owner, 10 Dec 2026, 10:00: \"mark the external ones as accepted and we check on them every month\"; D1142): the date is a few days after the monthly images check (the 1st, D1140); if no fixed release is out by then, the date moves on a month, with the date checked written here.",
+      "until": "2027-01-05",
+      "by": "owner, 24 Nov 2026, 19:59: \"accept the 2 issues\" (D912); owner, 10 Dec 2026, 10:00: \"mark the external ones as accepted and we check on them every month\" (D1142)"
     },
     {
       "id": "gitleaks:generic-api-key",
@@ -182,6 +182,13 @@
       "reason": "Gitleaks: the worked example's placeholder token (eaxt_your_secret) in a curl command; never a real one (the full test of 3 Dec 2026, D1096).",
       "until": "2099-12-31",
       "by": "owner, 4 Dec 2026, 07:36: \"Fix the issues please\" (D1096)"
+    },
+    {
+      "id": "CVE-2026-136270",
+      "where": "drawio",
+      "reason": "glibc 2.43-2ubuntu2.7 inside draw.io's own image (jgraph/drawio, on a named release, D1139), fixed in 2ubuntu2.8 (the full test of 9 Dec 2026). Not upgraded on top: \"I dont want to do a package upgrade, thats how things drift\" (owner, 9 Dec 2026); taken away when jgraph publishes a release with the fix and draw.io is moved to it. Reviewed every month (owner, 10 Dec 2026, 10:00: \"mark the external ones as accepted and we check on them every month\"; D1142): the date is a few days after the monthly images check (the 1st, D1140); if no fixed release is out by then, the date moves on a month, with the date checked written here.",
+      "until": "2027-01-05",
+      "by": "owner, 10 Dec 2026, 10:00: \"mark the external ones as accepted and we check on them every month\" (D1142)"
     }
   ]
 }

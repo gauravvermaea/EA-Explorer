@@ -6,7 +6,8 @@ completly syncrhronous calling one comamnd after other within eax and calling th
 the background:
 
   brtest quiet on|off                the maintenance page for everyone and every recurring job and schedule paused
-                                     (work/quiet.json, eax/quiet.py), or both back (owner, 16 Nov 2026, 19:28)
+                                     (work/quiet.json, eax/quiet.py), Documents' own background with them (D1145), or
+                                     all back (owner, 16 Nov 2026, 19:28)
   brtest ready                       the backup container runs; the disk the test needs and what is free (S12)
   brtest backup <tag>                an infrastructure backup now, pinned while the test runs (S14); its manifest and time
   brtest restore <name> [--what W]   an infrastructure restore of that backup (full unless said); its result, the backup it
@@ -60,14 +61,54 @@ def _page(on: bool, what: str = QUIET_WHAT) -> None:
         os.remove(flag)
 
 
-def quiet(action: str, by: str, what: str = QUIET_WHAT) -> dict:
+DOCUMENTS_WEB = "gunicorn"      # Mayan's web server: the one program of Documents' that stays up in the quiet
+
+
+def _background(names: list[str]) -> list[str]:
+    """Documents' background programs among supervisord's (pure): its Celery workers and scheduler, never its web
+    server."""
+    return [n for n in names if n.startswith("mayan-edms-") and DOCUMENTS_WEB not in n]
+
+
+def documents(action: str, run=subprocess.run) -> str:
+    """Documents' own background (Mayan's Celery workers and scheduler, under supervisord in the dms container) stopped
+    or started again; its web server stays up (D1145; the DR drill of 9 Dec 2026: Documents went on emptying its trash
+    while the drill counted, so the backup was of a later moment than the count). Never fails the backup: says why."""
+    try:
+        c = H["_container"]("dms") if "_container" in H else None
+    except Exception as e:  # noqa: BLE001 - the same: no container list means Documents is left as it is
+        return f"not changed: {str(e)[:150]}"
+    if not c or c.get("state") != "running":
+        return "not running"
+    try:
+        if action == "start":
+            r = run(["docker", "exec", c["id"], "supervisorctl", "start", "all"], capture_output=True, text=True, timeout=120)
+            return "started" if r.returncode == 0 else f"not started: supervisorctl answered {r.returncode}"
+        st = run(["docker", "exec", c["id"], "supervisorctl", "status"], capture_output=True, text=True, timeout=60)
+        names = _background([ln.split()[0] for ln in (st.stdout or "").splitlines() if ln.strip()])
+        if not names:
+            return f"not changed: supervisorctl answered {st.returncode} and named no background"
+        r = run(["docker", "exec", c["id"], "supervisorctl", "stop", *names], capture_output=True, text=True, timeout=300)
+        return "stopped" if r.returncode == 0 else f"not stopped: supervisorctl answered {r.returncode}"
+    except Exception as e:  # noqa: BLE001 - never fails the backup or the test it is part of, whatever docker or the call does (D1145)
+        return f"not changed: {str(e)[:150]}"
+
+
+KEEP_DOCUMENTS = "--keep-documents"
+
+
+def quiet(action: str, by: str, what: str = QUIET_WHAT, run=subprocess.run, stop_documents: bool = True) -> dict:
     """The maintenance page and the paused background on (the test, the drill, a DR pack or any infrastructure backup
-    starts) or off (it ends)."""
+    starts) or off (it ends); Documents' own background is stopped with it and started again (D1145). The backup and
+    restore test keeps Documents' background running (--keep-documents, D1157): it uploads a document inside its quiet,
+    and Documents stores an uploaded file in that background (the full test of 11 Dec 2026, S7: "409, same=False", the
+    file never stored, so never backed up)."""
     if action == "on":
         with open(quiet_path(), "w", encoding="utf-8") as f:
             json.dump({"since": time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime()), "by": by, "what": what}, f)
         _page(True, what)
-        return {"quiet": True, "page": True}
+        return {"quiet": True, "page": True,
+                "documents": documents("stop", run) if stop_documents else "kept running (the test stores documents)"}
     if action != "off":
         raise ValueError("quiet on or off")
     try:
@@ -75,7 +116,7 @@ def quiet(action: str, by: str, what: str = QUIET_WHAT) -> dict:
     except FileNotFoundError:
         pass
     _page(False)
-    return {"quiet": False, "page": os.path.exists(H["PROXY_FLAG"])}
+    return {"quiet": False, "page": os.path.exists(H["PROXY_FLAG"]), "documents": documents("start", run)}
 
 
 def bind(ns: dict) -> None:
@@ -241,7 +282,7 @@ def cli(args: list[str], version: str) -> int:
     by = "eax test backup-restore"
     try:
         if cmd == "quiet" and rest:
-            out = quiet(rest[0], by)
+            out = quiet(rest[0], by, stop_documents=KEEP_DOCUMENTS not in rest)
         elif cmd == "ready":
             out = ready()
         elif cmd == "backup":

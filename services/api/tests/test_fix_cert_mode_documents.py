@@ -21,7 +21,9 @@ def test_the_api_certificate_may_read_documents_token():
     assert "mayan" in C.CLIENTS["api"]["logins"]
     ident = (REPO / "deploy/postgres/certificate/pg_ident.conf").read_text()
     assert re.search(r"^eax\s+api\s+mayan\b", ident, re.M)
-    assert "user={os.environ.get('EAX_MAYAN_DB_USER', 'mayan')}" in inspect.getsource(mayan._db_token)   # the login it uses
+    # the login it uses: since D1160 in _db_info, which the token and the folder lookups share
+    assert "_db_info()" in inspect.getsource(mayan._db_token)
+    assert "user={os.environ.get('EAX_MAYAN_DB_USER', 'mayan')}" in inspect.getsource(mayan._db_info)
 
 
 def test_the_status_says_why_documents_does_not_answer(monkeypatch):

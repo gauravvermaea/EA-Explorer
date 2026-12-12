@@ -88,8 +88,11 @@ def test_the_files_with_mistakes_carry_the_mistakes_their_lessons_name():
     bad = sh.read(made["files/A-02/bad-rows.xlsx"], "bad-rows.xlsx")
     apps = next(s for s in bad["sheets"] if s["name"] == "Application Component")["rows"]
     assert {r.get("name", "") for r in apps} == {"Claims Inbox", "Retiring soon", "Claims Scanner", ""}
+    # the mistake is a date that is no date (D1137: a value not on a pick list is only a warning, so it never fails a row)
     lifecycle = {"Production", "Phase In", "Phase Out", "Retiring"}
-    assert any(r.get("Lifecycle") not in lifecycle for r in apps if r.get("name") == "Retiring soon")
+    soon = [r for r in apps if r.get("name") == "Retiring soon"]
+    assert soon and all(r.get("Lifecycle") in lifecycle for r in soon)
+    assert any(str(r.get("RetirementDate") or "") == "next year" for r in soon)
     rel = next(s for s in bad["sheets"] if s["name"] == "Relationships")["rows"]
     assert {r["relationship_type"] for r in rel} == {"Serving", "Supports"}
     for name in ("files/A-01/protea-claims-asis.xlsx", "files/R-01/protea-portfolio.xlsx", "files/K-02/obligations.xlsx",

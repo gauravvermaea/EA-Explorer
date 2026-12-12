@@ -538,10 +538,10 @@ def after(state: dict) -> dict:
     a = Api(state["token"])
     m1 = ids.get("model", "")
     # S1: the test's accounts sign in again (their tokens were made between B1 and B2)
-    s, d = a.rest("get", "/api/v1/search?q=self&limit=1")
+    s, d = signs_in_again(a)
     rec("S1", "the test's Super Admin account signs in", s == 200, signed_in(s, d))
     if state.get("architect"):
-        s, d = Api(state["architect"]).rest("get", "/api/v1/search?q=self&limit=1")
+        s, d = signs_in_again(Api(state["architect"]))
         rec("S1", "the test's Architect account signs in", s == 200, signed_in(s, d))
     # S4: what is worked out from the data
     s, d = a.rest("get", f"/api/v1/search?q={urllib.request.quote('Self-test application 1')}&model={m1}")
@@ -589,11 +589,31 @@ def after(state: dict) -> dict:
     return {"checks": checks, "calls": a.calls}
 
 
+FIRST_CALL_WAIT = 30      # seconds before an account's first call after the restore is tried once more (D1146)
+
+
+def signs_in_again(a: Any, sleep=time.sleep) -> tuple[int, Any]:
+    """S1's call for one account: tried once more, FIRST_CALL_WAIT seconds later, only when it had no answer at all
+    (599), never after a refusal or any other answer (D1146; the test of 9 Dec 2026: the Architect's first call after
+    the restore timed out while every table and file had come back). The retried answer carries the first one's why."""
+    s, d = a.rest("get", "/api/v1/search?q=self&limit=1")
+    if s != 599:
+        return s, d
+    first = (d.get("text") or d.get("message") or "") if isinstance(d, dict) else str(d or "")
+    sleep(FIRST_CALL_WAIT)
+    s2, d2 = a.rest("get", "/api/v1/search?q=self&limit=1")
+    if s2 == 200:
+        d2 = {**d2, "first_try": first or "no answer"} if isinstance(d2, dict) else {"first_try": first or "no answer"}
+    return s2, d2
+
+
 def signed_in(status: int, answer: Any) -> str:
     """S1's detail: the status, and for no answer (599) why, as the call said it (D808; the owner's run, 20 Nov 2026:
-    the Architect's "599" alone did not say whether the API timed out or refused the connection)."""
+    the Architect's "599" alone did not say whether the API timed out or refused the connection). When the first try
+    had no answer and the second did, that is said (D1146)."""
     if status == 200:
-        return "200"
+        first = answer.get("first_try") if isinstance(answer, dict) else None
+        return f"200 (the first try had no answer ({str(first)[:150]}); tried again {FIRST_CALL_WAIT} s later)" if first else "200"
     why = (answer.get("text") or answer.get("message") or "") if isinstance(answer, dict) else str(answer or "")
     return f"{status}: {str(why)[:200]}" if why else f"{status}"
 

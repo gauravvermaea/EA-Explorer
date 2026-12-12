@@ -15,24 +15,30 @@ ROOT = Path(__file__).resolve().parents[3]
 
 
 # ---------------------------------------------------------------- the coverage report, made once and kept
-def test_the_coverage_report_is_made_once_and_kept(monkeypatch):
+def _now(fn):
+    fn()                                                    # the background run, here at once
+
+
+def test_the_coverage_report_is_made_once_and_kept(monkeypatch, tmp_path):
+    # since D1152 a report is made in the background and kept in the shared coverage folder for every worker
     made = []
     monkeypatch.setattr(cp, "enabled", lambda: True)
+    monkeypatch.setenv("EAX_COVERAGE_DIR", str(tmp_path))
     monkeypatch.setattr(cp, "_build", lambda: made.append(1) or {"on": True, "percent": 50.0})
-    cp._report.update(at=0.0, out=None)
-    assert cp.report()["percent"] == 50.0 and cp.report()["percent"] == 50.0
+    cp.report(background=_now)
+    assert cp.report(background=_now)["percent"] == 50.0
     assert len(made) == 1                                   # the second role reads the kept one
     cp.report(fresh=True)
     assert len(made) == 2                                   # the self-test's own reading at its end is made now
 
 
-def test_no_data_yet_is_not_kept(monkeypatch):
+def test_no_data_yet_is_not_kept(monkeypatch, tmp_path):
     made = []
     monkeypatch.setattr(cp, "enabled", lambda: True)
+    monkeypatch.setenv("EAX_COVERAGE_DIR", str(tmp_path))
     monkeypatch.setattr(cp, "_build", lambda: made.append(1) or {"on": True, "percent": None, "why": "No coverage data yet"})
-    cp._report.update(at=0.0, out=None)
-    cp.report()
-    cp.report()
+    cp.report(background=_now)
+    cp.report(background=_now)
     assert len(made) == 2
 
 
@@ -68,6 +74,7 @@ def test_delete_cabinet_takes_the_folders_under_it_and_their_files(monkeypatch):
     f = FakeMayan()
     monkeypatch.setattr(mayan, "_json", f.json)
     monkeypatch.setattr(mayan, "_request", f.request)
+    monkeypatch.setattr(mayan, "_db_children", lambda parent: None)   # Mayan's database not readable: the API (D1160)
     assert mayan.delete_cabinet(1) == 4
     cabs = [p for p in f.deleted if p.startswith("/cabinets/")]
     assert cabs == ["/cabinets/4/", "/cabinets/2/", "/cabinets/3/", "/cabinets/1/"]     # children first

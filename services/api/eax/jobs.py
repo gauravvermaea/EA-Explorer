@@ -245,7 +245,9 @@ def _commit(batch: str, by: str) -> None:
     except Exception as exc:  # noqa: BLE001 - the batch is marked failed, its error kept
         log.warning("sync: committing %s failed: %s", batch, exc)
         with get_engine().begin() as core:
-            core.execute(text("UPDATE core.sync_batches SET status = 'failed', error = :e WHERE guid = CAST(:g AS uuid)"),
+            # counted as a try (D1147): the minute job tries it again 3 times, then every 15 minutes
+            core.execute(text("""UPDATE core.sync_batches SET status = 'failed', error = :e, attempts = attempts + 1,
+                                        committed_at = now() WHERE guid = CAST(:g AS uuid) AND direction = 'in'"""),
                          {"e": str(exc)[:2000], "g": batch})
 
 

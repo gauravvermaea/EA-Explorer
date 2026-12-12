@@ -64,6 +64,9 @@ FIELDS = ("guid AS id, side, name, peer_url, peer_name, peer_guid, peer_pin, kin
           "last_sent_at, last_received_at, last_auto_at, last_error, note, created_by, created_at, modified_at")
 BATCH_FIELDS = ("b.guid AS id, b.direction, b.seq, b.status, b.items, b.size, b.attempts, b.reply, b.error, "
                 "b.notes, b.created_by, b.created_at, b.sent_at, b.committed_at, b.committed_by")
+COMMIT_TRIES = 3                    # a received batch that is not all taken: tried again at once this often (D1147)
+RETRY_MINUTES = 15                  # then every this many minutes, never dropped: the order must hold
+OPEN_IN = ("received", "waiting", "committing", "failed")   # a received batch not yet done: the later ones wait behind it
 _URL = re.compile(r"^https?://[^\s/]\S*$")
 
 
@@ -768,11 +771,26 @@ def check_peers(core, call=peer_call) -> list[str]:
             core.execute(text("UPDATE core.site_pairings SET status = 'accepted', last_error = '' WHERE id = :id"), {"id": p["_id"]})
             said.append(f"{p['name']}: accepted by Site 2")
         for c in ans.get("batches") or []:
+            seq = int(c.get("seq") or 0)
+            had = _rows(core, """SELECT items, reply FROM core.sync_batches
+                                  WHERE pairing_id = :p AND direction = 'out' AND seq = :s""", p=p["_id"], s=seq)
             core.execute(text("""UPDATE core.sync_batches SET reply = coalesce(reply, '{}'::jsonb) || CAST(:r AS jsonb)
                                   WHERE pairing_id = :p AND direction = 'out' AND seq = :s"""),
                          {"r": json.dumps({"site2": c.get("status"), "site2_error": c.get("error") or ""}), "p": p["_id"],
-                          "s": int(c.get("seq") or 0)})
+                          "s": seq})
+            if c.get("status") == "discarded" and had and ((had[0]["reply"] or {}).get("site2") != "discarded"):
+                n = forget_sent(core, p["_id"], had[0]["items"] or [])
+                said.append(f"{p['name']} batch {seq}: discarded by Site 2; its {n} items go again with the next sync")
     return said
+
+
+def forget_sent(core, pairing_id: int, items: list[dict]) -> int:
+    """Site 1: items no longer counted as sent (a batch Site 2 discarded, D1147), so the next sync sends them again."""
+    n = 0
+    for i in items:
+        n += core.execute(text("DELETE FROM core.sync_sent WHERE pairing_id = :p AND kind = :k AND item = :i"),
+                          {"p": pairing_id, "k": str(i.get("kind") or ""), "i": str(i.get("id") or "")}).rowcount or 0
+    return n
 
 
 # ---------------------------------------------------------------- Site 2: receiving and committing
@@ -827,30 +845,45 @@ def _batch(core, ident: Any) -> dict:
     return r[0]
 
 
+def retry_due(attempts: int, last: datetime | None, now: datetime | None = None) -> bool:
+    """Whether a failed received batch is tried again now (pure): COMMIT_TRIES times at once, then every RETRY_MINUTES
+    after its last try; never dropped (D1147). A time without a zone is read as UTC."""
+    if attempts < COMMIT_TRIES or last is None:
+        return True
+    last = last if last.tzinfo else last.replace(tzinfo=UTC)
+    return (now or datetime.now(UTC)) - last >= timedelta(minutes=RETRY_MINUTES)
+
+
 def next_to_commit(core) -> list[str]:
-    """Site 2: the batches received to commit by themselves, oldest first per pairing (one at a time per pairing: a
-    batch waits while an earlier one of its pairing is not committed)."""
+    """Site 2: the batches to commit by themselves, oldest first per pairing, one at a time per pairing: a batch waits
+    while an earlier one of its pairing is not done (received, waiting, being committed, or failed: D1147, so older
+    content never goes over newer). A failed one of a pairing committing by itself is tried again (retry_due)."""
     out = []
-    for r in _rows(core, """SELECT b.guid, b.pairing_id FROM core.sync_batches b
-                             WHERE b.direction = 'in' AND b.status = 'received'
+    for r in _rows(core, """SELECT b.guid, b.status, b.attempts, b.committed_at FROM core.sync_batches b
+                             JOIN core.site_pairings s ON s.id = b.pairing_id
+                             WHERE b.direction = 'in'
+                               AND (b.status = 'received' OR (b.status = 'failed' AND s.commit_mode = 'auto'))
                                AND NOT EXISTS (SELECT 1 FROM core.sync_batches e WHERE e.pairing_id = b.pairing_id
-                                               AND e.direction = 'in' AND e.seq < b.seq AND e.status IN ('waiting', 'committing'))
+                                               AND e.direction = 'in' AND e.seq < b.seq
+                                               AND e.status IN ('received', 'waiting', 'committing', 'failed'))
                              ORDER BY b.pairing_id, b.seq"""):
-        out.append(str(r["guid"]))
+        if r["status"] == "received" or retry_due(int(r["attempts"] or 0), r["committed_at"]):
+            out.append(str(r["guid"]))
     return out
 
 
 def commit(core, pc, ident: Any, by: str, apply=None) -> dict:
     """Site 2: a batch put into this site over what is here (models over themselves by their ids, projects over
     themselves, the organisation's content, DR's users and roles). Each item on its own: one failing does not stop the
-    others; the batch says what happened to each."""
+    others; the batch says what happened to each, and is failed when any item was not taken (D1147)."""
     b = _batch(core, ident)
     if b["direction"] != "in" or b["status"] not in ("received", "waiting", "failed"):
         raise EditError(f"This batch is {b['status']}: only one received is committed.", 409)
     if _rows(core, """SELECT 1 AS x FROM core.sync_batches WHERE pairing_id = :p AND direction = 'in'
-                                           AND seq < :s AND status IN ('waiting', 'received', 'committing')""",
-                                 p=b["pairing_id"], s=b["seq"]):
-        raise EditError("An earlier batch of this pairing is not committed yet: commit (or discard) it first, in order.", 409)
+                       AND seq < :s AND status IN ('received', 'waiting', 'committing', 'failed')""",
+             p=b["pairing_id"], s=b["seq"]):
+        raise EditError("An earlier batch of this pairing is not committed yet, or it failed: commit (or discard) it first, "
+                        "in order.", 409)
     core.execute(text("UPDATE core.sync_batches SET status = 'committing' WHERE id = :id"), {"id": b["_id"]})
     data = (folder() / b["file"]).read_bytes()
     head, z = read_file(data)
@@ -869,9 +902,10 @@ def commit(core, pc, ident: Any, by: str, apply=None) -> dict:
                 core.execute(text("ROLLBACK TO SAVEPOINT sync_item"))
                 pc.execute(text("ROLLBACK TO SAVEPOINT sync_item"))
                 failed.append(f"{item.get('name') or item['id']}: {str(exc)[:300]}")
-    status = "failed" if failed and not notes else "committed"
+    # an item not taken fails the whole batch (D1147): it is tried again, in order, so the later ones wait behind it
+    status = "failed" if failed else "committed"
     core.execute(text("""UPDATE core.sync_batches SET status = :s, committed_at = now(), committed_by = :by, error = :e,
-                                notes = CAST(:n AS jsonb) WHERE id = :id"""),
+                                attempts = attempts + 1, notes = CAST(:n AS jsonb) WHERE id = :id"""),
                  {"s": status, "by": by, "e": "; ".join(failed)[:4000], "n": json.dumps(notes + [f"NOT DONE {f}" for f in failed]),
                   "id": b["_id"]})
     return {"status": status, "done": notes, "failed": failed}

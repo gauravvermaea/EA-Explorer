@@ -163,6 +163,9 @@ for DB in $LIST; do
   at "$DB" createdb -T template0 -O "$OWNER" "${DB}__restoring"
   at "$DB" pg_restore --exit-on-error --single-transaction --dbname="${DB}__restoring" "$DUMPS/$DB.dump"
   say "database $DB: restored ($(at "$DB" q "SELECT pg_size_pretty(pg_database_size('${DB}__restoring'))"))"
+  # a restored database has no planner statistics: they are made before it goes live, so its first searches are not
+  # planned blind (D1146; the backup and restore test of 9 Dec 2026: the first call after the restore timed out)
+  at "$DB" psql -qAtX -d "${DB}__restoring" -c "ANALYZE" >/dev/null || say "database $DB: the statistics could not be made now (autovacuum makes them later)"
 done
 
 # ---------------------------------------------------------------- 2. every file set unpacked beside the live files

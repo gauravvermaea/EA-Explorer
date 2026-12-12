@@ -110,14 +110,33 @@ def listing() -> dict:
     docs = []
     for key, p in _sources(base):
         try:
-            text = p.read_text(encoding="utf-8")
+            text, size = _head(p), p.stat().st_size
         except (OSError, UnicodeDecodeError):
             continue
         docs.append({"key": key, "title": _title(text, key), "group": group_of(key), "file": p.name,
-                     "size": p.stat().st_size, "summary": _summary(text)})
+                     "size": size, "summary": _summary(text)})
     order = {g: i for i, g in enumerate(GROUPS)}
     docs.sort(key=lambda d: (order.get(d["group"], 99), d["key"] != "readme", d["title"].lower()))
     return {"version": __version__, "groups": GROUPS, "documents": docs}
+
+
+HEAD_BYTES = 16384
+
+
+def _head(p: Path) -> str:
+    """The start of a document, enough for its title and summary (D1160). The list read every document whole: some
+    hundred files, decisions.md alone near 1 MB, through the folder shared from the host, so it took 20 seconds and
+    more on a busy laptop (the full test of 11 Dec 2026: "GET /api/v1/documentation: every test role: super-admin: no
+    answer"). A character cut in two at the end is dropped; a file that is not UTF-8 is still skipped."""
+    with p.open("rb") as f:
+        data = f.read(HEAD_BYTES)
+    for cut in range(4):                                 # a UTF-8 character is at most 4 bytes
+        try:
+            return data[:len(data) - cut].decode("utf-8")
+        except UnicodeDecodeError:
+            if len(data) < HEAD_BYTES:                   # the whole file was read: it is not UTF-8 (skipped, as before)
+                raise
+    return data.decode("utf-8")
 
 
 def _summary(text: str) -> str:

@@ -255,7 +255,8 @@ def test_package_updates_are_still_never_accepted_in_writing():
     ops = {a["id"]: a for a in d["accepted"] if a["id"] in {"CVE-2026-17106", "CVE-2026-78661"}}
     assert set(ops) == {"CVE-2026-17106", "CVE-2026-78661"}
     for a in ops.values():
-        assert a["where"] == "image ops" and a["until"] == "2026-12-31" and "19:59" in a["by"] and "D835" in a["reason"]
+        assert a["where"] == "image ops" and a["until"] == "2027-01-05" and "19:59" in a["by"] and "D835" in a["reason"]
+        assert "D1142" in a["by"] and "every month" in a["reason"]      # reviewed monthly (owner, 10 Dec 2026)
 
 
 def test_the_two_pass_now_only_in_the_ops_image_and_fail_in_january():
@@ -265,7 +266,7 @@ def test_the_two_pass_now_only_in_the_ops_image_and_fail_in_january():
     elsewhere = {**f, "where": "image api"}
     now = g.gate([f, elsewhere], acc, date(2026, 11, 24))
     assert [x["where"] for x in now["failing"]] == ["image api"]
-    assert len(g.gate([f], acc, date(2027, 1, 1))["failing"]) == 1
+    assert len(g.gate([f], acc, date(2027, 1, 6))["failing"]) == 1   # past the monthly review's date (D1142)
 
 
 def test_the_gate_still_fails_them_until_the_images_are_rebuilt():

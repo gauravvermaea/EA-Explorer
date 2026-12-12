@@ -122,6 +122,29 @@ class ScreenDoer:
         if seen[0]:
             self.acted.append((seen[0], seen[1], step))
 
+    # ------------------------------------------------------------ when a step fails
+    def _why(self, step: str, exc: BaseException, name: str = "") -> str:
+        """Why a step failed on the screen, with what the screen said and a picture of it (D1153; the full test of 11 Dec
+        2026: A-08's "on the screen: Locator.wait_for: Timeout 60000ms exceeded" said neither the step nor the screen)."""
+        said = shot = ""
+        try:
+            said = " ".join((self.page.locator("p.status").first.inner_text(timeout=2000) or "").split())[:200]
+        except Exception:  # noqa: BLE001 - no status line on this screen
+            said = ""
+        try:
+            pic = self.out / f"failed-{re.sub(r'[^A-Za-z0-9._-]+', '-', name or step)}.png"
+            self.page.screenshot(path=str(pic), full_page=True)
+            shot = f"{FOLDER}/{pic.name}"
+        except Exception:  # noqa: BLE001 - no picture
+            shot = ""
+        where = ""
+        try:
+            where = self.page.url.split("#", 1)[1] if "#" in self.page.url else ""
+        except Exception:  # noqa: BLE001
+            where = ""
+        return (f"{step} on the screen: {str(exc).splitlines()[0][:200]}" + (f"; at #{where}" if where else "")
+                + (f"; the screen said: {said}" if said else "") + (f"; picture: {shot}" if shot else ""))
+
     # ------------------------------------------------------------ the steps
     def open(self, route: str) -> None:
         """A screen of EA Explorer opened as the run's Super Admin (then a pause, when filmed)."""
@@ -149,10 +172,18 @@ class ScreenDoer:
     def upload(self, mid: str, file: str, content: bytes) -> tuple[str, str]:
         """The lesson's file chosen and uploaded on the screen; the new load's id, or why not."""
         try:
-            if f"/metamodel/{mid}/import" not in self.page.url or "/import/" in self.page.url:
-                self.open(f"#/metamodel/{mid}/import")
+            # always opened, and once more when something moved the page on (D1161: the full test of 11 Dec 2026, A-08
+            # "uploading on the screen: Locator.wait_for: Timeout 60000ms" at #/metamodel/<model>/import/loads: the lesson
+            # before clicked Forget it, and the page went on to Loads after this one had opened Download and upload)
             box = self.page.locator("input[type=file]").first
-            box.wait_for(state="attached", timeout=60000)
+            for left in (1, 0):
+                self.open(f"#/metamodel/{mid}/import")
+                try:
+                    box.wait_for(state="attached", timeout=60000 if not left else 30000)
+                    break
+                except Exception:  # noqa: BLE001 - not on the upload tab: open it again, then fail with why
+                    if not left:
+                        raise
             seen = self._seen()
             box.set_input_files(files=[{"name": file, "buffer": content,
                                         "mimeType": "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"}])
@@ -163,7 +194,7 @@ class ScreenDoer:
             load = self.page.url.rsplit("/import/load/", 1)[1].split("?")[0].split("#")[0].split("/")[0]
             return load, ""
         except Exception as exc:  # noqa: BLE001 - the screen did not do it: a failed check, with why
-            return "", f"on the screen: {str(exc).splitlines()[0][:300]}"
+            return "", self._why("uploading", exc, file)
 
     def map(self, load: str) -> str:
         """The Map the columns form filled in as tutorial X-03 says, then the preview asked for."""
@@ -182,9 +213,23 @@ class ScreenDoer:
                     self._note(seen, {"select": _words(row.locator("select").first) or header, "option": code})
                     time.sleep(self.pause / 3)
             self._click(MAP_BUTTON)
-            return ""
         except Exception as exc:  # noqa: BLE001
-            return f"mapping its columns on the screen: {str(exc).splitlines()[0][:300]}"
+            return self._why("mapping its columns", exc, load)
+        # the click only sends the mapping: wait until the load has taken it (D1153; the full test of 11 Dec 2026: the
+        # load was read at once, still "mapping", and X-03 failed though the screen had done its part)
+        end = time.time() + 180
+        while time.time() < end:
+            st, got = call(self.api, "GET", f"/api/v1/loads/{load}", self.token)
+            if st == 200 and isinstance(got, dict) and got.get("status") != "mapping":
+                time.sleep(self.pause)
+                return ""
+            time.sleep(2)
+        bad = ""
+        try:
+            bad = " ".join((self.page.locator("p.status.bad").first.inner_text(timeout=2000) or "").split())[:300]
+        except Exception:  # noqa: BLE001 - no error shown
+            bad = ""
+        return "the mapping was not taken within 3 minutes" + (f": the screen said: {bad}" if bad else "")
 
     def forget(self, load: str) -> str:
         """A lesson about mistakes: its preview shown on the screen, then Forget it clicked; why not, or nothing. Not
@@ -194,6 +239,10 @@ class ScreenDoer:
             self.page.wait_for_load_state("networkidle", timeout=60000)
             time.sleep(self.pause * 2)                 # the mistakes in view, for the video
             self._click(FORGET_BUTTON, 30000)
+            # the screen goes on to Loads once the load is removed: waited for, so the next lesson's page is not moved on
+            # under it (D1161)
+            self.page.wait_for_url(re.compile(r"/import/loads(?:$|[?#])"), timeout=60000)
+            self.page.wait_for_load_state("networkidle", timeout=60000)
             return ""
         except Exception as exc:  # noqa: BLE001
             call(self.api, "DELETE", f"/api/v1/loads/{load}", self.token)
@@ -201,12 +250,21 @@ class ScreenDoer:
 
     def add(self, load: str) -> str:
         """The Add button clicked on the load's page, then waits until the load says it is added."""
-        try:
-            self.page.reload(wait_until="domcontentloaded")   # the preview, finished
-            self.page.wait_for_load_state("networkidle", timeout=60000)
-            self._click(ADD_BUTTON)
-        except Exception as exc:  # noqa: BLE001
-            return f"on the screen: {str(exc).splitlines()[0][:300]}"
+        why = ""
+        for _ in range(2):                             # once more after a reload: the page can show the load before its preview
+            try:
+                if f"/import/load/{load}" not in self.page.url:
+                    self.open(f"#/metamodel/{self.mid}/import/load/{load}")
+                else:
+                    self.page.reload(wait_until="domcontentloaded")   # the preview, finished
+                    self.page.wait_for_load_state("networkidle", timeout=60000)
+                self._click(ADD_BUTTON, 90000)
+                why = ""
+                break
+            except Exception as exc:  # noqa: BLE001
+                why = self._why("adding the rows", exc, load)
+        if why:
+            return why
         end = time.time() + 900
         while time.time() < end:                       # added in the background: the load says so when done
             st, got = call(self.api, "GET", f"/api/v1/loads/{load}", self.token)
@@ -228,7 +286,7 @@ class ScreenDoer:
             time.sleep(self.pause)
             self._click(COMMIT_BUTTON)
         except Exception as exc:  # noqa: BLE001
-            return f"committing on the screen: {str(exc).splitlines()[0][:300]}"
+            return self._why("committing", exc, mid)
         end = time.time() + 600
         while time.time() < end:                       # the commit done: nothing of the run's left uncommitted
             st, page = call(self.api, "GET", f"/api/v1/models/{mid}/changes", self.token)

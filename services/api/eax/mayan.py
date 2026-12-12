@@ -49,17 +49,21 @@ def enabled() -> bool:
     return services.enabled("documents")
 
 
+def _db_info() -> str:
+    """How to reach Mayan's own database (on the same database server as EA Explorer's)."""
+    s = get_settings()
+    pw = os.environ.get("EAX_MAYAN_DB_PASSWORD", "")
+    return (f"host={s.db_host} port={s.db_port} dbname={os.environ.get('EAX_MAYAN_DB_NAME', 'mayan')} "
+            f"user={os.environ.get('EAX_MAYAN_DB_USER', 'mayan')} password='{pw.replace(chr(92), chr(92) * 2).replace(chr(39), chr(92) + chr(39))}' "
+            "connect_timeout=5")
+
+
 def _db_token() -> str:
     """The administrator's API token, read or made in Mayan's database."""
     import psycopg
-    s = get_settings()
     user = os.environ.get("EAX_MAYAN_ADMIN_USER", "admin")
-    pw = os.environ.get("EAX_MAYAN_DB_PASSWORD", "")
-    info = (f"host={s.db_host} port={s.db_port} dbname={os.environ.get('EAX_MAYAN_DB_NAME', 'mayan')} "
-            f"user={os.environ.get('EAX_MAYAN_DB_USER', 'mayan')} password='{pw.replace(chr(92), chr(92) * 2).replace(chr(39), chr(92) + chr(39))}' "
-            "connect_timeout=5")
     try:
-        with psycopg.connect(info, autocommit=True) as conn:
+        with psycopg.connect(_db_info(), autocommit=True) as conn:
             row = conn.execute("SELECT id FROM auth_user WHERE username = %s", (user,)).fetchone()
             if not row:
                 raise MayanError(f"Mayan has no administrator '{user}' yet: it is still setting itself up.")
@@ -173,14 +177,37 @@ def _top_cabinets() -> list[dict]:
     return out
 
 
+def _db_children(parent: int | None) -> list[dict] | None:
+    """The cabinets right under `parent` (None: those at the top) as [{id, label}], read from Mayan's own database; None
+    when it cannot be read (Mayan's API is asked instead). D1160 (the full test of 11 Dec 2026: "write project repository:
+    upload a file to the project: 503", and every minute "project 26 repository: Documents (Mayan) cannot be reached:
+    timed out", while Documents answered its other calls): Mayan's API answers a cabinet with every cabinet under it, all
+    the way down, and its cabinet list with every cabinet of every level, each with its own tree. With the industry packs,
+    the sample data and the projects' folders loaded, finding "EA Explorer projects", or a project's folder under it,
+    asked Mayan for the whole tree and took longer than the minute a call is given; Mayan went on making each answer after
+    the call had given up, so with two workers on a laptop every other Documents call waited too. One query finds them."""
+    try:
+        import psycopg
+        with psycopg.connect(_db_info(), autocommit=True) as conn:
+            if parent is None:
+                rows = conn.execute("SELECT id, label FROM cabinets_cabinet WHERE parent_id IS NULL").fetchall()
+            else:
+                rows = conn.execute("SELECT id, label FROM cabinets_cabinet WHERE parent_id = %s", (parent,)).fetchall()
+    except Exception:  # noqa: BLE001 - not readable (an older Mayan, another database): the API is asked
+        return None
+    return [{"id": int(r[0]), "label": r[1]} for r in rows]
+
+
 def cabinet(label: str, parent: int | None = None) -> int:
-    """The cabinet with this label under `parent` (made when missing); returns its id. A cabinet's children come with it
-    (GET /cabinets/<id>/), so the one wanted is found however many cabinets there are."""
+    """The cabinet with this label under `parent` (made when missing); returns its id. Looked for in Mayan's database
+    (D1160); when that cannot be read, through the API (a cabinet's children come with it, GET /cabinets/<id>/)."""
     label = label[:128]
     key = (parent, label)
     if key in _cabinets:
         return _cabinets[key]
-    found = _top_cabinets() if parent is None else (_json("GET", f"/cabinets/{parent}/").get("children") or [])
+    found = _db_children(parent)
+    if found is None:
+        found = _top_cabinets() if parent is None else (_json("GET", f"/cabinets/{parent}/").get("children") or [])
     for c in found:
         _cabinets[(parent, c.get("label"))] = c["id"]
     if key in _cabinets:
@@ -210,7 +237,10 @@ def cabinet_path(path: str, root: int) -> int:
 
 
 def cabinet_children(cabinet_id: int) -> list[dict]:
-    """The cabinets right under a cabinet: [{id, label, ...}]."""
+    """The cabinets right under a cabinet: [{id, label, ...}] (from Mayan's database, D1160; else its API)."""
+    found = _db_children(cabinet_id)
+    if found is not None:
+        return found
     return [c for c in _json("GET", f"/cabinets/{cabinet_id}/").get("children") or [] if isinstance(c, dict)]
 
 
@@ -244,18 +274,26 @@ def delete_cabinet(cabinet_id: int, documents: bool = True) -> int:
     was called where it did not exist (fixtures.purge, archive.py: hasattr was False), so every test project's folders
     and template copies stayed in Documents and each run left more for Mayan to list (the full test of 30 Nov 2026:
     "Documents (Mayan) cannot be reached: timed out", a project upload answered 503)."""
-    try:
-        body = _json("GET", f"/cabinets/{cabinet_id}/")
-    except MayanError as exc:
-        if _gone(exc):
-            return 0
-        raise
+    children = _db_children(cabinet_id)            # D1160: not the cabinet's whole tree from the API, at every level
+    if children is None:
+        try:
+            children = _json("GET", f"/cabinets/{cabinet_id}/").get("children") or []
+        except MayanError as exc:
+            if _gone(exc):
+                return 0
+            raise
     n = 0
-    for child in body.get("children") or []:
+    for child in children:
         if isinstance(child, dict) and child.get("id"):
             n += delete_cabinet(int(child["id"]), documents)
     if documents:
-        for d in cabinet_documents(cabinet_id):
+        try:
+            docs = cabinet_documents(cabinet_id)
+        except MayanError as exc:
+            if _gone(exc):                         # the cabinet is already gone
+                return n
+            raise
+        for d in docs:
             delete_document(d)
             n += 1
     try:

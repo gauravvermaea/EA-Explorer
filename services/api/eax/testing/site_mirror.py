@@ -35,7 +35,8 @@ sink"; 11:52: "can site mirror be tested in an automated case too"). Run inside 
   python -m eax.testing.site_mirror commit-seq|discard-seq NAME SEQ
                                                                one received batch committed or discarded (out of order refused)
   python -m eax.testing.site_mirror batches NAME               the pairing's batches, newest first
-  python -m eax.testing.site_mirror commit NAME                every batch of a receiving pairing still waiting, committed in order
+  python -m eax.testing.site_mirror commit NAME                every batch of a receiving pairing still waiting (or failed),
+                                                               committed in order, stopping at one that fails (D1147)
   python -m eax.testing.site_mirror discard NAME               every batch of a receiving pairing still waiting, not taken
   python -m eax.testing.site_mirror remove NAME                the pairing gone (its batches with it)
 
@@ -205,7 +206,28 @@ def make_project(name: str, model: str) -> dict:
         perms.current.reset(token)
     if isinstance(p, dict) and p.get("error"):
         raise SystemExit(json.dumps({"error": f"make-project: {p['error']}"}))
-    return {"project": str(p["project"]), "name": name, "template": tpl}
+    state, note = repository_built(str(p["project"]))
+    return {"project": str(p["project"]), "name": name, "template": tpl, "repository": state, "repository_note": note}
+
+
+def repository_built(guid: str, wait: float = 600.0, pause: float = 5.0) -> tuple[str, str]:
+    """Waits until the project's repository is built by the minute job: its folders made and the templates copied in.
+    Until then the project keeps changing by itself, so an incremental sync sent it again though the test had not
+    touched it (D1162: the full test of 12 Dec 2026, "an incremental sync sends only what changed (the model, not the
+    project)" and "nothing changed since: nothing sent", the batches growing from 0.3 to 12 MB). Its state and note."""
+    import time
+
+    from eax import projects as pj
+    end = time.monotonic() + wait
+    state, note = "", ""
+    while True:
+        with pj.connections() as pc:
+            row = pc.execute(text("SELECT repo_state, repo_note FROM proj.projects WHERE guid = CAST(:g AS uuid)"),
+                             {"g": guid}).first()
+        state, note = (str(row[0] or ""), str(row[1] or "")) if row else ("", "")
+        if state not in ("pending", "building") or time.monotonic() >= end:
+            return state, note
+        time.sleep(pause)
 
 
 def drop_project(guid: str) -> dict:
@@ -415,11 +437,14 @@ def main(argv: list[str]) -> int:
         if action == "commit" and args:
             with core_e.begin() as core:
                 g = _guid(core, args[0], "receiver")
-                todo = sorted((b for b in sp.batches(core, g) if b["status"] in ("waiting", "received")), key=lambda b: b["seq"])
+                todo = sorted((b for b in sp.batches(core, g) if b["status"] in ("waiting", "received", "failed")),
+                              key=lambda b: b["seq"])
             done = []
             for b in todo:                             # each in its own transaction, in order, as Commit on the screen
                 with core_e.begin() as core, pc_e.begin() as pc:
                     done.append({"seq": b["seq"], **sp.commit(core, pc, b["id"], WHO)})
+                if done[-1]["status"] == "failed":     # the later ones wait behind it (D1147)
+                    break
             return _out({"committed": done})
         if action == "discard" and args:
             with core_e.begin() as core:

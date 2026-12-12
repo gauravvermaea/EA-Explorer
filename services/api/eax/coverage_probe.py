@@ -163,24 +163,107 @@ def combine(live: dict, unit: dict) -> dict:
 
 
 REPORT_SECONDS = 120              # a report is kept this long: combining every worker's data takes a minute or more
+MAKING_STALE = 600                # a report being made this long is taken to have stopped (its worker restarted)
 _report: dict = {"at": 0.0, "out": None}
 _report_lock = threading.Lock()
 
 
-def report(fresh: bool = False) -> dict:
-    """Every worker's measurement so far, combined, as a summary (the workers' own files are kept). Made once at a time
-    and kept for REPORT_SECONDS (the full test of 30 Nov 2026: the endpoint asked as two roles one after the other made
-    it twice, and the second ran past the minute a call is given: "it-admin: no answer"); fresh: made now (the
-    self-test's own reading at its end)."""
-    if not enabled():
-        return _build()
-    with _report_lock:
-        if not fresh and _report["out"] is not None and time.time() - _report["at"] < REPORT_SECONDS:
-            return {**_report["out"], "made_seconds_ago": int(time.time() - _report["at"])}
+def _kept() -> Path:
+    return folder() / "report.json"
+
+
+def _making() -> Path:
+    return folder() / "report.making"
+
+
+def _read_kept() -> dict | None:
+    """The last report made by any worker (kept in the coverage folder, which every worker shares); None if there is
+    none or it cannot be read."""
+    import json
+    try:
+        return json.loads(_kept().read_text(encoding="utf-8"))
+    except (OSError, ValueError):
+        return None
+
+
+def _keep(out: dict) -> None:
+    import json
+    f = _kept()
+    tmp = f.with_name(f"report.{os.getpid()}.tmp")
+    try:
+        f.parent.mkdir(parents=True, exist_ok=True)
+        tmp.write_text(json.dumps({**out, "made_at": time.time()}), encoding="utf-8")
+        tmp.replace(f)
+    except OSError:
+        tmp.unlink(missing_ok=True)
+
+
+def _claim() -> bool:
+    """Whether this worker makes the report now: one at a time across every worker (a marker file), a marker left by a
+    worker that stopped mid-way is taken over after MAKING_STALE seconds."""
+    m = _making()
+    try:
+        m.parent.mkdir(parents=True, exist_ok=True)
+        if m.exists() and time.time() - m.stat().st_mtime > MAKING_STALE:
+            m.unlink(missing_ok=True)
+        fd = os.open(m, os.O_CREAT | os.O_EXCL | os.O_WRONLY)
+        os.close(fd)
+        return True
+    except OSError:
+        return False
+
+
+def _make_and_keep() -> dict:
+    try:
         out = _build()
         if out.get("percent") is not None:
+            _keep(out)
             _report.update(at=time.time(), out=out)
         return out
+    finally:
+        _making().unlink(missing_ok=True)
+
+
+def report(fresh: bool = False, background=None) -> dict:
+    """Every worker's measurement so far, combined, as a summary (the workers' own files are kept).
+
+    fresh: made now and answered when made (the self-test's own reading at its end, given 3 minutes).
+    Otherwise it answers at once (D1152; the full test of 10 Dec 2026: "GET /api/v1/admin/coverage: every test role:
+    super-admin: no answer; it-admin: no answer"): combining every worker's data now takes longer than the minute a call
+    is given, and each API worker kept its own copy, so a role answered by another worker made it again. The last report
+    any worker made (kept in the shared coverage folder) is answered while it is younger than REPORT_SECONDS; when it is
+    older, or there is none, a new one is made in the background (one at a time across the workers) and the answer says
+    so: the last one with "being_made", or none yet with "making"."""
+    if not enabled():
+        return _build()
+    if fresh:
+        with _report_lock:
+            return _make_and_keep() if _claim() else _wait_for_another()
+    kept = _read_kept()
+    age = time.time() - float(kept.get("made_at") or 0) if kept else None
+    if kept is not None and age is not None and age < REPORT_SECONDS:
+        return {**kept, "made_seconds_ago": int(age)}
+    making = _claim()
+    if making:
+        start = background or (lambda fn: threading.Thread(target=fn, name="eax-coverage-report", daemon=True).start())
+        start(_make_and_keep)
+    if kept is not None:
+        return {**kept, "made_seconds_ago": int(age or 0), "being_made": True}
+    return {"on": True, "percent": None, "making": True,
+            "why": "The coverage report is being made now (a minute or more): ask again shortly."}
+
+
+def _wait_for_another(seconds: float = 170.0, step: float = 2.0) -> dict:
+    """fresh, while another worker is making one: its report when it is done (the self-test's reading never makes a
+    second one at the same time)."""
+    end = time.time() + seconds
+    while time.time() < end and _making().exists():
+        time.sleep(step)
+    kept = _read_kept()
+    if kept is not None and time.time() - float(kept.get("made_at") or 0) < seconds + 10:
+        return {**kept, "made_seconds_ago": int(time.time() - float(kept.get("made_at") or 0))}
+    return _make_and_keep() if _claim() else {"on": True, "percent": None,
+                                               "why": "Another worker is still making the coverage report."}
 
 
 def _build() -> dict:

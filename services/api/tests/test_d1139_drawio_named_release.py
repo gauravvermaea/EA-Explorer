@@ -1,7 +1,7 @@
 """D1139 (owner, 9 Dec 2026: "I dont want to do a package upgrade, thats how things drift"; "if we do latest then it will
 always get latest and that can have breaking changes ... for now keep showing this error until it is fixed in draw.io
 properly"): draw.io is built on a named release of jgraph/drawio, never `latest` and with no package upgrade on top, and
-its open finding (CVE-2026-136270) is not accepted, so the security gate keeps showing it until a fixed release is pinned."""
+its open finding (CVE-2026-136270) is accepted and reviewed every month (D1142) until a fixed release is pinned."""
 
 from __future__ import annotations
 
@@ -36,6 +36,11 @@ def test_no_package_upgrade_on_top():
     assert "apt-get" not in docker and "USER root" not in docker      # "thats how things drift"
 
 
-def test_the_open_finding_is_not_accepted():
-    accepted = json.dumps(json.loads(_src("services/api/eax/testing/security_accepted.json")))
-    assert "CVE-2026-136270" not in accepted
+def test_the_open_finding_is_accepted_and_reviewed_every_month():
+    """Until 10 Dec 2026 it was left failing on purpose; then (owner, 10:00: "mark the external ones as accepted and we
+    check on them every month"; D1142) accepted for draw.io's image only, to a date a few days after the monthly images
+    check, so it fails again unless someone looks."""
+    rows = [a for a in json.loads(_src("services/api/eax/testing/security_accepted.json"))["accepted"]
+            if a["id"] == "CVE-2026-136270"]
+    assert len(rows) == 1 and rows[0]["where"] == "drawio" and "every month" in rows[0]["reason"]
+    assert "2027-01-01" < rows[0]["until"] <= "2027-01-10"
