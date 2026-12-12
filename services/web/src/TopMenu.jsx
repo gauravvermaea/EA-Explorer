@@ -68,7 +68,7 @@ function Item({ it, close, depth }) {
   return (
     <li role="none" className={open ? "tm-sub open" : "tm-sub"} onMouseEnter={() => setOpen(true)} onMouseLeave={() => setOpen(false)}>
       <a role="menuitem" href={it.href || "#"} className="tm-item" tabIndex={-1} aria-haspopup="menu" aria-expanded={open}
-        onClick={(e) => { e.preventDefault(); if (it.href) follow(it, close); else setOpen(!open); }}
+        onClick={(e) => { e.preventDefault(); if (it.href) follow(it, close); else setOpen(true); }}   // D1162: open, never toggled shut (hovering opened it already, so a click shut it again)
         onKeyDown={(e) => {
           if (e.key === "ArrowRight") { e.preventDefault(); setOpen(true); setTimeout(() => e.currentTarget.parentElement?.querySelector(".tm-drop .tm-item")?.focus(), 0); }
         }}>

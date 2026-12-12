@@ -223,14 +223,14 @@ function Batches({ p, onChange }) {
           <tbody>{data.batches.map((b) => (
             <tr key={b.id}>
               <td>{b.seq}</td>
-              <td>{BATCH[b.status] || b.status}{b.error && <div className="bad-text">{b.error}</div>}</td>
+              <td>{b.direction === "in" && b.status === "failed" ? "failed: not all of it taken; tried again in order, or discard it" : (BATCH[b.status] || b.status)}{b.error && <div className="bad-text">{b.error}</div>}</td>
               <td>{(b.items || []).map((i) => i.name || i.id).join(", ")}</td>
               <td>{Math.max(1, Math.round((b.size || 0) / 1024))} KB</td>
               <td>{fmtDateTime(b.committed_at || b.sent_at || b.created_at)}</td>
               <td className="quiet">{b.reply ? `${b.reply.status || ""}${b.reply.site2 ? `, on the other site: ${b.reply.site2}` : ""}` : ""}
                 {(b.notes || []).length > 0 && <ul>{b.notes.map((n, i) => <li key={i}>{n}</li>)}</ul>}</td>
               <td>{b.direction === "in" && ["waiting", "received", "failed"].includes(b.status) && (
-                <><button onClick={() => act(b, "commit")}>Commit</button> <button onClick={() => act(b, "discard")}>Discard</button></>)}</td>
+                <><button onClick={() => act(b, "commit")}>{b.status === "failed" ? "Try again" : "Commit"}</button> <button onClick={() => act(b, "discard")}>Discard</button></>)}</td>
             </tr>))}</tbody>
         </table>)}
     </div>
