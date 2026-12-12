@@ -52,6 +52,7 @@
         {"title": "Installing", "sources": ["page:docs/guides/laptop.md", "page:docs/guides/server.md", "page:docs/guides/remote.md", "page:docs/deployment.md#1. Get EA Explorer (no repository needed)|2. The wizard: `eax deploy`|Check your installation|On a container platform (R2.44, D635)"]},
         {"title": "Your own database server", "sources": ["page:docs/guides/external-db.md"]},
         {"title": "Certificates", "sources": ["page:docs/guides/certificates.md", "howdoi:pages=put-in-your-certificate"]},
+        {"title": "Host names, DNS and DR", "sources": ["page:docs/guides/dns.md"]},
         {"title": "After installing", "sources": ["howdoi:pages=finish-the-first-run-setup,follow-a-setup-guide,run-the-self-test"]}
       ]
     },
@@ -187,7 +188,8 @@
       "chapters": [
         {"title": "Pairings and DR sites", "sources": ["page:docs/guides/pairings.md", "page:docs/guides/dr-site.md", "page:docs/site/guides/set-up-a-dr-site.md"]},
         {"title": "Pairing two sites", "sources": ["howdoi:pages=make-a-pairing-key,pair-two-sites,accept-a-pairing,connect-to-another-site"]},
-        {"title": "Switching to the DR site and back", "sources": ["page:docs/guides/switch-to-dr.md", "howdoi:pages=switch-to-the-dr-site"]}
+        {"title": "Switching to the DR site and back", "sources": ["page:docs/guides/switch-to-dr.md", "howdoi:pages=switch-to-the-dr-site"]},
+        {"title": "The DR site's name and DNS", "sources": ["page:docs/guides/dns.md"]}
       ]
     },
     {

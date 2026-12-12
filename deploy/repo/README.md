@@ -9,6 +9,7 @@ here is made from the code repository's release, and the images are published fr
 | **Run it** (you are here) | {{DEPLOY_REPO}} |
 | **The deploy page**: answer a few questions, get your own script (this repository's website, [index.html](index.html)) | https://gauravvermaea.github.io/EA-Explorer-Deploy/ |
 | **The setup guides**: every job step by step, your values filled into each command (a laptop, a server, backups, restores, DR, upgrades, moving, security, a forgotten password or certificate, your own database, certificates, Jenkins, database checks); on the deploy page's Setup guides tile, in [guides/setup/](guides/setup/), and the same page inside EA Explorer (System admin > Tools > Setup) | https://gauravvermaea.github.io/EA-Explorer-Deploy/ |
+| **Common commands**, ready to copy: the maintenance page, restarts, a DR copy, DNS and certificates | [COMMON-COMMANDS.md](COMMON-COMMANDS.md) |
 | **The code**: source, issues, contributing, the full documentation | {{CODE_REPO}} |
 | **The website**: how to use it, the books, every guide | https://gauravvermaea.github.io/EA-Explorer/ |
 | **The install and operations guides**, with chapters on deploying from this repository, the cloud, backups, DR and upgrades: linked here, kept in one place (D1068) | https://gauravvermaea.github.io/EA-Explorer/{{VERSION}}/printed-guides/index.html |

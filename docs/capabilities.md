@@ -1,4 +1,4 @@
-# What EA Explorer does today (version 18.0.0)
+# What EA Explorer does today (version 18.0.1)
 
 One page for anyone weighing EA Explorer up: what is **built and in the box today**, area by area, and what is still
 **planned**, with its build phase. "Planned" adds to what is already there; it does not mean an area is missing.
@@ -17,7 +17,12 @@ Every phase in detail: [build-phases.md](build-phases.md). Decisions: [decisions
 | Integration | A REST API (OpenAPI), signed webhooks, Excel and CSV in and out with mappings, model packages, the MCP server; discovery: OData feeds read, pushes taken and documents read by AI, proposed as deliveries to review (Release 3, in progress) |
 | Operations | One command (`eax`, full screen or numbered menu) and a console, start-up in two tiers, health, tagged backups and restores, every service switchable, a file explorer in every container |
 
-## New in Release 18 (18.0.0, made 10 Dec 2026)
+## New in 18.0.1 (made 12 Dec 2026)
+
+**The DNS guide printed**: Host names, DNS and DR (DNS records, a hosts file to try it, the certificate, the DR
+site's name) is a chapter of the Install guide and of Site pairing for hot-standby DR (D1165).
+
+## New in Release 18 (18.0.0, made 10 Dec 2026, accepted 12 Dec 2026)
 
 **What 17.1.1 left open, put right**: the tutorials suite does its loads on the screens, filmed or not (D1138); the
 images check runs every month and sees every image, asking the registry itself (D1140, D1144); findings in images EA

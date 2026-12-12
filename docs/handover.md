@@ -169,6 +169,14 @@ The working rules, written once (AGENTS.md has them in full):
 
 ## What was just done
 
+12 Dec 2026, 19:20 (D1167): COMMON-COMMANDS.md at the top of both repositories, linked from both READMEs; it reaches the deploy repository with the next deploy_repo.py run (the 18.0.1 script's step 9).
+
+12 Dec 2026, 15:40 (D1166): 18.0.1 prepared (the DNS chapter in the Install guide and Site pairing guide). The owner publishes it with .\work\release-18.0.1.ps1, which does every step and ends with this installation on 18.0.1.
+
+12 Dec 2026, 15:25 (D1165): the DNS guide was in no printed guide (my mistake in D1163); now in 03 Install and 13 Site pairing. Installations get it with the next release's web image.
+
+12 Dec 2026, 15:15: the owner accepted 18.0.0 (Release 18), published with work\release-18.0.0.ps1. Open: the release test has not passed on the final code (both runs today ran out of memory on the laptop: "Not enough memory resources are available"; free memory first, or cap Docker with .wslconfig).
+
 12 Dec 2026, 14:30 (D1164): the release test failed again at the basic install's smoke test: the rest after the core was never started because docker compose's service list came back empty once; now asked again, and said plainly if it stays empty. The menu fix passed.
 
 12 Dec 2026, 10:30 (D1163): the setup guide "Host names, DNS and DR" (DNS records, a hosts file, the hostname, your own or your organisation's certificate, the DR name). The owner tests it with a hosts file and his own certificates; .\eax site pdfs prints it.

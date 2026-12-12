@@ -3,7 +3,7 @@
 A free, open-source enterprise architecture platform you run yourself: a governed repository of your architecture,
 the TOGAF ADM to change it, and your own AI to work on it with you.
 
-**Status: version 18.0.0, made 10 Dec 2026.** Latest release: [Release 18](releases/18.0.0.md) ([18.0.0](releases/18.0.0.md): what 17.1.1 left open put right: the tutorials done on the screens, the images check every month, the site sync and the restore made sturdier; the Tutorials tab since [17.1.1](releases/17.1.1.md) on the Self-test page, filmed only when asked; the tutorials since [17.1.0](releases/17.1.0.md): 80 lessons in 14 paths, with their files and workbooks, inside EA Explorer as on the website; the documentation made again in [17.0.2](releases/17.0.2.md); industry packs from GitHub with their models since [17.0.1](releases/17.0.1.md); the videos on the [YouTube channel](https://www.youtube.com/@ea-explorer-os) and operating models since [17.0.0](releases/17.0.0.md)); every release: [releases](releases/README.md).
+**Status: version 18.0.1, made 12 Dec 2026.** Latest release: [Release 18](releases/18.0.0.md) ([18.0.1](releases/18.0.1.md): the DNS guide in the printed guides; [18.0.0](releases/18.0.0.md): what 17.1.1 left open put right: the tutorials done on the screens, the images check every month, the site sync and the restore made sturdier; the Tutorials tab since [17.1.1](releases/17.1.1.md) on the Self-test page, filmed only when asked; the tutorials since [17.1.0](releases/17.1.0.md): 80 lessons in 14 paths, with their files and workbooks, inside EA Explorer as on the website; the documentation made again in [17.0.2](releases/17.0.2.md); industry packs from GitHub with their models since [17.0.1](releases/17.0.1.md); the videos on the [YouTube channel](https://www.youtube.com/@ea-explorer-os) and operating models since [17.0.0](releases/17.0.0.md)); every release: [releases](releases/README.md).
 
 ## What it does
 
@@ -78,6 +78,7 @@ Every command and the console: [docs/command-line-and-console.md](docs/command-l
   kept in their own repository, [EA-Explorer-Tutorials](https://github.com/gauravvermaea/EA-Explorer-Tutorials)
   (CC BY 4.0), so this one does not carry them.
 - **Videos**: the YouTube channel [EA Explorer](https://www.youtube.com/@ea-explorer-os).
+- **Common commands**, ready to copy (the maintenance page, restarts, a DR copy, DNS and certificates): [COMMON-COMMANDS.md](COMMON-COMMANDS.md).
 - **Every document in this repository**, with what each covers: [docs/index.md](docs/index.md).
 - **The detailed summary**: the full README as it was, with every release, the quick start in full and every
   command: [docs/readme-in-full/README.md](docs/readme-in-full/README.md).
