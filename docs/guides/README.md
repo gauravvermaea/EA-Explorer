@@ -21,6 +21,7 @@ Windows: `.\eax`. macOS and Linux: `./eax.sh`.
 | [Security hardening](security.md) | A checklist for a security review |
 | [A forgotten password or certificate](forgotten.md) | Getting back in |
 | [Your own database server](external-db.md) | EA Explorer on a PostgreSQL server your DBA manages (R6.6.2) |
+| [Host names, DNS and DR](dns.md) | The name people open EA Explorer at, its DNS records or a hosts file to try it, the certificate for it (your organisation's or your own for a test), and the DR site's name |
 | [Real certificates](certificates.md) | The front door's certificate: your organisation's, uploaded |
 | [Jenkins](jenkins.md) | A pipeline per eax command and DR tool, a click away (R6.6-J1) |
 | [Database checks](db-checks.md) | Integrity and recent records, weekly and after restores (R6.6.1) |

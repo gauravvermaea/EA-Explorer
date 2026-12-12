@@ -3,6 +3,10 @@
 Open items that are not part of a build phase yet, or are waiting on a test or a decision.
 Tick an item (`[x]`) when it is done; remove it at the next tidy-up.
 
+## When a release needs a new major PostgreSQL version (D1155; owner, 11 Dec 2026: "Everything should be via an upgrade. But thats not something we need to worry right now, only when a new major DB comes along"; "and we cant test it. DB upgrade wont happen in isolation")
+
+- Not now. That release's own `eax upgrade` moves the data: a full backup; the old volume kept; the new PostgreSQL on a new volume; every database restored from the backup; the release's scripts; the nothing-lost comparison; the test chosen; `eax rollback` back to the old volume. Tested as that release's upgrade (`eax test upgrade`), never alone.
+
 ## Release 14.10.1 (D1061)
 
 - [ ] Publish it: `python tools/release.py freeze 14.10.1`, `.\eax site build`, then the git commands of `python tools/release.py commands 14.10.1` (the deploy repository too).

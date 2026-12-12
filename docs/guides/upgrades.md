@@ -2,29 +2,35 @@
 
 A new release put in, and taken back out if needed.
 
-On screen: System Admin > Tools > Setup > Setup guides > Upgrades and rollbacks (the deploy page, the same as the deploy repository's: https://gauravvermaea.github.io/EA-Explorer-Deploy/), where you fill in your values and get every command ready to copy. On the machine: `eax setup upgrades`. In Jenkins: the `setup` pipeline with `upgrades`.
+On screen: System Admin > Tools > Setup > Setup guides > Upgrades and rollbacks (the deploy page, the same as the deploy repository's: https://gauravvermaea.github.io/EA-Explorer-Deploy/), where you fill in your values and get every command ready to copy. On the machine: `eax setup upgrades` with `--set KEY=VALUE` for each value. In Jenkins: the `setup` pipeline with `upgrades`.
+
+## Your values
+
+| Value | What it is | For example |
+|---|---|---|
+| `<VERSION>` | The version this installation runs now (step 1 shows it) | `17.1.1` |
 
 ## Steps
 
-### 1. What is new
+### 1. Your version
 
-The releases and their notes.
+The version this installation runs, the update running or planned, and the history.
 
 Windows (PowerShell):
 
 ```
-.\eax update --list
+.\eax update --status
 ```
 
 Linux or macOS:
 
 ```
-./eax.sh update --list
+./eax.sh update --status
 ```
 
 ### 2. A backup first
 
-Taken by the update itself too.
+Taken by the upgrade itself too; one now marks the moment before.
 
 Windows (PowerShell):
 
@@ -38,41 +44,29 @@ Linux or macOS:
 ./eax.sh backup
 ```
 
-### 3. Update
+### 3. Upgrade one release
 
-To the newest release of your channel, or a named one.
+From `<VERSION>` (what this installation runs now) to the next published release only: a full backup; the DR check (a copy restored beside this installation and tested); the upgrade (the new images pulled before anything stops, the release's database scripts, every container, the settings merged); then the test you chose. A failed step stops and asks: roll back, or leave it to look at. The report: work/tests/upgrade-<time>/report.md.
 
 Windows (PowerShell):
 
 ```
-.\eax update
+.\eax upgrade --from <VERSION> --dr-test smoke --test smoke
 ```
 
 Linux or macOS:
 
 ```
-./eax.sh update
+./eax.sh upgrade --from <VERSION> --dr-test smoke --test smoke
 ```
 
-### 4. Check it
+### 4. Several releases behind
 
-The smoke test.
-
-Windows (PowerShell):
-
-```
-.\eax test smoke
-```
-
-Linux or macOS:
-
-```
-./eax.sh test smoke
-```
+One release at a time, never skipping one: step 3 again for each release, each time from the version just reached (for example from 17.1.1 to 18.0.0, then from 18.0.0 to the next). Nothing older than 14.8.0 can be upgraded.
 
 ### 5. Roll back if needed
 
-The release before, with its data as it was.
+The release before: its code and its pre-upgrade backup put back. Work done since the upgrade is lost; the state you leave is backed up first and kept.
 
 Windows (PowerShell):
 
@@ -85,3 +79,7 @@ Linux or macOS:
 ```
 ./eax.sh rollback
 ```
+
+### 6. Never one container at a time
+
+Every container's version, PostgreSQL's too, changes only with a release and only through this upgrade: never an image pulled, replaced or upgraded by hand. A release that needs a new major PostgreSQL version moves the data as part of its own upgrade (D1155).

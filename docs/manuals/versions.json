@@ -33,14 +33,14 @@
    ]
   },
   "03-install": {
-   "version": 5,
-   "date": "9 Dec 2026",
-   "for": "17.1.1",
-   "fingerprint": "cf9e0f544cee7beab390601617b795d4f612ade53b63c369a54ce1febdc78638",
+   "version": 6,
+   "date": "10 Dec 2026",
+   "for": "18.0.0",
+   "fingerprint": "0577dd3cd129c7dd1cdcb8976a74efb6ebcc2ec5981b220298a576ed5c683df9",
    "chapters": {
     "Choosing where it runs": "e27c9eceff35a80e6f167c3e1e37bc303304ed2f6c34d03fe882af489634eb94",
     "Preparing the machine": "afd6039c3192f3c63cea2dc81b39e3b36faa48e61445c54c2907b0a1be3f45a1",
-    "Deploying from the deploy project": "eaafbe55b0cd469455543c6612e7d0bc70b38b07fdcd7fc83d8a34c0b3852417",
+    "Deploying from the deploy project": "c0505bfa34d62744d05e72b513d0c3369a7283a1b83c80c3c0a87b7e11d55e91",
     "In the cloud: AWS and Azure": "4037d0b5bb137ab4bc3f3c3ca81d9c9a6eef0ea08d4901672670084a33063e14",
     "Installing": "48245674028859bdf4645bd8527e6006b3073e61ebab9cc5549f675b59b241af",
     "Your own database server": "36bfa0c91b3c871d72885da3b6e8b585bd29af121dbc30a48569ecdca768359f",
@@ -249,13 +249,13 @@
    ]
   },
   "15-eax-commands": {
-   "version": 3,
-   "date": "9 Dec 2026",
-   "for": "17.1.1",
-   "fingerprint": "d49b8404a95eb6a97e0da1d0bd3ad4349168320735806b0ca923a1d8c12c8c29",
+   "version": 4,
+   "date": "10 Dec 2026",
+   "for": "18.0.0",
+   "fingerprint": "81a9a1126781fbbb9d868907c85536610288bf13af639246f52c0e7f45c437dc",
    "chapters": {
     "The command line and the console": "d325523ac0c14902815f8834c30ea898e21416911f09d758ca70094a417e8194",
-    "Every command": "dba9abfb357c2002f81dae7f35db4f2eceef0f3390ac72b5468a8d4b78fa7a64"
+    "Every command": "e3ac9718be8fd5980e2855742dabefa89ca91a7a1edc4a2d3501440cfda7339e"
    },
    "changed": [
     "Every command"
@@ -332,18 +332,18 @@
    ]
   },
   "20-upgrade": {
-   "version": 2,
-   "date": "8 Dec 2026",
-   "for": "17.0.2",
-   "fingerprint": "248ed6c31263f1bf726a5c3a7dff3c05594dba425e3439c22fc776880cb9fa76",
+   "version": 3,
+   "date": "11 Dec 2026",
+   "for": "18.0.0",
+   "fingerprint": "d3845ed510a25618c990292dcd640e9d96a7e92b46218d00f1242f1601cdb626",
    "chapters": {
-    "Upgrades and rollbacks": "a6e789e862fd80c0dda7a77e51272e4f2f3109bf70d8b02d5d881e590932b113",
+    "Upgrades and rollbacks": "8210feb45144d16f4a52066146ed187a4f264a3077be576cbbb7c5e6f5fd4fad",
     "From a git release": "73670c5121d7a070afb6d2a05a00ba61477faf639ce73230a9287d5b85fb6f7a",
     "By hand, from the latest code": "a242d27f16daca814875a0573049e7bbd34658232c5a3258e612d45f9f1349a4",
     "Signed releases": "8a192021b617ec8e91ab026cddc3c35a53d4ec635ed4959d3328be71dbc1dd9a"
    },
    "changed": [
-    "From a git release"
+    "Upgrades and rollbacks"
    ]
   },
   "21-troubleshooting": {
@@ -428,14 +428,14 @@
    ]
   },
   "26-security-and-performance-testing": {
-   "version": 3,
-   "date": "9 Dec 2026",
-   "for": "17.1.1",
-   "fingerprint": "f03e62d4206e07bf5167c7cb0b6d92ca14fcb80844526cf3d91034e43c8397f7",
+   "version": 4,
+   "date": "10 Dec 2026",
+   "for": "18.0.0",
+   "fingerprint": "3e801262f33b4127953f60a33413658fdacff4784b6f1b26bea21f8f1adeb9a6",
    "chapters": {
     "Security and performance testing": "356af49251e157cecad3e51f83a29594c7c2c862b83c380ee60bc3035bec7c17",
     "Running and watching a test": "8913aeaa01348b2612d4bf504c6ce3c3246fb6dbe8d3f1411fa8631320999f03",
-    "The commands": "ec0d8c988f40f85d5031969e47063c71762dc6f79b6bd4162882dd3fb2873137"
+    "The commands": "9806a1d328038b47a475071c012380cac8238307a5733e2000a40e7342b1ad71"
    },
    "changed": [
     "The commands"

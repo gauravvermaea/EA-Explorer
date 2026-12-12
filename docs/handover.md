@@ -169,6 +169,32 @@ The working rules, written once (AGENTS.md has them in full):
 
 ## What was just done
 
+12 Dec 2026, 10:30 (D1163): the setup guide "Host names, DNS and DR" (DNS records, a hosts file, the hostname, your own or your organisation's certificate, the DR name). The owner tests it with a hosts file and his own certificates; .\eax site pdfs prints it.
+
+12 Dec 2026, 10:00 (D1162): the full test of 12 Dec had five failures: the menu bar (a click shut a sub-menu the hover had opened), a SonarQube regex, the site mirror (its test project still being built), the dev check (my D1160), and A-08 (D1161). All fixed. They can be checked without a clean restart: .\eax rebuild web, then the single suites.
+
+12 Dec 2026, 00:45 (D1161): tutorial A-08 timed out on the Loads tab: A-02's Forget it moved the page on after A-08 had opened the upload tab. The screens' doer now waits for Forget it to finish and opens the upload tab again when needed.
+
+11 Dec 2026, 18:10 (D1160): the full test stopped at 17:34 had two live failures and the dev check four; all fixed: Documents' folders are found in Mayan's own database (its API sent the whole folder tree each time and timed out), the documentation list reads only the start of each document, and the four checks my own D1152/D1154/D1157 changes broke. Working rule for whoever continues: lint from services/api, and before committing run every existing test that imports a changed module, fetched current from the device (the sandbox copy is stale). Next: .\eax clean-restart, then .\eax test full, from a new PowerShell window.
+
+11 Dec 2026, 15:30 (D1159): the release test's basic install failed ("Not every image could be pulled"): the clean restart had left EAX_BUILD_PULL=1 in the PowerShell window; now removed, and never handed to the install. The owner: the next full test from a new PowerShell window.
+
+11 Dec 2026, 15:20 (D1158): `eax test full` now ends with Set 1 (tests by kind, with a total), Set 2 (code coverage, with a total) and failures.md (what failed, with its logs) beside the summary page.
+
+11 Dec 2026, 13:40 (D1156, D1157): the backup cases' run showed Stopped while running (no heartbeat: now kept), and the backup and restore test's S7 failed because D1145 stopped Documents' background during the test's own quiet, so its document was never stored (the test now keeps Documents running). The owner: `eax site pdfs`, the clean restart, the full test.
+
+11 Dec 2026, 13:15 (D1155): every upgrade is a release through `eax upgrade`, never one container; the "Upgrades and rollbacks" setup guide rewritten to it (the website page, the deploy page, Jenkins). A new major PostgreSQL version waits for the release that needs it (docs/todo.md). The owner: `eax site pdfs` (the printed guide changed), then the clean restart and the full test.
+
+11 Dec 2026, 12:10 (D1154): the full test of the night finished with only the two tutorials failures (D1153); the backup and restore test that followed failed S1 for the Architect again: the search asked for the person's models on every row; it now asks once. The owner: clean restart and the full test again.
+
+11 Dec 2026, 07:30 (D1153): the full test of the night (after a Docker Hub timeout at 22:16 and a second start): the dev check green, the tutorials 139 passed and 2 failed (X-03's mapping read too early; A-08 timed out on a screen without saying where): the doer waits for the mapping, and a failed step now says which, where and what the screen said, with a picture. The owner: clean restart and the full test again.
+
+10 Dec 2026, 21:20 (D1152): the second full test: GET /api/v1/admin/coverage had no answer for super-admin and it-admin; the report now answers at once and is made in the background. The owner: clean restart and the full test again.
+
+10 Dec 2026, 19:40 (D1151): **the full test stopped after the dev check, put right**: lint (test_d1138 imports), the backup tests (the Documents step of the quiet never fails now), test_d1127 (the A-02 date mistake). Owner: `eax site pdfs` (three guides changed), then the clean restart and the full test again.
+
+10 Dec 2026, afternoon (D1142 to D1148): **what 17.1.1 left open, fixed in code, not yet run.** The outside findings (draw.io's CVE-2026-136270, the ops image's docker:29-cli CVE-2026-17106 and CVE-2026-78661) accepted until 2027-01-05 and looked at every month (D1142); SonarQube's 3 (D1143); `eax images check` sees draw.io and Superset, asking the registry itself when buildx cannot (D1144); Documents' background stopped in the quiet (D1145, the drill's 6 documents); ANALYZE after a restore and S1's one retry (D1146); the site sync's weak spots (D1147: a batch not all taken is failed and tried again, in order); every screen a lesson names checked (D1148). The owner: clean restart (api, ops, backup, web and the test runner changed), then the full test. Made as Release 18, 18.0.0 (D1149 at 14:32 as 17.2.0, renamed at 14:37, D1150): version 18.0.0, migration 0143_release_18_0_0, releases/18.0.0.md, the front pages; once the full test is green the owner publishes it with `.\work\release-18.0.0.ps1` (publishes only; -Restart, -Test when wanted). Still to discuss one at a time: Jenkins in the cloud with no agent, the Azure health checks, AWS and Azure in real accounts, the story video.
+
 10 Dec 2026 (D1141): **17.1.1 accepted.** Open for the next release: the DR drill's 6 missing documents, backup-restore's S1 sign-in time-out, SonarQube's 3 (python:S8786), `eax images check` missing draw.io and Superset, the site sync's weak spots (a batch committed with an item failed, a failed batch not holding the next ones back), and D1137 to D1140.
 
 9 Dec 2026 (D1140): **the images check monthly** (r9images, 05:23 on the 1st; an installation on the old three-monthly time moved to it). Needs the ops image rebuilt (clean restart). The owner sets his "EA Explorer version review" scheduled task to monthly and on (Claude could not). Written, not run.

@@ -1,4 +1,4 @@
-# What EA Explorer does today (version 17.1.1)
+# What EA Explorer does today (version 18.0.0)
 
 One page for anyone weighing EA Explorer up: what is **built and in the box today**, area by area, and what is still
 **planned**, with its build phase. "Planned" adds to what is already there; it does not mean an area is missing.
@@ -17,7 +17,15 @@ Every phase in detail: [build-phases.md](build-phases.md). Decisions: [decisions
 | Integration | A REST API (OpenAPI), signed webhooks, Excel and CSV in and out with mappings, model packages, the MCP server; discovery: OData feeds read, pushes taken and documents read by AI, proposed as deliveries to review (Release 3, in progress) |
 | Operations | One command (`eax`, full screen or numbered menu) and a console, start-up in two tiers, health, tagged backups and restores, every service switchable, a file explorer in every container |
 
-## New in 17.1.1 (made 9 Dec 2026)
+## New in Release 18 (18.0.0, made 10 Dec 2026)
+
+**What 17.1.1 left open, put right**: the tutorials suite does its loads on the screens, filmed or not (D1138); the
+images check runs every month and sees every image, asking the registry itself (D1140, D1144); findings in images EA
+Explorer does not build are accepted a month at a time (D1142); a backup stops Documents' own background (D1145); a
+restored database is ready for its first call (D1146); the site sync fails a batch it cannot take in full and tries it
+again in order (D1147); every screen a lesson names is checked (D1148).
+
+## New in 17.1.1 (made 9 Dec 2026, accepted 10 Dec 2026)
 
 **The Tutorials tab**: System admin > Self-test > Tutorials runs the tutorials suite on its own (`eax test tutorials`),
 filmed only when asked (Film it, or `--film`: the loads done on the screens, a video per group of tutorials), and shows
