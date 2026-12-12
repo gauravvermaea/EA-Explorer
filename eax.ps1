@@ -981,14 +981,21 @@ if ($Command -in @("clean-run", "clean-debug", "clean-restart", "clean-restart-f
         else { Write-Host "No $EnvFile yet: nothing running to bring down; going straight to clean-run." -ForegroundColor Yellow }
     }
     $env:EAX_BUILD_PULL = "1"   # the last step builds on fresh base images (R3.12, D673)
-    foreach ($step in $steps) {
-        Write-Host ""
-        Write-Host "=== .\eax $($step -join ' ')" -ForegroundColor Cyan
-        & $PSCommandPath @step
-        if ($LASTEXITCODE -ne 0) {
-            Write-Host "ERROR: .\eax $($step -join ' ') failed (exit $LASTEXITCODE); $Command stopped there." -ForegroundColor Red
-            exit $LASTEXITCODE
+    # $env: is this PowerShell window's, not the script's: taken away again however the steps end (D1159; the full test
+    # of 11 Dec 2026: a .\eax test full in the window a clean restart had run in pulled every image of an unpublished
+    # release in the release test's install, "Not every image could be pulled")
+    try {
+        foreach ($step in $steps) {
+            Write-Host ""
+            Write-Host "=== .\eax $($step -join ' ')" -ForegroundColor Cyan
+            & $PSCommandPath @step
+            if ($LASTEXITCODE -ne 0) {
+                Write-Host "ERROR: .\eax $($step -join ' ') failed (exit $LASTEXITCODE); $Command stopped there." -ForegroundColor Red
+                exit $LASTEXITCODE
+            }
         }
+    } finally {
+        if (-not $fullTest) { Remove-Item Env:EAX_BUILD_PULL -ErrorAction SilentlyContinue }
     }
     if ($fullTest) {
         Write-Host ""
