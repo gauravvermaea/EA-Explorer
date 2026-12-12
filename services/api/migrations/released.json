@@ -367,6 +367,15 @@
     "sql/0141_selftest_tutorials_suite.sql": "4ec3d6b9ad6f8768a71379c27d426939a548a61eeb6789528f63fe230ff4db65",
     "sql/0142_release_17_1_1.sql": "4ece09e56d7faad055427bbcc30e6bd07f463a89e4c32502837f3925e20bfc1d"
    }
+  },
+  {
+   "version": "18.0.0",
+   "from": "17.1.1",
+   "head": "0143_release_18_0_0",
+   "files": {
+    "versions/0143_release_18_0_0.py": "94790416403b38df5cf2c8b5b92c4ef43cb923bd2190f8be5329b6a0857374ec",
+    "sql/0143_release_18_0_0.sql": "564dd380453f269d48d970ca880fc6699a78205af0724c0792ee992a80421abd"
+   }
   }
  ]
 }
