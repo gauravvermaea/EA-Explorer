@@ -168,7 +168,8 @@ LAB_SHOTS = (
                          "Documents (8002)."),
     ("lab-2-ports.png", "If no tab opens by itself: the Ports tab, port 8000 (EA Explorer), and the globe icon or the "
                         "address beside it."),
-    ("lab-25-starting.png", "EA Explorer's tab shows a starting page first; it turns into EA Explorer when it is ready."),
+    ("lab-25-starting.png", "While it starts, EA Explorer's tab shows its Under maintenance page: that is expected. The "
+                            "page checks every 15 seconds and turns into EA Explorer by itself when it is ready."),
     ("lab-3-ready.png", "EA Explorer is ready: you are its Super Admin, with no sign-in, and the status at the top right "
                         "says All up."),
 )

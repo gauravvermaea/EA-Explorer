@@ -51,7 +51,7 @@ def test_eax_adds_the_labs_compose_file_only_in_the_lab():
     for port in ("8000", "8001", "8002"):
         assert f"127.0.0.1:{port}:{port}" in lab
     assert 'profiles: ["backup"]' in lab                                       # the backup container never starts
-    assert "limits: { memory: 3g }" in lab.split("  dms:", 1)[1]                 # Documents' room in the Lab (D1178)
+    assert "limits: { memory: 4g }" in lab.split("  dms:", 1)[1]                 # Documents' room in the Lab (D1182)
     assert "MAYAN_CSRF_TRUSTED_ORIGINS" in lab and "lab.conf.template" in lab
     # D1175: no file mounted inside the read-only templates folder: the proxy's volumes given whole, each template a file
     import yaml
