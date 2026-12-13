@@ -74,6 +74,17 @@ def tiers() -> dict[str, list[str]]:
     return {"first": [s for s in on if s in CORE], "later": [s for s in on if s not in CORE], "off": off}
 
 
+def core_ready(parts: list[list[str]], lite: bool) -> bool:
+    """Whether the core is up (pure): every API copy healthy, and Keycloak healthy too unless this is EA Explorer Lite or
+    the Lab, which have no Keycloak (D1078). It asked for two healthy containers whatever the deployment, so on Lite
+    `eax up` waited the full 15 minutes for a Keycloak that is never there (the Lab, 13 Dec 2026, 18:28, D1176)."""
+    api = [p for p in parts if "-api-" in p[0]]
+    keycloak = [p for p in parts if "-keycloak-" in p[0]]
+    if not api or not all(p[2] == "healthy" for p in api):
+        return False
+    return lite or (bool(keycloak) and all(p[2] == "healthy" for p in keycloak))
+
+
 def wait_core(minutes: int = 15) -> bool:
     """Until the API (every copy) and Keycloak say healthy; each change shown; False when one stopped or too long."""
     until, last = time.time() + minutes * 60, ""
@@ -84,7 +95,7 @@ def wait_core(minutes: int = 15) -> bool:
         if now and now != last:
             say(f"  {now}")
             last = now
-        if len(parts) >= 2 and all(p[2] == "healthy" for p in parts):
+        if core_ready(parts, lite=setting("EAX_DEPLOYMENT", "laptop") == "lite"):
             return True
         if any(p[1] in ("exited", "dead") for p in parts):
             say(f"A core container stopped; see {EAX} logs api (or keycloak).", "red")
