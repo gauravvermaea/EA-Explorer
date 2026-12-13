@@ -52,6 +52,22 @@ def test_eax_adds_the_labs_compose_file_only_in_the_lab():
         assert f"127.0.0.1:{port}:{port}" in lab
     assert 'profiles: ["backup"]' in lab                                       # the backup container never starts
     assert "limits: { memory: 4g }" in lab.split("  dms:", 1)[1]                 # Documents' room in the Lab (D1182)
+    # D1184: every container that runs in the Lab has a memory limit and goes first if memory runs out, leaving the
+    # codespace's own programs room (16 GB: about 3 GB kept for them)
+    import yaml as _y
+
+    class _L(_y.SafeLoader):
+        pass
+    _L.add_constructor("!override", lambda ld, n: ld.construct_sequence(n) if isinstance(n, _y.SequenceNode) else ld.construct_mapping(n))
+    services = _y.load(lab, Loader=_L)["services"]
+    size = {"m": 1 / 1024, "g": 1}
+    total = 0.0
+    for name in ("setup", "proxy", "web", "api", "library", "views", "ops", "db", "dms-broker", "drawio", "reports", "dms"):
+        svc = services[name]
+        mem = svc["deploy"]["resources"]["limits"]["memory"]
+        assert svc["oom_score_adj"] == 500, name
+        total += float(mem[:-1]) * size[mem[-1]]
+    assert total <= 13.5, total
     assert "MAYAN_CSRF_TRUSTED_ORIGINS" in lab and "lab.conf.template" in lab
     # D1175: no file mounted inside the read-only templates folder: the proxy's volumes given whole, each template a file
     import yaml

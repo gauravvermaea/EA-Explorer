@@ -6,6 +6,10 @@
 # addresses (deploy/proxy/lab/lab.conf.template).
 services:
   proxy:
+    oom_score_adj: 500
+    deploy:
+      resources:
+        limits: { memory: 256m }
     ports: !override
       # bound to this machine only: the codespace forwards them, private to the person (GitHub's sign-in in front)
       - "127.0.0.1:8000:8000"
@@ -25,12 +29,72 @@ services:
       - ./work/proxy:/eax-proxy:ro                        # work/proxy/maintenance switches it on
       - ${EAX_LOGS_DIR:-./logs}/web:/var/log/eax-web      # the web log, a file a day (R5.6)
       - ${EAX_TLS_DIR:-eax-tls}:/etc/nginx/tls:ro
+  # Every container a memory limit, and the first to go if memory runs out (D1184): together they leave about 3 GB of
+  # the codespace's 16 for GitHub's own programs (the editor's server, SSH, Docker), which are never the ones killed.
+  # Codespaces froze (Active, but neither the editor nor gh codespace ssh could reach them) and restarted over and over
+  # while EA Explorer started: the likeliest cause, the codespace out of memory and its own programs killed.
+  setup:
+    oom_score_adj: 500
+    deploy:
+      resources:
+        limits: { memory: 256m }
+  web:
+    oom_score_adj: 500
+    deploy:
+      resources:
+        limits: { memory: 256m }
+  api:
+    oom_score_adj: 500
+    deploy:
+      resources:
+        limits: { memory: 2g }
+  library:
+    oom_score_adj: 500
+    deploy:
+      resources:
+        limits: { memory: 512m }
+  views:
+    oom_score_adj: 500
+    deploy:
+      resources:
+        limits: { memory: 768m }
+  ops:
+    oom_score_adj: 500
+    deploy:
+      resources:
+        limits: { memory: 512m }
+  db:
+    oom_score_adj: 500
+    deploy:
+      resources:
+        limits: { memory: 2g }
+  dms-broker:
+    oom_score_adj: 500
+    deploy:
+      resources:
+        limits: { memory: 256m }
+  drawio:
+    oom_score_adj: 500
+    deploy:
+      resources:
+        limits: { memory: 1g }
+  reports-init:
+    oom_score_adj: 500
+    deploy:
+      resources:
+        limits: { memory: 1536m }
+  reports:
+    oom_score_adj: 500
+    deploy:
+      resources:
+        limits: { memory: 1536m }
   # the screens know they are the Lab, and the addresses of Reports and Documents, from the config file (EAX_LAB and
   # EAX_LAB_*_URL, passed by docker-compose.yml); Superset too, from work/config.env (deploy/superset/superset_config.py)
   dms:
     # 4 GB, not Lite's 2 GB (D1178, D1182): in the first Lab Documents ran out at 2 GB loading the industry packs; in
     # the next it sat at 2.996 of 3 GB while the sample data added documents, and kept dropping out of its health check
     # (up, starting, up). The codespace has 16 GB and used 6.8 then, 8.8 still free
+    oom_score_adj: 500
     deploy:
       resources:
         limits: { memory: 4g }
