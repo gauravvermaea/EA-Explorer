@@ -751,7 +751,9 @@ def _faq_html(page: Page, pages: list[Page]) -> str:
            '<div class="role-tabs" role="tablist">' + "".join(
                f'<button type="button" role="tab" data-tab="{c}"{" aria-selected=\"true\"" if c == "all" else ""}>{n}</button>'
                for c, n in tabs) + "</div>")
-    return f'<div class="faq-page">{bar}<p class="faq-count quiet small"></p>{body}</div>'
+    cross = ('<p class="cross">Every question is a How do I page: <a href="how-do-i/index.html">see them as tiles by role on '
+             'How do I</a>, each with its steps, pictures and video.</p>')
+    return f'<div class="faq-page">{cross}{bar}<p class="faq-count quiet small"></p>{body}</div>'
 
 
 def _index_html(page: Page, pages: list[Page]) -> str:
@@ -770,7 +772,9 @@ def _index_html(page: Page, pages: list[Page]) -> str:
                    for c, n, _t in tabs) + "</div>")
         panes = "".join(f'<div class="role-pane" data-pane="{c}"><h2 id="{c}">{n}</h2>{_tiles(t, page.out)}</div>'
                         for c, n, t in tabs)
-        return f'<div class="howto">{bar}{panes}</div>'
+        cross = ('<p class="cross">The same tasks as questions, each opening to its quick steps, the guide to read and its '
+                 'video: <a href="../faq.html">Questions</a>.</p>')
+        return f'<div class="howto">{cross}{bar}{panes}</div>'
     for folder, _name, _intro in READING:
         if page.out == f"{folder}/index.html":
             return _tiles([p for p in pages if p.out.startswith(f"{folder}/") and p.out != page.out], page.out)
@@ -867,18 +871,21 @@ def _watch_buttons(vs: list[dict]) -> str:
 
 
 def _grid(vs: list[dict], heading: str = "", hid: str = "") -> str:
+    """Videos side by side: three or four in one line when a page has that many (owner, 13 Dec 2026, 11:20)."""
     if not vs:
         return ""
     head = f'<h2 id="{hid}">{html.escape(heading)}</h2>' if heading else ""
-    return f'<section class="videos">{head}<div class="video-grid">' + "".join(_player(v) for v in vs) + "</div></section>"
+    cols = {3: " three", 4: " four"}.get(len(vs), " four" if len(vs) > 4 else "")
+    return (f'<section class="videos">{head}<div class="video-grid{cols}">' + "".join(_player(v) for v in vs)
+            + "</div></section>")
 
 
 def _grid4(vs: list[dict], heading: str, hid: str, about: str) -> str:
     """A section of four videos to a row (D1169; owner, 13 Dec 2026, 11:08: "4 in each row"), that opens and closes
-    (11:12: "ability to expand and collapse"): open at first, its count beside its name."""
+    (11:12: "ability to expand and collapse"): closed at first (11:20), its count beside its name."""
     if not vs:
         return ""
-    return (f'<details class="videos fold" open><summary><h2 id="{hid}">{html.escape(heading)} '
+    return (f'<details class="videos fold"><summary><h2 id="{hid}">{html.escape(heading)} '
             f'<span class="quiet small">{len(vs)} video{"" if len(vs) == 1 else "s"}</span></h2></summary>'
             f'<p class="quiet">{html.escape(about)}</p>'
             '<div class="video-grid four">' + "".join(_player(v) for v in vs) + "</div></details>")
@@ -912,6 +919,23 @@ def _videos_page(pages: list[Page]) -> str:
     return "".join(out)
 
 
+def _related_tasks(page: Page, pages: list[Page]) -> str:
+    """A concept or guide page's How do I tasks (owner, 13 Dec 2026, 11:20: "these pages should cross reference the How Do
+    I"; "Guides where needed should link to How do i"): the How do I pages of its topic (its group:), those its words do
+    not link already, as a list at its end."""
+    if not page.out.startswith(("concepts/", "guides/")) or page.out.endswith("/index.html") or not page.group:
+        return ""
+    linked = set(re.findall(r"\[\[([a-z0-9-]+)", page.body_md))
+    tasks = sorted((p for p in pages if p.out.startswith("how-do-i/") and p.out != "how-do-i/index.html"
+                    and p.group == page.group and p.out[9:-5] not in linked), key=lambda p: p.title)
+    if not tasks:
+        return ""
+    return ('<section class="related-tasks"><h2 id="how-do-i">How do I: the tasks on this</h2><ul>' + "".join(
+        f'<li><a href="{_rel(page.out, p.out)}">{html.escape(p.title)}</a>'
+        + (f' <span class="quiet small">{html.escape(p.summary)}</span>' if p.summary else "") + "</li>" for p in tasks)
+        + f'</ul><p class="small"><a href="{_rel(page.out, "how-do-i/index.html")}">Every How do I task →</a></p></section>')
+
+
 def _video_html(page: Page, pages: list[Page] | None = None) -> str:
     """The videos of a page (D1103, D1169): a How do I page's own, played here once it is on YouTube; the Videos page's
     every one; any other page's from docs/site/video-places.json."""
@@ -933,7 +957,9 @@ def _video_html(page: Page, pages: list[Page] | None = None) -> str:
 def _place_videos(out: str) -> list[dict]:
     """A page's videos from docs/site/video-places.json: by name, or guide:<id> for a printed guide's (D1169); each once."""
     named, guides, got, seen = _published(), guide_videos(), [], set()
-    for k in SV.places().get(out, []):
+    places = SV.places()
+    folder = out.rsplit("/", 1)[0] + "/*" if "/" in out and not out.endswith("/index.html") else ""
+    for k in places.get(out, []) + places.get(folder, []):
         for v in (guides.get(k[6:], []) if k.startswith("guide:") else [named[k]] if k in named else []):
             if v["url"] not in seen:
                 seen.add(v["url"])
@@ -1000,6 +1026,7 @@ def render(page: Page, pages: list[Page], sources: dict[str, str]) -> str:
     {deploy_box(page)}
     {body}
     {extra}
+    {_related_tasks(page, pages)}
   </article>
 </main>
 <footer class="foot">

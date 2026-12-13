@@ -35,7 +35,7 @@
     <h1>Build a connector</h1>
     <p class="who">For: Developers</p><p class="page-tools"><button type="button" class="print">Print or save as PDF</button></p>
     <p class="summary">The pattern for a connector from any source system: read, map, write a published format or push, schedule, watch.</p>
-    
+    <section class="videos"><h2 id="watch">Watch</h2><div class="video-grid"><figure class="video-player" data-video="3bUw15k6r34" data-title="Developer guide: connectors and integrations"><button type="button" class="play" aria-label="Play the video: Developer guide: connectors and integrations"><span class="icon" aria-hidden="true">▶</span><span class="t">Developer guide: connectors and integrations</span></button><figcaption><a href="https://www.youtube.com/watch?v=3bUw15k6r34" target="_blank" rel="noopener">Watch on YouTube ↗</a></figcaption></figure></div></section>
     
     <nav class="toc" aria-label="On this page"><strong>On this page</strong><ul><li><a href="#what-a-connector-is-here">What a connector is here</a></li><li><a href="#the-pattern">The pattern</a></li><li><a href="#make-it-safe-to-run-again">Make it safe to run again</a></li><li><a href="#examples">Examples</a></li><li><a href="#if-something-goes-wrong">If something goes wrong</a></li><li><a href="#a-worked-example">A worked example</a></li><li><a href="#read-next">Read next</a></li></ul></nav>
     
@@ -53,6 +53,7 @@
 <p>The configuration database at Protea Insurance is the authority for servers. The connector is a 40-line Python script: it reads the database's server view, writes one row per server with <code>name</code>, <code>operating_system</code>, <code>lifecycle_status</code> and a <code>hosts</code> relationship to the application by name, and pushes them to the model's push source with the service account's key at 02:00 each night. The first run's delivery has 310 servers; the next night's, 4 changes. A webhook posts to the infrastructure channel when the delivery is accepted.</p>
 <h2 id="read-next">Read next</h2>
 <ul><li><a href="../integrate/push-sources.html">Push sources and the Python kit</a></li><li><a href="../integrate/authentication-for-integrations.html">Signing in as a system</a></li></ul>
+    
     
   </article>
 </main>

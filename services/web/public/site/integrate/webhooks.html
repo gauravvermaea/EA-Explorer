@@ -35,7 +35,7 @@
     <h1>Webhooks</h1>
     <p class="who">For: Developers, System Admin</p><p class="page-tools"><button type="button" class="print">Print or save as PDF</button></p>
     <p class="summary">EA Explorer tells your system the moment something happens, signed so you know it is genuine.</p>
-    
+    <section class="videos"><h2 id="watch">Watch</h2><div class="video-grid"><figure class="video-player" data-video="3bUw15k6r34" data-title="Developer guide: connectors and integrations"><button type="button" class="play" aria-label="Play the video: Developer guide: connectors and integrations"><span class="icon" aria-hidden="true">▶</span><span class="t">Developer guide: connectors and integrations</span></button><figcaption><a href="https://www.youtube.com/watch?v=3bUw15k6r34" target="_blank" rel="noopener">Watch on YouTube ↗</a></figcaption></figure></div></section>
     
     <nav class="toc" aria-label="On this page"><strong>On this page</strong><ul><li><a href="#why-webhooks">Why webhooks</a></li><li><a href="#what-you-receive">What you receive</a></li><li><a href="#setting-one-up">Setting one up</a></li><li><a href="#if-something-goes-wrong">If something goes wrong</a></li><li><a href="#a-worked-example">A worked example</a></li><li><a href="#read-next">Read next</a></li></ul></nav>
     
@@ -57,6 +57,7 @@ def is_genuine(body: bytes, signature: str, secret: str) -&gt; bool:
 <p>The receiver checks <code>X-EAX-Signature</code> with this before reading the body, answers 2xx at once, and does its work afterwards.</p>
 <h2 id="read-next">Read next</h2>
 <ul><li><a href="../integrate/overview.html">Integrating with EA Explorer: the map</a></li></ul>
+    
     
   </article>
 </main>

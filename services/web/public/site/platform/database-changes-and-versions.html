@@ -35,7 +35,7 @@
     <h1>Database changes and versions</h1>
     <p class="who">For: Platform developers</p><p class="page-tools"><button type="button" class="print">Print or save as PDF</button></p>
     <p class="summary">How the database changes with each release: migrations, the version, and the rules that keep upgrades safe.</p>
-    
+    <section class="videos"><h2 id="watch">Watch</h2><div class="video-grid"><figure class="video-player" data-video="3s0ZIygKqFI" data-title="System architecture and platform developer guide"><button type="button" class="play" aria-label="Play the video: System architecture and platform developer guide"><span class="icon" aria-hidden="true">▶</span><span class="t">System architecture and platform developer guide</span></button><figcaption><a href="https://www.youtube.com/watch?v=3s0ZIygKqFI" target="_blank" rel="noopener">Watch on YouTube ↗</a></figcaption></figure><figure class="video-player" data-video="1OPdOoiADFk" data-title="System architecture and platform developer guide"><button type="button" class="play" aria-label="Play the video: System architecture and platform developer guide"><span class="icon" aria-hidden="true">▶</span><span class="t">System architecture and platform developer guide</span></button><figcaption><a href="https://www.youtube.com/watch?v=1OPdOoiADFk" target="_blank" rel="noopener">Watch on YouTube ↗</a></figcaption></figure></div></section>
     
     <nav class="toc" aria-label="On this page"><strong>On this page</strong><ul><li><a href="#why-it-is-strict">Why it is strict</a></li><li><a href="#how">How</a></li><li><a href="#if-something-goes-wrong">If something goes wrong</a></li><li><a href="#a-worked-example">A worked example</a></li><li><a href="#read-next">Read next</a></li></ul></nav>
     
@@ -49,6 +49,7 @@
 <p>A feature needs a new column on a table. The developer adds the next numbered Alembic migration, which adds the column with a default so existing rows keep working, and a test that the chain still runs from the first migration. On a laptop <code>.\eax up</code> applies it; an installation one release behind applies it during its update.</p>
 <h2 id="read-next">Read next</h2>
 <ul><li><a href="../platform/release-it.html">Release it</a></li></ul>
+    
     
   </article>
 </main>

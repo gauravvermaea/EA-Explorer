@@ -35,7 +35,7 @@
     <h1>Signing in as a system</h1>
     <p class="who">For: Developers, System Admin</p><p class="page-tools"><button type="button" class="print">Print or save as PDF</button></p>
     <p class="summary">Service accounts, tokens, API keys and client certificates: which to use and how to keep them safe.</p>
-    
+    <section class="videos"><h2 id="watch">Watch</h2><div class="video-grid"><figure class="video-player" data-video="3bUw15k6r34" data-title="Developer guide: connectors and integrations"><button type="button" class="play" aria-label="Play the video: Developer guide: connectors and integrations"><span class="icon" aria-hidden="true">▶</span><span class="t">Developer guide: connectors and integrations</span></button><figcaption><a href="https://www.youtube.com/watch?v=3bUw15k6r34" target="_blank" rel="noopener">Watch on YouTube ↗</a></figcaption></figure></div></section>
     
     <nav class="toc" aria-label="On this page"><strong>On this page</strong><ul><li><a href="#why-systems-get-their-own-identities">Why systems get their own identities</a></li><li><a href="#the-ways-to-sign-in">The ways to sign in</a></li><li><a href="#if-something-goes-wrong">If something goes wrong</a></li><li><a href="#a-worked-example">A worked example</a></li><li><a href="#read-next">Read next</a></li></ul></nav>
     
@@ -50,6 +50,7 @@
 <p>Protea Insurance's nightly Power BI refresh broke when the analyst who set it up left. The fix: a Super Admin makes a service account <em>powerbi-refresh</em> (<strong>System admin › Machine access</strong>), gives it <strong>Report Viewer</strong> on the models the reports read, and creates an API key limited to the OData area, read only, with a one-year expiry. The key is shown once and goes into Power BI's credential store. The refresh no longer depends on a person, and the audit trail shows every read as <em>powerbi-refresh</em>.</p>
 <h2 id="read-next">Read next</h2>
 <ul><li><a href="../concepts/roles-and-access.html">Roles and access</a></li></ul>
+    
     
   </article>
 </main>

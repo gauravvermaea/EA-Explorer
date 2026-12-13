@@ -171,7 +171,7 @@ def test_every_place_names_a_video_of_the_workbook_or_a_printed_guide():
     named = set(json.loads((REPO / "docs/site/videos.json").read_text(encoding="utf-8")).get("named", {}))
     ids = {g["id"] for g in json.loads((REPO / "docs/manuals/manuals.json").read_text(encoding="utf-8"))["manuals"]}
     for page, names in data["pages"].items():
-        assert page.endswith(".html") and names, page
+        assert (page.endswith(".html") or page.endswith("/*")) and names, page
         for n in names:
             ok = n[6:] in ids if n.startswith("guide:") else n in named
             assert ok, f"{page}: {n} is not a published video nor a printed guide (a typo, or not out yet)"
@@ -219,7 +219,7 @@ def test_the_videos_page_has_five_sections_that_stay_easy_to_use(tmp_path, monke
     assert start.count('class="video-player"') == 2 and "LA_mnN-Repo" in start and "y3nf3lEmX08" in start
     work = got.split('id="ea-explorer-at-work"')[1].split('id="guides"')[0]
     assert 'class="video-grid four"' in work and "LA_mnN-Repo" not in work                  # the two-minute film once
-    assert got.count('<details class="videos fold" open>') == 2 and "<summary><h2" in got     # 11:12: open and close
+    assert got.count('<details class="videos fold">') == 2 and "<summary><h2" in got          # 11:12, 11:20: closed at first
     assert 'class="video-grid four"' in got.split('id="overview"')[1].split('id="ea-explorer-at-work"')[0]
     after = got.split('id="guides"')[1]
     assert 'class="video-player"' not in after                                                # links, not players
@@ -302,3 +302,39 @@ def test_the_deploy_page_has_the_themes_and_its_videos():
     copy = D.web_copy("1.2.3", "[]")
     js = copy["services/web/public/deploy/deploy.js"].decode("utf-8")
     assert "const THEMES = [[" in js and "<script>" not in copy["services/web/public/deploy/index.html"].decode("utf-8")
+
+
+def test_concept_and_guide_pages_list_their_how_do_i_tasks():
+    """Owner, 11:20: "these pages should cross reference the How Do I"; "Guides where needed should link to How do i"."""
+    pages = [W.Page("concepts/backups-and-recovery.html", "Backups and recovery", "Read [[back-up-now]].", "concepts/index.html",
+                    group="Backups and recovery"),
+             W.Page("how-do-i/back-up-now.html", "Back up now", "", "how-do-i/index.html", group="Backups and recovery"),
+             W.Page("how-do-i/check-a-backup-restores.html", "Check a backup restores", "", "how-do-i/index.html", "s",
+                    group="Backups and recovery"),
+             W.Page("how-do-i/tag-a-model.html", "Tag a model", "", "how-do-i/index.html", group="Versions and merging")]
+    got = W._related_tasks(pages[0], pages)
+    assert 'href="../how-do-i/check-a-backup-restores.html">Check a backup restores</a>' in got
+    assert "back-up-now.html" not in got and "tag-a-model" not in got                 # linked already; another topic
+    assert 'href="../how-do-i/index.html">Every How do I task' in got
+    assert W._related_tasks(W.Page("concepts/index.html", "Concepts", "", "concepts/index.html", group="x"), pages) == ""
+    assert W._related_tasks(W.Page("roles/user.html", "Architects", "", "roles/index.html", group="Backups and recovery"), pages) == ""
+
+
+def test_questions_and_how_do_i_point_to_each_other():
+    src = (REPO / "tools/build_website.py").read_text(encoding="utf-8")
+    assert '<a href="how-do-i/index.html">see them as tiles by role on' in src and '<a href="../faq.html">Questions</a>' in src
+
+
+def test_three_or_four_videos_sit_in_one_line_and_a_folder_shares_its_videos(tmp_path, monkeypatch):
+    """Owner, 11:20: "Integrate page can have 3 videos in one line ... Platform can have 4 videos in one line"."""
+    v = [{"title": f"V{n}", "url": f"https://youtu.be/{chr(65 + n) * 11}"} for n in range(5)]
+    assert 'class="video-grid three"' in W._grid(v[:3]) and 'class="video-grid four"' in W._grid(v[:4])
+    assert 'class="video-grid four"' in W._grid(v) and 'class="video-grid"' in W._grid(v[:2])
+    _with(tmp_path, monkeypatch)
+    places = tmp_path / "places.json"
+    places.write_text(json.dumps({"pages": {"integrate/*": ["the-story"], "integrate/rest-api.html": ["01-introduction"]}}),
+                      encoding="utf-8")
+    monkeypatch.setattr(S, "places", lambda path=places: json.loads(path.read_text(encoding="utf-8"))["pages"])
+    got = W._place_videos("integrate/rest-api.html")
+    assert [x["id"] for x in got] == ["LA_mnN-Repo", "y3nf3lEmX08"]                   # its own first, then the folder's
+    assert W._place_videos("integrate/index.html") == []                                # the index page: only its own

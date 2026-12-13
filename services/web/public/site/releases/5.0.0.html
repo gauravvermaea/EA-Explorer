@@ -52,6 +52,7 @@
 <h2 id="fixed-while-testing">Fixed while testing</h2>
 <ul><li>The clean rebuild stopped at the Reports image: it asked for an image library (Pillow 13) that Superset 6.1.0 cannot run. Superset's own version is kept; its findings are accepted until the version review on 1 Feb 2027, because the features that use it are off (R5.23, D699).</li><li>After the clean rebuild the site could not be reached: one line of the front door's configuration (the web log's day) was written in a way nginx refuses, so it never started (R5.24).</li><li>Multi-factor sign-in turned off still asked for a code from people who had set one up when it was on: turning it off now also removes the codes EA Explorer asked people to set up (R5.25).</li><li>Database maintenance found the background tasks' index made twice: the extra one is removed (R5.28).</li></ul>
     
+    
   </article>
 </main>
 <footer class="foot">

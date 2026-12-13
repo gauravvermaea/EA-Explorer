@@ -171,3 +171,11 @@ details.videos.fold > summary::-webkit-details-marker { display: none; }
 details.videos.fold > summary h2 { display: flex; align-items: baseline; gap: 10px; }
 details.videos.fold > summary h2::before { content: "\25B8"; color: var(--accent); transition: transform .15s; display: inline-block; }
 details.videos.fold[open] > summary h2::before { transform: rotate(90deg); }
+/* three or four videos in one line where a page has that many (D1169, 11:20); the related How do I tasks */
+.video-grid.three { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px; }
+.video-grid.three .video-player .t { font-size: 14px; }
+@media (max-width: 760px) { .video-grid.three { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+.related-tasks { margin-top: 28px; padding-top: 6px; border-top: 1px solid var(--line); }
+.related-tasks ul { padding-left: 20px; } .related-tasks li { margin: 4px 0; }
+p.cross { margin: 0 0 12px; }
+@media print { .related-tasks { display: none; } }
