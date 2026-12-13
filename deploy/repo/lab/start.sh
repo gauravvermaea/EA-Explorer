@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# The Lab's codespace (Release 19, D1171, D1174, D1177 to D1179, D1181, D1183): EA Explorer to try in the browser. Run by .devcontainer/lab/devcontainer.json:
+# The Lab's codespace (Release 19, D1171, D1174, D1177 to D1179, D1181, D1183, D1185): EA Explorer to try in the browser. Run by .devcontainer/lab/devcontainer.json:
 #   bash lab/start.sh prepare     when the codespace is made: Docker, the Lab's config (eax init lab, once), its addresses
 #   bash lab/start.sh background  at every start of the codespace: prepare, then EA Explorer started in the background,
 #                                 so nothing waits for the editor (D1179: in a browser the editor may never connect)
@@ -20,6 +20,7 @@ what="${1:-up}"
 # editor's and gh codespace ssh's connection. By hand (up, watch) it shows here too.
 case "$what" in
   prepare|create|start|background) exec >>work/lab-start.log 2>&1 </dev/null ;;
+  prebuild) exec > >(tee -a work/lab-start.log) 2>&1 </dev/null ;;
   *) exec > >(tee -a work/lab-start.log) 2>&1 ;;
 esac
 export EAX_NONINTERACTIVE=1
@@ -104,6 +105,22 @@ up() {
   fi
 }
 
+# Fetched ahead (D1185): run by onCreateCommand, so in a GitHub prebuild of the codespace (the repository's Settings,
+# Codespaces, Set up prebuild) the images are already in the codespace a visitor gets, and the first start skips the
+# several GB of downloads that starved the editor. No eax init here: every codespace still makes its own passwords
+# when it starts (prepare). Without a prebuild it runs while the codespace is made, before the editor opens.
+prebuild() {
+  for _ in $(seq 1 60); do docker info >/dev/null 2>&1 && break; sleep 2; done
+  docker info >/dev/null 2>&1 || { echo "Docker is not running yet: the images are fetched at the first start instead."; return 0; }
+  echo "Fetching EA Explorer's images ahead of the first start..."
+  eax images pull --missing || echo "Not every image was fetched now: the first start fetches the rest."
+  for v in NGINX POSTGRES VALKEY MAYAN; do
+    img=$(sed -n "s/^EAX_IMAGE_${v}=//p" deploy/templates/eaexplorer.lab.env | head -n 1)
+    [ -n "$img" ] && { docker image inspect "$img" >/dev/null 2>&1 || docker pull -q "$img" || true; }
+  done
+  echo "Images fetched."
+}
+
 background() {
   prepare
   # a session of its own, every output closed: the codespace's step ends at once and nothing of it is held
@@ -133,8 +150,9 @@ watch() {
 
 case "$what" in
   prepare|create|start) prepare ;;
+  prebuild) prebuild ;;
   background) background ;;
   up) up ;;
   watch) watch ;;
-  *) echo "Usage: bash lab/start.sh prepare|background|up|watch"; exit 2 ;;
+  *) echo "Usage: bash lab/start.sh prebuild|prepare|background|up|watch"; exit 2 ;;
 esac

@@ -150,6 +150,13 @@
     "id": "NA0KI3x5Aeg"
    }
   ],
+  "21-troubleshooting": [
+   {
+    "title": "Error code guide and Troubleshooting guide for administrators",
+    "url": "https://www.youtube.com/watch?v=emqp1oA7hmU",
+    "id": "emqp1oA7hmU"
+   }
+  ],
   "22-ai-and-mcp": [
    {
     "title": "AI and MCP user guide",
@@ -169,6 +176,13 @@
     "title": "Security best practice guide and Security and performance testing guide",
     "url": "https://www.youtube.com/watch?v=ks4I0pnZHEU",
     "id": "ks4I0pnZHEU"
+   }
+  ],
+  "25-error-codes": [
+   {
+    "title": "Error code guide and Troubleshooting guide for administrators",
+    "url": "https://www.youtube.com/watch?v=emqp1oA7hmU",
+    "id": "emqp1oA7hmU"
    }
   ],
   "26-security-and-performance-testing": [
@@ -299,6 +313,11 @@
    "title": "Security best practice guide and Security and performance testing guide",
    "url": "https://www.youtube.com/watch?v=ks4I0pnZHEU",
    "id": "ks4I0pnZHEU"
+  },
+  "Eroro_and_Debugging_How_to_Trace_an_Error_Code": {
+   "title": "Error code guide and Troubleshooting guide for administrators",
+   "url": "https://www.youtube.com/watch?v=emqp1oA7hmU",
+   "id": "emqp1oA7hmU"
   },
   "accept-a-delivery": {
    "title": "How do I accept a delivery",

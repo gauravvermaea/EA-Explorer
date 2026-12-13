@@ -210,6 +210,10 @@ def test_the_codespace_is_made_and_started_by_the_lab_script():
     # for the editor (in a browser it may never connect); the editor, when it connects, only shows how far it has got
     assert dc["postCreateCommand"] == "bash lab/start.sh prepare" and dc["postStartCommand"] == "bash lab/start.sh background"
     assert dc["postAttachCommand"] == "bash lab/start.sh watch"
+    # D1185: the images fetched in onCreateCommand, which a GitHub prebuild runs, with no eax init (no shared passwords)
+    assert dc["onCreateCommand"] == "bash lab/start.sh prebuild"
+    pre = re.search(r"(?s)\nprebuild\(\) \{.*?\n\}", _text("deploy/repo/lab/start.sh")).group(0)
+    assert "eax images pull --missing" in pre and "eax init" not in pre and "MAYAN" in pre
     assert "ghcr.io/devcontainers/features/sshd:1" in dc["features"]
     start = _text("deploy/repo/lab/start.sh")
     assert start.startswith("#!/usr/bin/env bash") and "set -euo pipefail" in start
