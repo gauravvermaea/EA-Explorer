@@ -60,19 +60,30 @@ def test_a_path_lists_every_tutorial_and_links_only_the_written_ones(tmp_path, m
     assert "1 of 2 tutorials ready" in by["tutorials/index.html"]["extra_html"]
 
 
-def test_a_lesson_downloads_its_files_from_the_tutorials_repository_at_the_release_tag(tmp_path, monkeypatch):
-    """Its files at the tag v<version> once the tutorials repository has it, else on main (between releases)."""
+def test_a_lesson_downloads_its_files_from_the_tutorials_repository_main_whatever_the_release(tmp_path, monkeypatch):
+    """Its files on main, whatever release tags the tutorials repository has (D1172; owner, 13 Dec 2026, 11:55: "Please
+    ensure pdf and excel etc files are proper and not dependent on version"; it was the release's tag, D1130)."""
     where = _repo(tmp_path)
-    rows, _ = _pages(where, monkeypatch, tmp_path)
-    page = next(r for r in rows if r["out"] == "tutorials/f-02-import-from-excel.html")
-    assert f"{T.REPO_URL}/raw/main/files/F-02/protea-starter.xlsx" in page["extra_html"]
     (where / ".git" / "refs" / "tags").mkdir(parents=True)
     (where / ".git" / "refs" / "tags" / "v17.1.0").write_text("0" * 40, encoding="utf-8")
     rows, _ = _pages(where, monkeypatch, tmp_path)
     page = next(r for r in rows if r["out"] == "tutorials/f-02-import-from-excel.html")
-    assert f"{T.REPO_URL}/raw/v17.1.0/files/F-02/protea-starter.xlsx" in page["extra_html"]
+    assert f"{T.REPO_URL}/raw/main/files/F-02/protea-starter.xlsx" in page["extra_html"]
+    assert "/v17.1.0/" not in page["extra_html"] and f"{T.REPO_URL}/tree/main/files/F-02" in page["extra_html"]
     assert "[Load data from Excel](../how-do-i/load-data-from-excel.html)" in page["body_md"]
     assert page["printable"] and page["section"] == "tutorials/index.html"
+
+
+def test_a_lesson_with_no_files_links_no_folder(tmp_path, monkeypatch):
+    """P-01 on the website pointed to files/P-01, which does not exist (owner, 13 Dec 2026, 11:55: "there is no file. Can
+    we fix these links"; D1172): a lesson with no files says so and links no folder."""
+    where = _repo(tmp_path)
+    (where / "lessons" / "f-01-install-lite.md").write_text(
+        "---\nid: F-01\ntitle: Install Lite\nsummary: Get it running.\n---\n\n## Steps\n\n1. Install it.\n", encoding="utf-8")
+    rows, _ = _pages(where, monkeypatch, tmp_path)
+    page = next(r for r in rows if r["out"] == "tutorials/f-01-install-lite.html")
+    assert "None: it starts from what you already have." in page["extra_html"]
+    assert "/tree/" not in page["extra_html"] and "files/F-01" not in page["extra_html"]
 
 
 def test_every_lesson_starts_with_finding_your_way(tmp_path, monkeypatch):

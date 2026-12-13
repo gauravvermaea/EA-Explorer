@@ -171,14 +171,9 @@ def workbook(where: Path, path_id: str) -> str | None:
 
 
 def ref(where: Path, version: str) -> str:
-    """Where the downloads point: the tag v<version> once the tutorials repository has it (the release's own files,
-    tagged with each release), else main (between releases, while a phase's files are new)."""
-    tag = f"v{version}"
-    git = where / ".git"
-    packed = git / "packed-refs"
-    if (git / "refs" / "tags" / tag).is_file() or (packed.is_file() and f"refs/tags/{tag}\n" in
-                                                    packed.read_text(encoding="utf-8", errors="replace") + "\n"):
-        return tag
+    """Where the downloads point: always main (D1172; owner, 13 Dec 2026, 11:55: "Please ensure pdf and excel etc files
+    are proper and not dependent on version"). It was the release's tag (D1130), so a lesson's links changed with
+    every release; the tags are still made with each release, for anyone who wants that release's files."""
     return "main"
 
 
@@ -227,8 +222,8 @@ def made_pages(where: Path, version: str, titles: dict[str, tuple[str, str]], ro
              "starting files to load from Excel and its answers to check your work against; each path has a printed "
              "workbook. Start with Foundation.\n\n"
              f"The lessons and their files are kept in their own repository, [EA-Explorer-Tutorials]({REPO_URL}) "
-             "(free to reuse under CC BY 4.0), so the EA Explorer code does not carry them. Each EA Explorer release's "
-             "files are kept at its tag there.")
+             "(free to reuse under CC BY 4.0), so the EA Explorer code does not carry them. The downloads are always "
+             "the newest files there.")
     pages.append({"out": INDEX, "title": "Tutorials", "body_md": intro, "section": INDEX,
                   "summary": "Learn EA Explorer by doing it: paths for every role, each tutorial a lesson with its files.",
                   "roles": [], "group": "", "source": "", "printable": False,
@@ -258,10 +253,12 @@ def made_pages(where: Path, version: str, titles: dict[str, tuple[str, str]], ro
             files = [("Starting file", n) for n in t.get("start", [])] + [("Answers", n) for n in t.get("answers", [])]
             rows = "".join(f'<li>{kind}: <a href="{html.escape(_raw(at, f"files/{t["id"]}/{n}"))}">'
                            f'{html.escape(n)}</a></li>' for kind, n in files)
+            # the folder only when the lesson has files: one with none has no folder there, and its link was a 404
+            # (owner, 13 Dec 2026, 11:55, P-01: "there is no file. Can we fix these links"; D1172)
             box = ('<aside class="tutorial-files"><strong>Files for this tutorial</strong>'
                    + (f"<ul>{rows}</ul>" if rows else "<p>None: it starts from what you already have.</p>")
-                   + f'<p class="quiet small">From <a href="{REPO_URL}/tree/{at}/files/{t["id"]}">'
-                   f'EA-Explorer-Tutorials, {at}</a>.</p></aside>')
+                   + (f'<p class="quiet small">From <a href="{REPO_URL}/tree/{at}/files/{t["id"]}">'
+                      f'EA-Explorer-Tutorials, files/{t["id"]}</a>.</p>' if rows else "") + "</aside>")
             prev = written[i - 1] if i else None
             nxt = written[i + 1] if i + 1 < len(written) else None
             nav = ('<nav class="tutorial-nav">'
@@ -292,7 +289,7 @@ def workbook_specs(where: Path) -> list[dict]:
         specs.append({"id": f"Tutorials-{p['id']}", "title": f"Tutorials: {p['title']}", "audience": p["for"],
                       "purpose": (f"{p['summary']} Each tutorial is a lesson to follow in EA Explorer on the Protea "
                                   "Insurance sample data; its starting files and answers are in the EA-Explorer-Tutorials "
-                                  f"repository ({REPO_URL}), under files/, at the tag for your release."),
+                                  f"repository ({REPO_URL}), under files/."),
                       "chapters": chapters})
     return specs
 
