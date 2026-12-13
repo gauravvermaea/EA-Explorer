@@ -279,3 +279,17 @@ def test_the_labs_compose_file_never_touches_an_installation_that_is_not_the_lab
         monkeypatch.setattr(core, "setting", lambda k, d="", v=value: v if k == "EAX_LAB" else d)
         args = core._compose_base(["up"])
         assert ("deploy/compose/docker-compose.lab.yml" in args) is wanted, value
+
+
+def test_the_lab_page_shows_what_opening_it_looks_like():
+    """Owner, 13 Dec 2026, 19:01: "can u also add it in the description when they launch codespace with screen shots?"
+    (D1180): lab.html shows each picture of opening the Lab that is there, in order, with what it shows."""
+    spec = importlib.util.spec_from_file_location("build_website_d1180", REPO / "tools/build_website.py")
+    bw = importlib.util.module_from_spec(spec)
+    sys.modules["build_website_d1180"] = bw
+    spec.loader.exec_module(bw)
+    shots = bw.lab_shots()
+    for name in ("lab-1-editor.png", "lab-2-ports.png", "lab-3-ready.png"):
+        assert (REPO / "docs/site/shots" / name).is_file() and f'src="shots/{name}"' in shots, name
+    assert shots.index("lab-1-editor") < shots.index("lab-2-ports") < shots.index("lab-3-ready")
+    assert "lab-shot" in bw.lab_page().extra_html and ".lab-shot img" in _text("docs/site/assets/site.css")

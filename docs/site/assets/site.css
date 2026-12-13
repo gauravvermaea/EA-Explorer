@@ -192,3 +192,5 @@ a.launch-lab:hover { filter: brightness(1.1); }
 .lab-notice ul { margin: 6px 0 12px 20px; padding: 0; }
 a.lab-go { display: inline-block; padding: 9px 16px; border-radius: 8px; background: var(--accent); color: #fff; text-decoration: none; font-weight: 600; }
 @media print { .top-right { display: none; } }
+/* the Lab's pictures (D1180) */
+.lab-shot { margin: 18px 0; } .lab-shot img { max-width: 100%; height: auto; border: 1px solid var(--line); border-radius: 6px; } .lab-shot figcaption { margin-top: 6px; color: var(--muted, #667); }

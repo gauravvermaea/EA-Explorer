@@ -159,6 +159,28 @@ LAB_URL = ("https://codespaces.new/gauravvermaea/EA-Explorer-Deploy?quickstart=1
            "&devcontainer_path=.devcontainer%2Flab%2Fdevcontainer.json")
 
 
+# What a visitor sees when they open the Lab, in order (owner, 13 Dec 2026, 19:01: "can u also add it in the description
+# when they launch codespace with screen shots?", D1180): docs/site/shots/lab-*.png, each shown when it is there
+LAB_SHOTS = (
+    ("lab-0-create.png", "GitHub asks you to create the codespace: Create codespace."),
+    ("lab-1-editor.png", "The codespace opens in an editor in your browser. You do not need it: EA Explorer starts by "
+                         "itself. At the bottom, the Ports tab lists EA Explorer (port 8000), Reports (8001) and "
+                         "Documents (8002)."),
+    ("lab-2-ports.png", "If no tab opens by itself: the Ports tab, port 8000 (EA Explorer), and the globe icon or the "
+                        "address beside it."),
+    ("lab-25-starting.png", "EA Explorer's tab shows a starting page first; it turns into EA Explorer when it is ready."),
+    ("lab-3-ready.png", "EA Explorer is ready: you are its Super Admin, with no sign-in, and the status at the top right "
+                        "says All up."),
+)
+
+
+def lab_shots() -> str:
+    """The pictures of opening the Lab, those that are there (pure but for the folder)."""
+    figs = [f'<figure class="shot lab-shot"><img src="shots/{n}" alt="{html.escape(c)}" loading="lazy">'
+            f"<figcaption>{html.escape(c)}</figcaption></figure>" for n, c in LAB_SHOTS if (SHOTS / n).is_file()]
+    return ('<h2 id="what-you-see">What you will see</h2>' + "".join(figs)) if figs else ""
+
+
 def lab_page() -> Page:
     """lab.html: what the Lab is and needs, then the way in (D1171): a notice first, as the owner asked."""
     notice = (
@@ -198,7 +220,8 @@ def lab_page() -> Page:
           "To install EA Explorer for real, on a laptop, a server or in the cloud, use "
           f"[the deploy page]({DEPLOY}).")
     return Page("lab.html", "Launch the Lab", md, "lab.html", "EA Explorer to try in your browser: your own copy in a "
-                "GitHub Codespace, with the sample data, nothing installed.", printable=False, extra_html=notice)
+                "GitHub Codespace, with the sample data, nothing installed.", printable=False,
+                extra_html=notice + lab_shots())
 
 
 def _lab_button(page) -> str:
