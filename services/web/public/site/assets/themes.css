@@ -1,5 +1,5 @@
-/* The website's themes: the application's own (services/api/eax/branding_themes, made by tools/build_website.py,
-   D1169). Chosen in the top bar; nothing chosen, the computer's light or dark (site.css). */
+/* The website's themes: the application's own (services/api/eax/branding_themes, tools/site_themes.py, D1169).
+   Chosen in the top bar; nothing chosen, the computer's light or dark (site.css). */
 html[data-theme="standard"] { --ink: #1d2733; --quiet: #5b6775; --line: #d9dee5; --bg: #f6f7f9; --card: #ffffff; --accent: #1f5fb8; --accent-soft: #e8f0fb; --ok: #1e7b3c; --bad: #b3261e; font-family: system-ui, -apple-system, "Segoe UI", Roboto, Arial, sans-serif; --warn: #8a4b00; --warn-soft: #fff4d6; color-scheme: light; }
 html[data-theme="standard"], html[data-theme="standard"] body { font-family: system-ui, -apple-system, "Segoe UI", Roboto, Arial, sans-serif; }
 html[data-theme="dark"] { --ink: #e4e8ed; --quiet: #a5afba; --line: #3a434d; --bg: #161b21; --card: #1f262e; --accent: #6ea8f7; --accent-soft: #1e3352; --ok: #6cc788; --bad: #f2867e; font-family: system-ui, -apple-system, "Segoe UI", Roboto, Arial, sans-serif; color-scheme: dark; --warn: #ffcf7a; --warn-soft: #3a2e14; }
