@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# The Lab's codespace (Release 19, D1171, D1174, D1177 to D1179): EA Explorer to try in the browser. Run by .devcontainer/lab/devcontainer.json:
+# The Lab's codespace (Release 19, D1171, D1174, D1177 to D1179, D1181): EA Explorer to try in the browser. Run by .devcontainer/lab/devcontainer.json:
 #   bash lab/start.sh prepare     when the codespace is made: Docker, the Lab's config (eax init lab, once), its addresses
 #   bash lab/start.sh background  at every start of the codespace: prepare, then EA Explorer started in the background,
 #                                 so nothing waits for the editor (D1179: in a browser the editor may never connect)
@@ -14,10 +14,16 @@
 set -euo pipefail
 cd "$(dirname "$0")/.."
 mkdir -p work
-exec > >(tee -a work/lab-start.log) 2>&1
+what="${1:-up}"
+# The codespace's own steps (prepare, background) write only to the log file and let go of the codespace's output at
+# once (D1181): a pipe to tee kept open behind a background start can hold the codespace's start-up, and with it the
+# editor's and gh codespace ssh's connection. By hand (up, watch) it shows here too.
+case "$what" in
+  prepare|create|start|background) exec >>work/lab-start.log 2>&1 </dev/null ;;
+  *) exec > >(tee -a work/lab-start.log) 2>&1 ;;
+esac
 export EAX_NONINTERACTIVE=1
 eax() { bash ./eaxpy.sh "$@"; }   # bash: a checkout from Windows may not keep it executable
-what="${1:-up}"
 echo "== $(date -u '+%Y-%m-%d %H:%M:%S') UTC: lab/start.sh ${what}"
 
 screens_url() {
@@ -100,7 +106,8 @@ up() {
 
 background() {
   prepare
-  setsid nohup bash lab/start.sh up >/dev/null 2>&1 < /dev/null &
+  # a session of its own, every output closed: the codespace's step ends at once and nothing of it is held
+  setsid -f bash lab/start.sh up </dev/null >/dev/null 2>&1
   echo "EA Explorer is starting in the background: it opens in its own tab; tail -f work/lab-start.log shows how far."
 }
 

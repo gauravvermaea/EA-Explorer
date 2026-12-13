@@ -202,7 +202,9 @@ def test_the_codespace_is_made_and_started_by_the_lab_script():
     assert "delete this codespace" in start
     # D1179: the starting page while it starts, taken away whatever happens; one start at a time; in the background
     assert "work/proxy/maintenance" in start and "trap 'rm -f work/proxy/maintenance' EXIT" in start
-    assert "flock -n 9" in start and "setsid nohup bash lab/start.sh up" in start
+    assert "flock -n 9" in start and "setsid -f bash lab/start.sh up </dev/null >/dev/null 2>&1" in start
+    # D1181: the codespace's own steps write to the log file only, no pipe to tee left holding its start-up
+    assert "prepare|create|start|background) exec >>work/lab-start.log 2>&1 </dev/null ;;" in start
     assert re.search(r"(?m)^  background\) background ;;$", start) and re.search(r"(?m)^  watch\) watch ;;$", start)
     assert "tee -a work/lab-start.log" in start and "free -h" in start and "docker stats --no-stream" in start
     # D1177: Docker below the editor's priority, before EA Explorer starts, best effort (no sudo: nothing changes)
