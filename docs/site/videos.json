@@ -1,4 +1,479 @@
 {
-  "about": "The How do I videos that are out (R9.1, D838): the How do I page's name and the video's address. The Questions page shows 'Coming soon' for every page not listed here.",
-  "videos": {}
+ "about": "The published videos, made from videos/EA Explorer YouTube videos.xlsx by eax site build (tools/site_videos.py, D1169); do not edit by hand.",
+ "playlists": {},
+ "videos": {
+  "accept-a-delivery": "https://www.youtube.com/watch?v=1Cq2hZfWKFc"
+ },
+ "guides": {
+  "01-overview": [
+   {
+    "title": "Overview: capabilities and roles",
+    "url": "https://www.youtube.com/watch?v=Eqw8RxFJjWI",
+    "id": "Eqw8RxFJjWI"
+   }
+  ],
+  "02-architecture-and-platform-developer": [
+   {
+    "title": "System architecture and platform developer guide",
+    "url": "https://www.youtube.com/watch?v=3s0ZIygKqFI",
+    "id": "3s0ZIygKqFI"
+   },
+   {
+    "title": "System architecture and platform developer guide",
+    "url": "https://www.youtube.com/watch?v=1OPdOoiADFk",
+    "id": "1OPdOoiADFk"
+   }
+  ],
+  "03-install": [
+   {
+    "title": "Install guide",
+    "url": "https://www.youtube.com/watch?v=bVwY2AbMoJc",
+    "id": "bVwY2AbMoJc"
+   }
+  ],
+  "04-system-admin": [
+   {
+    "title": "System administrator guide",
+    "url": "https://www.youtube.com/watch?v=UmrHVCc1XXc",
+    "id": "UmrHVCc1XXc"
+   }
+  ],
+  "05-day-to-day-operations": [
+   {
+    "title": "Day-to-day operations guide",
+    "url": "https://www.youtube.com/watch?v=2duhLSXwums",
+    "id": "2duhLSXwums"
+   }
+  ],
+  "06-tuning-and-optimisation": [
+   {
+    "title": "Tuning and optimisation guide",
+    "url": "https://www.youtube.com/watch?v=OLZoyuVcXDQ",
+    "id": "OLZoyuVcXDQ"
+   }
+  ],
+  "07-model-admin": [
+   {
+    "title": "Administrator guide for models",
+    "url": "https://www.youtube.com/watch?v=OuYoXBob1vw",
+    "id": "OuYoXBob1vw"
+   }
+  ],
+  "08-project-admin": [
+   {
+    "title": "Administrator guide for projects",
+    "url": "https://www.youtube.com/watch?v=fznCMbDAA0g",
+    "id": "fznCMbDAA0g"
+   }
+  ],
+  "09-architects": [
+   {
+    "title": "Architects' guide",
+    "url": "https://www.youtube.com/watch?v=UmwRrGhXeow",
+    "id": "UmwRrGhXeow"
+   }
+  ],
+  "10-industry-expert": [
+   {
+    "title": "Industry expert guide: making an industry model",
+    "url": "https://www.youtube.com/watch?v=b3toN3W2uu4",
+    "id": "b3toN3W2uu4"
+   }
+  ],
+  "11-developer": [
+   {
+    "title": "Developer guide: connectors and integrations",
+    "url": "https://www.youtube.com/watch?v=3bUw15k6r34",
+    "id": "3bUw15k6r34"
+   }
+  ],
+  "12-disaster-recovery": [
+   {
+    "title": "Disaster recovery guide",
+    "url": "https://www.youtube.com/watch?v=P461M7EV96k",
+    "id": "P461M7EV96k"
+   }
+  ],
+  "13-site-pairing": [
+   {
+    "title": "Site pairing for hot-standby DR",
+    "url": "https://www.youtube.com/watch?v=rDO6l5sFvRg",
+    "id": "rDO6l5sFvRg"
+   }
+  ],
+  "14-emergency": [
+   {
+    "title": "Emergency guide",
+    "url": "https://www.youtube.com/watch?v=urfTK-p9ulo",
+    "id": "urfTK-p9ulo"
+   }
+  ],
+  "15-eax-commands": [
+   {
+    "title": "EAX command guide",
+    "url": "https://www.youtube.com/watch?v=qPKjkMzmhn8",
+    "id": "qPKjkMzmhn8"
+   }
+  ],
+  "16-jenkins": [
+   {
+    "title": "Jenkins guide",
+    "url": "https://www.youtube.com/watch?v=yEWymXVKeA0",
+    "id": "yEWymXVKeA0"
+   }
+  ],
+  "17-example-project": [
+   {
+    "title": "An example project, end to end",
+    "url": "https://www.youtube.com/watch?v=5sXbKVbopJI",
+    "id": "5sXbKVbopJI"
+   }
+  ],
+  "18-testing-the-installation": [
+   {
+    "title": "Guide to testing the installation",
+    "url": "https://www.youtube.com/watch?v=JfcMDqM1In4",
+    "id": "JfcMDqM1In4"
+   }
+  ],
+  "19-testing-backup-and-dr": [
+   {
+    "title": "Guide to testing backup and DR",
+    "url": "https://www.youtube.com/watch?v=DQ6uF_KdZE0",
+    "id": "DQ6uF_KdZE0"
+   }
+  ],
+  "20-upgrade": [
+   {
+    "title": "Upgrade guide",
+    "url": "https://www.youtube.com/watch?v=NA0KI3x5Aeg",
+    "id": "NA0KI3x5Aeg"
+   }
+  ],
+  "22-ai-and-mcp": [
+   {
+    "title": "AI and MCP user guide",
+    "url": "https://www.youtube.com/watch?v=LJXSWub7-ko",
+    "id": "LJXSWub7-ko"
+   }
+  ],
+  "23-keycloak-identity": [
+   {
+    "title": "Setting up Keycloak with your directory or identity provider",
+    "url": "https://www.youtube.com/watch?v=jEer7IaW8m4",
+    "id": "jEer7IaW8m4"
+   }
+  ],
+  "24-security": [
+   {
+    "title": "Security best practice guide and Security and performance testing guide",
+    "url": "https://www.youtube.com/watch?v=ks4I0pnZHEU",
+    "id": "ks4I0pnZHEU"
+   }
+  ],
+  "26-security-and-performance-testing": [
+   {
+    "title": "Security best practice guide and Security and performance testing guide",
+    "url": "https://www.youtube.com/watch?v=ks4I0pnZHEU",
+    "id": "ks4I0pnZHEU"
+   }
+  ]
+ },
+ "named": {
+  "0001 - EA_Explorer_Overview": {
+   "title": "Overview: capabilities and roles",
+   "url": "https://www.youtube.com/watch?v=Eqw8RxFJjWI",
+   "id": "Eqw8RxFJjWI"
+  },
+  "0002 - Deva and arch EA_Explorer__Developer_Guide": {
+   "title": "System architecture and platform developer guide",
+   "url": "https://www.youtube.com/watch?v=3s0ZIygKqFI",
+   "id": "3s0ZIygKqFI"
+  },
+  "0002 - Developer Guide and  gitA_Explorer_Dev_Guide": {
+   "title": "System architecture and platform developer guide",
+   "url": "https://www.youtube.com/watch?v=1OPdOoiADFk",
+   "id": "1OPdOoiADFk"
+  },
+  "0003 - Install guide": {
+   "title": "Install guide",
+   "url": "https://www.youtube.com/watch?v=bVwY2AbMoJc",
+   "id": "bVwY2AbMoJc"
+  },
+  "0004_Admin_Guide__EA_Explorer": {
+   "title": "System administrator guide",
+   "url": "https://www.youtube.com/watch?v=UmrHVCc1XXc",
+   "id": "UmrHVCc1XXc"
+  },
+  "0005_EA_Explorer__Operator_s_Manual": {
+   "title": "Day-to-day operations guide",
+   "url": "https://www.youtube.com/watch?v=2duhLSXwums",
+   "id": "2duhLSXwums"
+  },
+  "0006_EA_Explorer_Optimization": {
+   "title": "Tuning and optimisation guide",
+   "url": "https://www.youtube.com/watch?v=OLZoyuVcXDQ",
+   "id": "OLZoyuVcXDQ"
+  },
+  "0007_EA_Explorer__Model_Admin_Guide": {
+   "title": "Administrator guide for models",
+   "url": "https://www.youtube.com/watch?v=OuYoXBob1vw",
+   "id": "OuYoXBob1vw"
+  },
+  "0008_EA_Explorer_Data_Blueprint": {
+   "title": "Administrator guide for projects",
+   "url": "https://www.youtube.com/watch?v=fznCMbDAA0g",
+   "id": "fznCMbDAA0g"
+  },
+  "0009-EA_Explorer_Guide": {
+   "title": "Architects' guide",
+   "url": "https://www.youtube.com/watch?v=UmwRrGhXeow",
+   "id": "UmwRrGhXeow"
+  },
+  "0010_Build___Publish_Models": {
+   "title": "Industry expert guide: making an industry model",
+   "url": "https://www.youtube.com/watch?v=b3toN3W2uu4",
+   "id": "b3toN3W2uu4"
+  },
+  "0011_Developer_Guide__Integrations": {
+   "title": "Developer guide: connectors and integrations",
+   "url": "https://www.youtube.com/watch?v=3bUw15k6r34",
+   "id": "3bUw15k6r34"
+  },
+  "0012_EA_Explorer_DR_Masterclass": {
+   "title": "Disaster recovery guide",
+   "url": "https://www.youtube.com/watch?v=P461M7EV96k",
+   "id": "P461M7EV96k"
+  },
+  "013_EA_Explorer_Site_Pairing": {
+   "title": "Site pairing for hot-standby DR",
+   "url": "https://www.youtube.com/watch?v=rDO6l5sFvRg",
+   "id": "rDO6l5sFvRg"
+  },
+  "014_EA_Explorer_Emergency_Guide": {
+   "title": "Emergency guide",
+   "url": "https://www.youtube.com/watch?v=urfTK-p9ulo",
+   "id": "urfTK-p9ulo"
+  },
+  "015_Mastering_the_eax_Command": {
+   "title": "EAX command guide",
+   "url": "https://www.youtube.com/watch?v=qPKjkMzmhn8",
+   "id": "qPKjkMzmhn8"
+  },
+  "0016 - Jenkins_in_EA_Explorer": {
+   "title": "Jenkins guide",
+   "url": "https://www.youtube.com/watch?v=yEWymXVKeA0",
+   "id": "yEWymXVKeA0"
+  },
+  "0017 - The_Protea_Demo": {
+   "title": "An example project, end to end",
+   "url": "https://www.youtube.com/watch?v=5sXbKVbopJI",
+   "id": "5sXbKVbopJI"
+  },
+  "0018 - Testing_EA_Explorer": {
+   "title": "Guide to testing the installation",
+   "url": "https://www.youtube.com/watch?v=JfcMDqM1In4",
+   "id": "JfcMDqM1In4"
+  },
+  "0019_EA_Explorer__Backup___DR": {
+   "title": "Guide to testing backup and DR",
+   "url": "https://www.youtube.com/watch?v=DQ6uF_KdZE0",
+   "id": "DQ6uF_KdZE0"
+  },
+  "0020_Demystifying_EA_Explorer": {
+   "title": "Upgrade guide",
+   "url": "https://www.youtube.com/watch?v=NA0KI3x5Aeg",
+   "id": "NA0KI3x5Aeg"
+  },
+  "0022-AI_in_EA_Explorer": {
+   "title": "AI and MCP user guide",
+   "url": "https://www.youtube.com/watch?v=LJXSWub7-ko",
+   "id": "LJXSWub7-ko"
+  },
+  "0023_The_Master_Gatekeeper": {
+   "title": "Setting up Keycloak with your directory or identity provider",
+   "url": "https://www.youtube.com/watch?v=jEer7IaW8m4",
+   "id": "jEer7IaW8m4"
+  },
+  "0024_EA_Explorer_Security": {
+   "title": "Security best practice guide and Security and performance testing guide",
+   "url": "https://www.youtube.com/watch?v=ks4I0pnZHEU",
+   "id": "ks4I0pnZHEU"
+  },
+  "accept-a-delivery": {
+   "title": "How do I accept a delivery",
+   "url": "https://www.youtube.com/watch?v=1Cq2hZfWKFc",
+   "id": "1Cq2hZfWKFc"
+  },
+  "01-introduction": {
+   "title": "EA Explorer in two minutes",
+   "url": "https://www.youtube.com/watch?v=LA_mnN-Repo",
+   "id": "LA_mnN-Repo"
+  },
+  "02-a-day-at-protea-insurance": {
+   "title": "A day at Protea Insurance",
+   "url": "https://www.youtube.com/watch?v=lDXknCLnQe4",
+   "id": "lDXknCLnQe4"
+  },
+  "03-for-executive": {
+   "title": "EA Explorer for executives",
+   "url": "https://www.youtube.com/watch?v=Rw-QfZG8U7M",
+   "id": "Rw-QfZG8U7M"
+  },
+  "04-for-user": {
+   "title": "EA Explorer for architects",
+   "url": "https://www.youtube.com/watch?v=ptSTDpugqLQ",
+   "id": "ptSTDpugqLQ"
+  },
+  "05-for-project-admin": {
+   "title": "EA Explorer for project administrators",
+   "url": "https://www.youtube.com/watch?v=hN7voQDwcd0",
+   "id": "hN7voQDwcd0"
+  },
+  "06-for-model-admin": {
+   "title": "EA Explorer for model administrators",
+   "url": "https://www.youtube.com/watch?v=yAKUYGB2oPU",
+   "id": "yAKUYGB2oPU"
+  },
+  "07-for-industry-modeller": {
+   "title": "EA Explorer for industry modellers",
+   "url": "https://www.youtube.com/watch?v=_3y0DqisM5s",
+   "id": "_3y0DqisM5s"
+  },
+  "08-for-system-admin": {
+   "title": "EA Explorer for system administrators",
+   "url": "https://www.youtube.com/watch?v=OxmfHmmSRS4",
+   "id": "OxmfHmmSRS4"
+  },
+  "09-for-developer": {
+   "title": "EA Explorer for developers",
+   "url": "https://www.youtube.com/watch?v=l2-H5kJr1yI",
+   "id": "l2-H5kJr1yI"
+  },
+  "10-for-platform-developer": {
+   "title": "EA Explorer for platform developers",
+   "url": "https://www.youtube.com/watch?v=U1VSSPKHoq8",
+   "id": "U1VSSPKHoq8"
+  },
+  "11-scenario-planning-and-monte-carlo": {
+   "title": "Deciding under uncertainty",
+   "url": "https://www.youtube.com/watch?v=lMaHq6Oxebc",
+   "id": "lMaHq6Oxebc"
+  },
+  "12-discovery-with-your-ai": {
+   "title": "Discovery with your AI",
+   "url": "https://www.youtube.com/watch?v=aqT2xLcJCv0",
+   "id": "aqT2xLcJCv0"
+  },
+  "13-the-library": {
+   "title": "Never start from a blank page",
+   "url": "https://www.youtube.com/watch?v=3MZ4RyVjjZ8",
+   "id": "3MZ4RyVjjZ8"
+  },
+  "the-story": {
+   "title": "Northwind Insurance modernises claims: an enterprise architecture story in EA Explorer",
+   "url": "https://www.youtube.com/watch?v=y3nf3lEmX08",
+   "id": "y3nf3lEmX08"
+  },
+  "EA Explorer Governed Reality": {
+   "title": "EA Explorer Governed Reality",
+   "url": "https://www.youtube.com/watch?v=gUqfAguGALg",
+   "id": "gUqfAguGALg"
+  },
+  "EA Explorer AI Capabilities": {
+   "title": "EA Explorer AI Capabilities",
+   "url": "https://www.youtube.com/watch?v=3Mjn0W1Kz1k",
+   "id": "3Mjn0W1Kz1k"
+  },
+  "EA Explorer Runs the ADM": {
+   "title": "EA Explorer Runs the ADM",
+   "url": "https://www.youtube.com/watch?v=71H3ZmHYJQw",
+   "id": "71H3ZmHYJQw"
+  },
+  "EA Explorer Who does what": {
+   "title": "EA Explorer Who does what",
+   "url": "https://www.youtube.com/watch?v=2Wf0Lrqkl-8",
+   "id": "2Wf0Lrqkl-8"
+  },
+  "EA Explorer for Admins": {
+   "title": "EA Explorer for Admins",
+   "url": "https://www.youtube.com/watch?v=Mhjb3T62s0o",
+   "id": "Mhjb3T62s0o"
+  },
+  "EA Explorer For Architecture": {
+   "title": "EA Explorer For Architecture",
+   "url": "https://www.youtube.com/watch?v=yvGxcaBxEU0",
+   "id": "yvGxcaBxEU0"
+  },
+  "Want to see a full TOGAF ADM project in action? Meet the EA Explorer Protea Insurance Project": {
+   "title": "Want to see a full TOGAF ADM project in action? Meet the EA Explorer Protea Insurance Project",
+   "url": "https://www.youtube.com/watch?v=3T-0LkIiW1s",
+   "id": "3T-0LkIiW1s"
+  },
+  "EA Explorer Governance: Model Admins, Project Admins & Auditors": {
+   "title": "EA Explorer Governance: Model Admins, Project Admins & Auditors",
+   "url": "https://www.youtube.com/watch?v=A_KP-YwWhKc",
+   "id": "A_KP-YwWhKc"
+  },
+  "Integrating EA Explorer with external systems": {
+   "title": "Integrating EA Explorer with external systems",
+   "url": "https://www.youtube.com/watch?v=R8INYY00bB4",
+   "id": "R8INYY00bB4"
+  },
+  "Industry Reference Models for Enterprise Architects": {
+   "title": "Industry Reference Models for Enterprise Architects",
+   "url": "https://www.youtube.com/watch?v=xfPj6y-jivI",
+   "id": "xfPj6y-jivI"
+  },
+  "EA Explorer Architecture": {
+   "title": "EA Explorer Architecture",
+   "url": "https://www.youtube.com/watch?v=zE-tgYHNpAE",
+   "id": "zE-tgYHNpAE"
+  }
+ },
+ "sections": [
+  {
+   "title": "The Story",
+   "about": "Northwind Insurance modernises claims: an architecture vision from the first sign-in to the board's approval",
+   "videos": [
+    "the-story"
+   ]
+  },
+  {
+   "title": "Overview",
+   "about": "EA Explorer in a few minutes: what it is and what it does",
+   "videos": [
+    "EA Explorer Governed Reality",
+    "EA Explorer AI Capabilities",
+    "EA Explorer Runs the ADM",
+    "EA Explorer Who does what",
+    "EA Explorer for Admins",
+    "EA Explorer For Architecture",
+    "Want to see a full TOGAF ADM project in action? Meet the EA Explorer Protea Insurance Project",
+    "EA Explorer Governance: Model Admins, Project Admins & Auditors",
+    "Integrating EA Explorer with external systems",
+    "Industry Reference Models for Enterprise Architects",
+    "EA Explorer Architecture"
+   ]
+  },
+  {
+   "title": "EA Explorer at work",
+   "about": "Short stories of people at work in EA Explorer, one for each role",
+   "videos": [
+    "01-introduction",
+    "02-a-day-at-protea-insurance",
+    "03-for-executive",
+    "04-for-user",
+    "05-for-project-admin",
+    "06-for-model-admin",
+    "07-for-industry-modeller",
+    "08-for-system-admin",
+    "09-for-developer",
+    "10-for-platform-developer",
+    "11-scenario-planning-and-monte-carlo",
+    "12-discovery-with-your-ai",
+    "13-the-library"
+   ]
+  }
+ ]
 }

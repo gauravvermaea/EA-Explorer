@@ -1,0 +1,25 @@
+{
+ "about": "Which page of the website shows which video (D1169), besides the How do I pages and the printed guides, which find their own. A video is named by its file name without .mp4 (01-introduction), or, for an Overview video, by its title; the-story is the Northwind film. A video not published yet is left out until it is. Every video is also on the Videos page.",
+ "pages": {
+  "index.html": ["01-introduction", "the-story"],
+  "features.html": ["EA Explorer Governed Reality", "EA Explorer AI Capabilities"],
+  "roles/index.html": ["EA Explorer Who does what", "02-a-day-at-protea-insurance"],
+  "roles/executive.html": ["03-for-executive"],
+  "roles/user.html": ["04-for-user", "EA Explorer For Architecture"],
+  "roles/project-admin.html": ["05-for-project-admin"],
+  "roles/model-admin.html": ["06-for-model-admin"],
+  "roles/industry-modeller.html": ["07-for-industry-modeller", "Industry Reference Models for Enterprise Architects"],
+  "roles/system-admin.html": ["08-for-system-admin", "EA Explorer for Admins"],
+  "roles/developer.html": ["09-for-developer", "Integrating EA Explorer with external systems"],
+  "roles/platform-developer.html": ["10-for-platform-developer", "EA Explorer Architecture"],
+  "concepts/the-adm.html": ["EA Explorer Runs the ADM"],
+  "concepts/roles-and-access.html": ["EA Explorer Who does what"],
+  "concepts/governance-and-sign-off.html": ["EA Explorer Governance: Model Admins, Project Admins & Auditors"],
+  "concepts/ai-in-ea-explorer.html": ["EA Explorer AI Capabilities", "12-discovery-with-your-ai", "11-scenario-planning-and-monte-carlo"],
+  "concepts/industry-models.html": ["Industry Reference Models for Enterprise Architects", "13-the-library"],
+  "concepts/kinds-of-projects.html": ["Want to see a full TOGAF ADM project in action? Meet the EA Explorer Protea Insurance Project"],
+  "guides/start-an-architecture-project.html": ["Want to see a full TOGAF ADM project in action? Meet the EA Explorer Protea Insurance Project"],
+  "integrate/overview.html": ["Integrating EA Explorer with external systems"],
+  "platform/start-here.html": ["EA Explorer Architecture"]
+ }
+}

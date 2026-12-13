@@ -26,6 +26,67 @@
       if (b) { sshow(b); } else if (location.pathname.indexOf("/site/") === 0) { void sget("/api/v1/heartbeat").then(sshow); }
     });
   }
+  // the videos (D1169): they live on YouTube and play here, embedded: a player is a play button until it is pressed,
+  // then YouTube's privacy-enhanced player in its place, or a window over the page for a Watch button; the same on
+  // GitHub Pages and inside EA Explorer (/site/, whose front door allows that player). Only a page opened as a file
+  // from disk, where YouTube will not play, opens the video on YouTube.
+  var fromDisk = location.protocol === "file:";
+  var watchUrl = function (id) { return "https://www.youtube.com/watch?v=" + id; };
+  var frame = function (id, title) {
+    var f = document.createElement("iframe");
+    f.src = "https://www.youtube-nocookie.com/embed/" + encodeURIComponent(id) + "?autoplay=1&rel=0";
+    f.title = title || "Video";
+    f.setAttribute("allow", "accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share");
+    f.setAttribute("allowfullscreen", "");
+    f.setAttribute("referrerpolicy", "strict-origin-when-cross-origin");
+    return f;
+  };
+  var elsewhere = function (id) { window.open(watchUrl(id), "_blank", "noopener"); };
+  document.querySelectorAll(".video-player").forEach(function (fig) {
+    var id = fig.getAttribute("data-video"), b = fig.querySelector("button.play");
+    if (!id || !b) return;
+    b.addEventListener("click", function () {
+      if (fromDisk) { elsewhere(id); return; }
+      var box = document.createElement("div"); box.className = "frame";
+      box.appendChild(frame(id, fig.getAttribute("data-title")));
+      b.replaceWith(box);
+    });
+  });
+  var dialog = null;
+  var openDialog = function (id, title, url) {
+    if (!dialog) {
+      dialog = document.createElement("dialog"); dialog.className = "video-dialog";
+      dialog.innerHTML = '<div class="frame"></div><p><a target="_blank" rel="noopener">Watch on YouTube \u2197</a>' +
+        ' <button type="button" class="close">Close</button></p>';
+      dialog.querySelector(".close").addEventListener("click", function () { dialog.close(); });
+      dialog.addEventListener("close", function () { dialog.querySelector(".frame").textContent = ""; });
+      dialog.addEventListener("click", function (e) { if (e.target === dialog) dialog.close(); });
+      document.body.appendChild(dialog);
+    }
+    dialog.querySelector("a").href = url || watchUrl(id);
+    var box = dialog.querySelector(".frame"); box.textContent = ""; box.appendChild(frame(id, title));
+    if (dialog.showModal) { dialog.showModal(); } else { elsewhere(id); }
+  };
+  document.querySelectorAll("button.watch").forEach(function (b) {
+    b.addEventListener("click", function () {
+      var id = b.getAttribute("data-video");
+      if (!id) return;
+      if (fromDisk) { elsewhere(id); return; }
+      openDialog(id, b.getAttribute("data-title"), b.getAttribute("data-url"));
+    });
+  });
+  // the theme picker (D1169): assets/theme.js puts the chosen one on the page before it is drawn; this keeps it
+  document.querySelectorAll(".theme-pick select").forEach(function (sel) {
+    sel.value = document.documentElement.getAttribute("data-theme") || "";
+    sel.addEventListener("change", function () {
+      if (sel.value) { document.documentElement.setAttribute("data-theme", sel.value); }
+      else { document.documentElement.removeAttribute("data-theme"); }
+      try {
+        if (sel.value) { window.localStorage.setItem("eax-site-theme", sel.value); }
+        else { window.localStorage.removeItem("eax-site-theme"); }
+      } catch (e) { /* no storage here: the theme lasts for this page only */ }
+    });
+  });
   document.querySelectorAll("button.print").forEach(function (b) {
     b.addEventListener("click", function () { window.print(); });
   });

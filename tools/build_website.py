@@ -117,6 +117,58 @@ def _tutorials():
 
 
 TUT = _tutorials()
+
+
+def _site_videos():
+    """tools/site_videos.py: the published videos, from the owner's workbook, and the pages that show them (D1169)."""
+    import importlib.util
+    spec = importlib.util.spec_from_file_location("site_videos", Path(__file__).with_name("site_videos.py"))
+    mod = importlib.util.module_from_spec(spec)
+    sys.modules["site_videos"] = mod
+    spec.loader.exec_module(mod)
+    return mod
+
+
+SV = _site_videos()
+
+# the platform's own themes (D1169; owner, 13 Dec 2026, 10:49: "give the site themes drowpdown like the platform"): the
+# same files the application ships (services/api/eax/branding_themes), their colours and fonts on the website, in the
+# order and with the names the application gives them (eax/branding.py BUILT_IN; a test keeps the two in step)
+THEMES_DIR = ROOT / "services" / "api" / "eax" / "branding_themes"
+THEME_NAMES = {"standard": "Standard (light)", "dark": "Dark", "high-contrast": "High contrast", "corporate": "Corporate (muted)",
+               **{t: t.capitalize() for t in ("blue", "red", "green", "teal", "purple", "orange", "rose", "indigo", "gold",
+                                              "graphite", "navy", "sand")}}
+
+
+def themes_css() -> str:
+    """assets/themes.css: each theme's colours and font (the :root block of its file), on html[data-theme=<slug>]."""
+    out = ["/* The website's themes: the application's own (services/api/eax/branding_themes, made by tools/build_website.py,\n"
+           "   D1169). Chosen in the top bar; nothing chosen, the computer's light or dark (site.css). */"]
+    for slug in THEME_NAMES:
+        f = THEMES_DIR / f"{slug}.css"
+        if not f.is_file():
+            continue
+        m = re.search(r":root\s*\{([^}]*)\}", f.read_text(encoding="utf-8"))
+        if not m:
+            continue
+        body = " ".join(m.group(1).split())
+        dark = "color-scheme: dark" in body
+        extra = ("--warn: #ffcf7a; --warn-soft: #3a2e14;" if dark else
+                 "--warn: #8a4b00; --warn-soft: #fff4d6; color-scheme: light;")
+        out.append(f'html[data-theme="{slug}"] {{ {body} {extra} }}')
+        if "font-family" in body:
+            fam = re.search(r"font-family:\s*([^;]+);", body).group(1)
+            out.append(f'html[data-theme="{slug}"], html[data-theme="{slug}"] body {{ font-family: {fam}; }}')
+    out.append('html[data-theme="high-contrast"] a { text-decoration: underline; }')
+    out.append('html[data-theme="high-contrast"] :focus-visible { outline: 3px solid #ff8c00; outline-offset: 2px; }')
+    return "\n".join(out) + "\n"
+
+
+def _theme_pick() -> str:
+    return ('<label class="theme-pick"><span>Theme</span><select aria-label="The website\'s theme">'
+            '<option value="">Your computer\'s</option>'
+            + "".join(f'<option value="{s}">{html.escape(n)}</option>' for s, n in THEME_NAMES.items()
+                      if (THEMES_DIR / f"{s}.css").is_file()) + "</select></label>")
 TUTORIAL_PROBLEMS: list[str] = []
 WIKI = re.compile(r"\[\[([a-z0-9-]+)(?:\|([^\]]+))?\]\]")
 WIKI_MISSES: list[str] = []
@@ -551,7 +603,8 @@ def printed_guides_page() -> Page:
                 f'<span class="quiet small">{size}</span>' if g["bytes"] else
                 '<span class="quiet small">Not printed yet: <code>eax site pdfs</code></span>')
         rows.append(f'<li><strong>{html.escape(g["id"].split("-")[0])}. {html.escape(g["title"])}</strong>'
-                    f'<span class="who">For {html.escape(g["audience"])}</span><span>{html.escape(g["purpose"])}</span>{link}</li>')
+                    f'<span class="who">For {html.escape(g["audience"])}</span><span>{html.escape(g["purpose"])}</span>{link}'
+                    f'{_watch_buttons(guide_videos().get(g["id"], []))}</li>')
     return Page("printed-guides/index.html", "Printed guides",
                 f"The {len(printed_guides())} guides to print and keep, each with a cover, what it is for and a table of contents, made from "
                 "the same pages as this website, with a picture of every screen.", "printed-guides/index.html",
@@ -673,14 +726,17 @@ def _question(t: Page, frm: str, guides: list[dict], video: str) -> str:
     q = t.title[0].lower() + t.title[1:]
     words = " ".join([t.title, t.summary, t.group, re.sub(r"[`*#>|\[\]()_]", " ", t.body_md)[:600]]).lower()
     docs = [f'<a href="{_rel(frm, t.out)}">How do I: {html.escape(t.title)}</a> (with pictures, to print)']
+    gvids = guide_videos()
     for g in guides:
         name = f'{g["id"].split("-")[0]}. {html.escape(g["title"])}'
         docs.append((f'<a href="{_rel(frm, "manuals/" + g["file"])}" download>{name} (PDF)</a>' if g.get("bytes") else
                      f'<a href="{_rel(frm, "printed-guides/index.html")}">{name}</a>')
-                    + f' <span class="quiet small">chapter {html.escape(g["chapter"])}</span>')
+                    + f' <span class="quiet small">chapter {html.escape(g["chapter"])}</span>'
+                    + (" " + _watch_buttons(gvids.get(g["id"], [])) if gvids.get(g["id"]) else ""))
     # its own video once it is linked, else the channel (owner, 7 Dec 2026, 12:36: "I want this to be final as is and
     # point to the channels"; D1112)
-    vid = (f'<a href="{html.escape(video)}" target="_blank" rel="noopener">Watch the video ↗</a>' if video else
+    vid = ((_watch_buttons([{"title": t.title, "url": video}]) + " " if SV.youtube_id(video) else "")
+           + f'<a href="{html.escape(video)}" target="_blank" rel="noopener">Watch the video ↗</a>' if video else
            f'<a href="{YOUTUBE}" target="_blank" rel="noopener">Watch the videos on YouTube ↗</a>')
     return (f'<li data-roles="{html.escape(" ".join(t.roles))}" data-words="{html.escape(re.sub(r"\s+", " ", words))}">'
             f'<details><summary>How do I {html.escape(q)}?</summary>'
@@ -781,18 +837,96 @@ def playlists() -> dict[str, str]:
     return {k: v for k, v in (got.get("playlists") or {}).items() if isinstance(v, str) and v.startswith("https://")}
 
 
-def _video_html(page: Page) -> str:
-    """A How do I page's video, once it is on YouTube, and the playlists on the Videos page (D1103)."""
+# ---------------------------------------------------------------- the videos, played in the page (D1169)
+# The videos live on YouTube and are embedded (owner, 13 Dec 2026, 10:58). A player is a box with a play button: nothing
+# is fetched from YouTube until it is pressed; pressed, assets/site.js puts YouTube's privacy-enhanced player
+# (youtube-nocookie.com) in its place, on GitHub Pages and inside EA Explorer alike (the front door lets /site/ show that
+# player). The pages are static HTML: the addresses are written into them when the site is made.
+def _published() -> dict:
+    data = SV.load(VIDEOS)
+    named = data.get("named") if isinstance(data.get("named"), dict) else {}
+    return {k: v for k, v in named.items() if isinstance(v, dict) and SV.youtube_id(v.get("url", ""))}
+
+
+def guide_videos() -> dict[str, list[dict]]:
+    """Each printed guide's videos: {guide id: [{title, url, id}]} (one book in parts shows them all, D1169)."""
+    data = SV.load(VIDEOS).get("guides") or {}
+    return {g: [v for v in vs if isinstance(v, dict) and SV.youtube_id(v.get("url", ""))] for g, vs in data.items()
+            if isinstance(vs, list)}
+
+
+def _player(v: dict, link_words: str = "Watch on YouTube ↗") -> str:
+    vid, title, url = SV.youtube_id(v.get("url", "")), v.get("title", ""), v.get("url", "")
+    return (f'<figure class="video-player" data-video="{html.escape(vid)}" data-title="{html.escape(title)}">'
+            f'<button type="button" class="play" aria-label="Play the video: {html.escape(title)}">'
+            f'<span class="icon" aria-hidden="true">▶</span><span class="t">{html.escape(title)}</span></button>'
+            f'<figcaption><a href="{html.escape(url)}" target="_blank" rel="noopener">{link_words}</a></figcaption></figure>')
+
+
+def _watch_buttons(vs: list[dict]) -> str:
+    """Buttons that play a video in a window over the page (the printed guides, the Questions): "Watch the video" for
+    one; for more, each by its title, or "Watch video 1 of 2" where they share one."""
+    same = len({v.get("title", "") for v in vs}) < len(vs)
+
+    def words(n: int, v: dict) -> str:
+        if len(vs) == 1:
+            return "Watch the video"
+        return f"Watch video {n} of {len(vs)}" if same else f'Watch: {html.escape(v.get("title", ""))}'
+    return "".join(
+        f'<button type="button" class="watch" data-video="{html.escape(SV.youtube_id(v["url"]))}" '
+        f'data-title="{html.escape(v.get("title", ""))}" data-url="{html.escape(v["url"])}">▶ {words(n, v)}</button>'
+        for n, v in enumerate(vs, 1))
+
+
+def _grid(vs: list[dict], heading: str = "", hid: str = "") -> str:
+    if not vs:
+        return ""
+    head = f'<h2 id="{hid}">{html.escape(heading)}</h2>' if heading else ""
+    return f'<section class="videos">{head}<div class="video-grid">' + "".join(_player(v) for v in vs) + "</div></section>"
+
+
+def _videos_page(pages: list[Page]) -> str:
+    """The Videos page: every published video, played here, by section; the guides' and the How do I ones too."""
+    data, named = SV.load(VIDEOS), _published()
+    out = []
+    for sec in data.get("sections") or []:
+        vs = [named[k] for k in sec.get("videos", []) if k in named]
+        if vs:
+            hid = _slug(sec.get("title", ""))
+            out.append(_grid(vs, sec.get("title", ""), hid).replace(
+                "</h2>", f'</h2><p class="quiet">{html.escape(sec.get("about", ""))}</p>', 1))
+    titles = {g["id"]: g["title"] for g in printed_guides()}
+    seen, gv = set(), []
+    for gid, vs in sorted(guide_videos().items()):
+        for v in vs:
+            if v["url"] not in seen:
+                seen.add(v["url"])
+                gv.append({**v, "title": f'{gid.split("-")[0]}. {titles.get(gid, v.get("title", ""))}'
+                           if len(vs) == 1 else v.get("title", "")})
+    out.append(_grid(gv, "Guides", "guides"))
+    tasks = {p.out[9:-5]: p.title for p in pages if p.out.startswith("how-do-i/")}
+    hv = [{"title": f"How do I: {tasks.get(k, k)}", "url": u} for k, u in sorted(videos().items())]
+    out.append(_grid(hv, "How do I", "how-do-i"))
+    return "".join(out)
+
+
+def _video_html(page: Page, pages: list[Page] | None = None) -> str:
+    """The videos of a page (D1103, D1169): a How do I page's own, played here once it is on YouTube; the Videos page's
+    every one; any other page's from docs/site/video-places.json."""
     if page.out.startswith("how-do-i/") and page.out != "how-do-i/index.html":
         url = videos().get(page.out[9:-5], "")
-        return (f'<p class="video"><a href="{html.escape(url)}" target="_blank" rel="noopener">Watch the video on '
-                f'YouTube ↗</a></p>') if url else ""
+        if not url:
+            return ""
+        link = (f'<p class="video"><a href="{html.escape(url)}" target="_blank" rel="noopener">Watch the video on '
+                f'YouTube ↗</a></p>')
+        return (_grid([{"title": page.title, "url": url}]) if SV.youtube_id(url) else "") + link
     if page.out == "videos.html":
         lists = playlists()
-        return ('<h2 id="playlists">The playlists</h2><ul class="cards-list">' + "".join(
+        return _videos_page(pages or []) + (('<h2 id="playlists">The playlists</h2><ul class="cards-list">' + "".join(
             f'<li><a href="{html.escape(u)}" target="_blank" rel="noopener">{html.escape(t)} ↗</a></li>'
-            for t, u in sorted(lists.items())) + "</ul>") if lists else ""
-    return ""
+            for t, u in sorted(lists.items())) + "</ul>") if lists else "")
+    named = _published()
+    return _grid([named[k] for k in SV.places().get(page.out, []) if k in named], "Watch", "watch")
 
 
 def render(page: Page, pages: list[Page], sources: dict[str, str]) -> str:
@@ -825,6 +959,8 @@ def render(page: Page, pages: list[Page], sources: dict[str, str]) -> str:
 <meta property="og:description" content="{html.escape(page.summary or page.title)}">
 <meta property="og:url" content="{SITE_URL}{page.out}">
 <link rel="stylesheet" href="{asset('site.css')}">
+<link rel="stylesheet" href="{asset('themes.css')}">
+<script src="{asset('theme.js')}"></script>
 <link rel="icon" href="{asset('favicon.svg')}" type="image/svg+xml">
 <link rel="icon" href="{asset('favicon-32.png')}" type="image/png" sizes="32x32">
 <link rel="alternate icon" href="{asset('favicon.ico')}" sizes="any">
@@ -839,13 +975,14 @@ def render(page: Page, pages: list[Page], sources: dict[str, str]) -> str:
   <form class="search" role="search" action="{_rel(page.out, 'search.html')}">
     <input type="search" name="q" placeholder="Search the site" aria-label="Search the site">
   </form>
+  {_theme_pick()}
 </header>
 <main id="main" class="page">
   <article>
     <h1>{html.escape(page.title)}</h1>
     {edition}{who}{tools}
     {f'<p class="summary">{html.escape(page.summary)}</p>' if page.summary and not page.body_md.strip().startswith(page.summary[:30]) else ''}
-    {_video_html(page)}
+    {_video_html(page, pages)}
     {_figures(page)}
     {toc}
     {deploy_box(page)}
@@ -929,6 +1066,10 @@ def sitemap(pages: list[Page]) -> str:
 def build(write: bool = True, made: dict | None = None) -> list[str]:
     """Builds the site; returns what is wrong (a link to nowhere, a page with no title, a role with no page). `made`, when
     given, receives every file's text by its path in the site (a test compares them with the folder)."""
+    if write and VIDEOS == SV.VIDEOS:   # the published videos, from the owner's workbook when it is there (D1169)
+        said = SV.refresh()
+        if said:
+            print(f"  {said}")
     if write:       # the error guide, from the one list of error codes (Release 7.9, D787)
         import importlib.util
         spec = importlib.util.spec_from_file_location("error_guide", Path(__file__).with_name("error_guide.py"))
@@ -978,7 +1119,8 @@ def build(write: bool = True, made: dict | None = None) -> list[str]:
     files["search.html"] = search_page()
     files[TUT.SNAPSHOT] = TUT.snapshot([vars(p) for p in pages if p.out.startswith("tutorials/")])
     files["assets/search-index.js"] = search_index(pages)
-    for name in ("site.css", "site.js"):
+    files["assets/themes.css"] = themes_css()
+    for name in ("site.css", "site.js", "theme.js"):
         files[f"assets/{name}"] = (SRC / "assets" / name).read_text(encoding="utf-8")
     icons: dict[str, bytes] = {f"assets/{n}": (SRC / "assets" / n).read_bytes() for n in ICONS}
     if made is not None:
@@ -993,7 +1135,7 @@ def build(write: bool = True, made: dict | None = None) -> list[str]:
         for name, text in files.items():
             (OUT / name).parent.mkdir(parents=True, exist_ok=True)
             (OUT / name).write_text(text, encoding="utf-8")
-        for name in ("site.css", "site.js"):
+        for name in ("site.css", "site.js", "theme.js"):
             shutil.copyfile(SRC / "assets" / name, OUT / "assets" / name)
         (OUT / "assets" / "search-index.js").write_text(search_index(pages), encoding="utf-8")
         for name, data in icons.items():   # EA Explorer's mark: the tab's icon and the header's (D1114)

@@ -60,7 +60,7 @@ def test_draw_io_the_api_and_sign_in_keep_their_own():
     for loc in ("location /drawio/ {", "location /api/ {", "location /auth/ {"):
         block = main[main.index(loc):main.index("\n    }\n", main.index(loc))]
         assert "EAX_CSP_HEADER" not in block, loc
-    assert TEMPLATE.count("add_header ${EAX_CSP_HEADER}") == 1              # Reports and Documents too
+    assert TEMPLATE.count("add_header ${EAX_CSP_HEADER}") == 2              # the screens and the website (D1169) only
 
 
 def test_it_can_be_switched_to_report_only():

@@ -169,6 +169,8 @@ The working rules, written once (AGENTS.md has them in full):
 
 ## What was just done
 
+13 Dec 2026, 11:30 (D1169): the website plays the published videos in its own pages (home, roles, features, concepts, printed guides, Questions, How do I, Videos) and has the application's themes in its top bar. Each day: fill in the URLs in videos/EA Explorer YouTube videos.xlsx, `.\eax site build`, `.\eax up web proxy` to see it in EA Explorer at /site/, then commit and push (GitHub Pages). Waiting for the owner: keep How do I and drop Questions (proposed); the deploy page's theme picker.
+
 13 Dec 2026, 09:00: **18.0.1 is accepted** (the owner, after the full test of 12-13 Dec: only the three Reports checks during the backup and the dev check's PDF test, both D1168, and the DR drill out of memory on the laptop, left until the move to a server). Published with work/release-18.0.1.ps1 (restored to work/). Next: EA Explorer moves to a real server.
 
 13 Dec 2026 (D1168): the three Reports failures of the 12 Dec full test (VP-19, VP-18, VP-17 as the Report Viewer, "no chart answered") were the nightly backup's maintenance page (503 from the front door for six minutes from 01:00), not missing data; the Reports check now waits it out and opens the dashboard again. The dev check's "tests: exit 139" was the all-documents PDF test running past its time limit on decisions.md; it now uses each document's first 1500 lines.
