@@ -218,6 +218,10 @@ services:
       EAX_VERSION: ${EAX_VERSION:-dev}
       EAX_DEPLOYMENT: ${EAX_DEPLOYMENT:-laptop}
       EAX_KEYCLOAK_REALM: ${EAX_KEYCLOAK_REALM:-eaexplorer}
+      # the Lab (Release 19, D1171): on, and the codespace's addresses for Reports and Documents; empty everywhere else
+      EAX_LAB: ${EAX_LAB:-}
+      EAX_LAB_REPORTS_URL: ${EAX_LAB_REPORTS_URL:-}
+      EAX_LAB_DOCS_URL: ${EAX_LAB_DOCS_URL:-}
     networks: [frontend]
 
   # The API and job servers (D249): EAX_API_SERVERS copies of this container (eax up --scale api=N; the console adds or

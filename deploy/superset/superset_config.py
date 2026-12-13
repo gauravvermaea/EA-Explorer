@@ -50,6 +50,10 @@ PREFERRED_URL_SCHEME = "https"
 SESSION_COOKIE_SECURE = True
 SESSION_COOKIE_SAMESITE = "Lax"
 TALISMAN_ENABLED = False  # headers are set by the proxy
+# the Lab (Release 19, D1171): the browser is on the codespace's address for Reports, the front door's server on
+# reports.<host>; Flask-WTF's https check compares the two, so it is off there (the form's own token is still checked)
+if env("EAX_LAB") == "on":
+    WTF_CSRF_SSL_STRICT = False
 
 # ---- Caches in Superset's own PostgreSQL database (no Valkey/Redis)
 # SupersetMetastoreCache keeps cached values in the metadata database, so nothing is lost on restart

@@ -1,0 +1,29 @@
+# The Lab (Release 19, D1171): EA Explorer Lite in a GitHub Codespace, for one person who comes to try it.
+# eax adds this file after docker-compose.yml and docker-compose.lite.yml when EAX_LAB=on (eaxcli/core.py compose_args).
+# What differs from Lite: no backup container; the front door also answers in plain http on ports 8000 (the screens),
+# 8001 (Reports) and 8002 (Documents), each forwarded by the codespace on an https address of its own (GitHub's
+# certificate; a codespace has no sub-domains for reports.<host> and docs.<host>); Reports and Documents trust those
+# addresses (deploy/proxy/lab/lab.conf.template).
+services:
+  proxy:
+    ports: !override
+      # bound to this machine only: the codespace forwards them, private to the person (GitHub's sign-in in front)
+      - "127.0.0.1:8000:8000"
+      - "127.0.0.1:8001:8001"
+      - "127.0.0.1:8002:8002"
+    environment:
+      EAX_LAB_SCREENS_URL: ${EAX_LAB_SCREENS_URL:-http://localhost:8000}
+      EAX_LAB_REPORTS_URL: ${EAX_LAB_REPORTS_URL:-http://localhost:8001}
+      EAX_LAB_DOCS_URL: ${EAX_LAB_DOCS_URL:-http://localhost:8002}
+    volumes:
+      # the Lab's three ports, beside the front door's own configuration (one more template, filled in at start)
+      - ./deploy/proxy/lab/lab.conf.template:/etc/nginx/templates/lab.conf.template:ro
+  # the screens know they are the Lab, and the addresses of Reports and Documents, from the config file (EAX_LAB and
+  # EAX_LAB_*_URL, passed by docker-compose.yml); Superset too, from work/config.env (deploy/superset/superset_config.py)
+  dms:
+    environment:
+      # Documents takes a form sent from the codespace's address for Documents (Django's CSRF check)
+      MAYAN_CSRF_TRUSTED_ORIGINS: '["${EAX_LAB_DOCS_URL:-http://localhost:8002}"]'
+  backup:
+    # no backups in the Lab: the container is never started (its profile is never asked for)
+    profiles: ["backup"]

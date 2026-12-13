@@ -268,6 +268,16 @@ def create_app(testing: bool = False) -> Flask:
         return None
 
     @app.before_request
+    def _lab():
+        """The Lab (Release 19, D1171): what it does not run (backups, updates, rotation, the self-test...) refused at
+        its source with EAX-LAB-001; reading stays open (eax/lab.py)."""
+        from . import lab
+        if not lab.on():
+            return None
+        what = lab.refused(request.method, request.path)
+        return lab.answer(what) if what else None
+
+    @app.before_request
     def _dr_copy():
         """A DR copy (Release 6.5, D749) is read only while its DR pairing holds: every change is refused with why;
         the sync itself and the pairings page stay open (a Super Admin stops the pairing to take over)."""

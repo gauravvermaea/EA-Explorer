@@ -462,3 +462,11 @@ What to do: Open System Admin > Alerts to see the check and its message.
 Usual cause: The API is failing.
 
 What to do: Run eax status and eax logs api.
+
+### The Lab (LAB)
+
+**EAX-LAB-001: Not available in the Lab.** The Lab, EA Explorer to try in your browser, does not run this: backups and restores, updates and upgrades, certificate and password rotation, the self-test, Jenkins, SonarQube, site pairing and the like.
+
+Usual cause: Something asked the Lab to change what only the full EA Explorer runs.
+
+What to do: Nothing to put right: everything else works in the Lab as it does in the full EA Explorer. To use this, install EA Explorer (the deploy page).

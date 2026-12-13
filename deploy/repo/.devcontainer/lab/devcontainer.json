@@ -1,0 +1,25 @@
+{
+  "//": "The Lab (Release 19, D1171): EA Explorer to try in the browser, in a GitHub Codespace on the person's own account. Made by EA Explorer's tools/deploy_repo.py from deploy/repo/.devcontainer/lab/devcontainer.json: change it there. Opened by the Launch the Lab button on the website and the deploy page (https://codespaces.new/gauravvermaea/EA-Explorer-Deploy?devcontainer_path=.devcontainer/lab/devcontainer.json).",
+  "name": "EA Explorer Lab",
+  "image": "mcr.microsoft.com/devcontainers/base:ubuntu-24.04",
+  "features": {
+    "ghcr.io/devcontainers/features/docker-in-docker:2": {}
+  },
+  "hostRequirements": {
+    "cpus": 4,
+    "memory": "16gb",
+    "storage": "32gb"
+  },
+  "forwardPorts": [8000, 8001, 8002],
+  "portsAttributes": {
+    "8000": { "label": "EA Explorer", "onAutoForward": "openBrowser" },
+    "8001": { "label": "Reports", "onAutoForward": "silent" },
+    "8002": { "label": "Documents", "onAutoForward": "silent" }
+  },
+  "otherPortsAttributes": { "onAutoForward": "ignore" },
+  "postCreateCommand": "bash lab/start.sh create",
+  "postStartCommand": "bash lab/start.sh start",
+  "customizations": {
+    "codespaces": { "openFiles": ["lab/README.md"] }
+  }
+}

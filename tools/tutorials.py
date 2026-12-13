@@ -36,6 +36,21 @@ INDEX = "tutorials/index.html"
 WIKI = re.compile(r"\[\[([a-z0-9-]+)(?:\|([^\]]+))?\]\]")
 SLUG = re.compile(r"^[a-z]-\d{2}-[a-z0-9-]+$")
 ID = re.compile(r"^[A-Z]-\d{2}$")
+# the tutorials the Lab cannot run (Release 19, R19.8, D1171): the Lab is EA Explorer Lite in a codespace, one Super
+# Admin and no sign-in, with backups, updates, rotation and the self-test greyed out. A tutorial's "lab" field in
+# catalogue.json overrides this: true (it works in the Lab) or the reason it does not.
+LAB_NOT = {
+    "F-01": "the Lab is already installed for you: read it for when you install EA Explorer yourself",
+    "F-02": "the Lab has no sign-in: you are its one Super Admin",
+    "S-01": "it installs EA Explorer on your own server",
+    "S-02": "it sizes your own installation",
+    "S-03": "the Lab has no sign-in, so no other people or roles",
+    "S-04": "backups, restores and the recovery drill are not in the Lab",
+    "S-05": "updates and rollbacks are not in the Lab",
+    "S-06": "the self-test is not in the Lab",
+    "S-07": "backups are not in the Lab",
+    "X-03": "syncing from another system is not in the Lab",
+}
 FIELDS = ("out", "title", "body_md", "section", "summary", "roles", "group", "source", "printable", "extra_html")
 
 
@@ -163,6 +178,27 @@ def screen_problems(where: Path, web_src: Path) -> list[str]:
     return problems
 
 
+def lab_fit(t: dict) -> tuple[bool, str]:
+    """(whether a tutorial works in the Lab, why not) (pure; R19.8, D1171): its catalogue "lab" field, else LAB_NOT."""
+    v = t.get("lab")
+    if v is True:
+        return True, ""
+    if isinstance(v, str) and v.strip():
+        return False, v.strip()
+    why = LAB_NOT.get(t["id"], "")
+    return (not why), why
+
+
+def lab_note(t: dict) -> str:
+    """The line on a lesson's page saying whether it works in the Lab (pure)."""
+    ok, why = lab_fit(t)
+    if ok:
+        return ('<p class="lab-fit ok"><strong>Works in the Lab.</strong> Try it in your browser with nothing to install: '
+                '<a href="../lab.html">Launch the Lab</a>.</p>')
+    return (f'<p class="lab-fit no"><strong>Needs the full EA Explorer:</strong> {html.escape(why)}. '
+            'Install it from <a href="https://gauravvermaea.github.io/EA-Explorer-Deploy/">the deploy page</a>.</p>')
+
+
 def workbook(where: Path, path_id: str) -> str | None:
     """A path's newest printed workbook in workbooks/ (EA-Explorer-Tutorials-<path>-v<n>.pdf), if printed."""
     found = sorted(where.glob(f"workbooks/EA-Explorer-Tutorials-{path_id}-v*.pdf"),
@@ -208,6 +244,7 @@ def made_pages(where: Path, version: str, titles: dict[str, tuple[str, str]], ro
     ready = {t["id"]: lesson(where, t) for t in cat["tutorials"]}
     ready = {k: v for k, v in ready.items() if v is not None}
     total, done = len(cat["tutorials"]), len(ready)
+    in_lab = sum(lab_fit(t)[0] for t in cat["tutorials"])
     common = where / "lessons" / "_finding-your-way.md"
     start = ""
     if common.is_file():   # its title as the section's heading, then its words (D1127)
@@ -221,6 +258,8 @@ def made_pages(where: Path, version: str, titles: dict[str, tuple[str, str]], ro
              f"tutorials, {done} of them ready. Each tutorial is a lesson to read and follow in EA Explorer, with its "
              "starting files to load from Excel and its answers to check your work against; each path has a printed "
              "workbook. Start with Foundation.\n\n"
+             f"{in_lab} of the {total} tutorials work in [the Lab](../lab.html): EA Explorer in your browser, with nothing "
+             "to install. The others need the full EA Explorer, and say so.\n\n"
              f"The lessons and their files are kept in their own repository, [EA-Explorer-Tutorials]({REPO_URL}) "
              "(free to reuse under CC BY 4.0), so the EA Explorer code does not carry them. The downloads are always "
              "the newest files there.")
@@ -232,11 +271,12 @@ def made_pages(where: Path, version: str, titles: dict[str, tuple[str, str]], ro
         items = []
         for t in by_path[p["id"]]:
             label = f"{t['id']}  {t['title']}"
+            tag = "" if lab_fit(t)[0] else ' <em class="lab-tag">Not in the Lab</em>'
             if t["id"] in ready:
-                items.append(f'<li><a href="{t["slug"]}.html"><strong>{html.escape(label)}</strong>'
+                items.append(f'<li><a href="{t["slug"]}.html"><strong>{html.escape(label)}</strong>{tag}'
                              f'<span>{html.escape(ready[t["id"]][0].get("summary", t["produces"]))}</span></a></li>')
             else:
-                items.append(f'<li class="planned"><strong>{html.escape(label)}</strong>'
+                items.append(f'<li class="planned"><strong>{html.escape(label)}</strong>{tag}'
                              f'<span>{html.escape(t["produces"])}. Being written.</span></li>')
         book = workbook(where, p["id"])
         get = (f'<p class="downloads"><a class="go" href="{html.escape(_raw(at, "workbooks/" + book))}">'
@@ -269,7 +309,7 @@ def made_pages(where: Path, version: str, titles: dict[str, tuple[str, str]], ro
             pages.append({"out": f"tutorials/{t['slug']}.html", "title": f"{t['id']}  {meta.get('title', t['title'])}",
                           "body_md": md, "section": INDEX, "summary": meta.get("summary", ""),
                           "roles": list(p.get("roles", [])), "group": p["title"], "source": "", "printable": True,
-                          "extra_html": box + nav})
+                          "extra_html": lab_note(t) + box + nav})
     return pages, problems
 
 

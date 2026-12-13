@@ -11,6 +11,8 @@ export const config = {
   clientId: raw.clientId || "eax-web",
   publicUrl: window.location.origin,
   keycloakUrl: `${window.location.origin}/auth`,
-  reportsUrl: withPort(`reports.${host}`),
-  docsUrl: withPort(`docs.${host}`),
+  // the Lab (Release 19, D1171): Reports and Documents on the codespace's own addresses, as it has no sub-domains
+  lab: raw.lab === "on",
+  reportsUrl: raw.reportsUrl || withPort(`reports.${host}`),
+  docsUrl: raw.docsUrl || withPort(`docs.${host}`),
 };

@@ -1,6 +1,9 @@
 """eax site: the website inside EA Explorer (Release 7.1, D776, D777).
 
     eax site build                       the website made again from docs/site, docs/guides and releases
+    eax site links [--local] [--no-outside]
+                                         every link of the published website and deploy page checked (or the website as
+                                         built here); a report in work/tests/site-links-<time>.md (D1173)
     eax site check                       the same in memory: what is wrong, nothing written
     eax site shots [--only P,P] [--missing] [--wait-samples MINUTES]
                                          the How do I pages' pictures taken from this installation's own screens,
@@ -26,13 +29,18 @@ from pathlib import Path
 
 from .core import EAX, ROOT, Failure, compose, compose_out, say
 
-USAGE = (f"Usage: {EAX} site build|check|shots|pdfs [--only PAGE,PAGE] [--missing] [--wait-samples MINUTES] [--all] "
+USAGE = (f"Usage: {EAX} site build|check|shots|pdfs|links [--only PAGE,PAGE] [--missing] [--wait-samples MINUTES] [--all] "
          "[--tutorials]")
 
 
 def _builder():
-    """tools/build_website.py, loaded as a module (Python's own library only)."""
-    spec = importlib.util.spec_from_file_location("build_website", Path(ROOT) / "tools" / "build_website.py")
+    """tools/build_website.py, loaded as a module (Python's own library only). The deploy repository has no website
+    builder: from there, said in plain words (owner, 13 Dec 2026, 11:58: eax site build in EA-Explorer-Deploy)."""
+    tool = Path(ROOT) / "tools" / "build_website.py"
+    if not tool.is_file():
+        raise Failure("The website is made from EA Explorer's code repository (EA-Enterpise), not here: this folder has "
+                      "no tools/build_website.py. Run eax site build in the code repository's folder.")
+    spec = importlib.util.spec_from_file_location("build_website", tool)
     mod = importlib.util.module_from_spec(spec)
     sys.modules["build_website"] = mod   # a dataclass looks its module up here while it is made
     spec.loader.exec_module(mod)
@@ -123,9 +131,24 @@ def refresh_running() -> str:
     return said
 
 
+def links(rest: list[str]) -> int:
+    """eax site links [--local] [--no-outside]: every link of the website and the deploy page checked (D1173,
+    tools/site_links.py); 1 when any is broken."""
+    tool = Path(ROOT) / "tools" / "site_links.py"
+    if not tool.is_file():
+        raise Failure("The website's links are checked from EA Explorer's code repository (EA-Enterpise), not here.")
+    spec = importlib.util.spec_from_file_location("site_links", tool)
+    mod = importlib.util.module_from_spec(spec)
+    sys.modules["site_links"] = mod
+    spec.loader.exec_module(mod)
+    return mod.main(rest, say=say)
+
+
 def main(rest: list[str]) -> int:
-    """eax site build|check|shots|pdfs."""
+    """eax site build|check|shots|pdfs|links."""
     what = rest[0] if rest else ""
+    if what == "links":
+        return links(rest[1:])
     if what not in ("build", "check", "shots", "pdfs"):
         raise Failure(USAGE)
     if what == "pdfs":

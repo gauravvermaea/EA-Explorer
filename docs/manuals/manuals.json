@@ -53,6 +53,7 @@
         {"title": "Your own database server", "sources": ["page:docs/guides/external-db.md"]},
         {"title": "Certificates", "sources": ["page:docs/guides/certificates.md", "howdoi:pages=put-in-your-certificate"]},
         {"title": "Host names, DNS and DR", "sources": ["page:docs/guides/dns.md"]},
+        {"title": "The Lab: try it in your browser", "sources": ["page:docs/guides/lab.md", "howdoi:pages=try-ea-explorer-in-the-lab"]},
         {"title": "After installing", "sources": ["howdoi:pages=finish-the-first-run-setup,follow-a-setup-guide,run-the-self-test"]}
       ]
     },

@@ -1,5 +1,5 @@
 {
- "version": "18.0.1",
+ "version": "19.0.0",
  "guides": [
   {
    "id": "01-overview",
@@ -26,9 +26,9 @@
    "title": "Install guide",
    "audience": "System administrators installing EA Explorer on a laptop or a server",
    "purpose": "Everything needed to put EA Explorer on a machine and have it running: the choices (laptop, server, the cloud, your own database), deploying from the deploy project, the machine to prepare, the installation itself, your certificate on the front door, and the first-run setup.",
-   "file": "EA-Explorer-03-install-v7.pdf",
-   "bytes": 1169737,
-   "version": 7,
+   "file": "EA-Explorer-03-install-v8.pdf",
+   "bytes": 1186940,
+   "version": 8,
    "date": "13 Dec 2026"
   },
   {
@@ -206,10 +206,10 @@
    "title": "Troubleshooting guide for administrators",
    "audience": "IT Admins and Super Admins finding out what is wrong",
    "purpose": "Finding out what is wrong and putting it right: status, logs and diagnostics, health and alerts, failing checks, containers, jobs and the database, and every error code with what to do.",
-   "file": "EA-Explorer-21-troubleshooting-v3.pdf",
-   "bytes": 1736985,
-   "version": 3,
-   "date": "8 Dec 2026"
+   "file": "EA-Explorer-21-troubleshooting-v4.pdf",
+   "bytes": 1737424,
+   "version": 4,
+   "date": "13 Dec 2026"
   },
   {
    "id": "22-ai-and-mcp",
@@ -246,10 +246,10 @@
    "title": "Error code guide",
    "audience": "IT Admins, Super Admins and anyone who is shown an error code",
    "purpose": "Every error code EA Explorer gives (EAX-AREA-NNN): where the codes show, how to look one up from the screens, the machine and Jenkins, and for each code what it means, its usual cause and what to do.",
-   "file": "EA-Explorer-25-error-codes-v2.pdf",
-   "bytes": 392704,
-   "version": 2,
-   "date": "8 Dec 2026"
+   "file": "EA-Explorer-25-error-codes-v3.pdf",
+   "bytes": 393164,
+   "version": 3,
+   "date": "13 Dec 2026"
   },
   {
    "id": "26-security-and-performance-testing",

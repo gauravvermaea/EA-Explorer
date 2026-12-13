@@ -152,6 +152,45 @@ def themes_css() -> str:
             "   Chosen in the top bar; nothing chosen, the computer's light or dark (site.css). */\n" + ST.themes_css())
 
 
+# the Lab (Release 19, D1171; owner, 13 Dec 2026, 11:36: "on the homepage ... and deploy one there should be a button on
+# top right under theme etc Launch lab. WHen lab is launched there should be a disclamer that they need to check on
+# github and account etc"): every page's top bar links the Lab's page (lab.html), which says what it needs and opens it
+LAB_URL = ("https://codespaces.new/gauravvermaea/EA-Explorer-Deploy?quickstart=1"
+           "&devcontainer_path=.devcontainer%2Flab%2Fdevcontainer.json")
+
+
+def lab_page() -> Page:
+    """lab.html: what the Lab is and needs, then the way in (D1171): a notice first, as the owner asked."""
+    notice = (
+        '<div class="lab-notice"><strong>Before you open the Lab</strong><ul>'
+        "<li>You need a <strong>GitHub account</strong> (a free one is enough). The Lab opens in a GitHub Codespace on "
+        "<strong>your own account</strong>: GitHub may ask you to sign in, and to confirm creating the codespace.</li>"
+        "<li>It uses your account's <strong>free monthly Codespaces allowance</strong>: 120 core hours (30 hours on the "
+        "Lab's 4-core machine) and 15 GB-months of storage. GitHub pauses it when that runs out; nothing is charged "
+        "unless you have added a payment method to your GitHub account. Check your allowance and settings on GitHub.</li>"
+        "<li>The first start takes several minutes while EA Explorer is fetched and the sample data loaded.</li>"
+        "<li>It is <strong>your private copy</strong>, to try EA Explorer on the Protea Insurance sample data: "
+        "<strong>do not put real data in it</strong>.</li>"
+        "<li><strong>Delete the codespace when you are done</strong> (github.com/codespaces): a stopped codespace keeps "
+        "using your free storage.</li>"
+        "<li>Backups, updates, certificate and password rotation, the self-test, Jenkins and SonarQube are not in the Lab: "
+        "they are shown greyed, <em>Not available in the Lab</em>. Everything else works as in the full EA Explorer.</li>"
+        "</ul>"
+        f'<a class="lab-go" href="{LAB_URL}" target="_blank" rel="noopener">I understand: open the Lab on GitHub ↗</a>'
+        "</div>")
+    md = ("The Lab is EA Explorer to try in your browser, with nothing to install: your own copy, with the Protea "
+          "Insurance sample data, the screens, Reports and Documents, and no sign-in (you have full admin rights). Use it "
+          "with the [tutorials](tutorials/index.html) and the [videos](videos.html).\n\n"
+          "To install EA Explorer for real, on a laptop, a server or in the cloud, use "
+          f"[the deploy page]({DEPLOY}).")
+    return Page("lab.html", "Launch the Lab", md, "lab.html", "EA Explorer to try in your browser: your own copy in a "
+                "GitHub Codespace, with the sample data, nothing installed.", printable=False, extra_html=notice)
+
+
+def _lab_button(page) -> str:
+    return f'<a class="launch-lab" href="{_rel(page.out, "lab.html")}">Launch the Lab</a>'
+
+
 def _theme_pick() -> str:
     return ('<label class="theme-pick"><span>Theme</span><select aria-label="The website\'s theme">'
             '<option value="">Your computer\'s</option>'
@@ -451,6 +490,7 @@ def collect() -> list[Page]:
                           screens=[meta[k] for k in ("screen", "screen2") if meta.get(k)],
                           does=[meta.get(d, "") for k, d in (("screen", "do"), ("screen2", "do2")) if meta.get(k)]))
     pages.append(features_page())
+    pages.append(lab_page())
     pages.append(Page("faq.html", "Questions: how do I...?", "Every question with its quick steps, the guide to read and "
                       "its video. Choose your role, or type to find a question.", "faq.html", printable=False))
     pages.append(Page("how-do-i/index.html", "How do I", "One task on each page, step by step, ready to print or save as "
@@ -1013,7 +1053,7 @@ def render(page: Page, pages: list[Page], sources: dict[str, str]) -> str:
   <form class="search" role="search" action="{_rel(page.out, 'search.html')}">
     <input type="search" name="q" placeholder="Search the site" aria-label="Search the site">
   </form>
-  {_theme_pick()}
+  <div class="top-right">{_theme_pick()}{_lab_button(page)}</div>
 </header>
 <main id="main" class="page">
   <article>

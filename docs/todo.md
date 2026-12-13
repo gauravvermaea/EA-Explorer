@@ -6,7 +6,11 @@ Tick an item (`[x]`) when it is done; remove it at the next tidy-up.
 ## Release 19: the Lab (D1170, docs/build-phases.md R19.0 to R19.9)
 
 - [ ] To settle with the owner, one at a time: where the Lab's codespace lives (proposed: the deploy repository); the machine size (from R19.1's measurements); which screens beyond the ten cuts are frozen; the notice's words.
-- [ ] R19.1 measure first, then R19.2 to R19.9; images published only when all of it is done (owner, 11:13).
+- [x] R19.2 to R19.7 built (D1171); R19.8 marked by a rule; R19.9 the How do I and setup guide.
+- [ ] The owner: site build, deploy repository made and pushed, a codespace opened from Launch the Lab: R19.1's measurements (time to first start, memory, the 4-core hours) and what breaks there.
+- [ ] R19.8: run the tutorials against a Lab and correct the list (tools/tutorials.py LAB_NOT).
+- [ ] R19.9: the Install guide's chapter, the help for the banner, release 19.0.0 (version, notes); images published only when all of it is done (owner, 11:13).
+- [ ] `eax site links` (D1173): run it after each publish.
 
 ## Connectors: the backlog (owner, 12 Dec 2026, 20:39 to 20:43: an external review said "the platform doesnt come with out of box connectors"; "Make a list of all external platfomrms we want to connect with"; "based on these make a connector list add open source tools and CMDB we should connect to as well")
 

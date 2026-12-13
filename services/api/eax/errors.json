@@ -582,6 +582,15 @@
    "meaning": "Docker's engine does not answer.",
    "cause": "Docker Desktop is not running.",
    "to_do": "Start Docker Desktop, wait until it says it is running, then run eax up."
+  },
+  {
+   "code": "EAX-LAB-001",
+   "area": "LAB",
+   "title": "Not available in the Lab",
+   "meaning": "The Lab, EA Explorer to try in your browser, does not run this: backups and restores, updates and upgrades, certificate and password rotation, the self-test, Jenkins, SonarQube, site pairing and the like.",
+   "cause": "Something asked the Lab to change what only the full EA Explorer runs.",
+   "to_do": "Nothing to put right: everything else works in the Lab as it does in the full EA Explorer. To use this, install EA Explorer (the deploy page).",
+   "http": 403
   }
  ]
 }

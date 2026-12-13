@@ -25,7 +25,7 @@ AREAS = [
     ("RPT", "Reports"), ("DOC", "Documents"), ("DRAW", "Diagrams"), ("LIB", "The library"), ("VIEW", "Drawn views"),
     ("OPS", "Operations"), ("PDATA", "Personal data"), ("MCP", "The MCP server"), ("BAK", "Backups"),
     ("DISK", "Disk space"), ("MEM", "Memory"), ("CERT", "Certificates"), ("SEC", "Secrets and security"),
-    ("TEST", "Self-tests"), ("ALRT", "Alerts"),
+    ("TEST", "Self-tests"), ("ALRT", "Alerts"), ("LAB", "The Lab"),
 ]
 
 INTRO = """---

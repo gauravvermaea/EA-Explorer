@@ -1,0 +1,240 @@
+"""D1171, Release 19: the Lab, EA Explorer to try in the browser in a GitHub Codespace (owner, 13 Dec 2026, 11:36: "the lab
+profile I want to cut 1. Backup restore etc 2. Update and upgrade 3. Cert rotation 4. Self test 5. Jenkins 6. Sonar Qube
+7. DOcuments dont get OCR ... 9. Remove authentication using Keycloak and give them full admin rights ... Just disable
+screen and say its not available in Lab, but let them see it"; "on the homepage ... and deploy one there should be a
+button on top right under theme etc Launch lab ... there should be a disclamer that they need to check on github and
+account etc"; 12:00: "Please build the entire Release 19")."""
+from __future__ import annotations
+
+import importlib.util
+import json
+import re
+import sys
+from pathlib import Path
+
+import pytest
+
+REPO = Path(__file__).resolve().parents[3]
+
+
+def _text(rel: str) -> str:
+    return (REPO / rel).read_text(encoding="utf-8")
+
+
+def _env(rel: str) -> dict[str, str]:
+    out = {}
+    for line in _text(rel).splitlines():
+        if "=" in line and not line.lstrip().startswith("#"):
+            k, _, v = line.partition("=")
+            out[k.strip()] = v.strip()
+    return out
+
+
+# ---------------------------------------------------------------- R19.2: the Lab's settings
+def test_the_lab_is_lite_with_the_lab_on_and_nothing_it_does_not_run():
+    env = _env("deploy/templates/eaexplorer.lab.env")
+    assert env["EAX_DEPLOYMENT"] == "lite" and env["EAX_LAB"] == "on"         # no Keycloak, one Super Admin
+    for k in ("EAX_SERVICE_BACKUPS", "EAX_COVERAGE", "EAX_UPDATE_RC", "EAX_DOCUMENTS_OCR", "EAX_ROTATE_ON_LAPTOP"):
+        assert env[k] == "off", k
+    assert env["EAX_LAB_SCREENS_URL"] == "http://localhost:8000"
+    assert env["EAX_LAB_REPORTS_URL"] == "http://localhost:8001" and env["EAX_LAB_DOCS_URL"] == "http://localhost:8002"
+    pw = {k: v for k, v in env.items() if k.endswith("_PASSWORD")}
+    assert pw and set(pw.values()) <= {"change-me", ""}                         # eax init lab makes them, never shown
+
+
+def test_eax_adds_the_labs_compose_file_only_in_the_lab():
+    core = _text("eaxcli/core.py")
+    assert 'def lab() -> bool:' in core and 'setting("EAX_LAB", "").lower() == "on"' in core
+    assert '"-f", "deploy/compose/docker-compose.lab.yml"' in core
+    lab = _text("deploy/compose/docker-compose.lab.yml")
+    assert "ports: !override" in lab                                           # not 443: the codespace's own ports
+    for port in ("8000", "8001", "8002"):
+        assert f"127.0.0.1:{port}:{port}" in lab
+    assert 'profiles: ["backup"]' in lab                                       # the backup container never starts
+    assert "MAYAN_CSRF_TRUSTED_ORIGINS" in lab and "lab.conf.template" in lab
+    main = _text("eaxcli/main.py")
+    assert 'kind_ in ("lite", "lab")' in main and 'kind_ == "lab"' in main
+
+
+def test_the_proxy_answers_the_codespace_ports_on_plain_http_and_chains_to_itself():
+    conf = _text("deploy/proxy/lab/lab.conf.template")
+    assert conf.count("listen ") == 3 and all(f"listen {p}" in conf for p in ("8000", "8001", "8002"))
+    assert conf.count("proxy_pass https://127.0.0.1:443") == 3
+    for host in ("${EAX_HOSTNAME}", "reports.${EAX_HOSTNAME}", "docs.${EAX_HOSTNAME}"):
+        assert f"proxy_set_header Host {host};" in conf
+    assert conf.count('proxy_set_header X-EAX-Remote-User "";') == 3           # nobody signs in as someone else
+    for url in ("EAX_LAB_SCREENS_URL", "EAX_LAB_REPORTS_URL", "EAX_LAB_DOCS_URL"):
+        assert "${" + url + "}/" in conf                                       # redirects go back to the codespace
+
+
+def test_the_screens_get_the_lab_and_its_addresses():
+    compose = _text("docker-compose.yml")
+    for k in ("EAX_LAB", "EAX_LAB_REPORTS_URL", "EAX_LAB_DOCS_URL"):
+        assert f"{k}: ${{{k}:-}}" in compose
+    nginx = _text("services/web/nginx/default.conf.template")
+    assert '"lab":"${EAX_LAB}"' in nginx and '"reportsUrl":"${EAX_LAB_REPORTS_URL}"' in nginx
+    cfg = _text("services/web/src/config.js")
+    assert 'lab: raw.lab === "on"' in cfg and "raw.reportsUrl ||" in cfg and "raw.docsUrl ||" in cfg
+    assert 'WTF_CSRF_SSL_STRICT = False' in _text("deploy/superset/superset_config.py")
+    services = json.loads(_text("deploy/repo/cloud/services.json"))              # the cloud's copy in step (D991)
+    assert "EAX_LAB" in json.dumps(services)
+
+
+# ---------------------------------------------------------------- R19.3: refused at the source
+@pytest.fixture()
+def lab(monkeypatch):
+    spec = importlib.util.spec_from_file_location("eax_lab_d1171", REPO / "services/api/eax/lab.py")
+    mod = importlib.util.module_from_spec(spec)
+    sys.modules["eax_lab_d1171"] = mod
+    spec.loader.exec_module(mod)
+    return mod
+
+
+@pytest.mark.parametrize("method,path,what", [
+    ("POST", "/api/v1/admin/backups", "backups and restores"),
+    ("POST", "/api/v1/admin/restores/7", "backups and restores"),
+    ("POST", "/api/v1/models/abc/backups", "model backups"),
+    ("POST", "/api/v1/projects/p1/backups", "project backups"),
+    ("POST", "/api/v1/operations/updates", "updates and upgrades"),
+    ("POST", "/api/v1/admin/secrets/rotate", "password rotation"),
+    ("PUT", "/api/v1/admin/front-certificate", "certificates"),
+    ("POST", "/api/v1/admin/tests", "the self-test"),
+    ("POST", "/api/v1/projects/p1/git/push", "backing a project up to GitHub"),
+    ("PUT", "/api/v1/documents-ocr", "reading documents' text (OCR)"),
+])
+def test_what_the_lab_does_not_run_is_refused(lab, method, path, what):
+    assert lab.refused(method, path) == what
+    body, status = lab.answer(what)
+    assert status == 403 and body["error_code"] == "EAX-LAB-001" and what in body["message"]
+
+
+@pytest.mark.parametrize("method,path", [
+    ("GET", "/api/v1/admin/backups"),                 # reading stays open: the greyed screens still draw
+    ("POST", "/api/v1/models"),                       # everything else works
+    ("POST", "/api/v1/models/abc/entities"),
+    ("POST", "/api/v1/projects"),
+    ("POST", "/api/v1/documents"),
+    ("POST", "/api/v1/admin/backupsX"),
+])
+def test_everything_else_goes_ahead(lab, method, path):
+    assert lab.refused(method, path) is None
+
+
+def test_the_api_asks_before_anything_else_and_only_in_the_lab(lab, monkeypatch):
+    monkeypatch.delenv("EAX_LAB", raising=False)
+    assert lab.on() is False
+    monkeypatch.setenv("EAX_LAB", "on")
+    assert lab.on() is True
+    app = _text("services/api/eax/app.py")
+    assert app.index("def _lab():") < app.index("def _dr_copy():")
+    assert "lab.refused(request.method, request.path)" in app
+    assert "if lab.on():" in _text("services/api/eax/jobs.py")                  # no update watch in the Lab
+    errors = json.loads(_text("services/api/eax/errors.json"))
+    entry = errors["EAX-LAB-001"] if isinstance(errors, dict) and "EAX-LAB-001" in errors else \
+        next(e for e in (errors if isinstance(errors, list) else errors.get("errors", [])) if e.get("code") == "EAX-LAB-001")
+    assert "403" in json.dumps(entry)
+    assert '("LAB", "The Lab")' in _text("tools/error_guide.py")
+    assert "EAX-LAB-001" in _text("docs/site/guides/error-codes.md")
+
+
+def test_eax_refuses_what_the_lab_does_not_run(monkeypatch):
+    from eaxcli import commands as C
+    for argv, what in ((["backup"], "backups"), (["restore", "latest"], "restores"), (["update"], "updates"),
+                       (["test", "full"], "the self-test"), (["jenkins", "up"], "Jenkins"), (["sonar"], "SonarQube"),
+                       (["secrets", "rotate"], "password rotation"), (["certs", "renew"], "certificate rotation")):
+        why = C.lab_refusal(argv)
+        assert why and what in why and "EAX-LAB-001" in why, argv
+    for argv in (["up"], ["status"], ["logs", "api"], ["secrets", "show"], ["certs", "show"], ["site", "links"], []):
+        assert C.lab_refusal(argv) is None, argv
+    monkeypatch.setenv("EAX_LAB", "on")
+    assert C.lab_on() is True
+    assert "cmds.lab_refusal([command, *rest]) if cmds.lab_on()" in _text("eaxcli/main.py")
+
+
+# ---------------------------------------------------------------- R19.4: the screens, greyed not hidden
+def test_the_screens_freeze_what_the_lab_does_not_run_and_say_so():
+    lite = _text("services/web/src/lite.js")
+    assert "export const LAB = LITE && config.lab === true;" in lite
+    assert '"Not available in the Lab"' in lite
+    assert 'LAB_FROZEN_ADMIN = ["backups", "restores", "updates"]' in lite
+    assert 'LAB_FROZEN_CONTROLS = ["project.git", "project.backup", "model.backup"]' in lite
+    assert "lab && LAB_FROZEN_ADMIN.includes(a.page)" in lite and "lab && LAB_FROZEN_CONTROLS.includes(key)" in lite
+    app = _text("services/web/src/App.jsx")
+    assert "{LAB && <LabBanner />}" in app
+    banner = _text("services/web/src/LabBanner.jsx")
+    assert "/site/tutorials" in banner and "/site/videos" in banner and "codespace" in banner
+    tabs = _text("services/web/src/ProjectTabs.jsx")
+    assert 'liteOk("project.git")' in tabs and 'liteOk("project.backup")' in tabs
+
+
+# ---------------------------------------------------------------- R19.5 and R19.6: the codespace
+def test_the_codespace_is_made_and_started_by_the_lab_script():
+    dc = json.loads(_text("deploy/repo/.devcontainer/lab/devcontainer.json"))
+    assert "docker-in-docker" in json.dumps(dc["features"])
+    assert dc["hostRequirements"]["cpus"] == 4 and dc["hostRequirements"]["memory"] == "16gb"
+    assert dc["forwardPorts"] == [8000, 8001, 8002]
+    assert dc["portsAttributes"]["8000"]["onAutoForward"] == "openBrowser"
+    assert dc["postCreateCommand"] == "bash lab/start.sh create" and dc["postStartCommand"] == "bash lab/start.sh start"
+    start = _text("deploy/repo/lab/start.sh")
+    assert start.startswith("#!/usr/bin/env bash") and "set -euo pipefail" in start
+    assert "eax init lab" in start and "eax up --wait-all" in start
+    assert "${CODESPACE_NAME}-8000." in start and "GITHUB_CODESPACES_PORT_FORWARDING_DOMAIN" in start
+    assert "delete this codespace" in start
+    assert not re.search(r"(?i)password\s*=", start)                           # no password, ever
+    assert "\r" not in start                                                   # bash reads it in the codespace
+    assert "Delete" in _text("deploy/repo/lab/README.md") or "delete" in _text("deploy/repo/lab/README.md")
+
+
+# ---------------------------------------------------------------- R19.7: Launch the Lab, with what it needs first
+def test_the_website_has_the_launch_button_and_a_page_saying_what_the_lab_needs():
+    spec = importlib.util.spec_from_file_location("build_website_d1171", REPO / "tools/build_website.py")
+    bw = importlib.util.module_from_spec(spec)
+    sys.modules["build_website_d1171"] = bw
+    spec.loader.exec_module(bw)
+    assert bw.LAB_URL.startswith("https://codespaces.new/gauravvermaea/EA-Explorer-Deploy?")
+    assert "devcontainer_path=.devcontainer%2Flab%2Fdevcontainer.json" in bw.LAB_URL
+    page = bw.lab_page()
+    words = page.body_md + page.extra_html if hasattr(page, "extra_html") else page.body_md
+    for said in ("GitHub account", "free", "Delete the codespace", "do not put real data", "Not available in the Lab"):
+        assert said.lower() in words.lower(), said
+    assert bw.LAB_URL.replace("&", "&amp;") in words or bw.LAB_URL in words
+    src = _text("tools/build_website.py")
+    assert "{_theme_pick()}{_lab_button(page)}" in src
+    css = _text("docs/site/assets/site.css")
+    assert "a.launch-lab" in css and ".lab-notice" in css
+
+
+def test_the_deploy_page_has_the_launch_button_too():
+    for rel in ("deploy/repo/index.html", "services/web/public/deploy/index.html"):
+        page = _text(rel)
+        assert 'class="button primary launch-lab"' in page, rel
+        assert "https://gauravvermaea.github.io/EA-Explorer/lab.html" in page, rel
+
+
+# ---------------------------------------------------------------- R19.8: which tutorials work in the Lab
+def test_each_tutorial_says_whether_it_works_in_the_lab():
+    spec = importlib.util.spec_from_file_location("tutorials_d1171", REPO / "tools/tutorials.py")
+    T = importlib.util.module_from_spec(spec)
+    sys.modules["tutorials_d1171"] = T
+    spec.loader.exec_module(T)
+    assert T.lab_fit({"id": "F-03"}) == (True, "")
+    ok, why = T.lab_fit({"id": "S-04"})
+    assert not ok and "backups" in why
+    assert T.lab_fit({"id": "S-04", "lab": True}) == (True, "")                  # the catalogue overrides the list
+    assert T.lab_fit({"id": "F-03", "lab": "it needs two people"}) == (False, "it needs two people")
+    assert "Works in the Lab" in T.lab_note({"id": "F-03"}) and "../lab.html" in T.lab_note({"id": "F-03"})
+    assert "Needs the full EA Explorer" in T.lab_note({"id": "S-05"})
+    assert set(T.LAB_NOT) >= {"F-02", "S-03", "S-04", "S-05", "S-06", "S-07"}
+    src = _text("tools/tutorials.py")
+    assert '"extra_html": lab_note(t) + box + nav' in src and "Not in the Lab" in src
+    assert ".lab-fit" in _text("docs/site/assets/site.css")
+
+
+# ---------------------------------------------------------------- R19.9: the guides
+def test_the_lab_has_its_setup_guide_and_its_how_do_i():
+    from eaxcli import setup as S
+    g = S.BY_ID["lab"]
+    assert g["title"] == "The Lab" and all(not c for _t, _s, c, _k in g["steps"])   # nothing to type: GitHub does it
+    assert (REPO / "docs/guides/lab.md").read_text(encoding="utf-8").replace("\r\n", "\n") == S.markdown("lab")
+    how = _text("docs/site/how-do-i/try-ea-explorer-in-the-lab.md")
+    assert "title: Try EA Explorer in the Lab" in how and "screen: #/" in how and "../lab.html" in how

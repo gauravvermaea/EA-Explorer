@@ -76,7 +76,9 @@
   .latest { max-width:1100px; margin:0 auto; padding:8px 20px 0; color:var(--muted); font-size:14px; }
   footer { color:var(--muted); font-size:13px; text-align:center; padding:20px; }
   /* the theme picker and the videos (D1169): a video is a play button until pressed, then YouTube's player here */
-  .theme-pick { float:right; display:flex; align-items:center; gap:6px; font-size:14px; color:var(--muted); }
+  .top-right { float:right; display:flex; flex-direction:column; align-items:flex-end; gap:6px; margin-left:16px; }
+  .theme-pick { display:flex; align-items:center; gap:6px; font-size:14px; color:var(--muted); }
+  header a.launch-lab { font-size:14px; padding:5px 12px; }
   .theme-pick select { font:inherit; padding:5px 8px; border:1px solid var(--line); border-radius:6px; background:var(--card); color:var(--ink); }
   .watch { display:grid; grid-template-columns:repeat(auto-fill, minmax(200px, 1fr)); gap:12px; max-width:1100px; margin:0 auto; padding:14px 20px 0; }
   .watch:empty { display:none; }
@@ -93,7 +95,11 @@
 </head>
 <body>
 <header>
-  <label class="theme-pick">Theme <select id="theme-pick" aria-label="The page's theme"><option value="">Standard</option></select></label>
+  <div class="top-right">
+    <label class="theme-pick">Theme <select id="theme-pick" aria-label="The page's theme"><option value="">Standard</option></select></label>
+    <!-- the Lab (Release 19, D1171): its page on the website says what it needs first, then opens it -->
+    <a class="button primary launch-lab" href="https://gauravvermaea.github.io/EA-Explorer/lab.html" target="_blank" rel="noopener">Launch the Lab</a>
+  </div>
   <h1>EA Explorer {{VERSION}}: deploy, run and recover</h1>
   <p>Answer the questions; get a script made for your case; run it. Nothing you type leaves this page, and no script
      it writes holds a password. <a href="{{DEPLOY_REPO}}">The deploy repository</a> ·
@@ -404,7 +410,7 @@ function CONSOLE_TASKS() {
 // the front page: a tile for each kind of work; a tile with several wizards asks which first
 const TILES = [
   { id: "basic", guides: ["laptop", "new-machine"], title: "Basic install", tag: "Start here", blurb: "EA Explorer on this computer, no questions: everything installed and started, the passwords shown and your browser opened. Tests run only when you start them (System admin > Self-test).", tabs: ["basic"] },
-  { id: "lite", guides: ["lite"], title: "EA Explorer Lite", tag: "One person", blurb: "EA Explorer on your own desktop for one person: this computer only, no sign-in, lighter (8 GB of memory), with an icon in the system tray to open it, start and stop it, and back it up to a folder of your choice. Windows.", tabs: ["lite"] },
+  { id: "lite", guides: ["lite", "lab"], title: "EA Explorer Lite", tag: "One person", blurb: "EA Explorer on your own desktop for one person: this computer only, no sign-in, lighter (8 GB of memory), with an icon in the system tray to open it, start and stop it, and back it up to a folder of your choice. Windows.", tabs: ["lite"] },
   { id: "advanced", guides: ["deploy.md", "server", "remote", "new-machine", "external-db", "dns", "certificates", "security"], title: "Advanced install", blurb: "A server for a team, this machine or a remote one over SSH: the folders, HTTPS, the database, the add-ons, Jenkins, eax in its container.", tabs: ["new"] },
   { id: "guides", guides: ["deploy.md", "passwords.md", "backups-and-dr.md", "cloud.md", "jenkins.md", "testing.md"], title: "Setup guides", blurb: "Every job step by step, your values filled into each command: a laptop, a server, backups, restores, a DR site, switching to DR and back, upgrades, moving machines, security, a forgotten password or certificate, your own database, real certificates, Jenkins, database checks.", tabs: ["guides"] },
   { id: "backup", guides: ["backups", "restores", "backups-and-dr.md"], title: "Backup and restore", blurb: "Back up the whole installation, every model and project, or one; check it; copy it off the machine. Or restore from a backup.", tabs: ["backup", "restore"] },

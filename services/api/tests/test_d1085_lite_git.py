@@ -113,7 +113,8 @@ def test_github_is_on_lite_only(client, monkeypatch):
 
 def test_the_screens_offer_github_on_lite_only():
     tabs = (REPO / "services" / "web" / "src" / "ProjectTabs.jsx").read_text(encoding="utf-8")
-    assert "{LITE && <ProjectGitPanel p={p} />}" in tabs and "GetProjectFromGit" in tabs
+    assert "{LITE && (liteOk(\"project.git\") ? <ProjectGitPanel p={p} />" in tabs   # greyed in the Lab (D1171)
+    assert "GetProjectFromGit" in tabs
     panel = (REPO / "services" / "web" / "src" / "LiteGit.jsx").read_text(encoding="utf-8")
     assert 'type="password"' in panel and "localStorage" not in panel                 # the token is never kept
 

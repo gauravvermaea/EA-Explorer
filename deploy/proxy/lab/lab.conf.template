@@ -1,0 +1,76 @@
+# The Lab's three ports (Release 19, D1171): added to the front door only in the Lab (deploy/compose/docker-compose.lab.yml
+# mounts this file beside default.conf.template). A codespace forwards each port on an https address of its own
+# (https://<codespace>-<port>.app.github.dev, GitHub's certificate, private to the person) and has no sub-domains, so
+# reports.<host> and docs.<host> cannot be reached by name. Each port passes what it gets to the front door's own https
+# server for the screens, Reports or Documents, as if it had come there by name, and turns their redirects back into
+# the codespace's addresses (EAX_LAB_*_URL, written by lab/start.sh). Everything else (the maintenance page, the
+# allow-lists, the Content-Security-Policy, Lite's one person for Superset) stays the front door's.
+
+# the screens, the API, MCP, draw.io, the website and the deploy page
+server {
+    listen 8000;
+    server_name _;
+    client_max_body_size 0;                   # the front door's own server below sets the limit
+    location / {
+        proxy_pass https://127.0.0.1:443;
+        proxy_ssl_server_name on;
+        proxy_ssl_name ${EAX_HOSTNAME};
+        proxy_set_header Host ${EAX_HOSTNAME};
+        proxy_set_header X-Forwarded-For $proxy_add_x_forwarded_for;
+        proxy_set_header Upgrade $http_upgrade;              # the web terminal and live updates
+        proxy_set_header Connection $connection_upgrade;
+        proxy_set_header X-EAX-Remote-User "";               # never from the browser (Lite's one person is the front door's)
+        proxy_set_header X-EAX-Client-Cert "";
+        proxy_buffering off;
+        proxy_redirect https://${EAX_HOSTNAME}:${EAX_HTTPS_PORT}/ ${EAX_LAB_SCREENS_URL}/;
+        proxy_redirect https://${EAX_HOSTNAME}/ ${EAX_LAB_SCREENS_URL}/;
+        proxy_redirect https://reports.${EAX_HOSTNAME}:${EAX_HTTPS_PORT}/ ${EAX_LAB_REPORTS_URL}/;
+        proxy_redirect https://reports.${EAX_HOSTNAME}/ ${EAX_LAB_REPORTS_URL}/;
+        proxy_redirect https://docs.${EAX_HOSTNAME}:${EAX_HTTPS_PORT}/ ${EAX_LAB_DOCS_URL}/;
+        proxy_redirect https://docs.${EAX_HOSTNAME}/ ${EAX_LAB_DOCS_URL}/;
+    }
+}
+
+# Reports (Superset): Lite's one person signed in by the front door's server for reports.<host>
+server {
+    listen 8001;
+    server_name _;
+    client_max_body_size 0;
+    location / {
+        proxy_pass https://127.0.0.1:443;
+        proxy_ssl_server_name on;
+        proxy_ssl_name reports.${EAX_HOSTNAME};
+        proxy_set_header Host reports.${EAX_HOSTNAME};
+        proxy_set_header X-Forwarded-For $proxy_add_x_forwarded_for;
+        proxy_set_header Upgrade $http_upgrade;
+        proxy_set_header Connection $connection_upgrade;
+        proxy_set_header X-EAX-Remote-User "";
+        proxy_set_header X-EAX-Client-Cert "";
+        proxy_redirect https://reports.${EAX_HOSTNAME}:${EAX_HTTPS_PORT}/ ${EAX_LAB_REPORTS_URL}/;
+        proxy_redirect https://reports.${EAX_HOSTNAME}/ ${EAX_LAB_REPORTS_URL}/;
+        proxy_redirect https://${EAX_HOSTNAME}:${EAX_HTTPS_PORT}/ ${EAX_LAB_SCREENS_URL}/;
+        proxy_redirect https://${EAX_HOSTNAME}/ ${EAX_LAB_SCREENS_URL}/;
+    }
+}
+
+# Documents (Mayan)
+server {
+    listen 8002;
+    server_name _;
+    client_max_body_size 0;
+    location / {
+        proxy_pass https://127.0.0.1:443;
+        proxy_ssl_server_name on;
+        proxy_ssl_name docs.${EAX_HOSTNAME};
+        proxy_set_header Host docs.${EAX_HOSTNAME};
+        proxy_set_header X-Forwarded-For $proxy_add_x_forwarded_for;
+        proxy_set_header Upgrade $http_upgrade;
+        proxy_set_header Connection $connection_upgrade;
+        proxy_set_header X-EAX-Remote-User "";
+        proxy_set_header X-EAX-Client-Cert "";
+        proxy_redirect https://docs.${EAX_HOSTNAME}:${EAX_HTTPS_PORT}/ ${EAX_LAB_DOCS_URL}/;
+        proxy_redirect https://docs.${EAX_HOSTNAME}/ ${EAX_LAB_DOCS_URL}/;
+        proxy_redirect https://${EAX_HOSTNAME}:${EAX_HTTPS_PORT}/ ${EAX_LAB_SCREENS_URL}/;
+        proxy_redirect https://${EAX_HOSTNAME}/ ${EAX_LAB_SCREENS_URL}/;
+    }
+}

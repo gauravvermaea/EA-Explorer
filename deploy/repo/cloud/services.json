@@ -875,6 +875,9 @@
         "EAX_HOSTNAME": "${EAX_HOSTNAME:-localhost}",
         "EAX_HTTPS_PORT": "${EAX_HTTPS_PORT:-443}",
         "EAX_KEYCLOAK_REALM": "${EAX_KEYCLOAK_REALM:-eaexplorer}",
+        "EAX_LAB": "${EAX_LAB:-}",
+        "EAX_LAB_DOCS_URL": "${EAX_LAB_DOCS_URL:-}",
+        "EAX_LAB_REPORTS_URL": "${EAX_LAB_REPORTS_URL:-}",
         "EAX_VERSION": "${EAX_VERSION:-dev}"
       },
       "health": null,

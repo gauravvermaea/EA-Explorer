@@ -1,4 +1,5 @@
-# Serves the built screens. /config.js carries this installation's settings from eaexplorer.env.
+# Serves the built screens. /config.js carries this installation's settings from eaexplorer.env; in the Lab (D1171) also
+# that it is the Lab and the codespace's addresses for Reports and Documents (empty everywhere else).
 server {
     listen 8080;
     root /usr/share/nginx/html;
@@ -6,7 +7,7 @@ server {
     location = /config.js {
         default_type application/javascript;
         add_header Cache-Control "no-store";
-        return 200 'window.EAX_CONFIG = {"hostname":"${EAX_HOSTNAME}","httpsPort":"${EAX_HTTPS_PORT}","version":"${EAX_VERSION}","deployment":"${EAX_DEPLOYMENT}","realm":"${EAX_KEYCLOAK_REALM}","clientId":"eax-web"};';
+        return 200 'window.EAX_CONFIG = {"hostname":"${EAX_HOSTNAME}","httpsPort":"${EAX_HTTPS_PORT}","version":"${EAX_VERSION}","deployment":"${EAX_DEPLOYMENT}","realm":"${EAX_KEYCLOAK_REALM}","clientId":"eax-web","lab":"${EAX_LAB}","reportsUrl":"${EAX_LAB_REPORTS_URL}","docsUrl":"${EAX_LAB_DOCS_URL}"};';
     }
 
     location /assets/ {

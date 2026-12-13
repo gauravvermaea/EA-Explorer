@@ -274,6 +274,11 @@ def kind() -> str:
     return setting("EAX_DEPLOYMENT", "laptop")
 
 
+def lab() -> bool:
+    """Whether this installation is the Lab (Release 19, D1171): EA Explorer Lite in a codespace, EAX_LAB=on."""
+    return setting("EAX_LAB", "").lower() == "on"
+
+
 def copy_config(why: str) -> str:
     """A dated copy of the config file before it changes (work/config-history); its name."""
     hist = WORK / "config-history"
@@ -412,6 +417,8 @@ def _compose_base(args: list[str]) -> list[str]:
         extra += ["-f", f]
     if setting("EAX_AUTH_MODE", "password") == "certificate":      # certificate mode (R6-C1, D743)
         extra += ["-f", "deploy/compose/auth/docker-compose.certificate.yml"]
+    if lab():                                    # the Lab (Release 19, D1171): its ports, no backup container
+        extra += ["-f", "deploy/compose/docker-compose.lab.yml"]
     return ["docker", "compose", "--ansi", "never", "--progress", "plain", "--env-file", ENV_REL,
             "-f", "docker-compose.yml", "-f", f"deploy/compose/docker-compose.{kind()}.yml", *extra, *args]
 

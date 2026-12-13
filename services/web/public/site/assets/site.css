@@ -131,6 +131,11 @@ blockquote p { margin: 4px 0; }
 .tutorial-list strong { display: block; margin-bottom: 2px; }
 .tutorial-list span { color: var(--quiet); font-size: 14px; }
 .tutorial-list li.planned { opacity: .6; }
+/* the Lab (R19.8, D1171): which tutorials work in it */
+.lab-fit { margin: 18px 0 8px; padding: 10px 14px; border-radius: 8px; border: 1px solid var(--line); background: var(--card); }
+.lab-fit.ok { border-left: 4px solid var(--accent); }
+.lab-fit.no { border-left: 4px solid #b26b00; }
+.lab-tag { font-style: normal; font-size: .8em; margin-left: 8px; padding: 1px 6px; border-radius: 4px; border: 1px solid var(--line); color: var(--muted, #667); }
 .tutorial-files { margin: 18px 0; padding: 12px 16px; border: 1px solid var(--line); border-left: 4px solid var(--accent); border-radius: 8px; background: var(--card); }
 .tutorial-files ul { margin: 6px 0; }
 .tutorial-nav { display: flex; flex-wrap: wrap; gap: 10px 24px; margin: 22px 0 6px; padding-top: 12px; border-top: 1px solid var(--line); }
@@ -179,3 +184,11 @@ details.videos.fold[open] > summary h2::before { transform: rotate(90deg); }
 .related-tasks ul { padding-left: 20px; } .related-tasks li { margin: 4px 0; }
 p.cross { margin: 0 0 12px; }
 @media print { .related-tasks { display: none; } }
+/* the theme picker with Launch the Lab under it, at the top right (D1171) */
+.top-right { display: flex; flex-direction: column; align-items: flex-end; gap: 6px; }
+a.launch-lab { display: inline-block; padding: 5px 12px; border-radius: 6px; background: var(--accent); color: #fff; text-decoration: none; font-size: 14px; font-weight: 600; }
+a.launch-lab:hover { filter: brightness(1.1); }
+.lab-notice { border: 1px solid var(--accent); background: var(--accent-soft); border-radius: 8px; padding: 14px 18px; margin: 16px 0; }
+.lab-notice ul { margin: 6px 0 12px 20px; padding: 0; }
+a.lab-go { display: inline-block; padding: 9px 16px; border-radius: 8px; background: var(--accent); color: #fff; text-decoration: none; font-weight: 600; }
+@media print { .top-right { display: none; } }

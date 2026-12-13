@@ -60,7 +60,8 @@ import { AdminBanner } from "./AdminBanner";
 import { ContainerAlertBanner } from "./Hosts";
 import HelpPanel from "./help/HelpPanel";
 import DocumentationPage from "./Documentation";
-import { frozenHref, NOT_IN_LITE } from "./lite";
+import { frozenHref, NOT_IN_LITE, LAB } from "./lite";
+import { LabBanner } from "./LabBanner";
 import { BrandMark, loadBranding, useLookFromRoute } from "./branding";
 
 function useHashRoute() {
@@ -188,6 +189,7 @@ export default function App() {
         {site.dr.last ? ` (last batch ${String(site.dr.last).slice(0, 16).replace("T", " ")})` : ""}. To work here, a Super Admin stops the pairing on System Admin › Site pairings.</div>}
       {signedIn && !isBreakGlass() && <UpdateNotice />}
       {signedIn && <AdminBanner />}
+      {LAB && <LabBanner />}
       {signedIn && <ContainerAlertBanner />}
       {signedIn && <TaskDrawer />}
       <main>
@@ -247,6 +249,17 @@ function partOff(route) {
 
 // EA Explorer Lite (D1078): a page Lite does not offer, opened by its address
 function NotInLite() {
+  if (LAB) {                       // the Lab (Release 19, D1171)
+    return (
+      <div className="page">
+        <h1>{NOT_IN_LITE}</h1>
+        <p>The Lab is EA Explorer to try in your browser, so it does not run backups and restores, updates and upgrades,
+          certificate and password rotation, the self-test, Jenkins or SonarQube: this page is here so you can see where it
+          is. The full EA Explorer does all of it; everything else works in the Lab as it does there.</p>
+        <p><a href="#/">Start page</a> · <a href="/site/tutorials/index.html" target="_blank" rel="noopener">The tutorials ↗</a></p>
+      </div>
+    );
+  }
   return (
     <div className="page">
       <h1>{NOT_IN_LITE}</h1>

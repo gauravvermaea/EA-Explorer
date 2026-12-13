@@ -1566,6 +1566,12 @@
   "file": "track-performance-measures.png"
  },
  {
+  "page": "try-ea-explorer-in-the-lab",
+  "title": "Try EA Explorer in the Lab",
+  "screen": "#/",
+  "file": "try-ea-explorer-in-the-lab.png"
+ },
+ {
   "page": "try-the-api-in-the-browser",
   "title": "Try the API in the browser",
   "screen": "/api/docs",

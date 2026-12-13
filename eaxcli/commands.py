@@ -51,6 +51,47 @@ class Refused(ValueError):
     """A command or an option that may not run from the page (the reason is the message)."""
 
 
+# ---------------------------------------------------------------- the Lab (Release 19, D1171)
+# What the Lab does not run (owner, 13 Dec 2026, 11:36: "Backup restore etc", "Update and upgrade", "Cert rotation",
+# "Self test", "Jenkins", "Sonar Qube", "Disable things like backups restores anything else thats not needed"): refused
+# here, so not from the Command centre, its Console, a schedule, Jenkins or eax itself on the Lab's machine.
+LAB_OFF = {
+    "backup": "backups", "app-backup": "backups", "model-backup": "backups", "project-backup": "backups",
+    "check-backup": "backups", "delete-backup": "backups", "stop-backup": "backups",
+    "restore": "restores", "restore-app": "restores", "restore-model": "restores", "restore-project": "restores",
+    "drill": "restore drills", "dr-pack": "disaster recovery", "standby": "disaster recovery",
+    "update": "updates", "upgrade": "upgrades", "rollback": "updates",
+    "test": "the self-test", "sonar": "SonarQube", "jenkins": "Jenkins",
+}
+LAB_OFF_SUB = {("secrets", "rotate"): "password rotation", ("secrets", "schedule"): "password rotation",
+               ("secrets", "push"): "password rotation", ("secrets", "pull"): "password rotation",
+               ("certs", "renew"): "certificate rotation", ("certs", "revoke"): "certificate rotation",
+               ("certs", "switch"): "certificate rotation", ("certs", "front"): "certificates"}
+LAB_WHY = ("Not available in the Lab: {what}. The Lab is EA Explorer to try in your browser; the full EA Explorer does "
+           "this (EAX-LAB-001).")
+
+
+def lab_refusal(argv: list[str]) -> str | None:
+    """Why the Lab refuses this command line, or None (pure)."""
+    a = [str(x) for x in argv or []]
+    if not a:
+        return None
+    what = LAB_OFF.get(a[0]) or LAB_OFF_SUB.get((a[0], a[1] if len(a) > 1 else ""))
+    return LAB_WHY.format(what=what) if what else None
+
+
+def lab_on() -> bool:
+    """Whether this is the Lab: EAX_LAB=on in the environment (the containers' config.env) or in the config file."""
+    import os
+    if (os.environ.get("EAX_LAB") or "").strip().lower() == "on":
+        return True
+    try:
+        from .core import setting
+        return setting("EAX_LAB", "").strip().lower() == "on"
+    except Exception:  # noqa: BLE001 - no config file here: not the Lab
+        return False
+
+
 
 _FLAGS = re.compile(r"(--[\w-]+)(?:\|(--[\w-]+))?(?=\s)")
 
@@ -237,6 +278,9 @@ def check_argv(argv: list[str], cat: dict | None = None) -> list[str]:
     """argv (the command and its options) checked against the command's syntax; the cleaned argv, or Refused."""
     if not argv:
         raise Refused("No command.")
+    why = lab_refusal(argv) if lab_on() else None
+    if why:
+        raise Refused(why)
     cat = cat or catalogue()
     cmd = find(argv[0], cat)
     rest = [_token(a) for a in argv[1:]]

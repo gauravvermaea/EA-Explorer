@@ -638,8 +638,11 @@ def update_watch(timestamp: int) -> None:
     """Every 5 minutes: the operations helper's record of updates copied into the database, and the Super Admins and
     IT Admins told once when an update fails, finishes or is rolled back. Once a day (at 06:15): whether the installed
     version is still supported (the Prod channel's releases, when a repository link is set)."""
+    from . import lab
     from . import updates as up
     from .api.admin import _ops_raw
+    if lab.on():                       # the Lab (D1171): no updates, so nothing to watch or tell
+        return
     try:
         st = _ops_raw("GET", "/updates", timeout=15)
     except Exception:  # noqa: BLE001 - the helper is down or being rebuilt: next time

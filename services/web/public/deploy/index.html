@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>EA Explorer 18.0.1: deploy, run and recover</title>
+<title>EA Explorer 19.0.0: deploy, run and recover</title>
 <meta name="description" content="Deploy EA Explorer, the free, open-source enterprise architecture platform (ArchiMate 4, TOGAF 10): on this computer, a server, or AWS and Azure as native containers. Answer a few questions and get your own script for installing, testing, backing up, recovering and upgrading.">
 <link rel="canonical" href="https://gauravvermaea.github.io/EA-Explorer-Deploy/">
 <meta property="og:type" content="website">
@@ -109,7 +109,9 @@ html[data-theme="high-contrast"] :focus-visible { outline: 3px solid #ff8c00; ou
   .latest { max-width:1100px; margin:0 auto; padding:8px 20px 0; color:var(--muted); font-size:14px; }
   footer { color:var(--muted); font-size:13px; text-align:center; padding:20px; }
   /* the theme picker and the videos (D1169): a video is a play button until pressed, then YouTube's player here */
-  .theme-pick { float:right; display:flex; align-items:center; gap:6px; font-size:14px; color:var(--muted); }
+  .top-right { float:right; display:flex; flex-direction:column; align-items:flex-end; gap:6px; margin-left:16px; }
+  .theme-pick { display:flex; align-items:center; gap:6px; font-size:14px; color:var(--muted); }
+  header a.launch-lab { font-size:14px; padding:5px 12px; }
   .theme-pick select { font:inherit; padding:5px 8px; border:1px solid var(--line); border-radius:6px; background:var(--card); color:var(--ink); }
   .watch { display:grid; grid-template-columns:repeat(auto-fill, minmax(200px, 1fr)); gap:12px; max-width:1100px; margin:0 auto; padding:14px 20px 0; }
   .watch:empty { display:none; }
@@ -126,8 +128,12 @@ html[data-theme="high-contrast"] :focus-visible { outline: 3px solid #ff8c00; ou
 </head>
 <body>
 <header>
-  <label class="theme-pick">Theme <select id="theme-pick" aria-label="The page's theme"><option value="">Standard</option></select></label>
-  <h1>EA Explorer 18.0.1: deploy, run and recover</h1>
+  <div class="top-right">
+    <label class="theme-pick">Theme <select id="theme-pick" aria-label="The page's theme"><option value="">Standard</option></select></label>
+    <!-- the Lab (Release 19, D1171): its page on the website says what it needs first, then opens it -->
+    <a class="button primary launch-lab" href="https://gauravvermaea.github.io/EA-Explorer/lab.html" target="_blank" rel="noopener">Launch the Lab</a>
+  </div>
+  <h1>EA Explorer 19.0.0: deploy, run and recover</h1>
   <p>Answer the questions; get a script made for your case; run it. Nothing you type leaves this page, and no script
      it writes holds a password. <a href="https://github.com/gauravvermaea/EA-Explorer-Deploy">The deploy repository</a> ·
      <a href="https://gauravvermaea.github.io/EA-Explorer/">How to use EA Explorer (the website)</a> ·

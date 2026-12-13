@@ -410,9 +410,9 @@ def auth_mode(rest: list[str], kind_: str, ask=input, tty: bool | None = None) -
     from . import persist as P
     if "--certificate" in rest and "--password" in rest:
         raise Failure("--certificate or --password, not both.")
-    if kind_ == "lite":                     # EA Explorer Lite: passwords only (owner, 3 Dec 2026; D1078)
+    if kind_ in ("lite", "lab"):            # EA Explorer Lite, and the Lab: passwords only (D1078, D1171)
         if "--certificate" in rest:
-            raise Failure("EA Explorer Lite uses passwords only: leave out --certificate.")
+            raise Failure("EA Explorer Lite and the Lab use passwords only: leave out --certificate.")
         return "password", "Lite uses passwords only"
     if "--certificate" in rest or "--password" in rest:
         return ("certificate" if "--certificate" in rest else "password"), "given"
@@ -430,10 +430,10 @@ def auth_mode(rest: list[str], kind_: str, ask=input, tty: bool | None = None) -
 
 
 def init(rest: list[str]) -> None:
-    """eax init [laptop|server|lite] [--certificate|--password] [--hostname NAME]: the config file from the laptop, server or
-    Lite template. A server and Lite get strong random passwords made here (R6-C1, D1078); a laptop keeps the template's
-    (laptop users carry on as before). Lite is one person on their own desktop: localhost only, no name or base folder
-    asked, passwords only."""
+    """eax init [laptop|server|lite|lab] [--certificate|--password] [--hostname NAME]: the config file from the laptop,
+    server, Lite or Lab template. A server, Lite and the Lab get strong random passwords made here (R6-C1, D1078,
+    D1171); a laptop keeps the template's (laptop users carry on as before). Lite is one person on their own desktop, the
+    Lab Lite in a codespace (Release 19): localhost only, no name or base folder asked, passwords only."""
     import re
 
     from . import persist as P
@@ -460,7 +460,7 @@ def init(rest: list[str]) -> None:
     # the name people open it at (D765): --hostname, else asked on a server when someone is at the keyboard
     from . import hostname as H
     given = rest[rest.index("--hostname") + 1] if "--hostname" in rest and rest.index("--hostname") + 1 < len(rest) else ""
-    if not given and kind_ not in ("laptop", "lite") and sys.stdin.isatty() and not os.environ.get("EAX_NONINTERACTIVE"):
+    if not given and kind_ not in ("laptop", "lite", "lab") and sys.stdin.isatty() and not os.environ.get("EAX_NONINTERACTIVE"):
         given = input("The name people will open EA Explorer at (e.g. ea.example.org; Enter to set it later with eax hostname set): ").strip()
     if given:
         text = re.sub(r"^EAX_HOSTNAME=.*$", f"EAX_HOSTNAME={H.valid(given)}", text, flags=re.MULTILINE)
@@ -482,6 +482,9 @@ def init(rest: list[str]) -> None:
     if kind_ == "lite":
         say(f"{made} passwords and keys were made, strong and random, and are never shown: EA Explorer Lite asks for no "
             f"sign-in. Start it with {EAX} up, then open https://localhost/.")
+    elif kind_ == "lab":
+        say(f"{made} passwords and keys were made, strong and random, and are never shown: the Lab asks for no sign-in. "
+            f"Start it with {EAX} up; in a codespace lab/start.sh does both and opens it.")
     elif kind_ != "laptop":
         say(f"{made} passwords and keys were made, strong and random; {EAX} secrets shows them by name, never their values.")
         _ask_base_folder()
@@ -534,6 +537,10 @@ def dispatch(command: str, rest: list[str], wait_all: bool) -> None:
     """Runs one eax command."""
     ops = ["ops", "python3", "/app/ops.py"]
     api = ["api", "python", "-m", "eax.backups_cli"]
+    from . import commands as cmds
+    why = cmds.lab_refusal([command, *rest]) if cmds.lab_on() else None
+    if why:                                      # the Lab (Release 19, D1171): what it does not run, refused here too
+        raise Failure(why)
     if command in DOCKER_COMMANDS:
         assert_docker()
     if command == "init":

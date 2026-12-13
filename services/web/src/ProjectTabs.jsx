@@ -15,7 +15,7 @@ import { NewGapDialog } from "./Versions";
 import { projectPhaseEnabled } from "./iterations";
 import { MoveProjectToArchiveDialog } from "./Archive";
 import { GitPicker, GitPushDialog } from "./GitPlace";
-import { LITE } from "./lite";
+import { LITE, liteOk, NOT_IN_LITE } from "./lite";
 import { GetProjectFromGit, ProjectGitPanel } from "./LiteGit";
 
 const shortPhase = (ph) => ph.name.replace(/^Phase /, "").replace(" Architecture", "").replace(" (repository-wide)", "");
@@ -308,7 +308,8 @@ export function ProjectBackupPanel({ p }) {
       <p className="small quiet">A backup holds the project (its people, steps, document classes, approvals and history), the models it works on and
         the latest version of each document. Restoring makes a <b>new</b> project from it: the old one is not touched. It runs in the background.
         {p.frozen && " A finished project can still be backed up."}</p>
-      <div className="row-gap"><button disabled={!!busy} onClick={backUp}>{busy === "backup" ? "Backing up…" : "Back up now"}</button>
+      <div className="row-gap"><button disabled={!!busy || !liteOk("project.backup")} title={liteOk("project.backup") ? undefined : NOT_IN_LITE}
+        onClick={backUp}>{busy === "backup" ? "Backing up…" : "Back up now"}</button>
         <button className="danger" onClick={() => setArchiving(true)}>Move to the archive</button></div>
       {msg && <p className="small status">{msg}</p>}
       {list.length > 0 && <table className="grid-table small">
@@ -333,7 +334,8 @@ export function ProjectBackupPanel({ p }) {
       {archiving && <MoveProjectToArchiveDialog p={p} superAdmin={superAdmin} onClose={() => setArchiving(false)} />}
       {gitFile && <GitPushDialog Modal={Modal} title={`Put ${gitFile} on git`} source={{ source: "project-backup", project: p.id, file: gitFile }}
         onClose={() => setGitFile("")} />}
-      {LITE && <ProjectGitPanel p={p} />}
+      {LITE && (liteOk("project.git") ? <ProjectGitPanel p={p} />
+        : <p className="small quiet frozen" title={NOT_IN_LITE}>The project on GitHub: {NOT_IN_LITE}.</p>)}
     </div>
   );
 }

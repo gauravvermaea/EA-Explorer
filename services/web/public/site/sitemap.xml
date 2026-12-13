@@ -310,6 +310,7 @@
   <url><loc>https://gauravvermaea.github.io/EA-Explorer/how-do-i/take-changes-from-the-parent.html</loc></url>
   <url><loc>https://gauravvermaea.github.io/EA-Explorer/how-do-i/take-data-out-with-the-guide.html</loc></url>
   <url><loc>https://gauravvermaea.github.io/EA-Explorer/how-do-i/track-performance-measures.html</loc></url>
+  <url><loc>https://gauravvermaea.github.io/EA-Explorer/how-do-i/try-ea-explorer-in-the-lab.html</loc></url>
   <url><loc>https://gauravvermaea.github.io/EA-Explorer/how-do-i/try-the-api-in-the-browser.html</loc></url>
   <url><loc>https://gauravvermaea.github.io/EA-Explorer/how-do-i/tune-the-installation.html</loc></url>
   <url><loc>https://gauravvermaea.github.io/EA-Explorer/how-do-i/turn-on-multi-factor-sign-in.html</loc></url>
@@ -345,6 +346,7 @@
   <url><loc>https://gauravvermaea.github.io/EA-Explorer/install/forgotten.html</loc></url>
   <url><loc>https://gauravvermaea.github.io/EA-Explorer/install/index.html</loc></url>
   <url><loc>https://gauravvermaea.github.io/EA-Explorer/install/jenkins.html</loc></url>
+  <url><loc>https://gauravvermaea.github.io/EA-Explorer/install/lab.html</loc></url>
   <url><loc>https://gauravvermaea.github.io/EA-Explorer/install/laptop.html</loc></url>
   <url><loc>https://gauravvermaea.github.io/EA-Explorer/install/lite.html</loc></url>
   <url><loc>https://gauravvermaea.github.io/EA-Explorer/install/move.html</loc></url>
@@ -370,6 +372,7 @@
   <url><loc>https://gauravvermaea.github.io/EA-Explorer/integrate/push-sources.html</loc></url>
   <url><loc>https://gauravvermaea.github.io/EA-Explorer/integrate/rest-api.html</loc></url>
   <url><loc>https://gauravvermaea.github.io/EA-Explorer/integrate/webhooks.html</loc></url>
+  <url><loc>https://gauravvermaea.github.io/EA-Explorer/lab.html</loc></url>
   <url><loc>https://gauravvermaea.github.io/EA-Explorer/platform/database-changes-and-versions.html</loc></url>
   <url><loc>https://gauravvermaea.github.io/EA-Explorer/platform/debug-it.html</loc></url>
   <url><loc>https://gauravvermaea.github.io/EA-Explorer/platform/find-your-way-round-the-code.html</loc></url>
@@ -406,6 +409,7 @@
   <url><loc>https://gauravvermaea.github.io/EA-Explorer/releases/17.1.1.html</loc></url>
   <url><loc>https://gauravvermaea.github.io/EA-Explorer/releases/18.0.0.html</loc></url>
   <url><loc>https://gauravvermaea.github.io/EA-Explorer/releases/18.0.1.html</loc></url>
+  <url><loc>https://gauravvermaea.github.io/EA-Explorer/releases/19.0.0.html</loc></url>
   <url><loc>https://gauravvermaea.github.io/EA-Explorer/releases/2.0.0.html</loc></url>
   <url><loc>https://gauravvermaea.github.io/EA-Explorer/releases/3.0.0.html</loc></url>
   <url><loc>https://gauravvermaea.github.io/EA-Explorer/releases/3.5.0.html</loc></url>
