@@ -186,20 +186,24 @@ def test_the_codespace_is_made_and_started_by_the_lab_script():
     assert "docker-in-docker" in json.dumps(dc["features"])
     assert dc["hostRequirements"]["cpus"] == 4 and dc["hostRequirements"]["memory"] == "16gb"
     assert dc["forwardPorts"] == [8000, 8001, 8002]
-    # D1178: 8000 is not opened when nginx first answers (EA Explorer is not ready then): start.sh opens it when ready
-    assert dc["portsAttributes"]["8000"]["onAutoForward"] == "silent" and "open this" in dc["portsAttributes"]["8000"]["label"]
+    # D1179: 8000 opens as soon as the front door answers: it shows the starting page until EA Explorer is ready
+    assert dc["portsAttributes"]["8000"]["onAutoForward"] == "openBrowser" and "open this" in dc["portsAttributes"]["8000"]["label"]
     watch = dc["customizations"]["vscode"]["settings"]["files.watcherExclude"]
     assert all(watch.get(f"**/{d}/**") for d in ("work", "logs", "library", "backups"))   # the editor stays connected
-    # D1174: prepared while it is made, started when the editor connects (visible), reachable by gh codespace ssh
-    assert dc["postCreateCommand"] == "bash lab/start.sh prepare" and dc["postStartCommand"] == "bash lab/start.sh prepare"
-    assert dc["postAttachCommand"] == "bash lab/start.sh up"
+    # D1174, D1179: prepared while it is made; EA Explorer started in the background at every start, so nothing waits
+    # for the editor (in a browser it may never connect); the editor, when it connects, only shows how far it has got
+    assert dc["postCreateCommand"] == "bash lab/start.sh prepare" and dc["postStartCommand"] == "bash lab/start.sh background"
+    assert dc["postAttachCommand"] == "bash lab/start.sh watch"
     assert "ghcr.io/devcontainers/features/sshd:1" in dc["features"]
     start = _text("deploy/repo/lab/start.sh")
     assert start.startswith("#!/usr/bin/env bash") and "set -euo pipefail" in start
     assert "eax init lab" in start and "eax up --wait-all" in start
     assert "${CODESPACE_NAME}-8000." in start and "GITHUB_CODESPACES_PORT_FORWARDING_DOMAIN" in start
     assert "delete this codespace" in start
-    assert '"$BROWSER" "$(screens_url)"' in start                                   # opened when ready (D1178)
+    # D1179: the starting page while it starts, taken away whatever happens; one start at a time; in the background
+    assert "work/proxy/maintenance" in start and "trap 'rm -f work/proxy/maintenance' EXIT" in start
+    assert "flock -n 9" in start and "setsid nohup bash lab/start.sh up" in start
+    assert re.search(r"(?m)^  background\) background ;;$", start) and re.search(r"(?m)^  watch\) watch ;;$", start)
     assert "tee -a work/lab-start.log" in start and "free -h" in start and "docker stats --no-stream" in start
     # D1177: Docker below the editor's priority, before EA Explorer starts, best effort (no sudo: nothing changes)
     assert "sudo -n renice -n 10" in start and "sudo -n ionice -c 2 -n 7" in start
@@ -221,7 +225,8 @@ def test_the_website_has_the_launch_button_and_a_page_saying_what_the_lab_needs(
     assert "devcontainer_path=.devcontainer%2Flab%2Fdevcontainer.json" in bw.LAB_URL
     page = bw.lab_page()
     words = page.body_md + page.extra_html if hasattr(page, "extra_html") else page.body_md
-    for said in ("GitHub account", "free", "Delete the codespace", "do not put real data", "Not available in the Lab"):
+    for said in ("GitHub account", "free", "Delete the codespace", "do not put real data", "Not available in the Lab",
+                 "What happens when you open it", "EA Explorer (open this)", "-8000.app.github.dev"):
         assert said.lower() in words.lower(), said
     assert bw.LAB_URL.replace("&", "&amp;") in words or bw.LAB_URL in words
     src = _text("tools/build_website.py")

@@ -5,12 +5,15 @@ Codespace on your own GitHub account. Nothing is installed on your computer.
 
 ## While it starts
 
-The first start takes about 10 to 15 minutes: EA Explorer's images are fetched and the sample data loaded. A terminal
-below shows each step and says **EA Explorer is ready** with its address when it is done; **EA Explorer then opens in
-a new tab by itself**. Do not open it before: until then it shows an error.
+You do not need this editor: EA Explorer starts by itself in the background, and **opens in a new tab** with a
+*starting* (maintenance) page that turns into EA Explorer when it is ready: 10 to 15 minutes the first time, a minute
+or two after that. If the editor says *Reconnecting*, ignore it: EA Explorer runs anyway.
 
-If it does not open (a pop-up blocker, say): the **Ports** tab, **EA Explorer (open this)**, port 8000, the globe
-icon. Reports (8001) and Documents (8002) open from EA Explorer's own screens.
+If no tab opens (a pop-up blocker, say): the **Ports** tab below, **EA Explorer (open this)**, port 8000, the globe
+icon. Reports (8001) and Documents (8002) open from EA Explorer's own screens. The terminal shows how far the start has
+got; from your own computer: `gh codespace ssh`, then `tail -f work/lab-start.log`.
+
+Coming back later: github.com/codespaces, your codespace, **Open in browser**: EA Explorer starts again by itself.
 
 There is no sign-in: you are the Lab's one user, with full admin rights.
 

@@ -1,9 +1,13 @@
 #!/usr/bin/env bash
-# The Lab's codespace (Release 19, D1171, D1174, D1177, D1178): EA Explorer to try in the browser. Run by .devcontainer/lab/devcontainer.json:
-#   bash lab/start.sh prepare   when the codespace is made and at each start: Docker, the Lab's config (eax init lab,
-#                               once) and the codespace's addresses; quick, so the editor is never held up
-#   bash lab/start.sh up        when the editor connects, in a terminal you can see: EA Explorer started, each step
-#                               shown, and the memory in use; again on a later connect it only checks it is up
+# The Lab's codespace (Release 19, D1171, D1174, D1177 to D1179): EA Explorer to try in the browser. Run by .devcontainer/lab/devcontainer.json:
+#   bash lab/start.sh prepare     when the codespace is made: Docker, the Lab's config (eax init lab, once), its addresses
+#   bash lab/start.sh background  at every start of the codespace: prepare, then EA Explorer started in the background,
+#                                 so nothing waits for the editor (D1179: in a browser the editor may never connect)
+#   bash lab/start.sh up          EA Explorer started here and now (what background runs); a second one while one runs
+#                                 only says so
+#   bash lab/start.sh watch       when the editor connects: the start-up shown as it happens, in a terminal
+# While EA Explorer starts, the front door shows its "starting" page (the maintenance page, D230), so the EA Explorer
+# tab that opens at once is never an error, and it turns into EA Explorer when it is ready.
 # ("create" and "start", the names before D1174, mean prepare.) Everything is also written to work/lab-start.log, so
 # `gh codespace ssh` then `tail work/lab-start.log` shows it from your own machine.
 # The config's passwords are made strong and random by eax and never shown; nothing here holds one.
@@ -36,7 +40,7 @@ prepare() {
            -e "s#^EAX_LAB_REPORTS_URL=.*#EAX_LAB_REPORTS_URL=https://${CODESPACE_NAME}-8001.${domain}#" \
            -e "s#^EAX_LAB_DOCS_URL=.*#EAX_LAB_DOCS_URL=https://${CODESPACE_NAME}-8002.${domain}#" work/eaexplorer.env
   fi
-  echo "The Lab is prepared. EA Explorer starts in a terminal when the editor connects."
+  echo "The Lab is prepared."
 }
 
 # The editor first (D1177): starting EA Explorer (pulling, unpacking, the first start) takes every core and the disk,
@@ -66,10 +70,16 @@ memory() {
 }
 
 up() {
+  # one start at a time: the background one and one by hand never run together
+  exec 9>work/lab-start.lock
+  if ! flock -n 9; then echo "EA Explorer is already being started: tail -f work/lab-start.log shows how far."; return 0; fi
   prepare
+  # the "starting" page until it is ready, whatever happens
+  mkdir -p work/proxy && echo "The Lab is starting" > work/proxy/maintenance
+  trap 'rm -f work/proxy/maintenance' EXIT
   echo
   echo "Starting EA Explorer. The first time takes 10 to 15 minutes: the images are fetched and the sample data loaded."
-  echo "Leave this terminal open; each step shows here."
+  echo "EA Explorer's tab shows a starting page until then, and turns into EA Explorer by itself."
   calm_docker
   memory
   started=$(date +%s)
@@ -78,9 +88,6 @@ up() {
     memory
     echo
     echo "EA Explorer is ready (${took} min): $(screens_url)"
-    # open it for the person (D1178): the codespace's editor gives its terminals a $BROWSER that opens a tab in their
-    # own browser; over gh codespace ssh there is none, and nothing is opened
-    if [ -n "${BROWSER:-}" ] && [ -n "${CODESPACE_NAME:-}" ]; then "$BROWSER" "$(screens_url)" >/dev/null 2>&1 || true; fi
     echo "The Ports tab has it too: EA Explorer (8000), Reports (8001) and Documents (8002). See lab/README.md."
     echo "When you are done, delete this codespace on GitHub: it keeps using your free storage until you do."
   else
@@ -91,8 +98,22 @@ up() {
   fi
 }
 
+background() {
+  prepare
+  setsid nohup bash lab/start.sh up >/dev/null 2>&1 < /dev/null &
+  echo "EA Explorer is starting in the background: it opens in its own tab; tail -f work/lab-start.log shows how far."
+}
+
+watch() {
+  echo "EA Explorer starts by itself; this shows how far it has got (Ctrl+C stops watching, not EA Explorer)."
+  touch work/lab-start.log
+  tail -n 40 -f work/lab-start.log
+}
+
 case "$what" in
   prepare|create|start) prepare ;;
+  background) background ;;
   up) up ;;
-  *) echo "Usage: bash lab/start.sh prepare|up"; exit 2 ;;
+  watch) watch ;;
+  *) echo "Usage: bash lab/start.sh prepare|background|up|watch"; exit 2 ;;
 esac
