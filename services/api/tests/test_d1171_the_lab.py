@@ -203,6 +203,9 @@ def test_the_codespace_is_made_and_started_by_the_lab_script():
     # D1179: the starting page while it starts, taken away whatever happens; one start at a time; in the background
     assert "work/proxy/maintenance" in start and "trap 'rm -f work/proxy/maintenance' EXIT" in start
     assert "flock -n 9" in start and "setsid -f bash lab/start.sh up </dev/null >/dev/null 2>&1" in start
+    # D1183: the editor's terminal opens EA Explorer's tab as soon as the front door answers
+    w = re.search(r"(?s)\nwatch\(\) \{.*?\n\}", start).group(0)
+    assert "curl -s -o /dev/null -m 5 http://localhost:8000/" in w and '"$BROWSER" "$(screens_url)"' in w
     # D1181: the codespace's own steps write to the log file only, no pipe to tee left holding its start-up
     assert "prepare|create|start|background) exec >>work/lab-start.log 2>&1 </dev/null ;;" in start
     assert re.search(r"(?m)^  background\) background ;;$", start) and re.search(r"(?m)^  watch\) watch ;;$", start)
