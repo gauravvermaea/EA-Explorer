@@ -89,7 +89,7 @@ def test_an_aborted_request_is_not_an_answer_but_a_real_failure_is():
 def test_open_starts_a_new_generation():
     src = (API / "eax" / "testing" / "reports_check.py").read_text()
     body = src[src.index("    def open(self, dash"):src.index("    def shot(self)")]
-    assert body.index("self.gen += 1") < body.index("self.page.goto(")
+    assert body.index("self.gen += 1") < body.index("self._goto(")          # _goto: page.goto, waiting out a 503 (D1168)
 
 
 def test_the_cross_model_attack_uses_routes_that_exist():

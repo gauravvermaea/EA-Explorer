@@ -1,5 +1,5 @@
 {
- "version": "18.0.0",
+ "version": "18.0.1",
  "guides": [
   {
    "id": "01-overview",
@@ -26,10 +26,10 @@
    "title": "Install guide",
    "audience": "System administrators installing EA Explorer on a laptop or a server",
    "purpose": "Everything needed to put EA Explorer on a machine and have it running: the choices (laptop, server, the cloud, your own database), deploying from the deploy project, the machine to prepare, the installation itself, your certificate on the front door, and the first-run setup.",
-   "file": "EA-Explorer-03-install-v6.pdf",
-   "bytes": 1132353,
-   "version": 6,
-   "date": "10 Dec 2026"
+   "file": "EA-Explorer-03-install-v7.pdf",
+   "bytes": 1169737,
+   "version": 7,
+   "date": "13 Dec 2026"
   },
   {
    "id": "04-system-admin",
@@ -126,10 +126,10 @@
    "title": "Site pairing for hot-standby DR",
    "audience": "Super Admins setting up a second site",
    "purpose": "Pairing two EA Explorer sites so that a DR site is kept read only and up to date with the primary (hot standby), ready to take over; and content sync between sites. Pairing is one way: the DR site takes over with Stop and take over, it does not take changes at the same time as the primary.",
-   "file": "EA-Explorer-13-site-pairing-v3.pdf",
-   "bytes": 717403,
-   "version": 3,
-   "date": "8 Dec 2026"
+   "file": "EA-Explorer-13-site-pairing-v4.pdf",
+   "bytes": 760164,
+   "version": 4,
+   "date": "13 Dec 2026"
   },
   {
    "id": "14-emergency",

@@ -3,6 +3,129 @@
 Open items that are not part of a build phase yet, or are waiting on a test or a decision.
 Tick an item (`[x]`) when it is done; remove it at the next tidy-up.
 
+## Connectors: the backlog (owner, 12 Dec 2026, 20:39 to 20:43: an external review said "the platform doesnt come with out of box connectors"; "Make a list of all external platfomrms we want to connect with"; "based on these make a connector list add open source tools and CMDB we should connect to as well")
+
+Nothing is built yet; this is the list to choose from, one connector at a time, each proposed first. Compared with Orbus
+(ServiceNow, Jira, Azure DevOps, AWS, Power BI, Power Automate and Microsoft 365, Flexera and Eracent IT-Pedia,
+ManageEngine; OrbusInfinity Flow with 150+ building blocks, a REST API, webhooks) and SAP LeanIX (ServiceNow with CSDM,
+Jira, SAP Signavio, Collibra, Apptio, Lucidchart, Confluence, OData, SAP Cloud ALM; SaaS discovery through Entra ID,
+Defender for Cloud Apps, Okta, Netskope, Zscaler, WalkMe). Already in EA Explorer: the REST API, Excel and CSV loads with
+remembered mapping, the MCP server, site sync; the ArchiMate exchange format is coming.
+
+Where they live (owner, 12 Dec 2026, 20:50: "I wan this not to be part of a core code but extenral system", "it runs in
+its own space", "it can live in its own seperate repository"): a connector hub of its own, in its own repository and
+hosting, outside EA Explorer's code: (1) its own page, (2) the connectors configured there, (3) its own jobs run them and
+populate EA Explorer over the API. EA Explorer only gains what the hub needs from the API (to be designed with it). Each
+connector's "Free install to build and test against" is in the table the owner has (ea-explorer-connectors-table.md).
+
+How every connector is built: it fetches, then the existing load (mapping, preview, commit) does the rest; a schedule,
+where each element came from (system and time), and a rule for when the source and the model disagree. Tested against
+recorded answers in the normal test run, a stand-in server for paging and errors, and a monthly live check against a
+free sandbox; a pilot client's read-only test account before it is called done.
+
+P1 = first; P2 = once P1 is proven; P3 = later. OSS = open source.
+
+**Service management and CMDBs**
+
+| Connector | Kind | Brings in | ArchiMate | P | To build and test |
+|---|---|---|---|---|---|
+| ServiceNow CMDB (to CSDM) | Commercial | Applications, application services, servers, databases, dependencies | Application, Technology | P1 | Free personal developer instance |
+| BMC Helix CMDB | Commercial | The same, for BMC clients | Application, Technology | P2 | Client access |
+| Jira Service Management Assets | Commercial | Assets and their links | Application, Technology | P2 | Atlassian free plan (to check) |
+| ManageEngine ServiceDesk Plus / AssetExplorer | Commercial | Assets, software | Technology | P3 | Trial (to check) |
+| Ivanti Neurons for ITSM | Commercial | CMDB items | Application, Technology | P3 | Client access |
+| Freshservice / Device42 | Commercial | CMDB, discovered dependencies | Application, Technology | P3 | Trial (to check) |
+| Lansweeper | Commercial | Discovered hardware and software | Technology | P3 | Trial (to check) |
+| iTop (Combodo) | OSS | CMDB: applications, servers, links | Application, Technology | P2 | Docker, local |
+| GLPI | OSS | Assets, software, contracts | Technology | P2 | Docker, local |
+| i-doit (open edition) | OSS | CMDB objects and relations | Application, Technology | P3 | Docker, local |
+| NetBox | OSS | Sites, racks, devices, networks (source of truth) | Technology, Physical | P2 | Docker, local |
+| Snipe-IT | OSS | Hardware and licence assets | Technology | P3 | Docker, local |
+| Ralph (Allegro) | OSS | Data centre assets, CMDB | Technology, Physical | P3 | Docker, local |
+
+**Projects and portfolio**
+
+| Connector | Kind | Brings in | ArchiMate | P | To build and test |
+|---|---|---|---|---|---|
+| Jira Software | Commercial | Projects, epics, owners, status | Implementation (work packages) | P1 | Free plan, 10 users |
+| Azure DevOps Boards | Commercial | Projects, epics, features | Implementation | P1 | Free for 5 users |
+| ServiceNow SPM | Commercial | Portfolio, programmes, projects | Implementation, Strategy | P2 | Developer instance (to check) |
+| Planview / Broadcom Clarity | Commercial | Portfolio, budgets | Implementation, Strategy | P3 | Client access |
+| Microsoft Project / Planner | Commercial | Plans, tasks | Implementation | P3 | Microsoft 365 |
+| OpenProject | OSS | Projects, work packages, phases | Implementation | P2 | Docker, local |
+| Redmine | OSS | Projects, issues | Implementation | P3 | Docker, local |
+| Taiga | OSS | Agile projects, epics | Implementation | P3 | Docker, local |
+
+**Identity and the applications people use**
+
+| Connector | Kind | Brings in | ArchiMate | P | To build and test |
+|---|---|---|---|---|---|
+| Microsoft Entra ID | Commercial | Registered applications, owners, groups | Application, Business (actors) | P1 | Free Azure account |
+| Microsoft Defender for Cloud Apps | Commercial | SaaS in use | Application | P2 | Client or partner access |
+| Okta | Commercial | Applications, owners | Application, Business | P2 | Developer account (to check) |
+| Keycloak | OSS | Clients (applications), realms, groups | Application, Business | P2 | Already inside EA Explorer |
+| OpenLDAP / FreeIPA | OSS | People, groups, organisation units | Business (actors, roles) | P3 | Docker, local |
+
+**Cloud, infrastructure and run time**
+
+| Connector | Kind | Brings in | ArchiMate | P | To build and test |
+|---|---|---|---|---|---|
+| Microsoft Azure | Commercial | Subscriptions, resources, tags | Technology | P1 | Own account |
+| AWS | Commercial | Accounts, resources, tags | Technology | P1 | Own account |
+| Google Cloud | Commercial | Projects, resources | Technology | P2 | Free tier |
+| VMware vCenter | Commercial | Hosts, virtual machines | Technology | P3 | Client access |
+| Kubernetes | OSS | Clusters, namespaces, workloads | Technology | P2 | Local (Docker Desktop, kind) |
+| Terraform / OpenTofu state | OSS (OpenTofu) | What the infrastructure code built | Technology | P2 | Local files |
+| Ansible inventory / AWX | OSS | Hosts and groups | Technology | P3 | Local files |
+| Zabbix | OSS | Monitored hosts and services | Technology | P3 | Docker, local |
+| OpenTelemetry / Jaeger | OSS | Which service calls which, at run time | Application (flows) | P3 | Docker, local |
+| Dynatrace / Datadog | Commercial | Run-time topology | Application, Technology | P3 | Trial (to check) |
+
+**Lifecycle, risk and cost**
+
+| Connector | Kind | Brings in | ArchiMate | P | To build and test |
+|---|---|---|---|---|---|
+| endoflife.date | OSS (open data) | End-of-life dates of products and versions | Properties on technology | P1 | Public API, free |
+| OWASP Dependency-Track / CycloneDX SBOMs | OSS | Components, versions, known vulnerabilities | Application, Technology | P2 | Docker, local |
+| Flexera / Eracent IT-Pedia | Commercial | Product lifecycle and licence data | Properties on technology | P2 | Client access (Orbus has both) |
+| Apptio / cloud cost (Azure Cost Management, AWS Cost Explorer) | Commercial | Cost per application | Properties | P3 | Own cloud accounts for cost |
+| ServiceNow GRC / Archer | Commercial | Risks, controls, policies | Motivation (constraints, assessments) | P3 | Client access |
+
+**Processes and data**
+
+| Connector | Kind | Brings in | ArchiMate | P | To build and test |
+|---|---|---|---|---|---|
+| BPMN files (Signavio, ARIS, Bizagi, Camunda, bpmn.io) | Standard | Processes and their steps | Business | P2 | Free modellers export BPMN |
+| SAP Signavio (live) | Commercial | Processes, owners | Business | P3 | Trial (to check) |
+| Camunda 7 (community) | OSS | Deployed process definitions | Business | P3 | Docker, local |
+| Collibra | Commercial | Glossary, data domains, owners | Information, Business | P3 | Client access |
+| Microsoft Purview | Commercial | Data assets, classifications | Information (data objects) | P2 | Azure account |
+| OpenMetadata / DataHub / Apache Atlas | OSS | Data assets, lineage, owners | Information | P2 | Docker, local |
+
+**Code, APIs and other architecture tools**
+
+| Connector | Kind | Brings in | ArchiMate | P | To build and test |
+|---|---|---|---|---|---|
+| ArchiMate exchange format (Archi, Sparx, BiZZdesign, iServer) | Standard | Whole models in and out | All | P1 | Archi (OSS) |
+| Structurizr DSL (C4) | OSS | Software systems, containers, relations | Application | P3 | Local files |
+| GitHub / GitLab | Commercial / OSS | Repositories as components, owners | Application | P2 | Free plans |
+| Backstage | OSS | Service catalogue: components, APIs, owners | Application | P2 | Docker, local |
+| API gateways (Azure APIM, Kong, Apigee) | Commercial / OSS (Kong) | APIs, their consumers | Application (interfaces) | P3 | Kong locally; Azure |
+| OpenAPI files | Standard | An API's operations | Application (interfaces, services) | P2 | Local files |
+
+**Getting the model out, and telling people**
+
+| Connector | Kind | Does | P | To build and test |
+|---|---|---|---|---|
+| Webhooks | Built in | Calls another system when something changes | P1 | Local |
+| Power BI (OData feed) | Commercial | Reports in the tool reporting teams already use | P2 | Power BI Desktop, free |
+| Microsoft Power Automate | Commercial | Approvals and alerts in Teams, Outlook, SharePoint | P2 | Microsoft 365 |
+| Confluence / SharePoint | Commercial | Reports and elements shown inside pages | P3 | Free plans (to check) |
+| Microsoft Teams / Slack / Mattermost (OSS) | Mixed | Notices: approvals, changes, unaligned work | P3 | Free plans |
+
+Left out on purpose: the APIs of other EA tools (LeanIX, Ardoq); the ArchiMate exchange format covers moving models.
+Excel and CSV are already loaded.
+
 ## When a release needs a new major PostgreSQL version (D1155; owner, 11 Dec 2026: "Everything should be via an upgrade. But thats not something we need to worry right now, only when a new major DB comes along"; "and we cant test it. DB upgrade wont happen in isolation")
 
 - Not now. That release's own `eax upgrade` moves the data: a full backup; the old volume kept; the new PostgreSQL on a new volume; every database restored from the backup; the release's scripts; the nothing-lost comparison; the test chosen; `eax rollback` back to the old volume. Tested as that release's upgrade (`eax test upgrade`), never alone.

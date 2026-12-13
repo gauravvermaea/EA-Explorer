@@ -74,6 +74,10 @@ QUIET_MS = 2500                          # no chart query for this long: the das
 # a fresh page every so many dashboards, in the same signed-in context: one page that opened thirty dashboards grew the
 # test runner's browser to 6.7 GB on a laptop already paging, and the next one never loaded (run 17, D936)
 PAGE_EVERY = 10
+# the maintenance page (HTTP 503 from the front door) is waited out, then the dashboard opens again: the nightly backup put
+# it up for 6 minutes at 01:00 during the full test of 12 and 13 Dec 2026, and VP-19, VP-18 and VP-17 as the Report
+# Viewer failed with "no chart answered" (D1168); asked again every MAINT_EVERY_MS, for up to MAINT_WAIT_MS
+MAINT_WAIT_MS, MAINT_EVERY_MS = 1800000, 15000
 PREFIX = "svc-self-test-"
 # the checks that read every chart the Report Viewer sees (a repeat of any of them opens every dashboard as them)
 VIEWER_WIDE = ("only their own models: the Report Viewer", "the run's own model is in the reports", "committed content shows",
@@ -258,6 +262,7 @@ class Session:
         self.last = time.time()
         self.gen = 0                    # which dashboard a chart request belongs to (R5.47)
         self.of: dict[int, int] = {}    # id(request) -> its dashboard
+        self.waited_ms = 0              # how long the last dashboard waited for the maintenance page to go (D1168)
         self.page = self._new_page()
 
     def _new_page(self):
@@ -346,9 +351,20 @@ class Session:
         self.page = self._new_page()
         self.pending.clear()
 
+    def _goto(self, url: str):
+        """Opens a page; while the front door answers with the maintenance page (503), waits and opens it again (D1168).
+        The time waited is kept in waited_ms; it is not the dashboard's own time."""
+        resp = self.page.goto(url, wait_until="domcontentloaded", timeout=NAV_MS)
+        while resp is not None and resp.status == 503 and self.waited_ms < MAINT_WAIT_MS:
+            self.page.wait_for_timeout(MAINT_EVERY_MS)
+            self.waited_ms += MAINT_EVERY_MS
+            resp = self.page.goto(url, wait_until="domcontentloaded", timeout=NAV_MS)
+        return resp
+
     def open(self, dash: dict) -> tuple[int, list[tuple[int, str]]]:
         """Opens a dashboard and waits until its charts have answered (quiet for QUIET_MS) or FAIL_MS has passed."""
         self.gen += 1
+        self.waited_ms = 0
         if self.gen > 1 and (self.gen - 1) % PAGE_EVERY == 0:
             self._fresh_page()
         self.pending.clear()
@@ -358,7 +374,11 @@ class Session:
         url = dash.get("url") or f"/superset/dashboard/{dash.get('slug') or dash.get('id')}/"
         try:
             try:
-                self.page.goto(f"{self.base}{url}", wait_until="domcontentloaded", timeout=NAV_MS)
+                self._goto(f"{self.base}{url}")
+                if self.waited_ms:                  # timed from when the maintenance page went, as if opened then
+                    self.pending.clear()
+                    self.answers = []
+                    t0 = self.last = time.time()
             except Exception as exc:  # noqa: BLE001 - only a page that never opened is tried again
                 if "timeout" not in str(exc).lower():
                     raise
@@ -367,7 +387,11 @@ class Session:
                 self._fresh_page()
                 self.answers = []
                 t0 = self.last = time.time()
-                self.page.goto(f"{self.base}{url}", wait_until="domcontentloaded", timeout=NAV_MS)
+                self._goto(f"{self.base}{url}")
+                if self.waited_ms:
+                    self.pending.clear()
+                    self.answers = []
+                    t0 = self.last = time.time()
             while (time.time() - t0) * 1000 < FAIL_MS + 5000:
                 quiet = (time.time() - self.last) * 1000
                 if self.answers and not self.pending and quiet >= QUIET_MS:
@@ -508,6 +532,10 @@ def run(base: str, tokens: dict[str, str], ids: dict[str, str], record: Record, 
                         if who == "report-viewer":
                             viewer_rows += rows
                         outcome, detail = verdict(ms, errors, len(answers))
+                        waited = getattr(s, "waited_ms", 0)
+                        if waited:
+                            detail = (detail + "; " if detail else "") + \
+                                f"waited {waited // 1000} s for the maintenance page (a backup) to go first"
                         rec(f"{d.get('dashboard_title') or d.get('slug')} as {who}", outcome, detail, ms,
                             screenshot=s.shot() if outcome != "passed" else None)
                 if viewer is not None and ours:

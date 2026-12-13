@@ -33,22 +33,24 @@
    ]
   },
   "03-install": {
-   "version": 6,
-   "date": "10 Dec 2026",
-   "for": "18.0.0",
-   "fingerprint": "0577dd3cd129c7dd1cdcb8976a74efb6ebcc2ec5981b220298a576ed5c683df9",
+   "version": 7,
+   "date": "13 Dec 2026",
+   "for": "18.0.1",
+   "fingerprint": "61d53bfb4bee3b0f749e279245ebe1ec09cdf48cb0d8bacd2ccc688c33f5e566",
    "chapters": {
     "Choosing where it runs": "e27c9eceff35a80e6f167c3e1e37bc303304ed2f6c34d03fe882af489634eb94",
     "Preparing the machine": "afd6039c3192f3c63cea2dc81b39e3b36faa48e61445c54c2907b0a1be3f45a1",
-    "Deploying from the deploy project": "c0505bfa34d62744d05e72b513d0c3369a7283a1b83c80c3c0a87b7e11d55e91",
+    "Deploying from the deploy project": "bfb584b188e56c6f13d672f4531fc7269f8b834fd85a7f4ac7aba0dd3866ed28",
     "In the cloud: AWS and Azure": "4037d0b5bb137ab4bc3f3c3ca81d9c9a6eef0ea08d4901672670084a33063e14",
     "Installing": "48245674028859bdf4645bd8527e6006b3073e61ebab9cc5549f675b59b241af",
     "Your own database server": "36bfa0c91b3c871d72885da3b6e8b585bd29af121dbc30a48569ecdca768359f",
     "Certificates": "be69b6e24df7d4ef750c8884b44c0f87b3a1e1e996a656deb34bcc5c16006dbd",
+    "Host names, DNS and DR": "24dd2b03410dea5dda9a7d90dfc1dbce5602a3310314d43a975a743ea399590c",
     "After installing": "3097f013c7f10b94da4305e6b1e0a40f2bb533b0b6b4f7ba2507e7c90d95ba69"
    },
    "changed": [
-    "Deploying from the deploy project"
+    "Deploying from the deploy project",
+    "Host names, DNS and DR"
    ]
   },
   "04-system-admin": {
@@ -218,18 +220,18 @@
    ]
   },
   "13-site-pairing": {
-   "version": 3,
-   "date": "8 Dec 2026",
-   "for": "17.0.2",
-   "fingerprint": "b21a797cea8a27ac060f332ee35d1fda1b47387783d78ccf7e7b05db493e1fd4",
+   "version": 4,
+   "date": "13 Dec 2026",
+   "for": "18.0.1",
+   "fingerprint": "b1226a6876326492405ded3dec365bf6828acbc7eab2aceb543c275d37721157",
    "chapters": {
     "Pairings and DR sites": "d8eb1ce47c27b2aae157fe46f8e64dfa39d8c1fb0da777f03eeeb548d6c5d949",
     "Pairing two sites": "d4d70a4491efac5061f4514308d85bec3f0ba1aa1d46cecf9c3dec6c8184694d",
-    "Switching to the DR site and back": "47bec3b6214469ddfea9c00d15af55e816332b9a0b2c179552a02f04cb157727"
+    "Switching to the DR site and back": "47bec3b6214469ddfea9c00d15af55e816332b9a0b2c179552a02f04cb157727",
+    "The DR site's name and DNS": "e830b17bdb973c71b677fa88b226608166964a2b320b13830cc59016576ccbe0"
    },
    "changed": [
-    "Pairing two sites",
-    "Switching to the DR site and back"
+    "The DR site's name and DNS"
    ]
   },
   "14-emergency": {

@@ -169,6 +169,10 @@ The working rules, written once (AGENTS.md has them in full):
 
 ## What was just done
 
+13 Dec 2026, 09:00: **18.0.1 is accepted** (the owner, after the full test of 12-13 Dec: only the three Reports checks during the backup and the dev check's PDF test, both D1168, and the DR drill out of memory on the laptop, left until the move to a server). Published with work/release-18.0.1.ps1 (restored to work/). Next: EA Explorer moves to a real server.
+
+13 Dec 2026 (D1168): the three Reports failures of the 12 Dec full test (VP-19, VP-18, VP-17 as the Report Viewer, "no chart answered") were the nightly backup's maintenance page (503 from the front door for six minutes from 01:00), not missing data; the Reports check now waits it out and opens the dashboard again. The dev check's "tests: exit 139" was the all-documents PDF test running past its time limit on decisions.md; it now uses each document's first 1500 lines.
+
 12 Dec 2026, 19:20 (D1167): COMMON-COMMANDS.md at the top of both repositories, linked from both READMEs; it reaches the deploy repository with the next deploy_repo.py run (the 18.0.1 script's step 9).
 
 12 Dec 2026, 15:40 (D1166): 18.0.1 prepared (the DNS chapter in the Install guide and Site pairing guide). The owner publishes it with .\work\release-18.0.1.ps1, which does every step and ends with this installation on 18.0.1.

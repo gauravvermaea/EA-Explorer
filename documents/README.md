@@ -10,7 +10,7 @@ changes, and only the newest is kept.
 |---|---|---|---|---|
 | 01 | [Overview: capabilities and roles](EA-Explorer-01-overview-v3.pdf) | 3 | 8 Dec 2026 | Everyone: sponsors, architects, administrators and developers |
 | 02 | [System architecture and platform developer guide](EA-Explorer-02-architecture-and-platform-developer-v4.pdf) | 4 | 9 Dec 2026 | Platform developers who change EA Explorer itself, and architects who review how it is built |
-| 03 | [Install guide](EA-Explorer-03-install-v6.pdf) | 6 | 10 Dec 2026 | System administrators installing EA Explorer on a laptop or a server |
+| 03 | [Install guide](EA-Explorer-03-install-v7.pdf) | 7 | 13 Dec 2026 | System administrators installing EA Explorer on a laptop or a server |
 | 04 | [System administrator guide](EA-Explorer-04-system-admin-v3.pdf) | 3 | 8 Dec 2026 | Super Admins, IT Admins and User Admins |
 | 05 | [Day-to-day operations guide](EA-Explorer-05-day-to-day-operations-v3.pdf) | 3 | 8 Dec 2026 | IT Admins and Super Admins who keep EA Explorer running |
 | 06 | [Tuning and optimisation guide](EA-Explorer-06-tuning-and-optimisation-v2.pdf) | 2 | 8 Dec 2026 | IT Admins and Super Admins sizing and tuning an installation |
@@ -20,7 +20,7 @@ changes, and only the newest is kept.
 | 10 | [Industry expert guide: making an industry model](EA-Explorer-10-industry-expert-v3.pdf) | 3 | 8 Dec 2026 | Industry modellers who build reference models for an industry |
 | 11 | [Developer guide: connectors and integrations](EA-Explorer-11-developer-v3.pdf) | 3 | 8 Dec 2026 | Developers who write ETLs, scripts, connectors and reports against EA Explorer |
 | 12 | [Disaster recovery guide](EA-Explorer-12-disaster-recovery-v3.pdf) | 3 | 8 Dec 2026 | Super Admins and IT Admins responsible for recovery |
-| 13 | [Site pairing for hot-standby DR](EA-Explorer-13-site-pairing-v3.pdf) | 3 | 8 Dec 2026 | Super Admins setting up a second site |
+| 13 | [Site pairing for hot-standby DR](EA-Explorer-13-site-pairing-v4.pdf) | 4 | 13 Dec 2026 | Super Admins setting up a second site |
 | 14 | [Emergency guide](EA-Explorer-14-emergency-v3.pdf) | 3 | 8 Dec 2026 | Super Admins and IT Admins, when something urgent has gone wrong |
 | 15 | [EAX command guide](EA-Explorer-15-eax-commands-v4.pdf) | 4 | 10 Dec 2026 | Anyone who runs EA Explorer from the machine |
 | 16 | [Jenkins guide](EA-Explorer-16-jenkins-v1.pdf) | 1 | 2 Dec 2026 | Super Admins and IT Admins who run eax commands from Jenkins |

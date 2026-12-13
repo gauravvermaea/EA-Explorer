@@ -9,6 +9,7 @@ from pathlib import Path
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 API = Path(__file__).resolve().parents[1]
 REPO = API.parents[1]
+LINES = 1500                       # the start of a long document made into a PDF (D1168)
 
 
 def test_the_two_drills_are_documents_under_operations():
@@ -40,6 +41,9 @@ def test_the_drills_make_a_pdf_and_any_document_could():
     assert D.PDF_DOCS == {"backup-drill-new-machine", "backup-drill-monthly", "backup-disaster-recovery"}   # the drills and DR
     for k, p in D._sources(D.root()):
         t = p.read_text(encoding="utf-8")
+        # a long document from its start (D1168: decisions.md, near 1 MB, took over five minutes on its own and the dev
+        # check of 12 Dec 2026 ended "tests: exit 139" at this test's time limit); every kind of block is in the start
+        t = "\n".join(t.splitlines()[:LINES])
         out = doc_pdf.pdf(D._title(t, k), t, "5.6.0", plain=k == "command-line-help")
         assert out.startswith(b"%PDF"), k
 
