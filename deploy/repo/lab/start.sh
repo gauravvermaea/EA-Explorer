@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# The Lab's codespace (Release 19, D1171, D1174, D1177): EA Explorer to try in the browser. Run by .devcontainer/lab/devcontainer.json:
+# The Lab's codespace (Release 19, D1171, D1174, D1177, D1178): EA Explorer to try in the browser. Run by .devcontainer/lab/devcontainer.json:
 #   bash lab/start.sh prepare   when the codespace is made and at each start: Docker, the Lab's config (eax init lab,
 #                               once) and the codespace's addresses; quick, so the editor is never held up
 #   bash lab/start.sh up        when the editor connects, in a terminal you can see: EA Explorer started, each step
@@ -78,6 +78,9 @@ up() {
     memory
     echo
     echo "EA Explorer is ready (${took} min): $(screens_url)"
+    # open it for the person (D1178): the codespace's editor gives its terminals a $BROWSER that opens a tab in their
+    # own browser; over gh codespace ssh there is none, and nothing is opened
+    if [ -n "${BROWSER:-}" ] && [ -n "${CODESPACE_NAME:-}" ]; then "$BROWSER" "$(screens_url)" >/dev/null 2>&1 || true; fi
     echo "The Ports tab has it too: EA Explorer (8000), Reports (8001) and Documents (8002). See lab/README.md."
     echo "When you are done, delete this codespace on GitHub: it keeps using your free storage until you do."
   else

@@ -5,9 +5,12 @@ Codespace on your own GitHub account. Nothing is installed on your computer.
 
 ## While it starts
 
-The first start takes several minutes: EA Explorer's images are fetched and the sample data loaded. The terminal says
-**EA Explorer is ready** with its address when it is done, and EA Explorer opens in a new tab. You can also open it
-from the **Ports** tab: **EA Explorer** (port 8000), **Reports** (8001) and **Documents** (8002).
+The first start takes about 10 to 15 minutes: EA Explorer's images are fetched and the sample data loaded. A terminal
+below shows each step and says **EA Explorer is ready** with its address when it is done; **EA Explorer then opens in
+a new tab by itself**. Do not open it before: until then it shows an error.
+
+If it does not open (a pop-up blocker, say): the **Ports** tab, **EA Explorer (open this)**, port 8000, the globe
+icon. Reports (8001) and Documents (8002) open from EA Explorer's own screens.
 
 There is no sign-in: you are the Lab's one user, with full admin rights.
 

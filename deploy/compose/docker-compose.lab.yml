@@ -28,6 +28,11 @@ services:
   # the screens know they are the Lab, and the addresses of Reports and Documents, from the config file (EAX_LAB and
   # EAX_LAB_*_URL, passed by docker-compose.yml); Superset too, from work/config.env (deploy/superset/superset_config.py)
   dms:
+    # 3 GB, not Lite's 2 GB (D1178): in the first Lab, Documents ran out of memory loading the industry packs at its
+    # first start (1.87 GB of 2 at 225% CPU, then out of memory); the codespace has 16 GB and used 5.6 at that point
+    deploy:
+      resources:
+        limits: { memory: 3g }
     environment:
       # Documents takes a form sent from the codespace's address for Documents (Django's CSRF check)
       MAYAN_CSRF_TRUSTED_ORIGINS: '["${EAX_LAB_DOCS_URL:-http://localhost:8002}"]'

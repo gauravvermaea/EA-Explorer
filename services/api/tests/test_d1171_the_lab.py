@@ -51,6 +51,7 @@ def test_eax_adds_the_labs_compose_file_only_in_the_lab():
     for port in ("8000", "8001", "8002"):
         assert f"127.0.0.1:{port}:{port}" in lab
     assert 'profiles: ["backup"]' in lab                                       # the backup container never starts
+    assert "limits: { memory: 3g }" in lab.split("  dms:", 1)[1]                 # Documents' room in the Lab (D1178)
     assert "MAYAN_CSRF_TRUSTED_ORIGINS" in lab and "lab.conf.template" in lab
     # D1175: no file mounted inside the read-only templates folder: the proxy's volumes given whole, each template a file
     import yaml
@@ -185,7 +186,10 @@ def test_the_codespace_is_made_and_started_by_the_lab_script():
     assert "docker-in-docker" in json.dumps(dc["features"])
     assert dc["hostRequirements"]["cpus"] == 4 and dc["hostRequirements"]["memory"] == "16gb"
     assert dc["forwardPorts"] == [8000, 8001, 8002]
-    assert dc["portsAttributes"]["8000"]["onAutoForward"] == "openBrowser"
+    # D1178: 8000 is not opened when nginx first answers (EA Explorer is not ready then): start.sh opens it when ready
+    assert dc["portsAttributes"]["8000"]["onAutoForward"] == "silent" and "open this" in dc["portsAttributes"]["8000"]["label"]
+    watch = dc["customizations"]["vscode"]["settings"]["files.watcherExclude"]
+    assert all(watch.get(f"**/{d}/**") for d in ("work", "logs", "library", "backups"))   # the editor stays connected
     # D1174: prepared while it is made, started when the editor connects (visible), reachable by gh codespace ssh
     assert dc["postCreateCommand"] == "bash lab/start.sh prepare" and dc["postStartCommand"] == "bash lab/start.sh prepare"
     assert dc["postAttachCommand"] == "bash lab/start.sh up"
@@ -195,6 +199,7 @@ def test_the_codespace_is_made_and_started_by_the_lab_script():
     assert "eax init lab" in start and "eax up --wait-all" in start
     assert "${CODESPACE_NAME}-8000." in start and "GITHUB_CODESPACES_PORT_FORWARDING_DOMAIN" in start
     assert "delete this codespace" in start
+    assert '"$BROWSER" "$(screens_url)"' in start                                   # opened when ready (D1178)
     assert "tee -a work/lab-start.log" in start and "free -h" in start and "docker stats --no-stream" in start
     # D1177: Docker below the editor's priority, before EA Explorer starts, best effort (no sudo: nothing changes)
     assert "sudo -n renice -n 10" in start and "sudo -n ionice -c 2 -n 7" in start

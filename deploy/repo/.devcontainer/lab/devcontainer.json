@@ -1,5 +1,5 @@
 {
-  "//": "The Lab (Release 19, D1171, D1174): EA Explorer to try in the browser, in a GitHub Codespace on the person's own account. Made by EA Explorer's tools/deploy_repo.py from deploy/repo/.devcontainer/lab/devcontainer.json: change it there. Opened by the Launch the Lab button on the website and the deploy page (https://codespaces.new/gauravvermaea/EA-Explorer-Deploy?devcontainer_path=.devcontainer/lab/devcontainer.json). Prepared while the codespace is made; EA Explorer starts when the editor connects, in a terminal you can see (D1174); sshd lets gh codespace ssh and logs reach it.",
+  "//": "The Lab (Release 19, D1171, D1174): EA Explorer to try in the browser, in a GitHub Codespace on the person's own account. Made by EA Explorer's tools/deploy_repo.py from deploy/repo/.devcontainer/lab/devcontainer.json: change it there. Opened by the Launch the Lab button on the website and the deploy page (https://codespaces.new/gauravvermaea/EA-Explorer-Deploy?devcontainer_path=.devcontainer/lab/devcontainer.json). Prepared while the codespace is made; EA Explorer starts when the editor connects, in a terminal you can see (D1174); sshd lets gh codespace ssh and logs reach it. The editor does not watch or search work/, logs/, library/ or backups/ (EA Explorer writes there all the time, and work/tools holds a Python of tens of thousands of files), so it stays connected; EA Explorer opens in the browser when it is ready, not before (D1178).",
   "name": "EA Explorer Lab",
   "image": "mcr.microsoft.com/devcontainers/base:ubuntu-24.04",
   "features": {
@@ -20,15 +20,15 @@
   ],
   "portsAttributes": {
     "8000": {
-      "label": "EA Explorer",
-      "onAutoForward": "openBrowser"
+      "label": "EA Explorer (open this)",
+      "onAutoForward": "silent"
     },
     "8001": {
-      "label": "Reports",
+      "label": "Reports (opened from EA Explorer)",
       "onAutoForward": "silent"
     },
     "8002": {
-      "label": "Documents",
+      "label": "Documents (opened from EA Explorer)",
       "onAutoForward": "silent"
     }
   },
@@ -43,6 +43,28 @@
       "openFiles": [
         "lab/README.md"
       ]
+    },
+    "vscode": {
+      "settings": {
+        "files.watcherExclude": {
+          "**/work/**": true,
+          "**/logs/**": true,
+          "**/library/**": true,
+          "**/backups/**": true,
+          "**/.git/objects/**": true
+        },
+        "search.exclude": {
+          "**/work": true,
+          "**/logs": true,
+          "**/library": true,
+          "**/backups": true
+        },
+        "files.exclude": {
+          "**/work/tools": true
+        },
+        "git.autoRepositoryDetection": false,
+        "security.workspace.trust.enabled": false
+      }
     }
   }
 }
