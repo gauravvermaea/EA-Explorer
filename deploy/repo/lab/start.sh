@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# The Lab's codespace (Release 19, D1171, D1174): EA Explorer to try in the browser. Run by .devcontainer/lab/devcontainer.json:
+# The Lab's codespace (Release 19, D1171, D1174, D1177): EA Explorer to try in the browser. Run by .devcontainer/lab/devcontainer.json:
 #   bash lab/start.sh prepare   when the codespace is made and at each start: Docker, the Lab's config (eax init lab,
 #                               once) and the codespace's addresses; quick, so the editor is never held up
 #   bash lab/start.sh up        when the editor connects, in a terminal you can see: EA Explorer started, each step
@@ -39,6 +39,26 @@ prepare() {
   echo "The Lab is prepared. EA Explorer starts in a terminal when the editor connects."
 }
 
+# The editor first (D1177): starting EA Explorer (pulling, unpacking, the first start) takes every core and the disk,
+# and the codespace's editor then loses its connection. Docker and everything it runs (the containers already up, and
+# every one started from now on, which inherit it) get a lower processor and disk priority than the editor; they still
+# have all the room the editor does not use. Best effort: without sudo it changes nothing.
+calm_docker() {
+  roots="$(pgrep -d ' ' -x 'dockerd|containerd' || true) $(pgrep -d ' ' -f containerd-shim || true)"
+  [ -n "${roots// /}" ] || return 0
+  pids=$(ps -eo pid=,ppid= | awk -v roots="$roots" '
+    BEGIN { n = split(roots, r, " "); for (i = 1; i <= n; i++) s[r[i]] = 1 }
+    { p[$1] = $2 }
+    END { more = 1; while (more) { more = 0; for (x in p) if (!(x in s) && (p[x] in s)) { s[x] = 1; more = 1 } }
+          for (x in s) printf "%s ", x }')
+  # shellcheck disable=SC2086
+  if sudo -n renice -n 10 -p $pids >/dev/null 2>&1; then
+    # shellcheck disable=SC2086
+    sudo -n ionice -c 2 -n 7 -p $pids >/dev/null 2>&1 || true
+    echo "Docker runs below the editor's priority, so the editor stays connected while EA Explorer starts."
+  fi
+}
+
 memory() {
   echo "-- memory now:"
   free -h || true
@@ -50,6 +70,7 @@ up() {
   echo
   echo "Starting EA Explorer. The first time takes 10 to 15 minutes: the images are fetched and the sample data loaded."
   echo "Leave this terminal open; each step shows here."
+  calm_docker
   memory
   started=$(date +%s)
   if eax up --wait-all; then

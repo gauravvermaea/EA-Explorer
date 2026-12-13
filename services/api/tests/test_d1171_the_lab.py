@@ -196,6 +196,10 @@ def test_the_codespace_is_made_and_started_by_the_lab_script():
     assert "${CODESPACE_NAME}-8000." in start and "GITHUB_CODESPACES_PORT_FORWARDING_DOMAIN" in start
     assert "delete this codespace" in start
     assert "tee -a work/lab-start.log" in start and "free -h" in start and "docker stats --no-stream" in start
+    # D1177: Docker below the editor's priority, before EA Explorer starts, best effort (no sudo: nothing changes)
+    assert "sudo -n renice -n 10" in start and "sudo -n ionice -c 2 -n 7" in start
+    up = re.search(r"(?s)\nup\(\) \{.*?\n\}", start).group(0)
+    assert up.index("calm_docker") < up.index("eax up --wait-all")
     assert re.search(r"(?s)prepare\(\) \{.*?\n\}", start) and "eax up" not in re.search(r"(?s)prepare\(\) \{.*?\n\}", start).group(0)
     assert not re.search(r"(?i)password\s*=", start)                           # no password, ever
     assert "\r" not in start                                                   # bash reads it in the codespace
