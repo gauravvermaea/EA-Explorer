@@ -169,6 +169,8 @@ The working rules, written once (AGENTS.md has them in full):
 
 ## What was just done
 
+13 Dec 2026, 11:45 (D1170): **Release 19 defined: the Lab**, EA Explorer to try in the browser on a GitHub Codespace, built on Lite (docs/build-phases.md R19.0 to R19.9; docs/todo.md). Not built until the owner says; first, where the codespace lives, then R19.1's measurements.
+
 13 Dec 2026, 11:30 (D1169): the website plays the published videos in its own pages (home, roles, features, concepts, printed guides, Questions, How do I, Videos) and has the application's themes in its top bar. Each day: fill in the URLs in videos/EA Explorer YouTube videos.xlsx, `.\eax site build` (it also updates the running EA Explorer's /site/ and /deploy/), then commit and push; the deploy page on github.io changes with `python tools\deploy_repo.py --to ..\EA-Explorer-Deploy` and a push there. Waiting for the owner: keep How do I and drop Questions (proposed).
 
 13 Dec 2026, 09:00: **18.0.1 is accepted** (the owner, after the full test of 12-13 Dec: only the three Reports checks during the backup and the dev check's PDF test, both D1168, and the DR drill out of memory on the laptop, left until the move to a server). Published with work/release-18.0.1.ps1 (restored to work/). Next: EA Explorer moves to a real server.

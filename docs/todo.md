@@ -3,6 +3,11 @@
 Open items that are not part of a build phase yet, or are waiting on a test or a decision.
 Tick an item (`[x]`) when it is done; remove it at the next tidy-up.
 
+## Release 19: the Lab (D1170, docs/build-phases.md R19.0 to R19.9)
+
+- [ ] To settle with the owner, one at a time: where the Lab's codespace lives (proposed: the deploy repository); the machine size (from R19.1's measurements); which screens beyond the ten cuts are frozen; the notice's words.
+- [ ] R19.1 measure first, then R19.2 to R19.9; images published only when all of it is done (owner, 11:13).
+
 ## Connectors: the backlog (owner, 12 Dec 2026, 20:39 to 20:43: an external review said "the platform doesnt come with out of box connectors"; "Make a list of all external platfomrms we want to connect with"; "based on these make a connector list add open source tools and CMDB we should connect to as well")
 
 Nothing is built yet; this is the list to choose from, one connector at a time, each proposed first. Compared with Orbus
