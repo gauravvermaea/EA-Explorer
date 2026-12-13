@@ -174,12 +174,17 @@ def test_the_codespace_is_made_and_started_by_the_lab_script():
     assert dc["hostRequirements"]["cpus"] == 4 and dc["hostRequirements"]["memory"] == "16gb"
     assert dc["forwardPorts"] == [8000, 8001, 8002]
     assert dc["portsAttributes"]["8000"]["onAutoForward"] == "openBrowser"
-    assert dc["postCreateCommand"] == "bash lab/start.sh create" and dc["postStartCommand"] == "bash lab/start.sh start"
+    # D1174: prepared while it is made, started when the editor connects (visible), reachable by gh codespace ssh
+    assert dc["postCreateCommand"] == "bash lab/start.sh prepare" and dc["postStartCommand"] == "bash lab/start.sh prepare"
+    assert dc["postAttachCommand"] == "bash lab/start.sh up"
+    assert "ghcr.io/devcontainers/features/sshd:1" in dc["features"]
     start = _text("deploy/repo/lab/start.sh")
     assert start.startswith("#!/usr/bin/env bash") and "set -euo pipefail" in start
     assert "eax init lab" in start and "eax up --wait-all" in start
     assert "${CODESPACE_NAME}-8000." in start and "GITHUB_CODESPACES_PORT_FORWARDING_DOMAIN" in start
     assert "delete this codespace" in start
+    assert "tee -a work/lab-start.log" in start and "free -h" in start and "docker stats --no-stream" in start
+    assert re.search(r"(?s)prepare\(\) \{.*?\n\}", start) and "eax up" not in re.search(r"(?s)prepare\(\) \{.*?\n\}", start).group(0)
     assert not re.search(r"(?i)password\s*=", start)                           # no password, ever
     assert "\r" not in start                                                   # bash reads it in the codespace
     assert "Delete" in _text("deploy/repo/lab/README.md") or "delete" in _text("deploy/repo/lab/README.md")
