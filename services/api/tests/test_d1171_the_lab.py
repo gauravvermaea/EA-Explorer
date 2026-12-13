@@ -52,6 +52,18 @@ def test_eax_adds_the_labs_compose_file_only_in_the_lab():
         assert f"127.0.0.1:{port}:{port}" in lab
     assert 'profiles: ["backup"]' in lab                                       # the backup container never starts
     assert "MAYAN_CSRF_TRUSTED_ORIGINS" in lab and "lab.conf.template" in lab
+    # D1175: no file mounted inside the read-only templates folder: the proxy's volumes given whole, each template a file
+    import yaml
+    main = yaml.safe_load(_text("docker-compose.yml"))["services"]["proxy"]["volumes"]
+    labv = [v for v in lab.split("volumes: !override", 1)[1].split("  dms:", 1)[0].splitlines() if v.strip().startswith("- ")]
+    targets = [v.strip()[2:].split("#")[0].strip().split(":")[-2] if v.strip().endswith(":ro") or ":ro " in v
+               else v.strip()[2:].split("#")[0].strip().split(":")[1] for v in labv]
+    assert "/etc/nginx/templates" not in targets
+    assert "/etc/nginx/templates/default.conf.template" in targets and "/etc/nginx/templates/lab.conf.template" in targets
+    for v in main:                                     # every other mount of the front door kept
+        if not v.startswith("./deploy/proxy/templates:"):
+            assert v in lab, v
+    assert sorted(p.name for p in (REPO / "deploy/proxy/templates").iterdir()) == ["default.conf.template"]
     main = _text("eaxcli/main.py")
     assert 'kind_ in ("lite", "lab")' in main and 'kind_ == "lab"' in main
 
@@ -243,3 +255,13 @@ def test_the_lab_has_its_setup_guide_and_its_how_do_i():
     assert (REPO / "docs/guides/lab.md").read_text(encoding="utf-8").replace("\r\n", "\n") == S.markdown("lab")
     how = _text("docs/site/how-do-i/try-ea-explorer-in-the-lab.md")
     assert "title: Try EA Explorer in the Lab" in how and "screen: #/" in how and "../lab.html" in how
+
+
+def test_the_labs_compose_file_never_touches_an_installation_that_is_not_the_lab(monkeypatch):
+    """Owner, 13 Dec 2026, 18:09: "Please ensure this doesnt break the existing eax when run from command line" (D1175):
+    a laptop, a server or Lite (EAX_LAB empty or off) runs exactly the compose files it ran before."""
+    from eaxcli import core
+    for value, wanted in (("", False), ("off", False), ("on", True)):
+        monkeypatch.setattr(core, "setting", lambda k, d="", v=value: v if k == "EAX_LAB" else d)
+        args = core._compose_base(["up"])
+        assert ("deploy/compose/docker-compose.lab.yml" in args) is wanted, value

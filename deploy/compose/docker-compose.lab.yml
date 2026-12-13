@@ -15,9 +15,16 @@ services:
       EAX_LAB_SCREENS_URL: ${EAX_LAB_SCREENS_URL:-http://localhost:8000}
       EAX_LAB_REPORTS_URL: ${EAX_LAB_REPORTS_URL:-http://localhost:8001}
       EAX_LAB_DOCS_URL: ${EAX_LAB_DOCS_URL:-http://localhost:8002}
-    volumes:
-      # the Lab's three ports, beside the front door's own configuration (one more template, filled in at start)
+    # the Lab's three ports, beside the front door's own configuration (one more template, filled in at start). Each
+    # template is its own file here: docker-compose.yml mounts the templates folder read-only, and Docker cannot put a
+    # file inside a read-only folder it mounts (D1175), so the list is given whole and the folder is not mounted.
+    volumes: !override
+      - ./deploy/proxy/templates/default.conf.template:/etc/nginx/templates/default.conf.template:ro
       - ./deploy/proxy/lab/lab.conf.template:/etc/nginx/templates/lab.conf.template:ro
+      - ./deploy/proxy/static:/etc/nginx/eax:ro          # the maintenance page (D230)
+      - ./work/proxy:/eax-proxy:ro                        # work/proxy/maintenance switches it on
+      - ${EAX_LOGS_DIR:-./logs}/web:/var/log/eax-web      # the web log, a file a day (R5.6)
+      - ${EAX_TLS_DIR:-eax-tls}:/etc/nginx/tls:ro
   # the screens know they are the Lab, and the addresses of Reports and Documents, from the config file (EAX_LAB and
   # EAX_LAB_*_URL, passed by docker-compose.yml); Superset too, from work/config.env (deploy/superset/superset_config.py)
   dms:
