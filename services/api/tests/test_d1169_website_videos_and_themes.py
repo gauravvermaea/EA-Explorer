@@ -68,6 +68,7 @@ SHEETS = {
                  ["2", "accept-a-pairing.mp4", "", ""]],
     "EA Explorer at work": [["note"], [], ["#", "File name", "Title", "URL", "Description"],
                             ["1", "01-introduction.mp4", "EA Explorer in two minutes | EA Explorer", "https://youtu.be/LA_mnN-Repo"],
+                            ["2", "02-a-day-at-protea-insurance.mp4", "A day at Protea Insurance", "https://youtu.be/lDXknCLnQe4"],
                             ["", "", "Northwind Insurance modernises claims", "https://www.youtube.com/watch?v=y3nf3lEmX08"]],
     "Overview Videos": [[], ["", "EA Explorer Runs the ADM", "https://www.youtube.com/watch?v=71H3ZmHYJQw&list=PLY05zrsGBV7A&index=3"]],
 }
@@ -139,14 +140,14 @@ def test_a_player_fetches_nothing_until_it_is_pressed(tmp_path, monkeypatch):
     assert 'location.protocol === "file:"' in js and "showModal" in js
 
 
-def test_the_front_door_lets_only_the_website_show_youtubes_player():
+def test_the_front_door_lets_only_the_website_and_the_deploy_page_show_youtubes_player():
     """Owner, 10:58: "Both locally hosted and the one in github.io"; "Videos will always live on youtube and we embed
     them": /site/ inside EA Explorer may frame youtube-nocookie.com; the screens still frame nothing from outside."""
     conf = (REPO / "deploy/proxy/templates/default.conf.template").read_text(encoding="utf-8")
-    site = conf.split("    location /site/ {", 1)[1].split("\n    }\n", 1)[0]
+    site = conf.split("    location ~ ^/(site|deploy)/ {", 1)[1].split("\n    }\n", 1)[0]
     assert "frame-src 'self' blob: https://www.youtube-nocookie.com;" in site and "proxy_pass $upstream;" in site
     assert "frame-ancestors 'self'" in site and "script-src 'self' 'sha256-" in site and "X-Frame-Options SAMEORIGIN" in site
-    screens = conf.split("    location /site/ {", 1)[0].rsplit("    location / {", 1)[1]
+    screens = conf.split("    location ~ ^/(site|deploy)/ {", 1)[0].rsplit("    location / {", 1)[1]
     csp = [line for line in screens.splitlines() if "add_header ${EAX_CSP_HEADER}" in line]
     assert len(csp) == 1 and "frame-src 'self' blob:;" in csp[0] and "youtube" not in csp[0]
     assert conf.count("youtube-nocookie.com") == 1
@@ -163,13 +164,31 @@ def test_the_home_page_the_roles_and_the_concepts_play_their_videos(tmp_path, mo
     assert W._video_html(W.Page("concepts/models.html", "Models", "", "concepts/index.html")) == ""     # none named for it
 
 
-def test_every_place_names_a_video_of_the_workbook_or_one_to_come():
+def test_every_place_names_a_video_of_the_workbook_or_a_printed_guide():
+    """Owner, 11:12: videos on the concepts, guides, reports, integrate, platform and install pages too; a page names a
+    video, or guide:<id> for a printed guide's (shown once that guide's video is out)."""
     data = json.loads((REPO / "docs/site/video-places.json").read_text(encoding="utf-8"))
     named = set(json.loads((REPO / "docs/site/videos.json").read_text(encoding="utf-8")).get("named", {}))
+    ids = {g["id"] for g in json.loads((REPO / "docs/manuals/manuals.json").read_text(encoding="utf-8"))["manuals"]}
     for page, names in data["pages"].items():
         assert page.endswith(".html") and names, page
         for n in names:
-            assert n in named, f"{page}: {n} is not a published video (a typo, or not out yet)"
+            ok = n[6:] in ids if n.startswith("guide:") else n in named
+            assert ok, f"{page}: {n} is not a published video nor a printed guide (a typo, or not out yet)"
+    for page in ("concepts/index.html", "guides/index.html", "reports/index.html", "integrate/index.html",
+                 "platform/index.html", "install/index.html", "install/upgrades.html"):
+        assert page in data["pages"], page
+
+
+def test_a_page_shows_a_printed_guides_videos_once(tmp_path, monkeypatch):
+    _with(tmp_path, monkeypatch)
+    places = tmp_path / "places.json"
+    places.write_text(json.dumps({"pages": {"install/index.html": ["guide:24-security", "guide:26-security-and-performance-testing",
+                                                                    "guide:27-project-types", "the-story"]}}), encoding="utf-8")
+    monkeypatch.setattr(S, "PLACES", places)
+    monkeypatch.setattr(S, "places", lambda path=places: json.loads(path.read_text(encoding="utf-8"))["pages"])
+    got = W._video_html(W.Page("install/index.html", "Install and run", "", "install/index.html"))
+    assert got.count('data-video="ks4I0pnZHEU"') == 1 and "y3nf3lEmX08" in got     # the same video once; not out: none
 
 
 def test_the_printed_guides_and_the_questions_have_watch_buttons(tmp_path, monkeypatch):
@@ -188,13 +207,25 @@ def test_the_printed_guides_and_the_questions_have_watch_buttons(tmp_path, monke
     assert '<a href="https://www.youtube.com/watch?v=1Cq2hZfWKFc" target="_blank" rel="noopener">Watch the video' in q
 
 
-def test_the_videos_page_plays_every_published_video(tmp_path, monkeypatch):
+def test_the_videos_page_has_five_sections_that_stay_easy_to_use(tmp_path, monkeypatch):
+    """Owner, 11:08: "as the videos will increase this will be unmabnageble": 1. the two-minute film and the Story,
+    2. Overview and 3. EA Explorer at work four to a row, 4. Guides and 5. How do I taking you to their pages."""
     _with(tmp_path, monkeypatch)
     pages = [W.Page("how-do-i/accept-a-delivery.html", "Accept a delivery", "", "how-do-i/index.html")]
     got = W._video_html(W.Page("videos.html", "Videos", "", "videos.html"), pages)
-    for h in ("The Story", "Overview", "EA Explorer at work", "Guides", "How do I"):
-        assert f">{h}</h2>" in got, h
-    assert "How do I: Accept a delivery" in got and got.count('class="video-player"') >= 8
+    heads = re.findall(r'<h2 id="([^"]+)">', got)
+    assert heads == ["start-here", "overview", "ea-explorer-at-work", "guides", "how-do-i"]
+    start = got.split('id="overview"')[0]
+    assert start.count('class="video-player"') == 2 and "LA_mnN-Repo" in start and "y3nf3lEmX08" in start
+    work = got.split('id="ea-explorer-at-work"')[1].split('id="guides"')[0]
+    assert 'class="video-grid four"' in work and "LA_mnN-Repo" not in work                  # the two-minute film once
+    assert got.count('<details class="videos fold" open>') == 2 and "<summary><h2" in got     # 11:12: open and close
+    assert 'class="video-grid four"' in got.split('id="overview"')[1].split('id="ea-explorer-at-work"')[0]
+    after = got.split('id="guides"')[1]
+    assert 'class="video-player"' not in after                                                # links, not players
+    assert 'href="printed-guides/index.html"' in after and 'href="how-do-i/index.html"' in after
+    assert 'href="how-do-i/accept-a-delivery.html">Accept a delivery</a>' in after
+    assert "grid-template-columns: repeat(4," in (REPO / "docs/site/assets/site.css").read_text(encoding="utf-8")
 
 
 def test_the_themes_are_the_applications_own():
@@ -214,3 +245,60 @@ def test_the_themes_are_the_applications_own():
     assert head.index("assets/theme.js") < head.index("<body")                     # chosen before the page is drawn
     js = (REPO / "docs/site/assets/theme.js").read_text(encoding="utf-8")
     assert "localStorage" in js and "try" in js and re.search(r"\^\[a-z0-9-\]\{1,40\}\$", js)
+
+
+def _site_cli(monkeypatch, running: bool, proxy_has_it: bool):
+    sys.path.insert(0, str(REPO))
+    from eaxcli import site_cli
+    calls = []
+
+    def out(args):
+        if args[:2] == ["ps", "-q"]:
+            return ["abc123"] if running else []
+        if args[:1] == ["exec"]:
+            return ["/etc/nginx/conf.d/default.conf"] if proxy_has_it else []
+        return []
+    monkeypatch.setattr(site_cli, "compose_out", out)
+    monkeypatch.setattr(site_cli, "compose", lambda args, **k: calls.append(args) or 0)
+    return site_cli, calls
+
+
+def test_a_site_build_reaches_the_running_ea_explorer_too(monkeypatch):
+    """Owner, 11:01: "I will do a site build publish it and expect it to be available on github.io and local site":
+    the pages are copied into the running web container (no rebuild), and the front door started again only once."""
+    cli, calls = _site_cli(monkeypatch, running=True, proxy_has_it=False)
+    said = cli.refresh_running()
+    assert calls[0] == ["cp", "services/web/public/site/.", "web:/usr/share/nginx/html/site"]
+    assert calls[1] == ["cp", "services/web/public/deploy/.", "web:/usr/share/nginx/html/deploy"]
+    assert ["restart", "proxy"] in calls and "no rebuild needed" in said
+    cli, calls = _site_cli(monkeypatch, running=True, proxy_has_it=True)
+    cli.refresh_running()
+    assert ["restart", "proxy"] not in calls and len(calls) == 2               # once only: it has the change already
+    cli, calls = _site_cli(monkeypatch, running=False, proxy_has_it=False)
+    assert "not running" in cli.refresh_running() and calls == []
+    src = (REPO / "eaxcli/site_cli.py").read_text(encoding="utf-8")
+    assert src.count("say(refresh_running())") == 2                             # after build, and after pdfs
+    assert "if deploy_page():" in src                                           # the deploy page made again too
+
+    def no_install(args):
+        raise cli.Failure("No work/eaexplorer.env yet")
+    monkeypatch.setattr(cli, "compose_out", no_install)
+    assert "No EA Explorer installation here" in cli.refresh_running()        # a build on GitHub or a bare clone
+
+
+def test_the_deploy_page_has_the_themes_and_its_videos():
+    """Owner, 11:02: "I hope this will have them on all the sites both for core and deploy sites"."""
+    D = _load("deploy_repo_d1169", "tools/deploy_repo.py")
+    page = (REPO / "deploy/repo/index.html").read_text(encoding="utf-8")
+    for mark in ("/*{{THEMES_CSS}}*/", "/*{{THEMES}}*/[]", "/*{{VIDEOS}}*/[]", 'id="theme-pick"', 'id="watch"', '"eax-site-theme"',
+                 "https://www.youtube-nocookie.com/embed/"):
+        assert mark in page, mark
+    filled = D.fill_page(page, "1.2.3")
+    assert "{{THEMES" not in filled and "{{VIDEOS}}" not in filled
+    assert filled.count("html[data-theme=") >= len(W.THEME_NAMES) and "--muted:" in filled
+    assert D.fill_page("plain {{VERSION}}", "1.2.3") == "plain 1.2.3"            # a page without them: as before
+    vids = json.loads(D.deploy_videos_json())
+    assert all(re.fullmatch(r"[A-Za-z0-9_-]{11}", v["id"]) and v["title"] for v in vids)
+    copy = D.web_copy("1.2.3", "[]")
+    js = copy["services/web/public/deploy/deploy.js"].decode("utf-8")
+    assert "const THEMES = [[" in js and "<script>" not in copy["services/web/public/deploy/index.html"].decode("utf-8")

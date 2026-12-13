@@ -1,25 +1,153 @@
 {
- "about": "Which page of the website shows which video (D1169), besides the How do I pages and the printed guides, which find their own. A video is named by its file name without .mp4 (01-introduction), or, for an Overview video, by its title; the-story is the Northwind film. A video not published yet is left out until it is. Every video is also on the Videos page.",
+ "about": "Which page of the website shows which video (D1169), besides the How do I pages and the printed guides, which find their own. A video is named by its file name without .mp4 (01-introduction), by an Overview video's title, the-story for the Northwind film, or guide:<id> for the videos of a printed guide (guide:03-install). A video not published yet is left out until it is. Every video is also on the Videos page.",
  "pages": {
-  "index.html": ["01-introduction", "the-story"],
-  "features.html": ["EA Explorer Governed Reality", "EA Explorer AI Capabilities"],
-  "roles/index.html": ["EA Explorer Who does what", "02-a-day-at-protea-insurance"],
-  "roles/executive.html": ["03-for-executive"],
-  "roles/user.html": ["04-for-user", "EA Explorer For Architecture"],
-  "roles/project-admin.html": ["05-for-project-admin"],
-  "roles/model-admin.html": ["06-for-model-admin"],
-  "roles/industry-modeller.html": ["07-for-industry-modeller", "Industry Reference Models for Enterprise Architects"],
-  "roles/system-admin.html": ["08-for-system-admin", "EA Explorer for Admins"],
-  "roles/developer.html": ["09-for-developer", "Integrating EA Explorer with external systems"],
-  "roles/platform-developer.html": ["10-for-platform-developer", "EA Explorer Architecture"],
-  "concepts/the-adm.html": ["EA Explorer Runs the ADM"],
-  "concepts/roles-and-access.html": ["EA Explorer Who does what"],
-  "concepts/governance-and-sign-off.html": ["EA Explorer Governance: Model Admins, Project Admins & Auditors"],
-  "concepts/ai-in-ea-explorer.html": ["EA Explorer AI Capabilities", "12-discovery-with-your-ai", "11-scenario-planning-and-monte-carlo"],
-  "concepts/industry-models.html": ["Industry Reference Models for Enterprise Architects", "13-the-library"],
-  "concepts/kinds-of-projects.html": ["Want to see a full TOGAF ADM project in action? Meet the EA Explorer Protea Insurance Project"],
-  "guides/start-an-architecture-project.html": ["Want to see a full TOGAF ADM project in action? Meet the EA Explorer Protea Insurance Project"],
-  "integrate/overview.html": ["Integrating EA Explorer with external systems"],
-  "platform/start-here.html": ["EA Explorer Architecture"]
+  "index.html": [
+   "01-introduction",
+   "the-story"
+  ],
+  "concepts/ai-in-ea-explorer.html": [
+   "EA Explorer AI Capabilities",
+   "12-discovery-with-your-ai",
+   "11-scenario-planning-and-monte-carlo",
+   "guide:22-ai-and-mcp"
+  ],
+  "concepts/governance-and-sign-off.html": [
+   "EA Explorer Governance: Model Admins, Project Admins & Auditors"
+  ],
+  "concepts/index.html": [
+   "EA Explorer Governed Reality",
+   "EA Explorer Runs the ADM"
+  ],
+  "concepts/industry-models.html": [
+   "Industry Reference Models for Enterprise Architects",
+   "13-the-library"
+  ],
+  "concepts/kinds-of-projects.html": [
+   "Want to see a full TOGAF ADM project in action? Meet the EA Explorer Protea Insurance Project"
+  ],
+  "concepts/roles-and-access.html": [
+   "EA Explorer Who does what"
+  ],
+  "concepts/the-adm.html": [
+   "EA Explorer Runs the ADM"
+  ],
+  "concepts/views-and-reports.html": [
+   "EA Explorer For Architecture",
+   "guide:09-architects"
+  ],
+  "features.html": [
+   "EA Explorer Governed Reality",
+   "EA Explorer AI Capabilities"
+  ],
+  "guides/index.html": [
+   "guide:09-architects",
+   "guide:17-example-project"
+  ],
+  "guides/start-an-architecture-project.html": [
+   "Want to see a full TOGAF ADM project in action? Meet the EA Explorer Protea Insurance Project"
+  ],
+  "install/backups.html": [
+   "guide:19-testing-backup-and-dr"
+  ],
+  "install/catastrophe.html": [
+   "guide:14-emergency"
+  ],
+  "install/db-checks.html": [
+   "guide:05-day-to-day-operations"
+  ],
+  "install/dr-site.html": [
+   "guide:12-disaster-recovery"
+  ],
+  "install/forgotten.html": [
+   "guide:14-emergency"
+  ],
+  "install/index.html": [
+   "guide:03-install",
+   "08-for-system-admin"
+  ],
+  "install/jenkins.html": [
+   "guide:16-jenkins"
+  ],
+  "install/laptop.html": [
+   "guide:03-install"
+  ],
+  "install/pairings.html": [
+   "guide:13-site-pairing"
+  ],
+  "install/restores.html": [
+   "guide:19-testing-backup-and-dr"
+  ],
+  "install/security.html": [
+   "guide:24-security"
+  ],
+  "install/server.html": [
+   "guide:03-install"
+  ],
+  "install/switch-to-dr.html": [
+   "guide:12-disaster-recovery"
+  ],
+  "install/upgrades.html": [
+   "guide:20-upgrade"
+  ],
+  "integrate/index.html": [
+   "Integrating EA Explorer with external systems",
+   "guide:11-developer",
+   "09-for-developer"
+  ],
+  "integrate/overview.html": [
+   "Integrating EA Explorer with external systems"
+  ],
+  "platform/index.html": [
+   "EA Explorer Architecture",
+   "guide:02-architecture-and-platform-developer",
+   "10-for-platform-developer"
+  ],
+  "platform/start-here.html": [
+   "EA Explorer Architecture"
+  ],
+  "reports/index.html": [
+   "EA Explorer For Architecture",
+   "04-for-user"
+  ],
+  "roles/developer.html": [
+   "09-for-developer",
+   "Integrating EA Explorer with external systems",
+   "guide:11-developer"
+  ],
+  "roles/executive.html": [
+   "03-for-executive"
+  ],
+  "roles/index.html": [
+   "EA Explorer Who does what",
+   "02-a-day-at-protea-insurance"
+  ],
+  "roles/industry-modeller.html": [
+   "07-for-industry-modeller",
+   "Industry Reference Models for Enterprise Architects",
+   "guide:10-industry-expert"
+  ],
+  "roles/model-admin.html": [
+   "06-for-model-admin",
+   "guide:07-model-admin"
+  ],
+  "roles/platform-developer.html": [
+   "10-for-platform-developer",
+   "EA Explorer Architecture",
+   "guide:02-architecture-and-platform-developer"
+  ],
+  "roles/project-admin.html": [
+   "05-for-project-admin",
+   "guide:08-project-admin"
+  ],
+  "roles/system-admin.html": [
+   "08-for-system-admin",
+   "EA Explorer for Admins",
+   "guide:04-system-admin"
+  ],
+  "roles/user.html": [
+   "04-for-user",
+   "EA Explorer For Architecture",
+   "guide:09-architects"
+  ]
  }
 }

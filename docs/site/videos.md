@@ -14,8 +14,8 @@ channel's home page has a section for each kind of video:
 | Guides | The printed guides, each walked through: from installing EA Explorer to the Architect's Bible |
 | How do I | One task, step by step, as the How do I pages on this site describe it |
 
-Every video published so far plays right here, below, without going to YouTube; the How do I pages, the printed
-guides, the roles, the concepts and the home page each play their own too.
+The videos play on this site without going to YouTube: the newest at the top of this page, the guides' beside their
+PDFs, and each How do I video on its own page.
 
 **[Open the channel](https://www.youtube.com/@ea-explorer-os)**
 

@@ -18,6 +18,42 @@
 <style>
   :root { --ink:#1d2433; --muted:#5b6475; --line:#d9dee7; --bg:#f6f7fa; --card:#fff; --accent:#0b6e4f; --accent-soft:#e3f2ed;
           --warn:#8a5a00; --warn-soft:#fff4d6; --info-soft:#eef3fb; --code:#0f172a; }
+  /* the application's themes (D1169), put in by tools/deploy_repo.py from services/api/eax/branding_themes */
+  html[data-theme="standard"] { --ink: #1d2733; --quiet: #5b6775; --line: #d9dee5; --bg: #f6f7f9; --card: #ffffff; --accent: #1f5fb8; --accent-soft: #e8f0fb; --ok: #1e7b3c; --bad: #b3261e; font-family: system-ui, -apple-system, "Segoe UI", Roboto, Arial, sans-serif; --warn: #8a4b00; --warn-soft: #fff4d6; color-scheme: light; --muted: #5b6775; }
+html[data-theme="standard"], html[data-theme="standard"] body { font-family: system-ui, -apple-system, "Segoe UI", Roboto, Arial, sans-serif; }
+html[data-theme="dark"] { --ink: #e4e8ed; --quiet: #a5afba; --line: #3a434d; --bg: #161b21; --card: #1f262e; --accent: #6ea8f7; --accent-soft: #1e3352; --ok: #6cc788; --bad: #f2867e; font-family: system-ui, -apple-system, "Segoe UI", Roboto, Arial, sans-serif; color-scheme: dark; --warn: #ffcf7a; --warn-soft: #3a2e14; --muted: #a5afba; }
+html[data-theme="dark"], html[data-theme="dark"] body { font-family: system-ui, -apple-system, "Segoe UI", Roboto, Arial, sans-serif; }
+html[data-theme="high-contrast"] { --ink: #000000; --quiet: #1a1a1a; --line: #000000; --bg: #ffffff; --card: #ffffff; --accent: #0033a0; --accent-soft: #dfe7ff; --ok: #005a1e; --bad: #9c0000; font-family: system-ui, -apple-system, "Segoe UI", Roboto, Arial, sans-serif; --warn: #8a4b00; --warn-soft: #fff4d6; color-scheme: light; --muted: #1a1a1a; }
+html[data-theme="high-contrast"], html[data-theme="high-contrast"] body { font-family: system-ui, -apple-system, "Segoe UI", Roboto, Arial, sans-serif; }
+html[data-theme="corporate"] { --ink: #2b2f33; --quiet: #646b73; --line: #d4d7db; --bg: #f2f2f0; --card: #fcfcfb; --accent: #3d5a73; --accent-soft: #e6ecf1; --ok: #3f6b4a; --bad: #8f3a34; font-family: "Segoe UI", "Helvetica Neue", Arial, sans-serif; --warn: #8a4b00; --warn-soft: #fff4d6; color-scheme: light; --muted: #646b73; }
+html[data-theme="corporate"], html[data-theme="corporate"] body { font-family: "Segoe UI", "Helvetica Neue", Arial, sans-serif; }
+html[data-theme="blue"] { --ink: #172033; --quiet: #5b6775; --line: #d3dcec; --bg: #f4f7fd; --card: #ffffff; --accent: #1a56db; --accent-soft: #e1ebfd; --ok: #1e7b3c; --bad: #b3261e; font-family: system-ui, -apple-system, "Segoe UI", Roboto, Arial, sans-serif; --warn: #8a4b00; --warn-soft: #fff4d6; color-scheme: light; --muted: #5b6775; }
+html[data-theme="blue"], html[data-theme="blue"] body { font-family: system-ui, -apple-system, "Segoe UI", Roboto, Arial, sans-serif; }
+html[data-theme="red"] { --ink: #2a1a19; --quiet: #5b6775; --line: #ead6d3; --bg: #fbf6f5; --card: #ffffff; --accent: #b42318; --accent-soft: #fde8e6; --ok: #1e7b3c; --bad: #b3261e; font-family: system-ui, -apple-system, "Segoe UI", Roboto, Arial, sans-serif; --warn: #8a4b00; --warn-soft: #fff4d6; color-scheme: light; --muted: #5b6775; }
+html[data-theme="red"], html[data-theme="red"] body { font-family: system-ui, -apple-system, "Segoe UI", Roboto, Arial, sans-serif; }
+html[data-theme="green"] { --ink: #17261c; --quiet: #5b6775; --line: #d2e3d7; --bg: #f4f9f5; --card: #ffffff; --accent: #1e7b3c; --accent-soft: #e3f3e8; --ok: #1e7b3c; --bad: #b3261e; font-family: system-ui, -apple-system, "Segoe UI", Roboto, Arial, sans-serif; --warn: #8a4b00; --warn-soft: #fff4d6; color-scheme: light; --muted: #5b6775; }
+html[data-theme="green"], html[data-theme="green"] body { font-family: system-ui, -apple-system, "Segoe UI", Roboto, Arial, sans-serif; }
+html[data-theme="teal"] { --ink: #132629; --quiet: #5b6775; --line: #cfe2e6; --bg: #f3f9fa; --card: #ffffff; --accent: #0b7285; --accent-soft: #e0f2f5; --ok: #1e7b3c; --bad: #b3261e; font-family: system-ui, -apple-system, "Segoe UI", Roboto, Arial, sans-serif; --warn: #8a4b00; --warn-soft: #fff4d6; color-scheme: light; --muted: #5b6775; }
+html[data-theme="teal"], html[data-theme="teal"] body { font-family: system-ui, -apple-system, "Segoe UI", Roboto, Arial, sans-serif; }
+html[data-theme="purple"] { --ink: #211a2e; --quiet: #5b6775; --line: #ddd3ec; --bg: #f8f5fc; --card: #ffffff; --accent: #6b3fb8; --accent-soft: #eee6fa; --ok: #1e7b3c; --bad: #b3261e; font-family: system-ui, -apple-system, "Segoe UI", Roboto, Arial, sans-serif; --warn: #8a4b00; --warn-soft: #fff4d6; color-scheme: light; --muted: #5b6775; }
+html[data-theme="purple"], html[data-theme="purple"] body { font-family: system-ui, -apple-system, "Segoe UI", Roboto, Arial, sans-serif; }
+html[data-theme="orange"] { --ink: #2b1d12; --quiet: #5b6775; --line: #ecdccd; --bg: #fcf7f2; --card: #ffffff; --accent: #c2540a; --accent-soft: #fdeadb; --ok: #1e7b3c; --bad: #b3261e; font-family: system-ui, -apple-system, "Segoe UI", Roboto, Arial, sans-serif; --warn: #8a4b00; --warn-soft: #fff4d6; color-scheme: light; --muted: #5b6775; }
+html[data-theme="orange"], html[data-theme="orange"] body { font-family: system-ui, -apple-system, "Segoe UI", Roboto, Arial, sans-serif; }
+html[data-theme="rose"] { --ink: #2b1620; --quiet: #5b6775; --line: #ecd3de; --bg: #fcf5f8; --card: #ffffff; --accent: #b8326b; --accent-soft: #fbe6ef; --ok: #1e7b3c; --bad: #b3261e; font-family: system-ui, -apple-system, "Segoe UI", Roboto, Arial, sans-serif; --warn: #8a4b00; --warn-soft: #fff4d6; color-scheme: light; --muted: #5b6775; }
+html[data-theme="rose"], html[data-theme="rose"] body { font-family: system-ui, -apple-system, "Segoe UI", Roboto, Arial, sans-serif; }
+html[data-theme="indigo"] { --ink: #1b1c33; --quiet: #5b6775; --line: #d6d7ee; --bg: #f5f5fd; --card: #ffffff; --accent: #3b3fb6; --accent-soft: #e6e7fb; --ok: #1e7b3c; --bad: #b3261e; font-family: system-ui, -apple-system, "Segoe UI", Roboto, Arial, sans-serif; --warn: #8a4b00; --warn-soft: #fff4d6; color-scheme: light; --muted: #5b6775; }
+html[data-theme="indigo"], html[data-theme="indigo"] body { font-family: system-ui, -apple-system, "Segoe UI", Roboto, Arial, sans-serif; }
+html[data-theme="gold"] { --ink: #2a2212; --quiet: #5b6775; --line: #e9dfc6; --bg: #fcf9f1; --card: #ffffff; --accent: #9a6700; --accent-soft: #fbf0d6; --ok: #1e7b3c; --bad: #b3261e; font-family: system-ui, -apple-system, "Segoe UI", Roboto, Arial, sans-serif; --warn: #8a4b00; --warn-soft: #fff4d6; color-scheme: light; --muted: #5b6775; }
+html[data-theme="gold"], html[data-theme="gold"] body { font-family: system-ui, -apple-system, "Segoe UI", Roboto, Arial, sans-serif; }
+html[data-theme="graphite"] { --ink: #1c2128; --quiet: #5b6775; --line: #d4d8de; --bg: #f3f4f6; --card: #ffffff; --accent: #3f4a56; --accent-soft: #e7eaee; --ok: #1e7b3c; --bad: #b3261e; font-family: system-ui, -apple-system, "Segoe UI", Roboto, Arial, sans-serif; --warn: #8a4b00; --warn-soft: #fff4d6; color-scheme: light; --muted: #5b6775; }
+html[data-theme="graphite"], html[data-theme="graphite"] body { font-family: system-ui, -apple-system, "Segoe UI", Roboto, Arial, sans-serif; }
+html[data-theme="navy"] { --ink: #141c2b; --quiet: #5b6775; --line: #d0d7e3; --bg: #f2f4f8; --card: #ffffff; --accent: #16325c; --accent-soft: #e2e8f2; --ok: #1e7b3c; --bad: #b3261e; font-family: system-ui, -apple-system, "Segoe UI", Roboto, Arial, sans-serif; --warn: #8a4b00; --warn-soft: #fff4d6; color-scheme: light; --muted: #5b6775; }
+html[data-theme="navy"], html[data-theme="navy"] body { font-family: system-ui, -apple-system, "Segoe UI", Roboto, Arial, sans-serif; }
+html[data-theme="sand"] { --ink: #2b2318; --quiet: #5b6775; --line: #e5d9c8; --bg: #faf6f0; --card: #fffdf9; --accent: #8a5a2b; --accent-soft: #f3e9dc; --ok: #1e7b3c; --bad: #b3261e; font-family: system-ui, -apple-system, "Segoe UI", Roboto, Arial, sans-serif; --warn: #8a4b00; --warn-soft: #fff4d6; color-scheme: light; --muted: #5b6775; }
+html[data-theme="sand"], html[data-theme="sand"] body { font-family: system-ui, -apple-system, "Segoe UI", Roboto, Arial, sans-serif; }
+html[data-theme="high-contrast"] a { text-decoration: underline; }
+html[data-theme="high-contrast"] :focus-visible { outline: 3px solid #ff8c00; outline-offset: 2px; }
+  html[data-theme] { --info-soft: var(--accent-soft); }
   * { box-sizing: border-box; }
   body { margin:0; font:15px/1.5 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; color:var(--ink); background:var(--bg); }
   header { background:var(--card); border-bottom:1px solid var(--line); padding:18px 28px; }
@@ -37,9 +73,9 @@
   .field { margin:0 0 14px; } .field > label { display:block; font-weight:600; margin-bottom:4px; }
   .field .hint { color:var(--muted); font-size:13px; margin-top:3px; }
   .field .hint code, .info code { background:#eef0f4; padding:0 4px; border-radius:4px; }
-  input[type=text] { width:100%; max-width:560px; padding:8px 10px; border:1px solid var(--line); border-radius:8px; font:inherit; background:#fff; }
+  input[type=text] { width:100%; max-width:560px; padding:8px 10px; border:1px solid var(--line); border-radius:8px; font:inherit; background:var(--card); color:var(--ink); }
   .choices { display:flex; flex-wrap:wrap; gap:8px; }
-  .choices label { border:1px solid var(--line); border-radius:8px; padding:8px 12px; cursor:pointer; background:#fff; font-weight:400; }
+  .choices label { border:1px solid var(--line); border-radius:8px; padding:8px 12px; cursor:pointer; background:var(--card); font-weight:400; }
   .choices label:has(input:checked) { border-color:var(--accent); background:var(--accent-soft); }
   .choices input { margin-right:6px; }
   .info { background:var(--info-soft); border-radius:8px; padding:10px 14px; margin:0 0 14px; font-size:14px; }
@@ -48,7 +84,7 @@
   button.primary, button.secondary { font:inherit; border-radius:8px; padding:9px 16px; cursor:pointer; }
   button.primary, a.button.primary { background:var(--accent); color:#fff; border:1px solid var(--accent); }
   a.button { display:inline-block; font:inherit; border-radius:8px; padding:9px 16px; text-decoration:none; }
-  button.secondary { background:#fff; color:var(--ink); border:1px solid var(--line); }
+  button.secondary { background:var(--card); color:var(--ink); border:1px solid var(--line); }
   pre { background:var(--code); color:#e2e8f0; padding:14px; border-radius:8px; overflow:auto; max-height:480px; font-size:12.5px; }
   .note { background:var(--warn-soft); color:var(--warn); border-radius:8px; padding:10px 12px; margin:10px 0; font-size:14px; }
   ul.check { padding-left:20px; } ul.check li { margin:3px 0; }
@@ -72,10 +108,25 @@
   .picks { display:grid; grid-template-columns:repeat(auto-fill, minmax(260px, 1fr)); gap:12px; }
   .latest { max-width:1100px; margin:0 auto; padding:8px 20px 0; color:var(--muted); font-size:14px; }
   footer { color:var(--muted); font-size:13px; text-align:center; padding:20px; }
+  /* the theme picker and the videos (D1169): a video is a play button until pressed, then YouTube's player here */
+  .theme-pick { float:right; display:flex; align-items:center; gap:6px; font-size:14px; color:var(--muted); }
+  .theme-pick select { font:inherit; padding:5px 8px; border:1px solid var(--line); border-radius:6px; background:var(--card); color:var(--ink); }
+  .watch { display:grid; grid-template-columns:repeat(auto-fill, minmax(200px, 1fr)); gap:12px; max-width:1100px; margin:0 auto; padding:14px 20px 0; }
+  .watch:empty { display:none; }
+  .watch figure { margin:0; }
+  .watch button.play, .watch .frame { width:100%; aspect-ratio:16 / 9; border-radius:10px; overflow:hidden; border:0; }
+  .watch button.play { display:flex; flex-direction:column; align-items:center; justify-content:center; gap:8px; padding:10px; cursor:pointer;
+                       color:#fff; background:linear-gradient(135deg, #1c2430, #2c3e57); font:inherit; font-weight:600; font-size:14px; text-align:center; }
+  .watch button.play .icon { display:flex; align-items:center; justify-content:center; width:44px; height:44px; border-radius:50%;
+                             background:rgba(255,255,255,.18); font-size:18px; padding-left:4px; }
+  .watch button.play:hover .icon { background:var(--accent); }
+  .watch .frame iframe { width:100%; height:100%; border:0; display:block; }
+  .watch figcaption { font-size:12px; margin-top:3px; } .watch figcaption a { color:var(--accent); }
 </style>
 </head>
 <body>
 <header>
+  <label class="theme-pick">Theme <select id="theme-pick" aria-label="The page's theme"><option value="">Standard</option></select></label>
   <h1>EA Explorer 18.0.1: deploy, run and recover</h1>
   <p>Answer the questions; get a script made for your case; run it. Nothing you type leaves this page, and no script
      it writes holds a password. <a href="https://github.com/gauravvermaea/EA-Explorer-Deploy">The deploy repository</a> ·
@@ -83,6 +134,7 @@
      <a href="https://gauravvermaea.github.io/EA-Explorer/tutorials/index.html">Learn it: the tutorials</a> ·
      <a href="https://github.com/gauravvermaea/EA-Explorer">The code</a></p>
 </header>
+<div id="watch" class="watch"></div>
 <p id="latest" class="latest"></p>
 <main id="main"></main>
 <footer>EA Explorer is open source (AGPL-3.0). This page runs only in your browser.</footer>

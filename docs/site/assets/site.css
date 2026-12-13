@@ -158,3 +158,16 @@ button.watch:hover { background: var(--accent); color: #fff; }
 .theme-pick { display: flex; align-items: center; gap: 6px; font-size: 14px; color: var(--quiet); }
 .theme-pick select { font: inherit; padding: 5px 8px; border: 1px solid var(--line); border-radius: 6px; background: var(--card); color: var(--ink); }
 @media print { .theme-pick { display: none; } }
+/* the Videos page (D1169, 11:08): Overview and EA Explorer at work four to a row; two on a phone */
+.video-grid.four { grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 12px; }
+.video-grid.four .video-player button.play { padding: 8px; gap: 6px; }
+.video-grid.four .video-player .icon { width: 40px; height: 40px; font-size: 16px; padding-left: 3px; }
+.video-grid.four .video-player .t { font-size: 13px; }
+@media (max-width: 760px) { .video-grid.four { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+.video-links { columns: 2; margin: 6px 0 0; }
+/* a Videos page section that opens and closes (D1169, 11:12) */
+details.videos.fold > summary { list-style: none; cursor: pointer; }
+details.videos.fold > summary::-webkit-details-marker { display: none; }
+details.videos.fold > summary h2 { display: flex; align-items: baseline; gap: 10px; }
+details.videos.fold > summary h2::before { content: "\25B8"; color: var(--accent); transition: transform .15s; display: inline-block; }
+details.videos.fold[open] > summary h2::before { transform: rotate(90deg); }

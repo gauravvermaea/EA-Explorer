@@ -264,9 +264,10 @@ server {
         add_header Strict-Transport-Security "${EAX_HSTS}" always;
         add_header ${EAX_CSP_HEADER} "default-src 'self'; script-src 'self' 'sha256-NuGEHWbQP7fFayUad46pwOQjhf59O6x6VUaef+Cctms='; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; font-src 'self' data:; connect-src 'self'; worker-src 'self' blob:; frame-src 'self' blob:; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'self'" always;
     }
-    # the website inside EA Explorer (D1169; owner, 13 Dec 2026, 10:58: "Videos will always live on youtube and we embed
-    # them", locally hosted and on github.io): as the screens, but its pages may show YouTube's privacy-enhanced player
-    location /site/ {
+    # the website and the deploy page inside EA Explorer (D1169; owner, 13 Dec 2026, 10:58: "Videos will always live on
+    # youtube and we embed them", locally hosted and on github.io; 11:02: "both for core and deploy sites"): as the
+    # screens, but their pages may show YouTube's privacy-enhanced player
+    location ~ ^/(site|deploy)/ {
         if (-f /eax-proxy/maintenance) { return 503; }   # D230
         set $upstream http://web:8080;
         proxy_pass $upstream;

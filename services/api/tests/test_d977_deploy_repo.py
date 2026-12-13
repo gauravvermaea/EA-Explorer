@@ -20,7 +20,8 @@ _spec = importlib.util.spec_from_file_location("deploy_repo", REPO / "tools" / "
 D = importlib.util.module_from_spec(_spec)
 _spec.loader.exec_module(D)
 TEMPLATES = REPO / "deploy" / "repo"
-PLACEHOLDERS = {"{{VERSION}}", "{{CODE_REPO}}", "{{DEPLOY_REPO}}", "{{REGISTRY}}", "{{SETUP_GUIDES}}"}   # the guides: D1028
+PLACEHOLDERS = {"{{VERSION}}", "{{CODE_REPO}}", "{{DEPLOY_REPO}}", "{{REGISTRY}}", "{{SETUP_GUIDES}}",   # the guides: D1028
+                "{{THEMES_CSS}}", "{{THEMES}}", "{{VIDEOS}}"}                                        # D1169
 
 
 class _Tags(yaml.SafeLoader):

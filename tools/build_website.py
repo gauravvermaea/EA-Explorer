@@ -131,37 +131,25 @@ def _site_videos():
 
 SV = _site_videos()
 
-# the platform's own themes (D1169; owner, 13 Dec 2026, 10:49: "give the site themes drowpdown like the platform"): the
-# same files the application ships (services/api/eax/branding_themes), their colours and fonts on the website, in the
-# order and with the names the application gives them (eax/branding.py BUILT_IN; a test keeps the two in step)
-THEMES_DIR = ROOT / "services" / "api" / "eax" / "branding_themes"
-THEME_NAMES = {"standard": "Standard (light)", "dark": "Dark", "high-contrast": "High contrast", "corporate": "Corporate (muted)",
-               **{t: t.capitalize() for t in ("blue", "red", "green", "teal", "purple", "orange", "rose", "indigo", "gold",
-                                              "graphite", "navy", "sand")}}
+def _site_themes():
+    """tools/site_themes.py: the application's themes, for this site and the deploy page (D1169)."""
+    import importlib.util
+    spec = importlib.util.spec_from_file_location("site_themes", Path(__file__).with_name("site_themes.py"))
+    mod = importlib.util.module_from_spec(spec)
+    sys.modules["site_themes"] = mod
+    spec.loader.exec_module(mod)
+    return mod
+
+
+ST = _site_themes()
+THEMES_DIR, THEME_NAMES = ST.THEMES_DIR, ST.THEME_NAMES
 
 
 def themes_css() -> str:
-    """assets/themes.css: each theme's colours and font (the :root block of its file), on html[data-theme=<slug>]."""
-    out = ["/* The website's themes: the application's own (services/api/eax/branding_themes, made by tools/build_website.py,\n"
-           "   D1169). Chosen in the top bar; nothing chosen, the computer's light or dark (site.css). */"]
-    for slug in THEME_NAMES:
-        f = THEMES_DIR / f"{slug}.css"
-        if not f.is_file():
-            continue
-        m = re.search(r":root\s*\{([^}]*)\}", f.read_text(encoding="utf-8"))
-        if not m:
-            continue
-        body = " ".join(m.group(1).split())
-        dark = "color-scheme: dark" in body
-        extra = ("--warn: #ffcf7a; --warn-soft: #3a2e14;" if dark else
-                 "--warn: #8a4b00; --warn-soft: #fff4d6; color-scheme: light;")
-        out.append(f'html[data-theme="{slug}"] {{ {body} {extra} }}')
-        if "font-family" in body:
-            fam = re.search(r"font-family:\s*([^;]+);", body).group(1)
-            out.append(f'html[data-theme="{slug}"], html[data-theme="{slug}"] body {{ font-family: {fam}; }}')
-    out.append('html[data-theme="high-contrast"] a { text-decoration: underline; }')
-    out.append('html[data-theme="high-contrast"] :focus-visible { outline: 3px solid #ff8c00; outline-offset: 2px; }')
-    return "\n".join(out) + "\n"
+    """assets/themes.css: the application's themes on html[data-theme=<slug>] (D1169); nothing chosen, the computer's
+    light or dark (site.css)."""
+    return ("/* The website's themes: the application's own (services/api/eax/branding_themes, tools/site_themes.py, D1169).\n"
+            "   Chosen in the top bar; nothing chosen, the computer's light or dark (site.css). */\n" + ST.themes_css())
 
 
 def _theme_pick() -> str:
@@ -885,28 +873,42 @@ def _grid(vs: list[dict], heading: str = "", hid: str = "") -> str:
     return f'<section class="videos">{head}<div class="video-grid">' + "".join(_player(v) for v in vs) + "</div></section>"
 
 
+def _grid4(vs: list[dict], heading: str, hid: str, about: str) -> str:
+    """A section of four videos to a row (D1169; owner, 13 Dec 2026, 11:08: "4 in each row"), that opens and closes
+    (11:12: "ability to expand and collapse"): open at first, its count beside its name."""
+    if not vs:
+        return ""
+    return (f'<details class="videos fold" open><summary><h2 id="{hid}">{html.escape(heading)} '
+            f'<span class="quiet small">{len(vs)} video{"" if len(vs) == 1 else "s"}</span></h2></summary>'
+            f'<p class="quiet">{html.escape(about)}</p>'
+            '<div class="video-grid four">' + "".join(_player(v) for v in vs) + "</div></details>")
+
+
 def _videos_page(pages: list[Page]) -> str:
-    """The Videos page: every published video, played here, by section; the guides' and the How do I ones too."""
+    """The Videos page in five sections, so it stays easy to use as the videos grow (D1169; owner, 13 Dec 2026, 11:08):
+    1. the two-minute film and The Story; 2. Overview and 3. EA Explorer at work, four to a row; 4. Guides and 5. How do
+    I, each a way to its own page (the printed guides with their Watch buttons, the How do I pages with their videos)."""
     data, named = SV.load(VIDEOS), _published()
-    out = []
-    for sec in data.get("sections") or []:
-        vs = [named[k] for k in sec.get("videos", []) if k in named]
-        if vs:
-            hid = _slug(sec.get("title", ""))
-            out.append(_grid(vs, sec.get("title", ""), hid).replace(
-                "</h2>", f'</h2><p class="quiet">{html.escape(sec.get("about", ""))}</p>', 1))
-    titles = {g["id"]: g["title"] for g in printed_guides()}
-    seen, gv = set(), []
-    for gid, vs in sorted(guide_videos().items()):
-        for v in vs:
-            if v["url"] not in seen:
-                seen.add(v["url"])
-                gv.append({**v, "title": f'{gid.split("-")[0]}. {titles.get(gid, v.get("title", ""))}'
-                           if len(vs) == 1 else v.get("title", "")})
-    out.append(_grid(gv, "Guides", "guides"))
-    tasks = {p.out[9:-5]: p.title for p in pages if p.out.startswith("how-do-i/")}
-    hv = [{"title": f"How do I: {tasks.get(k, k)}", "url": u} for k, u in sorted(videos().items())]
-    out.append(_grid(hv, "How do I", "how-do-i"))
+    secs = {sec.get("title", ""): [k for k in sec.get("videos", []) if k in named] for sec in data.get("sections") or []}
+    first = [k for k in ("01-introduction", "the-story") if k in named]
+    out = [_grid([named[k] for k in first], "Start here", "start-here")] if first else []
+    out.append(_grid4([named[k] for k in secs.get("Overview", [])], "Overview", "overview",
+                      "EA Explorer in a few minutes: what it is and what it does."))
+    out.append(_grid4([named[k] for k in secs.get("EA Explorer at work", []) if k not in first], "EA Explorer at work",
+                      "ea-explorer-at-work", "Short stories of people at work in EA Explorer, one for each role."))
+    guides = {v["url"] for vs in guide_videos().values() for v in vs}
+    hv = videos()
+    many = lambda n: f"{n} video" + ("" if n == 1 else "s")  # noqa: E731
+    links = [("printed-guides/index.html", "Guides", "guides",
+              f"{many(len(guides))} walking through the printed guides: each plays beside its guide's PDF."),
+             ("how-do-i/index.html", "How do I", "how-do-i",
+              f"{many(len(hv))} so far, one task each: each plays on its own How do I page.")]
+    for href, title, hid, words in links:
+        out.append(f'<section class="videos"><h2 id="{hid}">{title}</h2><p><a class="go" href="{href}">{html.escape(words)} '
+                   f'Open {title} →</a></p>' + (
+                       '<ul class="video-links">' + "".join(
+                           f'<li><a href="how-do-i/{k}.html">{html.escape(next((p.title for p in pages if p.out == f"how-do-i/{k}.html"), k))}</a></li>'
+                           for k in sorted(hv)) + "</ul>" if hid == "how-do-i" and hv else "") + "</section>")
     return "".join(out)
 
 
@@ -925,8 +927,18 @@ def _video_html(page: Page, pages: list[Page] | None = None) -> str:
         return _videos_page(pages or []) + (('<h2 id="playlists">The playlists</h2><ul class="cards-list">' + "".join(
             f'<li><a href="{html.escape(u)}" target="_blank" rel="noopener">{html.escape(t)} ↗</a></li>'
             for t, u in sorted(lists.items())) + "</ul>") if lists else "")
-    named = _published()
-    return _grid([named[k] for k in SV.places().get(page.out, []) if k in named], "Watch", "watch")
+    return _grid(_place_videos(page.out), "Watch", "watch")
+
+
+def _place_videos(out: str) -> list[dict]:
+    """A page's videos from docs/site/video-places.json: by name, or guide:<id> for a printed guide's (D1169); each once."""
+    named, guides, got, seen = _published(), guide_videos(), [], set()
+    for k in SV.places().get(out, []):
+        for v in (guides.get(k[6:], []) if k.startswith("guide:") else [named[k]] if k in named else []):
+            if v["url"] not in seen:
+                seen.add(v["url"])
+                got.append(v)
+    return got
 
 
 def render(page: Page, pages: list[Page], sources: dict[str, str]) -> str:

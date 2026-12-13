@@ -24,7 +24,7 @@ import json
 import sys
 from pathlib import Path
 
-from .core import EAX, ROOT, Failure, compose, say
+from .core import EAX, ROOT, Failure, compose, compose_out, say
 
 USAGE = (f"Usage: {EAX} site build|check|shots|pdfs [--only PAGE,PAGE] [--missing] [--wait-samples MINUTES] [--all] "
          "[--tutorials]")
@@ -89,6 +89,40 @@ def push_commands(site_version: str) -> list[str]:
             + ["  " + c for c in gv.git_commands(printed, site_version)])
 
 
+def deploy_page() -> list[str]:
+    """EA Explorer's own copy of the deploy page made again (tools/deploy_repo.py), with the videos and themes the
+    website has (D1169); what changed."""
+    tool = Path(ROOT) / "tools" / "deploy_repo.py"
+    if not tool.is_file():
+        return []
+    spec = importlib.util.spec_from_file_location("deploy_repo", tool)
+    mod = importlib.util.module_from_spec(spec)
+    sys.modules["deploy_repo"] = mod
+    spec.loader.exec_module(mod)
+    return mod.write_web()
+
+
+def refresh_running() -> str:
+    """The website just made, in this installation's running EA Explorer too, at /site/ (D1169; owner, 13 Dec 2026, 11:01:
+    "I will do a site build publish it and expect it to be available on github.io and local site"): copied into the
+    running web container, so no rebuild is needed (its next build has the same pages); and, once, the front door
+    started again when it does not yet let the website show YouTube's player. Nothing when EA Explorer is not running."""
+    try:
+        running = compose_out(["ps", "-q", "web"])
+    except Failure:                      # no installation here (no work/eaexplorer.env): the website alone was made
+        return "No EA Explorer installation here: the website alone was made."
+    if not running:
+        return "EA Explorer is not running here: its /site/ shows the new pages from the next eax up."
+    compose(["cp", "services/web/public/site/.", "web:/usr/share/nginx/html/site"], quiet=True)
+    compose(["cp", "services/web/public/deploy/.", "web:/usr/share/nginx/html/deploy"], quiet=True)
+    said = "The new pages are in this installation's EA Explorer too, at /site/ and /deploy/ (no rebuild needed)."
+    if compose_out(["ps", "-q", "proxy"]) and not compose_out(
+            ["exec", "-T", "proxy", "grep", "-l", "youtube-nocookie", "/etc/nginx/conf.d/default.conf"]):
+        compose(["restart", "proxy"], quiet=True)
+        said += " The front door was started again, once, so the videos play there too."
+    return said
+
+
 def main(rest: list[str]) -> int:
     """eax site build|check|shots|pdfs."""
     what = rest[0] if rest else ""
@@ -123,6 +157,8 @@ def main(rest: list[str]) -> int:
             say(f"  {p}", "red")
         for line in push_commands(builder.version()):
             say(line)
+        if not problems:
+            say(refresh_running())
         return 1 if problems else 0
     if what != "check":
         gone = remove_old_copies(ROOT)
@@ -149,6 +185,12 @@ def main(rest: list[str]) -> int:
         say(f"  {p}", "red")
     if problems or shots_failed:
         return 1
-    say("The website: no problems." if what == "check" else
-        "The website is made in services/web/public/site (open /site/ after eax up; copy the folder to publish it).")
+    if what == "check":
+        say("The website: no problems.")
+        return 0
+    say("The website is made in services/web/public/site: commit and push it for github.io.")
+    if deploy_page():
+        say("The deploy page is made again in services/web/public/deploy; on github.io it changes with the deploy "
+            "repository: python tools/deploy_repo.py --to ../EA-Explorer-Deploy, then commit and push there.")
+    say(refresh_running())
     return 0

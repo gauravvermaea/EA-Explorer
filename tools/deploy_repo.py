@@ -21,6 +21,7 @@ from __future__ import annotations
 
 import argparse
 import hashlib
+import json
 import re
 import subprocess
 import sys
@@ -149,8 +150,39 @@ def setup_guides_json() -> str:
     return json.dumps(out, ensure_ascii=False, separators=(",", ":")).replace("</", "<\\/")
 
 
+def _tool(name: str):
+    """A tool next to this one (tools/<name>.py), loaded on its own."""
+    import importlib.util
+    spec = importlib.util.spec_from_file_location(name, Path(__file__).with_name(f"{name}.py"))
+    mod = importlib.util.module_from_spec(spec)
+    sys.modules[name] = mod
+    spec.loader.exec_module(mod)
+    return mod
+
+
+# the deploy page's videos (D1169; owner, 13 Dec 2026, 11:02: "on all the sites both for core and deploy sites"): by
+# their names in docs/site/videos.json (the website's, made from the owner's workbook); one not published yet is left out
+DEPLOY_VIDEOS = [("01-introduction", ""), ("", "03-install"), ("", "20-upgrade"), ("", "12-disaster-recovery")]
+
+
+def deploy_videos_json() -> str:
+    """[{title, id}] of the deploy page's videos that are out."""
+    sv = _tool("site_videos")
+    data = sv.load()
+    named, guides, out = data.get("named") or {}, data.get("guides") or {}, []
+    for name, guide in DEPLOY_VIDEOS:
+        v = named.get(name) if name else next(iter(guides.get(guide) or []), None)
+        if isinstance(v, dict) and sv.youtube_id(v.get("url", "")):
+            out.append({"title": str(v.get("title", "")), "id": sv.youtube_id(v["url"])})
+    return json.dumps(out, ensure_ascii=False)
+
+
 def fill_page(text: str, v: str, guides_json: str = "[]") -> str:
-    """A page of deploy/repo/ with its placeholders filled (pure)."""
+    """A page of deploy/repo/ with its placeholders filled; the themes and videos only where the page has them (D1169)."""
+    if "{{THEMES" in text or "{{VIDEOS}}" in text:
+        st = _tool("site_themes")
+        text = (text.replace("/*{{THEMES_CSS}}*/", st.themes_css({"--quiet": "--muted"}).strip())
+                .replace("/*{{THEMES}}*/[]", st.themes_json()).replace("/*{{VIDEOS}}*/[]", deploy_videos_json()))
     return text.replace("/*{{SETUP_GUIDES}}*/[]", guides_json).replace("{{VERSION}}", v).replace("{{CODE_REPO}}", CODE_REPO) \
         .replace("{{DEPLOY_REPO}}", DEPLOY_REPO).replace("{{REGISTRY}}", REGISTRY)
 
