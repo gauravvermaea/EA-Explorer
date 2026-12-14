@@ -227,7 +227,7 @@ def test_the_videos_page_has_five_sections_that_stay_easy_to_use(tmp_path, monke
     after = got.split('id="guides"')[1]
     assert 'class="video-player"' not in after                                                # links, not players
     assert 'href="printed-guides/index.html"' in after and 'href="how-do-i/index.html"' in after
-    assert 'href="how-do-i/accept-a-delivery.html">Accept a delivery</a>' in after
+    assert 'href="how-do-i/accept-a-delivery.html"' not in after and "video-links" not in after   # 17:37: no list
     assert "grid-template-columns: repeat(4," in (REPO / "docs/site/assets/site.css").read_text(encoding="utf-8")
 
 

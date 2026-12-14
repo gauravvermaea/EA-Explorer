@@ -323,6 +323,10 @@ def test_the_lab_page_shows_what_opening_it_looks_like():
         assert (REPO / "docs/site/shots" / name).is_file() and f'src="shots/{name}"' in shots, name
     assert shots.index("lab-1-editor") < shots.index("lab-2-ports") < shots.index("lab-3-ready")
     assert "lab-shot" in bw.lab_page().extra_html and ".lab-shot img" in _text("docs/site/assets/site.css")
+    # 14 Dec 2026, 17:42: "The lab page is ugly, fix the images": numbered cards, no picture larger than it needs
+    css = _text("docs/site/assets/site.css")
+    assert '<div class="lab-shots">' in shots and 'href="shots/' not in shots   # no link the site check calls nowhere
+    assert "counter(lab)" in css and "max-height: 360px" in css
 
 
 def test_the_lab_never_shows_under_maintenance_while_it_starts():

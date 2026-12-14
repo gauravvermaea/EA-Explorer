@@ -177,9 +177,11 @@ LAB_SHOTS = (
 
 def lab_shots() -> str:
     """The pictures of opening the Lab, those that are there (pure but for the folder)."""
+    # numbered cards, each picture beside its words (owner, 14 Dec 2026, 17:42); no link to the picture itself: the
+    # site's link check counts only pages as places to go
     figs = [f'<figure class="shot lab-shot"><img src="shots/{n}" alt="{html.escape(c)}" loading="lazy">'
             f"<figcaption>{html.escape(c)}</figcaption></figure>" for n, c in LAB_SHOTS if (SHOTS / n).is_file()]
-    return ('<h2 id="what-you-see">What you will see</h2>' + "".join(figs)) if figs else ""
+    return ('<h2 id="what-you-see">What you will see</h2><div class="lab-shots">' + "".join(figs) + "</div>") if figs else ""
 
 
 def lab_page() -> Page:
@@ -1004,12 +1006,11 @@ def _videos_page(pages: list[Page]) -> str:
               f"{many(len(guides))} walking through the printed guides: each plays beside its guide's PDF."),
              ("how-do-i/index.html", "How do I", "how-do-i",
               f"{many(len(hv))} so far, one task each: each plays on its own How do I page.")]
+    # each a link to its own page only, never a list of every video (owner, 14 Dec 2026, 17:37: "this will soon become
+    # 280+ videos we dont need listing here ... Just the main how do I is enough")
     for href, title, hid, words in links:
         out.append(f'<section class="videos"><h2 id="{hid}">{title}</h2><p><a class="go" href="{href}">{html.escape(words)} '
-                   f'Open {title} →</a></p>' + (
-                       '<ul class="video-links">' + "".join(
-                           f'<li><a href="how-do-i/{k}.html">{html.escape(next((p.title for p in pages if p.out == f"how-do-i/{k}.html"), k))}</a></li>'
-                           for k in sorted(hv)) + "</ul>" if hid == "how-do-i" and hv else "") + "</section>")
+                   f'Open {title} →</a></p></section>')
     return "".join(out)
 
 
