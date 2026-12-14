@@ -162,7 +162,10 @@ def _tool(name: str):
 
 # the deploy page's videos (D1169; owner, 13 Dec 2026, 11:02: "on all the sites both for core and deploy sites"): by
 # their names in docs/site/videos.json (the website's, made from the owner's workbook); one not published yet is left out
-DEPLOY_VIDEOS = [("01-introduction", ""), ("", "03-install"), ("", "20-upgrade"), ("", "12-disaster-recovery")]
+# and the command line's and Jenkins' guides (owner, 14 Dec 2026, 16:09: "The deploy site has 4 videos and empty space for 2
+# more can we put command line, Jenkins guide videos also on it"; D1192): six, two rows of three
+DEPLOY_VIDEOS = [("01-introduction", ""), ("", "03-install"), ("", "20-upgrade"), ("", "12-disaster-recovery"),
+                 ("", "15-eax-commands"), ("", "16-jenkins")]
 
 
 def deploy_videos_json() -> str:

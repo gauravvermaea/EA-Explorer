@@ -302,6 +302,7 @@ def test_the_deploy_page_has_the_themes_and_its_videos():
     assert D.fill_page("plain {{VERSION}}", "1.2.3") == "plain 1.2.3"            # a page without them: as before
     vids = json.loads(D.deploy_videos_json())
     assert all(re.fullmatch(r"[A-Za-z0-9_-]{11}", v["id"]) and v["title"] for v in vids)
+    assert [x[1] for x in D.DEPLOY_VIDEOS][-2:] == ["15-eax-commands", "16-jenkins"]   # the command line's and Jenkins' (D1192)
     copy = D.web_copy("1.2.3", "[]")
     js = copy["services/web/public/deploy/deploy.js"].decode("utf-8")
     assert "const THEMES = [[" in js and "<script>" not in copy["services/web/public/deploy/index.html"].decode("utf-8")
