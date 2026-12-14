@@ -301,7 +301,7 @@ GROUP_ORDER = ["Start here", "The practice", "Getting around", "Working with con
                "Access for systems", "People and access", "Security", "Backups and recovery", "Running it",
                "Surveys and maturity", "AI", "Connectors", "Reading and reporting", "Running locally", "The code"]
 SECTIONS = [("index.html", "Home"), ("features.html", "Features"), ("roles/index.html", "Your role"), ("concepts/index.html", "Concepts"),
-            ("how-do-i/index.html", "How do I"), ("faq.html", "Questions"), ("guides/index.html", "Guides"),
+            ("how-do-i/index.html", "How do I"), ("faq.html", "Questions"), ("guides/index.html", "Walkthroughs"),
             ("tutorials/index.html", "Tutorials"),
             ("printed-guides/index.html", "Printed guides"), ("reports/index.html", "Reports"),
             ("integrate/index.html", "Integrate"),
@@ -568,7 +568,9 @@ def collect() -> list[Page]:
         pages.append(Page(f"guides/{p.stem}.html", meta.get("title", title), md, "guides/index.html",
                           meta.get("summary", ""), meta.get("roles", []), meta.get("group", "Other"), str(p.relative_to(ROOT)),
                           edition=edition))
-    pages.append(Page("guides/index.html", "Guides", "A topic from start to end: how its tasks fit together, each task "
+    # called Walkthroughs, so it is not taken for the Printed guides (owner, 14 Dec 2026, 18:16: "Guides and Printed
+    # guides sound similar, can we change name of Guides on website"); the addresses stay guides/
+    pages.append(Page("guides/index.html", "Walkthroughs", "A topic from start to end: how its tasks fit together, each task "
                       "with its own How do I page.", "guides/index.html", printable=False))
     # Install and run: the setup guides
     for p in listed(ROOT / "docs" / "guides"):
@@ -1002,7 +1004,7 @@ def _videos_page(pages: list[Page]) -> str:
     guides = {v["url"] for vs in guide_videos().values() for v in vs}
     hv = videos()
     many = lambda n: f"{n} video" + ("" if n == 1 else "s")  # noqa: E731
-    links = [("printed-guides/index.html", "Guides", "guides",
+    links = [("printed-guides/index.html", "Printed guides", "guides",
               f"{many(len(guides))} walking through the printed guides: each plays beside its guide's PDF."),
              ("how-do-i/index.html", "How do I", "how-do-i",
               f"{many(len(hv))} so far, one task each: each plays on its own How do I page.")]

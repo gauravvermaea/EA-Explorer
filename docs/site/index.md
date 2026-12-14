@@ -47,7 +47,7 @@ EA Explorer maps to the TOGAF Standard ([[ea-explorer-and-togaf]]). Every page l
 [How do I](how-do-i/index.html) lists every task, one page each, step by step. Each page prints cleanly or saves as a
 PDF: press **Print or save as PDF** at the top of the page.
 
-[Guides](guides/index.html) take a topic from start to end (making a model, restoring, merging a child model, a DR
+[Walkthroughs](guides/index.html) take a topic from start to end (making a model, restoring, merging a child model, a DR
 site): how its tasks fit together, each task linked to its own How do I page.
 
 [Tutorials](tutorials/index.html) teach EA Explorer by doing it, on the Protea Insurance sample data: a path for each
