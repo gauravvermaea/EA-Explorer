@@ -78,7 +78,9 @@ def test_eax_adds_the_labs_compose_file_only_in_the_lab():
     assert "/etc/nginx/templates" not in targets
     assert "/etc/nginx/templates/default.conf.template" in targets and "/etc/nginx/templates/lab.conf.template" in targets
     for v in main:                                     # every other mount of the front door kept
-        if not v.startswith("./deploy/proxy/templates:"):
+        if v.startswith("./deploy/proxy/static:"):     # the Lab's own page while it starts (D1189)
+            assert "./deploy/proxy/lab/static:/etc/nginx/eax:ro" in lab
+        elif not v.startswith("./deploy/proxy/templates:"):
             assert v in lab, v
     assert sorted(p.name for p in (REPO / "deploy/proxy/templates").iterdir()) == ["default.conf.template"]
     main = _text("eaxcli/main.py")
@@ -228,7 +230,7 @@ def test_the_codespace_is_made_and_started_by_the_lab_script():
     assert "flock -n 9" in start and "setsid -f bash lab/start.sh up </dev/null >/dev/null 2>&1" in start
     # D1183: the editor's terminal opens EA Explorer's tab as soon as the front door answers
     w = re.search(r"(?s)\nwatch\(\) \{.*?\n\}", start).group(0)
-    assert "curl -s -o /dev/null -m 5 http://localhost:8000/" in w and '"$BROWSER" "$(screens_url)"' in w
+    assert "if ready; then" in w and '"$BROWSER" "$(screens_url)"' in w   # when the API answers (D1189)
     # D1181: the codespace's own steps write to the log file only, no pipe to tee left holding its start-up
     assert "prepare|create|start|background) exec >>work/lab-start.log 2>&1 </dev/null ;;" in start
     assert re.search(r"(?m)^  background\) background ;;$", start) and re.search(r"(?m)^  watch\) watch ;;$", start)
@@ -321,3 +323,31 @@ def test_the_lab_page_shows_what_opening_it_looks_like():
         assert (REPO / "docs/site/shots" / name).is_file() and f'src="shots/{name}"' in shots, name
     assert shots.index("lab-1-editor") < shots.index("lab-2-ports") < shots.index("lab-3-ready")
     assert "lab-shot" in bw.lab_page().extra_html and ".lab-shot img" in _text("docs/site/assets/site.css")
+
+
+def test_the_lab_never_shows_under_maintenance_while_it_starts():
+    """Owner, 14 Dec 2026, 11:49: "I am still getting mantainance page"; 11:50: "can u please carefully look at code and
+    see why mantaiancne page is on the lab?" (D1189). Two causes: the front door shows its own page for a 502 while the
+    API is still starting, and that page said "Under maintenance"; and the tab was opened as soon as the front door
+    answered, a 502 included. The Lab mounts its own copy of the page, saying Starting, with the same script (so the
+    front door's CSP hash still allows it), and opens the tab only when the API answers."""
+    lab = REPO / "deploy/proxy/lab/static"
+    main = REPO / "deploy/proxy/static"
+    page = (lab / "eax-maintenance.html").read_text(encoding="utf-8")
+    assert "Starting</h2>" in page and "under maintenance" not in page.lower().replace('says "under maintenance"', "")
+    assert "<title>EA Explorer: starting</title>" in page
+    script = re.compile(r"<script>(.*?)</script>", re.S)
+    assert script.search(page).group(1) == script.search((main / "eax-maintenance.html").read_text(encoding="utf-8")).group(1)
+    for f in main.iterdir():                                       # every other file the front door serves from there
+        assert (lab / f.name).is_file(), f.name
+        if f.suffix == ".json":
+            assert (lab / f.name).read_bytes() == f.read_bytes(), f.name
+    compose = _text("deploy/compose/docker-compose.lab.yml")
+    assert "./deploy/proxy/lab/static:/etc/nginx/eax:ro" in compose and "./deploy/proxy/static:" not in compose
+    assert "./deploy/proxy/static:/etc/nginx/eax:ro" in _text("docker-compose.yml")   # every other installation: unchanged
+    start = _text("deploy/repo/lab/start.sh")
+    watch = start[start.index("\nwatch() {"):start.index("\n}", start.index("\nwatch() {"))]
+    assert "if ready; then" in watch and "curl -s -o /dev/null -m 5 http://localhost:8000/;" not in start
+    ready = start[start.index("\nready() {"):start.index("\n}", start.index("\nready() {"))]
+    assert "/api/v1/heartbeat" in ready and "-lt 500" in ready and '"000"' in ready
+    assert "Under maintenance" not in _text("tools/build_website.py")

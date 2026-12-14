@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# The Lab's codespace (Release 19, D1171, D1174, D1177 to D1179, D1181, D1183, D1185, D1186): EA Explorer to try in the browser. Run by .devcontainer/lab/devcontainer.json:
+# The Lab's codespace (Release 19, D1171, D1174, D1177 to D1179, D1181, D1183, D1185, D1186, D1189): EA Explorer to try in the browser. Run by .devcontainer/lab/devcontainer.json:
 #   bash lab/start.sh prepare     when the codespace is made: Docker, the Lab's config (eax init lab, once), its addresses
 #   bash lab/start.sh background  at every start of the codespace: prepare, then EA Explorer started in the background,
 #                                 so nothing waits for the editor (D1179: in a browser the editor may never connect)
@@ -129,16 +129,24 @@ background() {
   echo "EA Explorer is starting in the background: it opens in its own tab; tail -f work/lab-start.log shows how far."
 }
 
+# EA Explorer answers (D1189): its API, through the front door, with anything but a 5xx (000: nothing answered)
+ready() {
+  local code
+  code=$(curl -s -o /dev/null -w '%{http_code}' -m 5 http://localhost:8000/api/v1/heartbeat || true)
+  [ -n "$code" ] && [ "$code" != "000" ] && [ "$code" -lt 500 ]
+}
+
 watch() {
   echo "EA Explorer starts by itself; this shows how far it has got (Ctrl+C stops watching, not EA Explorer)."
   touch work/lab-start.log
   tail -n 40 -f work/lab-start.log &
-  # open EA Explorer's tab for the person as soon as the front door answers (D1183): the port is forwarded from the
+  # open EA Explorer's tab for the person as soon as EA Explorer answers (D1183): the port is forwarded from the
   # start (forwardPorts), so GitHub's own "open when it starts" never fires; the editor's terminals have a $BROWSER
-  # that opens a tab in the person's own browser. The tab shows the starting page until EA Explorer is ready.
+  # that opens a tab in the person's own browser. Only when the API answers (anything but a 5xx, the same test as the
+  # front door's page), never when only the front door does (D1189: its 502 page was the tab the person saw).
   if [ -n "${BROWSER:-}" ] && [ -n "${CODESPACE_NAME:-}" ]; then
     for _ in $(seq 1 360); do
-      if curl -s -o /dev/null -m 5 http://localhost:8000/; then
+      if ready; then
         echo; echo "Opening EA Explorer: $(screens_url) (if no tab opens: the Ports tab, EA Explorer (open this))"
         "$BROWSER" "$(screens_url)" >/dev/null 2>&1 || true
         break

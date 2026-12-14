@@ -25,7 +25,9 @@ services:
     volumes: !override
       - ./deploy/proxy/templates/default.conf.template:/etc/nginx/templates/default.conf.template:ro
       - ./deploy/proxy/lab/lab.conf.template:/etc/nginx/templates/lab.conf.template:ro
-      - ./deploy/proxy/static:/etc/nginx/eax:ro          # the maintenance page (D230)
+      # the Lab's own copy of the page the front door shows while EA Explorer is away (D230): "Starting", never "under
+      # maintenance" (D1189; owner, 14 Dec 2026, 11:49: "I am still getting mantainance page")
+      - ./deploy/proxy/lab/static:/etc/nginx/eax:ro
       - ./work/proxy:/eax-proxy:ro                        # work/proxy/maintenance switches it on
       - ${EAX_LOGS_DIR:-./logs}/web:/var/log/eax-web      # the web log, a file a day (R5.6)
       - ${EAX_TLS_DIR:-eax-tls}:/etc/nginx/tls:ro

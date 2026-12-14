@@ -12,6 +12,11 @@ Tick an item (`[x]`) when it is done; remove it at the next tidy-up.
 - [ ] R19.9: the Install guide's chapter, the help for the banner, release 19.0.0 (version, notes); images published only when all of it is done (owner, 11:13).
 - [ ] `eax site links` (D1173): run it after each publish.
 
+### Part of the final publish of the Lab (owner, 14 Dec 2026, 11:43: "when we are finally done we want this to be build from Release 19 or 20 or whatever is latest not main"; "Add this to part of final publish")
+
+- [ ] The Lab built from the newest release, not main, starting with Release 19 itself (owner, 14 Dec 2026, 11:46: "when we do relase 19, ensure it stops picking from main and picks from R19"): part of finishing Release 19, not later. To propose first: work/lab-publish.ps1 (or the release script) moves a `lab` branch of EA-Explorer-Deploy to the newest release tag; the prebuild is set on that branch, and Launch the Lab's link opens it (codespaces.new/.../tree/lab); the D1188 `git pull` then pulls that branch, not main. Images by that release's version, never `latest`. Tests.
+- [ ] The guide videos for machines with no YouTube (owner, 14 Dec 2026, 11:43: "When we are done with all the vidoes we will also publish them to a github for those users who want to put them on to the DMS, this will be if the users do not have internet access to Youtube from there machines"): when every video is done. To propose first: which repository, and how they are held (GitHub refuses files over 100 MB in a repository, so likely a release's assets, up to 2 GB each); a list matching videos.json; how a user loads them into Documents (DMS), and the website's link to them. Tests.
+
 ## Connectors: the backlog (owner, 12 Dec 2026, 20:39 to 20:43: an external review said "the platform doesnt come with out of box connectors"; "Make a list of all external platfomrms we want to connect with"; "based on these make a connector list add open source tools and CMDB we should connect to as well")
 
 Nothing is built yet; this is the list to choose from, one connector at a time, each proposed first. Compared with Orbus

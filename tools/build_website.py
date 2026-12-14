@@ -168,8 +168,6 @@ LAB_SHOTS = (
                          "Documents (8002)."),
     ("lab-2-ports.png", "If no tab opens by itself: the Ports tab, port 8000 (EA Explorer), and the globe icon or the "
                         "address beside it."),
-    ("lab-25-starting.png", "If the tab says Under maintenance for a moment, EA Explorer is still starting: the page "
-                            "checks every 15 seconds and turns into EA Explorer by itself when it is ready."),
     ("lab-3-ready.png", "EA Explorer is ready: you are its Super Admin, with no sign-in, and the status at the top right "
                         "says All up."),
 )
@@ -212,8 +210,8 @@ def lab_page() -> Page:
           "it says *Reconnecting*. EA Explorer starts by itself in the background.\n"
           "3. **EA Explorer opens in a new tab** as soon as its screens answer: several minutes the first time, a "
           "minute or two after that. Reports, Documents and the sample data come in while you look around (amber in "
-          "the status at the top right until they are up). If the tab says *Under maintenance* for a moment, EA "
-          "Explorer is still starting: the page checks every 15 seconds and opens it when it is ready.\n"
+          "the status at the top right until they are up). If you open it yourself before then, the tab "
+          "says *Starting*: it checks every 15 seconds and turns into EA Explorer by itself when it is ready.\n"
           "4. **If no tab opens** (a pop-up blocker, say): in the editor, the **Ports** tab at the bottom, "
           "**EA Explorer (open this)**, the globe icon. Or keep this address: it is your codespace's name, from "
           "[github.com/codespaces](https://github.com/codespaces), followed by `-8000.app.github.dev`.\n"
