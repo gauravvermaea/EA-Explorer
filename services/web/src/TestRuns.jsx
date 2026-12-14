@@ -344,13 +344,27 @@ function Chooser({ data, onStarted }) {
             <button className={k === "smoke" ? "primary" : ""} disabled={busy || !!runner.build?.busy} title={busy ? "A test run is going on: wait for it to finish." : runner.build?.busy ? "The test runner is still being built: wait a few minutes." : undefined} onClick={() => setAsk(k)}>
               Start the {label.toLowerCase()}</button>
           </div>))}
+        {/* the owner, 14 Dec 2026, 17:19: "Please ensure this is written on the page where testing starts" (D1195): the
+            upgrade tests beside the three choices; run from the command line, since they stop this installation */}
+        <div className="card self-test-choice self-test-upgrade">
+          <h3>Upgrade test</h3>
+          <p className="small">Old releases downloaded from GitHub into a folder of their own and upgraded to main (this code):
+            straight, and one release at a time, with the smoke test, the content and the fingerprints checked. The report says
+            which release went to which.</p>
+          <p className="small"><code>eax test upgrade</code>: from the last two published releases (three once this one is
+            published).</p>
+          <p className="small"><code>eax test upgrade --from 18.0.0</code>: from the release you choose, through every release
+            after it, up to main.</p>
+          <p className="quiet small">From the command line only: it stops this installation while it runs and starts it again.
+            Hours. Also in <code>eax test full</code>.</p>
+        </div>
       </div>
       {msg && <p className="small">{msg}</p>}
-      <p className="quiet small">From the command line: <code>eax test smoke</code>, <code>eax test quick</code> or <code>eax test full</code> (the same runs; they show here too).</p>
+      <p className="quiet small">From the command line: <code>eax test smoke</code>, <code>eax test quick</code> or <code>eax test full</code> (the same runs; they show here too), and <code>eax test upgrade</code> or <code>eax test upgrade --from &lt;version&gt;</code> for the upgrades.</p>
       {/* the owner, 16 Nov 2026, 22:53: "In the testing page also mention and document to run backup and dr testing manually
           with the commands; call out it is not tested in this page" */}
-      <section className="card self-test-elsewhere" aria-label="Backups and disaster recovery: not tested here">
-        <h3>Not tested on this page: backups and disaster recovery</h3>
+      <section className="card self-test-elsewhere" aria-label="Backups, disaster recovery and upgrades: not tested here">
+        <h3>Not tested on this page: backups, disaster recovery and upgrades</h3>
         <p className="small">Neither the smoke test nor the full test started here tests a full backup and restore or a disaster
           recovery: those stop EA Explorer, so they are run by hand from the command line, in the EA Explorer folder
           (<code>.\eax</code> on Windows, <code>./eax</code> on Linux and macOS). Each asks nothing and writes a report.</p>
@@ -369,6 +383,18 @@ function Chooser({ data, onStarted }) {
               <br /><code>.\eax-dr -Pack .. -Install &lt;folder&gt;</code></td>
               <td>The real recovery: the pack carries the backup, the version, the env file and the code; eax-dr rebuilds and
                 compares with the pack's fingerprint.</td></tr>
+            {/* the upgrades (D1194, D1195; owner, 14 Dec 2026, 17:16: "allow upgrades testing to be done from a given source
+                version all the way upto latets. On the main page give commands for it"; "latest being main") */}
+            <tr><td>Upgrades from the last releases</td><td><code>eax test upgrade</code></td>
+              <td>The newest published releases (two before a release is published, three after) downloaded from GitHub into a
+                folder of their own, each upgraded to the latest (this code, main, until this version is published; then this
+                release), straight and one release at a time, with
+                the smoke test and the content and fingerprints checked. This installation is stopped while it runs and started
+                again. Hours. Also in <code>eax test full</code>; its results on the Summary tab. Report in
+                <code>work/tests/upgrade-test-&lt;time&gt;/</code>.</td></tr>
+            <tr><td>Upgrades from a release you choose, up to main</td><td><code>eax test upgrade --from 18.0.0</code></td>
+              <td>That release (14.8.0 or newer) downloaded from GitHub and upgraded through every published release after it up
+                to this code (main): straight, and one release at a time with every step checked.</td></tr>
           </tbody>
         </table>
         <p className="quiet small">How and when: <a href="#/documentation/backup-disaster-recovery">Disaster recovery: the DR pack and

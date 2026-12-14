@@ -4,7 +4,7 @@ Every release of EA Explorer in short, newest last, each linked to its notes; ev
 decisions: [build-phases.md](../docs/build-phases.md). What it does today, area by area:
 [capabilities.md](../docs/capabilities.md).
 
-**Now: version 19.0.1 (Release 19), made 14 Dec 2026.** Next: training by role with certificates, done with Marketing; industry
+**Now: version 19.0.2 (Release 19), made 14 Dec 2026.** Next: training by role with certificates, done with Marketing; industry
 packs are added from GitHub without a release (D1118, D1119), and every release is published in full (D1123). The
 releases are numbered in the order they are built, with no gaps (D1075); the rest of the upgrade work is done in every
 release that builds new features (D1062).
@@ -51,6 +51,7 @@ release that builds new features (D1062).
 
 | 19 | [19.0.1](19.0.1.md) | The Lab put right: it starts whatever the browser editor does, says Starting (never Under maintenance), opens from the release's `lab` branch, not main; the quick test, `eax test quick` and a card on the Self-test page, at most 15 minutes; Lite no longer waits for a sign-in service it does not run (D1174 to D1191) | released 14 Dec 2026 |
 | 19 | [19.0.0](19.0.0.md) | The Lab: EA Explorer to try in your browser, with nothing to install, in a GitHub Codespace on your own account, launched from the website and the deploy page; what it does not run greyed and refused; each tutorial says whether it works there; `eax site links` checks every published link (D1171, D1173) | released 13 Dec 2026 |
+| 19 | [19.0.2](19.0.2.md) | Upgrading made simple: `eax upgrade` with nothing to type, `eax upgrade latest` one release at a time to the newest; the upgrade test from the last three releases, straight and one at a time; the website's Deploy button beside Launch the Lab; the deploy page's six videos; the GitHub home page's links (D1192 to D1194) | released 14 Dec 2026 |
 Not releases of their own: Release 21 (deploying in a container or on distributed servers) was done by 14.8 and the
 rest dropped (D983); the rest of the upgrade work (once Release 22) is done in every release that builds new features
 (D1062). Releases 16 to 19 and 23 of the earlier plan (the pictures, the website and the four books) were built in

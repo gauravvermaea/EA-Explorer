@@ -90,11 +90,12 @@ def test_a_failed_dr_check_changes_nothing(monkeypatch):
     assert u.go() == 1 and [a[0] for a in fake.ran] == ["eax-drill"]
 
 
-def test_both_tests_are_asked_when_not_given(monkeypatch):
+def test_both_tests_are_smoke_when_not_given(monkeypatch):
+    """No longer asked (D1194): smoke unless --dr-test or --test say full; only YES is asked."""
     fake = Fake({"update": 1})
-    u, _ = up(monkeypatch, ["--from", "14.8.0"], fake, answers=["full", "smoke", "YES", "LEAVE"])
+    u, _ = up(monkeypatch, ["--from", "14.8.0"], fake, answers=["YES", "LEAVE"])
     assert u.go() == 1
-    assert "--full-after" in fake.ran[0]                                     # the DR check's answer
+    assert "--smoke-after" in fake.ran[0]                                    # the DR check: smoke
     assert [a[0] for a in fake.ran] == ["eax-drill", "update"]               # left: no rollback
 
 
@@ -151,9 +152,15 @@ def test_the_upgrade_test_is_skipped_not_failed_without_a_candidate(monkeypatch,
     monkeypatch.setattr(UT, "upgrade_folder", lambda root=None: tmp_path / "x-upgrade-test")
     ran = []
     monkeypatch.setattr(UT, "run", lambda t, frm, to: ran.append((frm, to)))
-    assert UT.main([], published=rel("14.8.0")) == 0 and ran == []
+    assert UT.main([], published=rel()) == 0 and ran == []                  # nothing published to upgrade from
     report = next((tmp_path / "tests").glob("upgrade-test-*/report.md")).read_text()
-    assert "SKIPPED" in report and "rc.1" in report
+    assert "SKIPPED" in report and "no published release before" in report
+    # no candidate of this version yet: not skipped any more, but upgraded to this code (D1195)
+    to_code = []
+    monkeypatch.setattr(UT, "run_all_to_code", lambda t, starts, published: to_code.append(starts))
+    monkeypatch.setattr(UT, "code_label", lambda: "main (15.0.0, abc)")
+    UT.main([], published=rel("14.8.0"))
+    assert to_code == [["14.8.0"]] and ran == []
 
 
 def test_the_upgrade_test_runs_every_step_and_starts_this_installation_again(monkeypatch, tmp_path):

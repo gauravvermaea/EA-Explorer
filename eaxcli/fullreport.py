@@ -105,7 +105,10 @@ def part_summary(folder: Path, kind: str, title: str) -> dict:
     return {"kind": kind, "title": title, "folder": folder.name, "passed": passed, "counts": counts,
             "skipped": str(r.get("skipped") or ""),
             "failures": [n[:200] for o, n in rows if o == "failed"][:10],
-            "warnings": [n[:200] for o, n in rows if o == "warning"][:10]}
+            "warnings": [n[:200] for o, n in rows if o == "warning"][:10],
+            # the upgrade test's paths, from the last three releases (D1194): [{from, how, route, passed}]
+            "upgrades": [u for u in r.get("upgrades") or [] if isinstance(u, dict)][:20],
+            "upgraded_to": str(r.get("to") or "") if r.get("upgrades") else ""}
 
 
 def _word_char(ch: str) -> bool:
@@ -645,8 +648,32 @@ def more_card(m: dict, step: dict | None) -> str:
     body = (f"<p>{html.escape(m['skipped'])}</p>" if m.get("skipped") else
             f'<p class="big">{c.get("passed", 0)} passed · {c.get("failed", 0)} failed · {c.get("warning", 0)} warnings'
             f' · {c.get("skipped", 0)} skipped</p>')
-    return (f'<section class="card"><h2>{html.escape(str(m.get("title")))} {state}</h2>{body}{lists}'
+    return (f'<section class="card"><h2>{html.escape(str(m.get("title")))} {state}</h2>{body}{upgrades_table(m)}{lists}'
             f'<p>{_link(f"../{m.get("folder")}/report.md", "The whole report")}</p></section>')
+
+
+def upgrades_table(m: dict) -> str:
+    """The upgrade test's paths, one row each: from which release, how, the route and the result (D1194; owner, 14 Dec
+    2026, 17:04: "Ensure both the command line and the website tests show that last 3 release upgrades were tested")."""
+    ups = m.get("upgrades") or []
+    if not ups:
+        return ""
+    froms = ", ".join(dict.fromkeys(str(u.get("from")) for u in ups))
+    rows = "".join(f"<tr><td>{html.escape(str(u.get('from')))}</td><td>{html.escape(str(u.get('how')))}</td>"
+                   f"<td>{html.escape(str(u.get('route')))}</td><td>{_state(u.get('passed'))}</td></tr>" for u in ups)
+    return (f"<h3>The upgrades proved: to {html.escape(str(m.get('upgraded_to') or 'this release'))}, from "
+            f"{html.escape(froms)}</h3><table><tr><th>From</th><th>How</th><th>Route</th><th>Result</th></tr>{rows}</table>")
+
+
+def upgrades_lines(s: dict) -> list[str]:
+    """The same for the console (D1194)."""
+    part = next((m for m in s.get("more") or [] if m.get("upgrades")), None)
+    if not part:
+        return []
+    ups, to = part["upgrades"], part.get("upgraded_to") or "this release"
+    return ["", f"The upgrades proved: to {to}, from {', '.join(dict.fromkeys(str(u.get('from')) for u in ups))}"] + \
+        [f"  {'passed' if u.get('passed') else 'FAILED':6}  {u.get('from')} to {to}, {u.get('how')}: {u.get('route')}"
+         for u in ups]
 
 
 CSS = """body{font-family:system-ui,Segoe UI,Arial,sans-serif;margin:24px;color:#1f2328;background:#f6f8fa}
@@ -811,6 +838,7 @@ def console(s: dict, failures_file: str = "") -> list[str]:
             out.append("  " + screens)
     else:
         out.append("  no coverage figures were found (the self-test did not run, or did not measure)")
+    out += upgrades_lines(s)
     if failures_file:
         out += ["", f"What failed, with where its logs are: {failures_file}"]
     return out

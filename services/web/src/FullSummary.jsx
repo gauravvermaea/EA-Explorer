@@ -190,6 +190,13 @@ export function Cards({ s, onOpen }) {
           : <State ok={ok} />}{!m.skipped && ok && c.warning > 0 ? <span className="small"> with {c.warning} warning(s)</span> : null}</h3>
           {m.skipped ? <p className="small">{m.skipped}</p>
             : <p><b>{c.passed || 0}</b> passed · <b>{c.failed || 0}</b> failed · {c.warning || 0} warnings · {c.skipped || 0} skipped</p>}
+          {(m.upgrades || []).length > 0 && <>
+            {/* the upgrade test's paths, from the last three releases (D1194; owner, 14 Dec 2026, 17:04: "Ensure both the
+                command line and the website tests show that last 3 release upgrades were tested") */}
+            <h4>The upgrades proved: to {m.upgraded_to || "this release"}, from {[...new Set(m.upgrades.map((u) => u.from))].join(", ")}</h4>
+            <table className="small"><thead><tr><th>From</th><th>How</th><th>Route</th><th>Result</th></tr></thead>
+              <tbody>{m.upgrades.map((u) => <tr key={`${u.from} ${u.how}`}><td>{u.from}</td><td>{u.how}</td><td>{u.route}</td>
+                <td><State ok={u.passed} /></td></tr>)}</tbody></table></>}
           {(m.failures || []).length > 0 && <><h4>Failed</h4><ul className="small">{m.failures.map((f) => <li key={f}>{f}</li>)}</ul></>}
           {(m.warnings || []).length > 0 && <><h4>Warnings</h4><ul className="small">{m.warnings.map((f) => <li key={f}>{f}</li>)}</ul></>}
           <p className="quiet small"><code>work/tests/{m.folder}/report.md</code></p></section>);

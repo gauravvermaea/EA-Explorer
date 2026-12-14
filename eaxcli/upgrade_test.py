@@ -28,6 +28,30 @@ It runs whatever release this installation is on (owner, 6 Dec 2026, 10:18: "Eve
 this upgrade can be tested"): the upgrade is between published releases in a folder and Docker project of its own;
 this installation is only stopped for the ports and started again at the end. --from and --to choose another pair.
 
+From the last three releases, by both paths (D1194; owner, 14 Dec 2026, 16:48: "in the full test test upgrades from last 3
+releases"; "They need to be updated in each release"): the three newest published releases before this one, read from
+GitHub Releases every time it runs, so each release tests its own three. The newest of them goes one release up and back
+(the steps above). The two older ones each go to this release twice, each time from a fresh install with its own content:
+  Test 1, straight to the latest: installed, content made and counted, upgraded to this release (eax upgrade latest when
+     that release's eax knows it, else one eax upgrade per release on the way: an older eax moves one at a time and runs
+     its smoke test after each), the smoke test, the content and the counts checked once, at the end.
+  Test 2, one release at a time: installed, content made and counted, then for each release on the way: the upgrade to
+     it, its smoke test, the content and the counts checked; and what the releases brought checked at the end.
+--from <version> tests from that release alone; --starts N takes N releases (default 3). Hours: each start is installed
+twice, and each upgrade has its DR check and smoke test.
+
+Before a release is published (D1195; owner, 14 Dec 2026, 17:08: "We can take the last 2 published releases and the latest
+code from github not published. Before we begin testing we can checkin code into github. So last 2 releases and whatever
+is on main branch"): when this code's version has no published release or candidate yet, the upgrade goes to this code
+instead, from the two newest published releases. This code's images are built here once (named <image>:<its version>,
+as Publish images would name them); the last step to it is the one the updater makes for a site from the deploy
+repository (D973), done by the test: the deploy repository's files as this code makes them put in the folder, EAX_VERSION
+moved to this version, everything started (the API upgrades the database as it starts), the version recorded, then the
+smoke test. The newest release goes straight to this code; the one before goes by both paths (Test 1: through the
+published release between with eax upgrade, then to this code, checked at the end; Test 2: checked after each). The
+code tested is checked against GitHub's main (a difference is a warning: commit and push first). No rollback in this
+mode (the step to this code is not the updater's).
+
 The report: work/tests/upgrade-test-<time>/report.md. Nothing it prints holds a password."""
 from __future__ import annotations
 
@@ -47,6 +71,9 @@ from .release_test import Test, _last, basic_command
 PROJECT = "eaexplorer-upgrade-test"
 MARK = ".eax-upgrade-test"
 DEPLOY_REPO = "https://github.com/gauravvermaea/EA-Explorer-Deploy"
+STARTS = 3                       # the releases upgraded from (D1194)
+STARTS_TO_CODE = 2               # before a release is published: the two newest, then this code (D1195)
+CODE = "code"                    # the path's last stop when it is this code (D1195)
 
 
 def upgrade_folder(root: Path = ROOT) -> Path:
@@ -73,6 +100,85 @@ def pick(published: list[dict], ver: str, frm: str = "", to: str = "") -> tuple[
                          f"{R.base(ver)}-rc.1), let Publish images finish, tag the deploy repository the same, then run "
                          "this again")
     return frm, to, ""
+
+
+def starts_for(published: list[dict], ver: str, n: int = STARTS) -> list[str]:
+    """The n newest published releases before ver that can be upgraded (14.8.0 or newer), newest first (pure, D1194)."""
+    finals = sorted({r["version"] for r in published if not R.is_rc(r["version"]) and R.parse(r["version"])}, key=R.parse)
+    before = [x for x in finals if R.parse(x) < R.parse(R.base(ver)) and not R.below_floor(x)]
+    return list(reversed(before))[:max(n, 0)]
+
+
+def to_code_starts(published: list[dict], ver: str, n: int = STARTS_TO_CODE) -> list[str]:
+    """Before a release is published (D1195): the n newest published releases older than this code's version."""
+    return starts_for(published, ver, n)
+
+
+def path_from(published: list[dict], frm: str, to: str) -> list[str]:
+    """The releases a site on frm passes through to reach to, one at a time, to last (pure, D1194). to may be CODE
+    (D1195): every published release after frm, then this code."""
+    finals = sorted({r["version"] for r in published if not R.is_rc(r["version"]) and R.parse(r["version"])}, key=R.parse)
+    if to == CODE:
+        return [x for x in finals if R.newer(x, frm)] + [CODE]
+    return [x for x in finals if R.newer(x, frm) and R.newer(to, x)] + [to]
+
+
+def code_label() -> str:
+    """This code, as the reports name it: main at its version and commit."""
+    import subprocess
+    try:
+        sha = subprocess.run(["git", "rev-parse", "--short", "HEAD"], cwd=ROOT, capture_output=True, text=True,
+                             timeout=60, check=False).stdout.strip()
+    except (OSError, subprocess.TimeoutExpired):
+        sha = ""
+    return f"main ({version()}{', ' + sha if sha else ''})"
+
+
+def code_on_github(t: Test) -> None:
+    """The code tested is what is on GitHub's main, committed (D1195; owner: "Before we begin testing we can checkin code
+    into github"): a difference is a warning."""
+    code, out = t.sh("GitHub's main", ["git", "ls-remote", "https://github.com/gauravvermaea/EA-Explorer", "refs/heads/main"],
+                     cwd=ROOT, seconds=120)
+    remote = (out.split() or [""])[0] if code == 0 else ""
+    _c, head = t.sh("this code's commit", ["git", "rev-parse", "HEAD"], cwd=ROOT, seconds=60)
+    _c, dirty = t.sh("this code's changes", ["git", "status", "--porcelain", "--untracked-files=no"], cwd=ROOT, seconds=60)
+    same = bool(remote) and remote == head.strip() and not dirty.strip()
+    t.rec("the code tested is GitHub's main, committed", True if same else "warn",
+          "the same" if same else f"GitHub's main {remote[:12] or 'not read'}, here {head.strip()[:12]}"
+          f"{', with changes not committed' if dirty.strip() else ''}: commit and push, then test again")
+
+
+def build_args() -> list[str]:
+    """docker compose build for this installation, as eax runs compose (its config file and compose files)."""
+    from .core import compose_args
+    return compose_args(["build"])
+
+
+def code_images(t: Test) -> bool:
+    """This code's images built here once, named <image>:<its version> as Publish images would name them (D1195)."""
+    code, out = t.sh("this code's images built", build_args(), cwd=ROOT,
+                     env={**os.environ, "EAX_VERSION": version()}, seconds=3 * 3600)
+    return bool(t.rec(f"this code's images built ({version()})", code == 0, _last(out)))
+
+
+def to_code(t: Test, label: str, cur: str, env: dict) -> bool:
+    """The last step, to this code, as the updater makes it for a site from the deploy repository (D973, D1195): the
+    deploy repository's files as this code makes them, EAX_VERSION moved to its version, everything started (the API
+    upgrades the database as it starts), the version recorded as the updater records it, then the smoke test."""
+    f = t.folder
+    code, out = t.sh("this code's deploy files put in", ["python", str(ROOT / "tools" / "deploy_repo.py"), "--to", str(f)],
+                     cwd=ROOT, seconds=900)
+    if not t.rec(f"{label}: {cur} -> {code_label()}: this code's files put in", code == 0, _last(out)):
+        return False
+    set_setting(f / "work" / "eaexplorer.env", "EAX_VERSION", version())
+    code, out = t.sh("started on this code", [*there_eax(f), "up", "--wait-all"], cwd=f, env=env, seconds=2 * 3600)
+    if not t.rec(f"{label}: {cur} -> {code_label()}: started, the database upgraded as the API starts", code == 0, _last(out)):
+        return False
+    (f / "work" / "updates").mkdir(parents=True, exist_ok=True)
+    (f / "work" / "updates" / "installed.json").write_text(json.dumps({"version": version(), "channel": "code"}),
+                                                           encoding="utf-8")
+    code, out = t.sh("the smoke test there", [*there_eax(f), "test", "smoke"], cwd=f, env=env, seconds=3600)
+    return bool(t.rec(f"{label}: the smoke test on {code_label()}", code == 0, _last(out)))
 
 
 def leftover(folder: Path) -> bool:
@@ -186,45 +292,241 @@ def check_features(t: Test, got: dict, frm: str, to: str, head: str) -> None:
         t.rec(f"5 nothing new to check from {frm} to {to}", None, "no release in between brought a check (FEATURES)")
 
 
-def run(t: Test, frm: str, to: str) -> None:
-    """Steps 2 to 7 (see the module); this installation is started again whatever happens."""
+def test_env() -> dict:
+    """The environment of every command in the test's installation: nobody asked, no browser, its own Docker project."""
+    return {**os.environ, "EAX_NONINTERACTIVE": "1", "EAX_NO_BROWSER": "1", "COMPOSE_PROJECT_NAME": PROJECT}
+
+
+def files(f: Path) -> tuple[Path, Path, Path]:
+    """The content's state, the counts before and after."""
+    return f / "work" / "upgrade-test-state.json", f / "work" / "before.json", f / "work" / "after.json"
+
+
+def fresh(t: Test, frm: str, label: str = "2") -> bool:
+    """The test's folder emptied (only if it is its own) and the deploy repository cloned there at v<frm>."""
     f = t.folder
-    stopped = False
-    env = {**os.environ, "EAX_NONINTERACTIVE": "1", "EAX_NO_BROWSER": "1", "COMPOSE_PROJECT_NAME": PROJECT}
-    eax = there_eax(f)
-    state, before, after = f / "work" / "upgrade-test-state.json", f / "work" / "before.json", f / "work" / "after.json"
+    if f.exists() and not (f / MARK).exists() and not leftover(f):
+        t.rec(f"{label} the release before installed", False, f"{f} is there and not this test's: move it away")
+        return False
+    if f.exists():
+        t.sh("an earlier test's containers removed", ["docker", "compose", "-p", PROJECT, "down", "-v", "--remove-orphans"], seconds=900)
+        if not remove_tree(f):
+            t.rec(f"{label} the earlier test's folder removed", False,
+                  f"{f} could not be removed (a file in it still open?): close what uses it, or delete it by hand")
+            return False
+    code, out = t.sh("the deploy repository at the release before",
+                     ["git", "clone", "-q", "--depth", "1", "--branch", f"v{frm}", DEPLOY_REPO, str(f)], seconds=900)
+    if not t.rec(f"{label} the deploy repository cloned at v{frm}", code == 0, _last(out)):
+        return False
+    (f / MARK).write_text("made by eax test upgrade; emptied by the next one\n", encoding="utf-8")
+    (f / "work").mkdir(exist_ok=True)
+    (f / "work" / "compose-project").write_text(PROJECT + "\n", encoding="utf-8")
+    return True
+
+
+def install(t: Test, frm: str, env: dict, label: str = "2") -> bool:
+    """The basic install of frm in the test's folder, silent, its smoke test passing; release candidates offered there."""
+    f = t.folder
+    code, out = t.sh("the basic install of the release before", basic_command(f), cwd=f, env=env, seconds=2 * 3600)
+    if not t.rec(f"{label} {frm} installed by the basic install (silent), its smoke test passed",
+                 code == 0 and "READY: the smoke test passed" in out, _last(out)):
+        return False
+    set_setting(f / "work" / "eaexplorer.env", "EAX_UPDATE_RC", "on")          # the candidate is a pre-release
+    return True
+
+
+def content(t: Test, env: dict, label: str = "3") -> bool:
+    """Content of every kind made there, and every table and file counted (the fingerprints)."""
+    f = t.folder
+    eax, (state, before, _) = there_eax(f), files(f)
+    code, out = t.sh("content made", [*eax, "drill", "content", str(state)], cwd=f, env=env, seconds=1800)
+    if not t.rec(f"{label} content of every kind made there", code == 0, _last(out)):
+        return False
+    code, out = t.sh("counted before", [*eax, "drill", "fingerprint", str(before)], cwd=f, env=env, seconds=1800)
+    t.rec(f"{label} every table and file counted", code == 0, _last(out))
+    return True
+
+
+def checked(t: Test, label: str, frm: str, expect: str, env: dict, features: bool) -> None:
+    """After an upgrade: the version there, the content read back, the counts compared with before (a difference is a
+    warning), and (features) the database's migration and what the releases after frm brought (D1109)."""
+    f = t.folder
+    eax, (state, before, after) = there_eax(f), files(f)
+    now = installed_there(f)
+    t.rec(f"{label}: the version there is {expect}", now == expect, f"it is {now or 'unknown'}")
+    code, out = t.sh("content read back", [*eax, "drill", "content-check", str(state)], cwd=f, env=env, seconds=1800)
+    t.rec(f"{label}: the content reads back the same", code == 0, _last(out))
+    t.sh("counted after", [*eax, "drill", "fingerprint", str(after)], cwd=f, env=env, seconds=1800)
+    code, out = t.sh("compared", [*eax, "drill", "compare", str(before), str(after)], cwd=f, env=env, seconds=600)
+    t.rec(f"{label}: the counts compared with before (a difference is a warning)", True if code == 0 else None, _last(out))
+    if features:
+        check_features(t, features_there(f, state, frm, env), frm, expect, newest_migration())
+
+
+def step_up(t: Test, cur: str, nxt: str, env: dict) -> tuple[int, str]:
+    """One release up there, as a site runs it (every eax since 14.8.0 knows these options): the DR check with the smoke
+    test, the upgrade, the smoke test after; nobody asked."""
+    f = t.folder
+    return t.sh(f"the upgrade {cur} -> {nxt}", [*there_eax(f), "upgrade", "--from", cur, "--to", nxt, "--channel", "rc",
+                                               "--dr-test", "smoke", "--test", "smoke", "--yes"], cwd=f, env=env, seconds=4 * 3600)
+
+
+def knows_latest(t: Test, env: dict) -> bool:
+    """Whether the eax installed there has eax upgrade latest (D1194; the releases before it do not)."""
+    f = t.folder
+    code, out = t.sh("does its eax know upgrade latest", [*there_eax(f), "help", "upgrade"], cwd=f, env=env, seconds=300)
+    return code == 0 and "upgrade latest" in out
+
+
+def clear(t: Test, env: dict) -> None:
+    """The DR copy and the test's containers and volumes removed (the folder is emptied by the next install)."""
+    f = t.folder
+    if f.exists():
+        t.sh("the DR copy removed", [*there_eax(f), "drill", "remove-copy", "eaexplorer-dr"], cwd=f, env=env, seconds=900)
+    t.sh("its containers and volumes removed", ["docker", "compose", "-p", PROJECT, "down", "-v", "--remove-orphans"], seconds=900)
+
+
+def straight(t: Test, frm: str, to: str, path: list[str]) -> None:
+    """Test 1 (D1194): frm installed, content made, upgraded to the latest, the smoke test, the content checked once."""
+    env, f = test_env(), t.folder
+    tag = f"{frm} straight to {code_label() if to == CODE else to}"
     try:
-        # 2. the release before, installed beside this one
-        if f.exists() and not (f / MARK).exists() and not leftover(f):
-            t.rec("2 the release before installed", False, f"{f} is there and not this test's: move it away")
+        if not (fresh(t, frm, tag) and install(t, frm, env, tag) and content(t, env, tag)):
             return
-        if f.exists():
-            t.sh("an earlier test's containers removed", ["docker", "compose", "-p", PROJECT, "down", "-v", "--remove-orphans"], seconds=900)
-            if not remove_tree(f):
-                t.rec("2 the earlier test's folder removed", False,
-                      f"{f} could not be removed (a file in it still open?): close what uses it, or delete it by hand")
+        if path[-1] == CODE:                              # before a release is published (D1195)
+            cur = frm
+            for nxt in path:
+                if nxt == CODE:
+                    if not to_code(t, tag, cur, env):
+                        return
+                    break
+                code, out = step_up(t, cur, nxt, env)
+                if not t.rec(f"{tag}: on the way, {cur} -> {nxt}", code == 0, _last(out)):
+                    return
+                cur = installed_there(f) or nxt
+            checked(t, f"{tag}: at {code_label()}", frm, version(), env, True)
+            return
+        if knows_latest(t, env):
+            code, out = t.sh("eax upgrade latest", [*there_eax(f), "upgrade", "latest", "--channel", "rc", "--dr-test", "smoke",
+                                                    "--test", "smoke", "--yes"], cwd=f, env=env, seconds=len(path) * 4 * 3600)
+            if not t.rec(f"{tag}: eax upgrade latest ({' -> '.join([frm, *path])}), the smoke test after", code == 0, _last(out)):
                 return
-        code, out = t.sh("the deploy repository at the release before",
-                         ["git", "clone", "-q", "--depth", "1", "--branch", f"v{frm}", DEPLOY_REPO, str(f)], seconds=900)
-        if not t.rec(f"2 the deploy repository cloned at v{frm}", code == 0, _last(out)):
+        else:
+            cur = frm
+            for nxt in path:
+                code, out = step_up(t, cur, nxt, env)
+                if not t.rec(f"{tag}: on the way, {cur} -> {nxt} (its eax moves one release at a time, with its smoke test)",
+                             code == 0, _last(out)):
+                    return
+                cur = installed_there(f) or nxt
+        checked(t, f"{tag}: at {to}", frm, to, env, True)
+    finally:
+        clear(t, env)
+
+
+def one_at_a_time(t: Test, frm: str, to: str, path: list[str]) -> None:
+    """Test 2 (D1194): frm installed, content made, then each release on the way: the upgrade, its smoke test, the content
+    and the counts checked; what the releases brought checked at the latest."""
+    env = test_env()
+    tag = f"{frm} one release at a time to {code_label() if to == CODE else to}"
+    try:
+        if not (fresh(t, frm, tag) and install(t, frm, env, tag) and content(t, env, tag)):
             return
-        (f / MARK).write_text("made by eax test upgrade; emptied by the next one\n", encoding="utf-8")
-        (f / "work").mkdir(exist_ok=True)
-        (f / "work" / "compose-project").write_text(PROJECT + "\n", encoding="utf-8")
+        cur = frm
+        for nxt in path:
+            if nxt == CODE:                               # before a release is published (D1195)
+                if not to_code(t, tag, cur, env):
+                    return
+                checked(t, f"{tag}: at {code_label()}", frm, version(), env, True)
+                return
+            code, out = step_up(t, cur, nxt, env)
+            if not t.rec(f"{tag}: {cur} -> {nxt}, the smoke test after", code == 0, _last(out)):
+                return
+            checked(t, f"{tag}: at {nxt}", frm, nxt, env, nxt == path[-1])
+            cur = nxt
+    finally:
+        clear(t, env)
+
+
+def proved(t: Test, frm: str, how: str, route: list[str], fn, *args) -> None:
+    """One upgrade path run and its result kept for the reports (D1194; owner, 14 Dec 2026, 17:04: "Ensure both the
+    command line and the website tests show that last 3 release upgrades were tested"): passed when it recorded something
+    and nothing it recorded failed."""
+    start = len(t.results)
+    fn(*args)
+    got = t.results[start:]
+    t.upgrades.append({"from": frm, "how": how, "route": " -> ".join(route),
+                       "passed": bool(got) and not any(r["ok"] is False for r in got)})
+
+
+def run_all(t: Test, starts: list[str], to: str, published: list[dict]) -> None:
+    """Every start (D1194): the newest one release up and back (run), the older ones by both paths; this installation
+    stopped once for all of them (they share its ports) and started again whatever happens."""
+    stopped = False
+    t.upgrades = []
+    try:
         code, out = t.sh("this installation stopped", [*launcher(), "stop"], seconds=900)
         stopped = True
-        t.rec("2 this installation stopped (its data kept)", code == 0, _last(out))
-        code, out = t.sh("the basic install of the release before", basic_command(f), cwd=f, env=env, seconds=2 * 3600)
-        if not t.rec(f"2 {frm} installed by the basic install (silent), its smoke test passed",
-                     code == 0 and "READY: the smoke test passed" in out, _last(out)):
+        t.rec("this installation stopped (its data kept)", code == 0, _last(out))
+        proved(t, starts[0], "one release up and back", [starts[0], to, starts[0]], run, t, starts[0], to, False)
+        for frm in starts[1:]:
+            path = path_from(published, frm, to)
+            proved(t, frm, "straight to the latest", [frm, *path], straight, t, frm, to, path)
+            proved(t, frm, "one release at a time", [frm, *path], one_at_a_time, t, frm, to, path)
+    finally:
+        if stopped:
+            code, out = t.sh("this installation started again", [*launcher(), "up", "--wait-all"], seconds=3600)
+            t.rec("7 this installation started again", code == 0, _last(out))
+
+
+def run_all_to_code(t: Test, starts: list[str], published: list[dict]) -> None:
+    """Before a release is published (D1195): this code's images built once; this installation stopped once; the newest
+    release straight to this code; the one before by both paths; this installation started again whatever happens."""
+    stopped = False
+    t.upgrades = []
+    code_on_github(t)
+    if not code_images(t):
+        return
+    try:
+        code, out = t.sh("this installation stopped", [*launcher(), "stop"], seconds=900)
+        stopped = True
+        t.rec("this installation stopped (its data kept)", code == 0, _last(out))
+        here = code_label()
+        for frm in starts:
+            path = path_from(published, frm, CODE)
+            route = [frm, *path[:-1], here]
+            if len(path) == 1:                            # the newest release: one step, both paths the same
+                proved(t, frm, "straight to this code", route, one_at_a_time, t, frm, CODE, path)
+                continue
+            proved(t, frm, "straight to the latest", route, straight, t, frm, CODE, path)
+            proved(t, frm, "one release at a time", route, one_at_a_time, t, frm, CODE, path)
+    finally:
+        if stopped:
+            code, out = t.sh("this installation started again", [*launcher(), "up", "--wait-all"], seconds=3600)
+            t.rec("7 this installation started again", code == 0, _last(out))
+
+
+def run(t: Test, frm: str, to: str, own_ports: bool = True) -> None:
+    """Steps 2 to 7 (see the module); this installation is started again whatever happens (own_ports: it stops and
+    starts this installation itself; run_all does that once for every start)."""
+    f = t.folder
+    stopped = False
+    env = test_env()
+    eax = there_eax(f)
+    state, before, after = files(f)
+    try:
+        # 2. the release before, installed beside this one
+        if not fresh(t, frm):
             return
-        set_setting(f / "work" / "eaexplorer.env", "EAX_UPDATE_RC", "on")          # the candidate is a pre-release
+        if own_ports:
+            code, out = t.sh("this installation stopped", [*launcher(), "stop"], seconds=900)
+            stopped = True
+            t.rec("2 this installation stopped (its data kept)", code == 0, _last(out))
+        if not install(t, frm, env):
+            return
         # 3. content made and counted
-        code, out = t.sh("content made", [*eax, "drill", "content", str(state)], cwd=f, env=env, seconds=1800)
-        if not t.rec("3 content of every kind made there", code == 0, _last(out)):
+        if not content(t, env):
             return
-        code, out = t.sh("counted before", [*eax, "drill", "fingerprint", str(before)], cwd=f, env=env, seconds=1800)
-        t.rec("3 every table and file counted", code == 0, _last(out))
         # 4. the upgrade, as a site runs it
         code, out = t.sh("the upgrade", [*eax, "upgrade", "--from", frm, "--to", to, "--channel", "rc",
                                          "--dr-test", "smoke", "--test", "smoke", "--yes"], cwd=f, env=env, seconds=4 * 3600)
@@ -247,9 +549,7 @@ def run(t: Test, frm: str, to: str) -> None:
         t.rec("6 the content reads back the same after the rollback", code == 0, _last(out))
     finally:
         # 7. what it made removed; this installation started again
-        if f.exists():
-            t.sh("the DR copy removed", [*eax, "drill", "remove-copy", "eaexplorer-dr"], cwd=f, env=env, seconds=900)
-        t.sh("its containers and volumes removed", ["docker", "compose", "-p", PROJECT, "down", "-v", "--remove-orphans"], seconds=900)
+        clear(t, env)
         if stopped:
             code, out = t.sh("this installation started again", [*launcher(), "up", "--wait-all"], seconds=3600)
             t.rec("7 this installation started again", code == 0, _last(out))
@@ -260,12 +560,17 @@ def write_report(t: Test, frm: str, to: str, skipped: str) -> bool:
     t.dir.mkdir(parents=True, exist_ok=True)
     failed = [r for r in t.results if r["ok"] is False]
     passed = not failed
+    ups = getattr(t, "upgrades", [])
     rep = {"passed": passed, "skipped": skipped, "from": frm, "to": to, "folder": str(t.folder),
-           "minutes": round((t.clock() - t.started) / 60, 1), "results": t.results, "commands": t.commands}
+           "minutes": round((t.clock() - t.started) / 60, 1), "upgrades": ups, "results": t.results, "commands": t.commands}
     (t.dir / "report.json").write_text(json.dumps(rep, indent=1), encoding="utf-8")
     md = ["# eax test upgrade", "",
           (f"SKIPPED: {skipped}." if skipped else
-           f"{'PASSED' if passed else 'FAILED'} in {rep['minutes']} minutes: {frm} -> {to} and back, in {t.folder}."), "",
+           f"{'PASSED' if passed else 'FAILED'} in {rep['minutes']} minutes: from {frm} to {to}, in {t.folder}."), "",
+          *([f"## The upgrades proved: to {to}, from {', '.join(dict.fromkeys(u['from'] for u in ups))}", "",
+             "| From | How | Route | Result |", "|---|---|---|---|",
+             *[f"| {u['from']} | {u['how']} | {u['route']} | {'passed' if u['passed'] else 'FAILED'} |" for u in ups], ""]
+            if ups else []),
           "| Step | Result | Detail |", "|---|---|---|"]
     md += [f"| {r['name']} | {'pass' if r['ok'] is True else 'warn' if r['ok'] == 'warn' else 'skip' if r['ok'] is None else 'FAIL'} | "
            f"{str(r['detail']).replace('|', '/')[:300]} |" for r in t.results]
@@ -276,7 +581,8 @@ def write_report(t: Test, frm: str, to: str, skipped: str) -> bool:
 
 
 def main(args: list[str], published=None) -> int:
-    """eax test upgrade [--from <version>] [--to <version>]: it asks nothing."""
+    """eax test upgrade [--from <version>] [--to <version>] [--starts N]: it asks nothing. --from without --to: from that
+    published release all the way up to this code, main (D1195)."""
     opt = lambda n: args[args.index(n) + 1] if n in args and args.index(n) + 1 < len(args) else ""  # noqa: E731
     rdir = WORK / "tests" / f"upgrade-test-{datetime.now(UTC).strftime('%Y%m%dT%H%M%SZ')}"
     t = Test(upgrade_folder(), rdir, True)
@@ -287,20 +593,68 @@ def main(args: list[str], published=None) -> int:
         write_report(t, "", "", "")
         return 1
     frm, to, skipped = pick(rel, version(), opt("--from"), opt("--to"))
+    newest = max((r["version"] for r in rel if not R.is_rc(r["version"]) and R.parse(r["version"])), key=R.parse, default="")
+    chosen = opt("--from")
+    if chosen and not opt("--to"):
+        # from a release you choose all the way up to this code, main (D1195; owner, 14 Dec 2026, 17:16: "allow upgrades
+        # testing to be done from a given source version all the way upto latets"; "latest being main")
+        published_finals = {r["version"] for r in rel if not R.is_rc(r["version"])}
+        why = R.below_floor(chosen) or ("" if chosen in published_finals else f"{chosen} is not a published release")
+        if why:
+            t.rec("1 which upgrades", False, why)
+            write_report(t, chosen, "", "")
+            say(f"The upgrade test cannot start: {why}.", "red")
+            return 1
+        skipped = "to this code"
+    if skipped and not opt("--to") and newest and (chosen or R.newer(version(), newest)):
+        # before this version is published: from the two newest releases to this code (D1195)
+        n = int(opt("--starts")) if opt("--starts").isdigit() else STARTS_TO_CODE
+        starts = [chosen] if chosen else to_code_starts(rel, version(), n)
+        here = code_label()
+        t.rec(f"1 which upgrades: from {', '.join(starts)} to {here}", True)
+        say(f"The upgrade test, to {here} from {', '.join(starts)} (D1195): this code's images built, "
+            + "; ".join(f"{s} straight to it" if len(path_from(rel, s, CODE)) == 1 else
+                        f"{s} through {' -> '.join(path_from(rel, s, CODE)[:-1])} to it, straight and one release at a time"
+                        for s in starts)
+            + f". Each from a fresh install in {t.folder}; then removed and this installation started again. Hours.", "cyan")
+        run_all_to_code(t, starts, rel)
+        passed = write_report(t, ", ".join(starts), here, "")
+        say_upgrades(t, here)
+        say(f"The upgrade test {'PASSED' if passed else 'FAILED'}. Report: {(rdir / 'report.md').relative_to(ROOT)}",
+            "green" if passed else "red")
+        return 0 if passed else 1
     if skipped:
         t.rec("1 which upgrade", None, skipped)
         write_report(t, frm, to, skipped)
         say(f"The upgrade test is skipped: {skipped}.", "yellow")
         return 0
-    t.rec(f"1 which upgrade: {frm} -> {to}", True)
-    say(f"The upgrade test: {frm} installed in {t.folder} from the deploy repository, content made, upgraded to {to} the "
-        "way a site does it (DR check, upgrade, smoke test), checked, rolled back and checked, then removed and this "
-        "installation started again. About one to two hours.", "cyan")
-    run(t, frm, to)
+    n = int(opt("--starts")) if opt("--starts").isdigit() else STARTS
+    starts = [frm] if opt("--from") else (starts_for(rel, version(), n) or [frm])
+    t.rec(f"1 which upgrades: from {', '.join(starts)} to {to}", True)
+    say(f"The upgrade test, to {to} from {', '.join(starts)} (D1194): {starts[0]} one release up and back; "
+        + ("; ".join(f"{s} straight to {to}, then one release at a time ({' -> '.join([s, *path_from(rel, s, to)])})"
+                     for s in starts[1:]) or "no older release")
+        + f". Each from a fresh install in {t.folder}, with content made and checked; then removed and this installation "
+        "started again. Hours.", "cyan")
+    run_all(t, starts, to, rel)
+    frm = ", ".join(starts)
     passed = write_report(t, frm, to, "")
+    say_upgrades(t, to)
     say(f"The upgrade test {'PASSED' if passed else 'FAILED'}. Report: {(rdir / 'report.md').relative_to(ROOT)}",
         "green" if passed else "red")
     return 0 if passed else 1
+
+
+def say_upgrades(t: Test, to: str) -> None:
+    """Which releases were upgraded to which, each path and its result (D1195; owner, 14 Dec 2026, 17:14: "should
+    clearly tell which releases to which release this was done")."""
+    ups = getattr(t, "upgrades", [])
+    if not ups:
+        return
+    say(f"The upgrades proved: to {to}, from {', '.join(dict.fromkeys(u['from'] for u in ups))}", "cyan")
+    for u in ups:
+        say(f"  {'passed' if u['passed'] else 'FAILED'}  {u['from']} to {to}, {u['how']}: {u['route']}",
+            "green" if u["passed"] else "red")
 
 
 if __name__ == "__main__":

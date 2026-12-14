@@ -446,19 +446,25 @@ $ {eax} update --status
 $ {eax} update --channel prod --to 15.0.0 --at 22:00
 $ {eax} update --retry
 
-### upgrade --from <version> [--to <version>] [--dr-test smoke|full] [--test smoke|full] [--channel prod|rc] [--yes]
+### upgrade [latest] [--from <version>] [--to <version>] [--dr-test smoke|full] [--test smoke|full] [--channel prod|rc] [--yes]
 > One release up, the safe way (Release 22, D982): the DR check, the upgrade, then the final check.
---from is the version this installation runs now (it stops when the installation reports another); nothing older than
+Plain eax upgrade goes to the next release with nothing to type but YES (D1194): the installed version is read here, and
+both tests are smoke unless --dr-test or --test say full. eax upgrade latest goes to the newest published release, one
+release at a time: the DR check once, each release's upgrade in turn (each with its own backup and version check), then
+the test once, on the newest; a release that fails stops it there and asks, as below. --from is only a check now: the
+version you think this installation runs (it stops when the installation reports another); nothing older than
 14.8.0 can be upgraded; it moves only to the next published release (--to, when given, must be it). Then: the DR
 check, the restore drill (dr/eax-drill --strict, with --smoke-after or --full-after): a full backup, a DR copy restored beside this installation
 (<folder>-upgrade-dr), the test --dr-test asks for run on the copy and passing, this installation started again;
 then eax update to the next release; then the test --test asks for on the upgraded installation. --dr-test and --test
-are asked when not given (smoke: about ten minutes; full: hours, without the DR drill, release or upgrade tests). When
+are smoke when not given (smoke: about ten minutes; full: hours, without the DR drill, release or upgrade tests). When
 the upgrade fails it stops and asks: ROLLBACK (eax rollback) or LEAVE (to look at it); never by itself; with --yes, or
 nobody there, it leaves it and says how to roll back. When the test after the upgrade fails, the upgrade stays: it is
 never rolled back for that and nothing is asked; the findings are reported (eax rollback is there if you decide). --channel rc for a release candidate
 (enabled in System admin > Updates). Three releases behind: run it three times. The deploy page's Upgrade tile makes the
 command. The report: work/tests/upgrade-<time>/report.md.
+$ {eax} upgrade
+$ {eax} upgrade latest
 $ {eax} upgrade --from 14.8.0
 $ {eax} upgrade --from 14.8.0 --dr-test smoke --test full
 $ {eax} upgrade --from 15.0.0 --to 15.1.0-rc.1 --channel rc --dr-test smoke --test smoke --yes
@@ -628,9 +634,18 @@ and IT Admins.
           its own Docker project) from the deploy repository at its tag with the basic install, content made and
           counted, then eax upgrade to this release's published candidate (--to, default its newest v<version>-rc.N
           pre-release) with the smoke test for the DR check and after, the version and the content checked, eax
-          rollback and checked again, then everything removed and this installation started again. Skipped (not
-          failed) until a candidate is published, saying what to publish. Runs in eax test full after the release test;
-          --no-upgrade leaves it out. About one to two hours. The report: work/tests/upgrade-test-<time>/report.md.
+          rollback and checked again, then everything removed and this installation started again. Then from the
+          last three releases (D1194: the newest three published before this one, read from GitHub each run; --starts N,
+          or --from alone): each older one installed fresh twice, once upgraded straight to the latest (eax upgrade
+          latest when its eax knows it, else one release at a time) with the smoke test and the content and counts
+          checked at the end, once one release at a time with the smoke test and the content and counts checked after
+          each. Before this version is published (D1195): from the two newest releases to this code (main): its images
+          built here once, the last step made as the updater makes it for a site from the deploy repository, the
+          smoke test, the content and counts checked; the code is checked against GitHub's main (commit and push
+          first). --from <version> alone: that published release all the way up to this code (main), through every
+          release after it, straight and one release at a time. Skipped (not failed) only when nothing is published to
+          upgrade from. Runs in eax test full after
+          the release test; --no-upgrade leaves it out. Hours. The report: work/tests/upgrade-test-<time>/report.md.
           The last step of eax test full; every safe eax command (eax test commands, below; --no-commands leaves it
           out) runs earlier, before the backups (D1041). Jenkins is not part of the full test: eax jenkins up, then
           eax test jenkins, on their own.
@@ -734,6 +749,7 @@ $ {eax} test backup-cases
 $ {eax} test release
 $ {eax} test release --published
 $ {eax} test upgrade
+$ {eax} test upgrade --from 18.0.0
 $ {eax} test upgrade --from 14.8.0 --to 15.0.0-rc.1
 $ {eax} test api GET /api/v1/models --as architect
 $ {eax} test watch

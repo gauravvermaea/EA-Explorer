@@ -5,8 +5,16 @@ only upgrade to next version, so if somene didnt do 3 versions they will have to
 current install. If it fails ask. DR testing and then final application post upgrade both ask what kind of testing we
 want". With his points of 28 Nov 2026: a DR first, the DR checked, then the upgrade.
 
-  eax upgrade --from <installed version> [--to <next version>] [--dr-test smoke|full] [--test smoke|full]
+  eax upgrade [latest] [--from <installed version>] [--to <next version>] [--dr-test smoke|full] [--test smoke|full]
               [--channel prod|rc] [--yes]
+
+Simplest (D1194; owner, 14 Dec 2026, 16:44: "why cant it just upgrade to next version?"; 16:48: "eax upgrade
+<<<<<<<<<, Upgrades to next version" and "eax upgrade latest <<<<<<< upgrades incrementally to latest"):
+  eax upgrade          the next release: the installed version read here (--from only checks it, when given), both
+                       tests smoke unless --dr-test or --test say full, one question: type YES (none with --yes)
+  eax upgrade latest   every release after this one, one at a time, up to the newest published: the DR check once
+                       first, then each release's upgrade in turn (each with its own backup and version check), then
+                       the test after once, on the newest
 
 In order, each step stopping the rest when it fails:
   1. the checks: --from is the version this installation reports (it stops when they differ); it is 14.8.0 or newer;
@@ -23,7 +31,7 @@ with no one to ask (--yes, EAX_NONINTERACTIVE) it leaves it and says how to roll
 full test after the upgrade) the upgrade is NOT rolled back and nothing is asked (owner, 29 Nov 2026, 08:00: "if a smoke
 test fails after upgrade or a full test fails after upgrade do not roll back the install"): the upgraded installation
 stays, the test's findings are reported, and eax rollback is there if someone decides to go back.
-Asked when not given: which test for the DR check, and which for the final check (smoke: about ten minutes; full: hours).
+The tests are smoke when not given (smoke: about ten minutes; full: hours); they are no longer asked (D1194).
 
 The report: work/tests/upgrade-<time>/report.md.
 """
@@ -57,26 +65,47 @@ def installed_version(root: Path = ROOT) -> str:
     return version()
 
 
+def offered_versions(installed: str, channel: str = "prod") -> list[R.Version]:
+    """The published releases newer than installed, on the channel, from GitHub Releases."""
+    url = setting("EAX_UPDATE_GIT_URL", "") or R.DEFAULT_REPO
+    try:
+        rel = R.offered_releases(url, channel)
+    except R.ReleaseError as exc:
+        raise Failure(str(exc)) from exc
+    return [R.Version(channel=channel, version=r["version"], ref=r["tag"], date=r.get("date", ""),
+                      title=r.get("title", ""), notes=r.get("notes", ""))
+            for r in rel if R.newer(r["version"], installed)]
+
+
 def next_release(installed: str, channel: str = "prod", to: str = "", offered=None) -> R.Version:
     """The one release this installation may move to (D982), from the published GitHub Releases."""
     why = R.below_floor(installed)
     if why:
         raise Failure(why)
-    url = setting("EAX_UPDATE_GIT_URL", "") or R.DEFAULT_REPO
-    if offered is None:
-        try:
-            rel = R.offered_releases(url, channel)
-        except R.ReleaseError as exc:
-            raise Failure(str(exc)) from exc
-        offered = [R.Version(channel=channel, version=r["version"], ref=r["tag"], date=r.get("date", ""),
-                             title=r.get("title", ""), notes=r.get("notes", ""))
-                   for r in rel if R.newer(r["version"], installed)]
+    offered = offered_versions(installed, channel) if offered is None else \
+        [o for o in offered if R.newer(o.version, installed)]
     if not offered:
         raise Failure(f"Nothing to upgrade to: {installed} is the newest published release.")
     try:
         return R.plan(offered, to, installed=installed)
     except R.ReleaseError as exc:
         raise Failure(str(exc)) from exc
+
+
+def path_to_latest(installed: str, channel: str = "prod", offered=None) -> list[R.Version]:
+    """eax upgrade latest (D1194): every release from installed to the newest published, one at a time, in order."""
+    offered = offered_versions(installed, channel) if offered is None else list(offered)
+    path, at = [], installed
+    while True:
+        try:
+            nxt = next_release(at, channel, "", offered)
+        except Failure:
+            break
+        path.append(nxt)
+        at = nxt.version
+    if not path:
+        raise Failure(f"Nothing to upgrade to: {installed} is the newest published release.")
+    return path
 
 
 def eax_line(args: list[str]) -> list[str]:
@@ -114,15 +143,10 @@ class Upgrade:
         return a[a.index(name) + 1] if name in a and a.index(name) + 1 < len(a) else ""
 
     def which_test(self, option: str, what: str) -> str:
-        """smoke or full: the option, else asked (smoke when no one is there to ask)."""
-        got = self.opt(option).lower()
-        if got and got not in TESTS:
+        """smoke or full: the option, else smoke (D1194: no longer asked; what: shown with the plan)."""
+        got = self.opt(option).lower() or "smoke"
+        if got not in TESTS:
             raise Failure(f"{option} is smoke or full, not {got}")
-        while not got:
-            a = self.ask(f"Which test for {what}? smoke (about ten minutes) or full (hours) [smoke]: ").lower() or "smoke"
-            got = a if a in TESTS else ""
-            if not got:
-                say("  Type smoke or full.")
         return got
 
     def step(self, title: str, argv: list[str]) -> bool:
@@ -158,46 +182,57 @@ class Upgrade:
                 return a
 
     def go(self) -> int:
-        """The whole upgrade: checks, DR check, upgrade, final check."""
+        """The whole upgrade: checks, DR check, the upgrade (or, with latest, each release's in turn), final check."""
+        latest = "latest" in self.args                    # eax upgrade latest (D1194)
         frm = self.opt("--from")
         here = installed_version(self.root)
-        if not frm:
-            frm = self.ask(f"Which version is this installation now? [{here}]: ") or here
-        if frm.lstrip("v") != here:
+        if frm and frm.lstrip("v") != here:               # --from is only a check now (D1194)
             raise Failure(f"This installation reports {here or 'no version'}, not {frm}: nothing done. Check the "
-                          f"version (eax status) and give it with --from.")
-        nxt = next_release(here, self.opt("--channel") or "prod", self.opt("--to"), self.offered)
+                          f"version (eax status), or leave --from out.")
+        channel = self.opt("--channel") or "prod"
+        if latest:
+            why = R.below_floor(here)
+            if why:
+                raise Failure(why)
+            path = path_to_latest(here, channel, self.offered)
+        else:
+            path = [next_release(here, channel, self.opt("--to"), self.offered)]
+        last = path[-1]
         dr_test = self.which_test("--dr-test", "the DR check (on a copy, before anything changes)")
         test = self.which_test("--test", "the final check (the upgraded installation)")
-        say(f"Upgrade {here} -> {nxt.version} (one release at a time, D982):", "cyan")
+        say(f"Upgrade {' -> '.join([here, *[p.version for p in path]])} (one release at a time, D982):", "cyan")
         say(f"  1. the DR check: a backup, a DR copy restored beside this installation, the {dr_test} test on it")
-        say(f"  2. the upgrade to {nxt.version}: its own backup, the maintenance page, the release, its database scripts")
-        say(f"  3. the {test} test on the upgraded installation")
-        say("  A failed step 2 or 3 stops and asks: roll back or leave it to look at.")
-        if nxt.notes:
-            say("\nRelease notes:\n" + "\n".join("  " + ln for ln in nxt.notes.splitlines()[:40]))
+        for p in path:
+            say(f"  2. the upgrade to {p.version}: its own backup, the maintenance page, the release, its database scripts")
+        say(f"  3. the {test} test on the upgraded installation ({last.version})")
+        say("  A failed step 2 stops and asks: roll back that upgrade or leave it to look at.")
+        if len(path) == 1 and last.notes:
+            say("\nRelease notes:\n" + "\n".join("  " + ln for ln in last.notes.splitlines()[:40]))
         if not self.unattended and self.ask("Type YES to go ahead: ") != "YES":
             say("Nothing done.")
             return 1
         if not self.step(f"the DR check ({dr_test} test on a DR copy)", drill_args(self.root, dr_test)):
             say("The DR check failed: nothing was upgraded. Its report is in work/tests/drill-<time>/.", "red")
-            return self.report(here, nxt.version, 1)
-        if not self.step(f"the upgrade to {nxt.version}", ["update", "--channel", nxt.channel or "prod",
-                                                           "--to", nxt.version, "--yes"]):
-            return self.report(here, nxt.version, self.decide(here, f"The upgrade to {nxt.version}"))
-        now_at = installed_version(self.root)
-        if now_at != nxt.version:
-            self.steps.append(("the version after the upgrade", "FAILED", f"{now_at or 'unknown'}, not {nxt.version}", 0))
-            return self.report(here, nxt.version, self.decide(here, f"The upgrade to {nxt.version}"))
+            return self.report(here, last.version, 1)
+        at = here
+        for p in path:
+            if not self.step(f"the upgrade to {p.version}", ["update", "--channel", p.channel or "prod",
+                                                             "--to", p.version, "--yes"]):
+                return self.report(here, p.version, self.decide(at, f"The upgrade to {p.version}"))
+            now_at = installed_version(self.root)
+            if now_at != p.version:
+                self.steps.append(("the version after the upgrade", "FAILED", f"{now_at or 'unknown'}, not {p.version}", 0))
+                return self.report(here, p.version, self.decide(at, f"The upgrade to {p.version}"))
+            at = p.version
         if not self.step(f"the final check ({test} test)", final_args(test)):
             # never rolled back for a test that fails after the upgrade (owner, 29 Nov 2026, 08:00)
-            say(f"\nThe {test} test after the upgrade found faults. The upgrade to {nxt.version} stays (it is not rolled "
-                f"back): look at the test's report in work/tests/. To go back to {here} if you decide to: eax rollback.",
-                "yellow")
+            say(f"\nThe {test} test after the upgrade found faults. The upgrade to {last.version} stays (it is not rolled "
+                f"back): look at the test's report in work/tests/. To go back if you decide to: eax rollback.", "yellow")
             self.steps.append(("decision", "kept", f"the {test} test failed after the upgrade: the upgrade stays", 0))
-            return self.report(here, nxt.version, 1)
-        say(f"\nUpgraded to {nxt.version}. For the release after it, run eax upgrade again (one release at a time).", "green")
-        return self.report(here, nxt.version, 0)
+            return self.report(here, last.version, 1)
+        more = "" if latest else " For the release after it: eax upgrade again, or eax upgrade latest for all of them."
+        say(f"\nUpgraded to {last.version}.{more}", "green")
+        return self.report(here, last.version, 0)
 
     def report(self, frm: str, to: str, code: int) -> int:
         """The report of this upgrade, each step and its minutes: work/tests/upgrade-<time>/report.md."""

@@ -57,3 +57,13 @@ def test_the_videos_page_points_to_the_channel_and_its_sections():
         assert f"| {section} |" in page, section
     assert "coming soon" not in page.lower()
     assert "Coming soon" not in (REPO / "tools/build_website.py").read_text(encoding="utf-8").split("def _question", 1)[1].split("def _faq_html")[0]
+
+
+def test_without_youtube_every_video_is_a_file_to_download(tmp_path, monkeypatch):
+    # owner, 14 Dec 2026, 17:27: "in the website videos put if you cant access youtube all videos are in this link"
+    _links(tmp_path, monkeypatch, {"videos": {"tag-a-model": "https://youtu.be/V1"}})
+    assert W.VIDEO_FILES == "https://github.com/gauravvermaea/EA-Explorer-Videos"
+    got = W._video_html(W.Page("videos.html", "Videos", "", "videos.html"), [])
+    assert "Can't reach YouTube?" in got and f'href="{W.VIDEO_FILES}"' in got
+    page = W._video_html(W.Page("how-do-i/tag-a-model.html", "Tag a model", "Body", "how-do-i/index.html"))
+    assert f'href="{W.VIDEO_FILES}/tree/main/videos/how-do-i/tag-a-model"' in page and "Download the video" in page

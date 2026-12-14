@@ -3,7 +3,7 @@
 A free, open-source enterprise architecture platform you run yourself: a governed repository of your architecture,
 the TOGAF ADM to change it, and your own AI to work on it with you.
 
-**Latest release: [19.0.1](releases/19.0.1.md)**, what is in it and how to update; every release: [releases](releases/README.md) and [GitHub Releases](https://github.com/gauravvermaea/EA-Explorer/releases).
+**Latest release: [19.0.2](releases/19.0.2.md)**, what is in it and how to update; every release: [releases](releases/README.md) and [GitHub Releases](https://github.com/gauravvermaea/EA-Explorer/releases).
 
 **Try it now, with nothing to install: [Launch the Lab](https://gauravvermaea.github.io/EA-Explorer/lab.html)**.
 
@@ -19,6 +19,7 @@ the TOGAF ADM to change it, and your own AI to work on it with you.
 | The deploy repository | [github.com/gauravvermaea/EA-Explorer-Deploy](https://github.com/gauravvermaea/EA-Explorer-Deploy) |
 | The tutorials' repository | [github.com/gauravvermaea/EA-Explorer-Tutorials](https://github.com/gauravvermaea/EA-Explorer-Tutorials) |
 | The videos | [youtube.com/@ea-explorer-os](https://www.youtube.com/@ea-explorer-os) |
+| The videos as files, to download (no YouTube needed, e.g. for a DMS) | [github.com/gauravvermaea/EA-Explorer-Videos](https://github.com/gauravvermaea/EA-Explorer-Videos) |
 
 ## What it does
 
@@ -95,7 +96,7 @@ Every command and the console: [docs/command-line-and-console.md](docs/command-l
   Bible. The same documentation is inside EA Explorer (**Documentation**, beside your name).
 - **Tutorials**: learn it by doing it on the sample data, a path for each role, each lesson with its files and answers
   ([the website's Tutorials](https://gauravvermaea.github.io/EA-Explorer/tutorials/index.html); their own repository,
-  [EA-Explorer-Tutorials](https://github.com/gauravvermaea/EA-Explorer-Tutorials), CC BY 4.0). Videos: [YouTube](https://www.youtube.com/@ea-explorer-os).
+  [EA-Explorer-Tutorials](https://github.com/gauravvermaea/EA-Explorer-Tutorials), CC BY 4.0). Videos: [YouTube](https://www.youtube.com/@ea-explorer-os), or as files in [EA-Explorer-Videos](https://github.com/gauravvermaea/EA-Explorer-Videos).
 - **Common commands**, ready to copy (the maintenance page, restarts, a DR copy, DNS and certificates): [COMMON-COMMANDS.md](COMMON-COMMANDS.md).
 - **Every document in this repository**, with what each covers: [docs/index.md](docs/index.md).
 
