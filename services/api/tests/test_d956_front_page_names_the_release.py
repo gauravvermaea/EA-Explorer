@@ -23,7 +23,10 @@ def _release():
 
 
 def test_the_readme_status_line_names_the_version():
-    assert f"**Status: version {VERSION}," in (ROOT / "README.md").read_text(encoding="utf-8")
+    # the status line became a link to the release's page (D1193; owner, 14 Dec 2026, 16:15: "Status is useless, just
+    # point to release page")
+    readme = (ROOT / "README.md").read_text(encoding="utf-8")
+    assert f"**Latest release: [{VERSION}](releases/{VERSION}.md)**" in readme and "**Status:" not in readme
 
 
 def test_the_readme_releases_table_links_the_notes():

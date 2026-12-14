@@ -3,7 +3,22 @@
 A free, open-source enterprise architecture platform you run yourself: a governed repository of your architecture,
 the TOGAF ADM to change it, and your own AI to work on it with you.
 
-**Status: version 19.0.1, made 14 Dec 2026.** Latest release: [Release 19](releases/19.0.1.md): the Lab, EA Explorer to try in your browser, launched from the website ([19.0.1](releases/19.0.1.md): the Lab put right and opened from the release, and the quick test; [19.0.0](releases/19.0.0.md)). Before it: [Release 18](releases/18.0.0.md) ([18.0.1](releases/18.0.1.md): the DNS guide in the printed guides; [18.0.0](releases/18.0.0.md): what 17.1.1 left open put right: the tutorials done on the screens, the images check every month, the site sync and the restore made sturdier; the Tutorials tab since [17.1.1](releases/17.1.1.md) on the Self-test page, filmed only when asked; the tutorials since [17.1.0](releases/17.1.0.md): 80 lessons in 14 paths, with their files and workbooks, inside EA Explorer as on the website; the documentation made again in [17.0.2](releases/17.0.2.md); industry packs from GitHub with their models since [17.0.1](releases/17.0.1.md); the videos on the [YouTube channel](https://www.youtube.com/@ea-explorer-os) and operating models since [17.0.0](releases/17.0.0.md)); every release: [releases](releases/README.md).
+**Latest release: [19.0.1](releases/19.0.1.md)**, what is in it and how to update; every release: [releases](releases/README.md) and [GitHub Releases](https://github.com/gauravvermaea/EA-Explorer/releases).
+
+**Try it now, with nothing to install: [Launch the Lab](https://gauravvermaea.github.io/EA-Explorer/lab.html)**.
+
+## Important links
+
+| What | Where |
+| --- | --- |
+| The website: how to use it, guides, every report | [gauravvermaea.github.io/EA-Explorer](https://gauravvermaea.github.io/EA-Explorer/) |
+| The deploy website: writes your install script | [gauravvermaea.github.io/EA-Explorer-Deploy](https://gauravvermaea.github.io/EA-Explorer-Deploy/) |
+| The Lab: EA Explorer in your browser | [gauravvermaea.github.io/EA-Explorer/lab.html](https://gauravvermaea.github.io/EA-Explorer/lab.html) |
+| The tutorials | [gauravvermaea.github.io/EA-Explorer/tutorials](https://gauravvermaea.github.io/EA-Explorer/tutorials/index.html) |
+| The code (this repository) | [github.com/gauravvermaea/EA-Explorer](https://github.com/gauravvermaea/EA-Explorer) |
+| The deploy repository | [github.com/gauravvermaea/EA-Explorer-Deploy](https://github.com/gauravvermaea/EA-Explorer-Deploy) |
+| The tutorials' repository | [github.com/gauravvermaea/EA-Explorer-Tutorials](https://github.com/gauravvermaea/EA-Explorer-Tutorials) |
+| The videos | [youtube.com/@ea-explorer-os](https://www.youtube.com/@ea-explorer-os) |
 
 ## What it does
 
@@ -30,6 +45,11 @@ Everything, area by area: [docs/capabilities.md](docs/capabilities.md), and the
 
 ## Get it running
 
+- **The Lab: try it in your browser, nothing installed**: **[Launch the Lab](https://gauravvermaea.github.io/EA-Explorer/lab.html)**
+  opens your own private EA Explorer in a GitHub Codespace on your own GitHub account (its free monthly allowance is
+  enough), with the Protea Insurance sample data, no sign-in and full admin rights. It runs the latest release and is
+  ready in about 10 minutes; backups, upgrades, Jenkins and a few other heavy parts are greyed there. Keep real data
+  out of it, and delete the codespace when you are done.
 - **The deploy repository**: **[EA-Explorer-Deploy](https://github.com/gauravvermaea/EA-Explorer-Deploy)** holds the
   ready-made compose files and scripts to run the published images; its
   **[deploy page](https://gauravvermaea.github.io/EA-Explorer-Deploy/)** asks a few questions and writes your own
@@ -73,15 +93,11 @@ Every command and the console: [docs/command-line-and-console.md](docs/command-l
   page for every task, guides, concepts, every report explained, and 33 printed guides, among them four books: the
   project types guide, scenario planning and Monte Carlo with your AI, discovery with your AI, and the Architect's
   Bible. The same documentation is inside EA Explorer (**Documentation**, beside your name).
-- **Tutorials**: learn it by doing it, on the Protea Insurance sample data: [the Tutorials section of the website](https://gauravvermaea.github.io/EA-Explorer/tutorials/index.html),
-  a path for each role, each tutorial a lesson with its starting files and answers. The lessons and their files are
-  kept in their own repository, [EA-Explorer-Tutorials](https://github.com/gauravvermaea/EA-Explorer-Tutorials)
-  (CC BY 4.0), so this one does not carry them.
-- **Videos**: the YouTube channel [EA Explorer](https://www.youtube.com/@ea-explorer-os).
+- **Tutorials**: learn it by doing it on the sample data, a path for each role, each lesson with its files and answers
+  ([the website's Tutorials](https://gauravvermaea.github.io/EA-Explorer/tutorials/index.html); their own repository,
+  [EA-Explorer-Tutorials](https://github.com/gauravvermaea/EA-Explorer-Tutorials), CC BY 4.0). Videos: [YouTube](https://www.youtube.com/@ea-explorer-os).
 - **Common commands**, ready to copy (the maintenance page, restarts, a DR copy, DNS and certificates): [COMMON-COMMANDS.md](COMMON-COMMANDS.md).
 - **Every document in this repository**, with what each covers: [docs/index.md](docs/index.md).
-- **The detailed summary**: the full README as it was, with every release, the quick start in full and every
-  command: [docs/readme-in-full/README.md](docs/readme-in-full/README.md).
 
 ## For developers
 

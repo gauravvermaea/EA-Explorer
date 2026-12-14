@@ -122,8 +122,8 @@ def front_page(base: str) -> list[str]:
     names the version and links its notes, and the releases table's row links them too."""
     out = []
     readme = (ROOT / "README.md").read_text(encoding="utf-8")
-    if f"**Status: version {base}," not in readme:
-        out.append(f"README.md's status line does not say version {base}")
+    if f"**Latest release: [{base}](releases/{base}.md)**" not in readme:     # was the status line (D1193)
+        out.append(f"README.md's Latest release line does not link releases/{base}.md")
     if f"[{base}](releases/{base}.md)" not in readme:
         out.append(f"README.md's releases table has no row linking releases/{base}.md")
     caps = (ROOT / "docs" / "capabilities.md").read_text(encoding="utf-8").splitlines()[0]
