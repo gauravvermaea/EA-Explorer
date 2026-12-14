@@ -168,8 +168,8 @@ LAB_SHOTS = (
                          "Documents (8002)."),
     ("lab-2-ports.png", "If no tab opens by itself: the Ports tab, port 8000 (EA Explorer), and the globe icon or the "
                         "address beside it."),
-    ("lab-25-starting.png", "While it starts, EA Explorer's tab shows its Under maintenance page: that is expected. The "
-                            "page checks every 15 seconds and turns into EA Explorer by itself when it is ready."),
+    ("lab-25-starting.png", "If the tab says Under maintenance for a moment, EA Explorer is still starting: the page "
+                            "checks every 15 seconds and turns into EA Explorer by itself when it is ready."),
     ("lab-3-ready.png", "EA Explorer is ready: you are its Super Admin, with no sign-in, and the status at the top right "
                         "says All up."),
 )
@@ -191,8 +191,8 @@ def lab_page() -> Page:
         "<li>It uses your account's <strong>free monthly Codespaces allowance</strong>: 120 core hours (30 hours on the "
         "Lab's 4-core machine) and 15 GB-months of storage. GitHub pauses it when that runs out; nothing is charged "
         "unless you have added a payment method to your GitHub account. Check your allowance and settings on GitHub.</li>"
-        "<li>The first start takes 10 to 15 minutes while EA Explorer is fetched and the sample data loaded; EA Explorer "
-        "opens in its own tab, on a <em>starting</em> page until it is ready (below: what happens).</li>"
+        "<li>The first start takes several minutes; EA Explorer opens in its own tab as soon as its screens answer, "
+        "and the sample data comes in behind it (below: what happens).</li>"
         "<li>It is <strong>your private copy</strong>, to try EA Explorer on the Protea Insurance sample data: "
         "<strong>do not put real data in it</strong>.</li>"
         "<li><strong>Delete the codespace when you are done</strong> (github.com/codespaces): a stopped codespace keeps "
@@ -210,8 +210,10 @@ def lab_page() -> Page:
           "your own account.\n"
           "2. **An editor opens** (Visual Studio Code, in your browser). You do not need it: leave it open, and ignore it if "
           "it says *Reconnecting*. EA Explorer starts by itself in the background.\n"
-          "3. **EA Explorer opens in a new tab** within a few minutes. It shows a *starting* (maintenance) page first and "
-          "turns into EA Explorer by itself when it is ready: 10 to 15 minutes the first time, a minute or two after that.\n"
+          "3. **EA Explorer opens in a new tab** as soon as its screens answer: several minutes the first time, a "
+          "minute or two after that. Reports, Documents and the sample data come in while you look around (amber in "
+          "the status at the top right until they are up). If the tab says *Under maintenance* for a moment, EA "
+          "Explorer is still starting: the page checks every 15 seconds and opens it when it is ready.\n"
           "4. **If no tab opens** (a pop-up blocker, say): in the editor, the **Ports** tab at the bottom, "
           "**EA Explorer (open this)**, the globe icon. Or keep this address: it is your codespace's name, from "
           "[github.com/codespaces](https://github.com/codespaces), followed by `-8000.app.github.dev`.\n"

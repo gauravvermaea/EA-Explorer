@@ -9,7 +9,9 @@
    "EA Explorer AI Capabilities",
    "12-discovery-with-your-ai",
    "11-scenario-planning-and-monte-carlo",
-   "guide:22-ai-and-mcp"
+   "guide:22-ai-and-mcp",
+   "guide:28-scenario-planning-and-monte-carlo",
+   "guide:29-discovery"
   ],
   "concepts/architecture-repository.html": [
    "guide:01-overview",
@@ -23,7 +25,8 @@
   ],
   "concepts/bringing-data-in-and-out.html": [
    "Integrating EA Explorer with external systems",
-   "guide:11-developer"
+   "guide:11-developer",
+   "guide:29-discovery"
   ],
   "concepts/data-quality.html": [
    "guide:07-model-admin",
@@ -48,12 +51,14 @@
   "concepts/industry-models.html": [
    "Industry Reference Models for Enterprise Architects",
    "13-the-library",
-   "guide:10-industry-expert"
+   "guide:10-industry-expert",
+   "guide:32-architects-bible-3-library-and-ai"
   ],
   "concepts/kinds-of-projects.html": [
    "Want to see a full TOGAF ADM project in action? Meet the EA Explorer Protea Insurance Project",
    "guide:27-project-types",
-   "guide:17-example-project"
+   "guide:17-example-project",
+   "guide:28-scenario-planning-and-monte-carlo"
   ],
   "concepts/metamodels.html": [
    "guide:07-model-admin",
@@ -61,7 +66,8 @@
   ],
   "concepts/models.html": [
    "guide:07-model-admin",
-   "guide:09-architects"
+   "guide:09-architects",
+   "guide:31-architects-bible-2-model"
   ],
   "concepts/principles-and-standards.html": [
    "EA Explorer Governance: Model Admins, Project Admins & Auditors",
@@ -69,7 +75,8 @@
   ],
   "concepts/projects-and-deliverables.html": [
    "guide:08-project-admin",
-   "05-for-project-admin"
+   "05-for-project-admin",
+   "guide:30-architects-bible-1-project"
   ],
   "concepts/roles-and-access.html": [
    "EA Explorer Who does what",
@@ -87,14 +94,16 @@
   ],
   "concepts/the-adm.html": [
    "EA Explorer Runs the ADM",
-   "guide:17-example-project"
+   "guide:17-example-project",
+   "guide:30-architects-bible-1-project"
   ],
   "concepts/versions-tags-and-merging.html": [
    "guide:07-model-admin"
   ],
   "concepts/views-and-reports.html": [
    "EA Explorer For Architecture",
-   "guide:09-architects"
+   "guide:09-architects",
+   "guide:31-architects-bible-2-model"
   ],
   "features.html": [
    "EA Explorer Governed Reality",
@@ -111,7 +120,8 @@
    "guide:07-model-admin"
   ],
   "guides/change-content-and-commit.html": [
-   "guide:09-architects"
+   "guide:09-architects",
+   "guide:31-architects-bible-2-model"
   ],
   "guides/check-health-and-alerts.html": [
    "guide:05-day-to-day-operations"
@@ -131,7 +141,8 @@
   ],
   "guides/index.html": [
    "guide:09-architects",
-   "guide:17-example-project"
+   "guide:17-example-project",
+   "guide:30-architects-bible-1-project"
   ],
   "guides/merge-a-child-model-back.html": [
    "guide:07-model-admin"
@@ -145,7 +156,8 @@
   ],
   "guides/publish-a-reference-model.html": [
    "guide:10-industry-expert",
-   "13-the-library"
+   "13-the-library",
+   "guide:32-architects-bible-3-library-and-ai"
   ],
   "guides/read-a-model-in-power-bi-or-excel.html": [
    "guide:11-developer"
@@ -170,7 +182,9 @@
   ],
   "guides/start-an-architecture-project.html": [
    "Want to see a full TOGAF ADM project in action? Meet the EA Explorer Protea Insurance Project",
-   "guide:08-project-admin"
+   "guide:08-project-admin",
+   "guide:27-project-types",
+   "guide:30-architects-bible-1-project"
   ],
   "guides/tag-and-compare.html": [
    "guide:07-model-admin"
@@ -273,7 +287,8 @@
   ],
   "roles/model-admin.html": [
    "06-for-model-admin",
-   "guide:07-model-admin"
+   "guide:07-model-admin",
+   "guide:29-discovery"
   ],
   "roles/platform-developer.html": [
    "10-for-platform-developer",
@@ -282,7 +297,8 @@
   ],
   "roles/project-admin.html": [
    "05-for-project-admin",
-   "guide:08-project-admin"
+   "guide:08-project-admin",
+   "guide:27-project-types"
   ],
   "roles/system-admin.html": [
    "08-for-system-admin",
@@ -292,7 +308,8 @@
   "roles/user.html": [
    "04-for-user",
    "EA Explorer For Architecture",
-   "guide:09-architects"
+   "guide:09-architects",
+   "guide:30-architects-bible-1-project"
   ]
  }
 }

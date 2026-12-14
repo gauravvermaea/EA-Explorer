@@ -1,13 +1,12 @@
 #!/usr/bin/env bash
-# The Lab's codespace (Release 19, D1171, D1174, D1177 to D1179, D1181, D1183, D1185): EA Explorer to try in the browser. Run by .devcontainer/lab/devcontainer.json:
+# The Lab's codespace (Release 19, D1171, D1174, D1177 to D1179, D1181, D1183, D1185, D1186): EA Explorer to try in the browser. Run by .devcontainer/lab/devcontainer.json:
 #   bash lab/start.sh prepare     when the codespace is made: Docker, the Lab's config (eax init lab, once), its addresses
 #   bash lab/start.sh background  at every start of the codespace: prepare, then EA Explorer started in the background,
 #                                 so nothing waits for the editor (D1179: in a browser the editor may never connect)
 #   bash lab/start.sh up          EA Explorer started here and now (what background runs); a second one while one runs
 #                                 only says so
 #   bash lab/start.sh watch       when the editor connects: the start-up shown as it happens, in a terminal
-# While EA Explorer starts, the front door shows its "starting" page (the maintenance page, D230), so the EA Explorer
-# tab that opens at once is never an error, and it turns into EA Explorer when it is ready.
+# EA Explorer opens as soon as its screens answer; Reports, Documents and the sample data come in behind it (D1186).
 # ("create" and "start", the names before D1174, mean prepare.) Everything is also written to work/lab-start.log, so
 # `gh codespace ssh` then `tail work/lab-start.log` shows it from your own machine.
 # The config's passwords are made strong and random by eax and never shown; nothing here holds one.
@@ -82,11 +81,13 @@ up() {
   if ! flock -n 9; then echo "EA Explorer is already being started: tail -f work/lab-start.log shows how far."; return 0; fi
   prepare
   # the "starting" page until it is ready, whatever happens
-  mkdir -p work/proxy && echo "The Lab is starting" > work/proxy/maintenance
-  trap 'rm -f work/proxy/maintenance' EXIT
+  # no maintenance page of the Lab's own (D1186; owner, 14 Dec 2026, 10:53: "Remove the mantaiaince page form the
+  # product when starting on codespace"): EA Explorer opens as soon as its screens answer, as on any installation;
+  # Reports, Documents and the sample data come in behind it (amber in its status until they are up)
+  rm -f work/proxy/maintenance
   echo
   echo "Starting EA Explorer. The first time takes 10 to 15 minutes: the images are fetched and the sample data loaded."
-  echo "EA Explorer's tab shows a starting page until then, and turns into EA Explorer by itself."
+  echo "EA Explorer opens as soon as its screens answer; Reports, Documents and the sample data come in behind it."
   calm_docker
   memory
   started=$(date +%s)

@@ -5,9 +5,10 @@ Codespace on your own GitHub account. Nothing is installed on your computer.
 
 ## While it starts
 
-You do not need this editor: EA Explorer starts by itself in the background, and **opens in a new tab** with a
-*starting* (maintenance) page that turns into EA Explorer when it is ready: 10 to 15 minutes the first time, a minute
-or two after that. If the editor says *Reconnecting*, ignore it: EA Explorer runs anyway.
+You do not need this editor: EA Explorer starts by itself in the background and **opens in a new tab** as soon
+as its screens answer (several minutes the first time, a minute or two after that). Reports, Documents and the sample
+data come in while you look around: amber in the status at the top right until they are up. If the editor says
+*Reconnecting*, ignore it: EA Explorer runs anyway.
 
 If no tab opens (a pop-up blocker, say): the **Ports** tab below, **EA Explorer (open this)**, port 8000, the globe
 icon. Reports (8001) and Documents (8002) open from EA Explorer's own screens. The terminal shows how far the start has

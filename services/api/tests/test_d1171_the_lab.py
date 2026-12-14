@@ -220,8 +220,9 @@ def test_the_codespace_is_made_and_started_by_the_lab_script():
     assert "eax init lab" in start and "eax up --wait-all" in start
     assert "${CODESPACE_NAME}-8000." in start and "GITHUB_CODESPACES_PORT_FORWARDING_DOMAIN" in start
     assert "delete this codespace" in start
-    # D1179: the starting page while it starts, taken away whatever happens; one start at a time; in the background
-    assert "work/proxy/maintenance" in start and "trap 'rm -f work/proxy/maintenance' EXIT" in start
+    # D1179, D1186: no maintenance page of the Lab's own (the owner's call): EA Explorer opens as soon as it answers;
+    # one start at a time; in the background
+    assert "> work/proxy/maintenance" not in start and "rm -f work/proxy/maintenance" in start
     assert "flock -n 9" in start and "setsid -f bash lab/start.sh up </dev/null >/dev/null 2>&1" in start
     # D1183: the editor's terminal opens EA Explorer's tab as soon as the front door answers
     w = re.search(r"(?s)\nwatch\(\) \{.*?\n\}", start).group(0)

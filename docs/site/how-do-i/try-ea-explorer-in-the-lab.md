@@ -22,7 +22,7 @@ To see EA Explorer at work before installing it: the screens, Reports and Docume
 2. Read what it needs, then **I understand: open the Lab on GitHub**.
 3. Sign in to GitHub if it asks, and **Create codespace**.
 4. An editor opens: you do not need it (ignore it if it says *Reconnecting*). EA Explorer starts by itself.
-5. **EA Explorer opens in a new tab**, on a *starting* page that turns into EA Explorer when it is ready (10 to 15 minutes the first time). If no tab opens: the editor's **Ports** tab, **EA Explorer (open this)**, the globe icon.
+5. **EA Explorer opens in a new tab** as soon as its screens answer (several minutes the first time); the sample data comes in behind it. If no tab opens: the editor's **Ports** tab, **EA Explorer (open this)**, the globe icon.
 6. When you are done: github.com/codespaces, the codespace, **Delete**.
 
 Coming back later instead: github.com/codespaces, your codespace, **Open in browser**; EA Explorer starts again by itself.

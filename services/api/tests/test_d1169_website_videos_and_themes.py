@@ -161,7 +161,10 @@ def test_the_home_page_the_roles_and_the_concepts_play_their_videos(tmp_path, mo
         assert places.get(page), page
     home = W._video_html(W.Page("index.html", "EA Explorer", "", "index.html"))
     assert home.count('class="video-player"') == 2 and "y3nf3lEmX08" in home and "LA_mnN-Repo" in home
-    assert W._video_html(W.Page("concepts/models.html", "Models", "", "concepts/index.html")) == ""     # none named for it
+    # concepts/models.html shows the Architect's Bible, Part 2 (D1187: the guide videos of 14 Dec 2026 placed): every part
+    # of the book plays the whole set
+    models = W._video_html(W.Page("concepts/models.html", "Models", "", "concepts/index.html"))
+    assert "Bible 1 to 3" in models and "Bible 4" in models
 
 
 def test_every_place_names_a_video_of_the_workbook_or_a_printed_guide():
