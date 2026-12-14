@@ -233,8 +233,9 @@ def _lab_button(page) -> str:
 
 def _deploy_button() -> str:
     """The deploy page from every page's top bar, beside Launch the Lab (D1192; owner, 14 Dec 2026, 15:43: "Can the main
-    website have a deploy page as well?", answered "Deploy button in top bar")."""
-    return f'<a class="launch-deploy" href="{DEPLOY}" target="_blank" rel="noopener">Deploy ↗</a>'
+    website have a deploy page as well?", answered "Deploy button in top bar"); a button like the Lab's, with its own
+    words (15:59: "can it not be a button next to lab with some space and call it Deploy in your own enviornment")."""
+    return f'<a class="launch-deploy" href="{DEPLOY}" target="_blank" rel="noopener">Deploy in your own environment</a>'
 
 
 def _theme_pick() -> str:
@@ -1096,10 +1097,9 @@ def render(page: Page, pages: list[Page], sources: dict[str, str]) -> str:
 <header class="top">
   <a class="brand" href="{_rel(page.out, 'index.html')}"><img src="{asset('favicon.svg')}" alt="">EA Explorer</a>
   <nav class="sections" aria-label="The site">{_nav(page)}</nav>
-  <form class="search" role="search" action="{_rel(page.out, 'search.html')}">
+  <div class="top-right"><form class="search" role="search" action="{_rel(page.out, 'search.html')}">
     <input type="search" name="q" placeholder="Search the site" aria-label="Search the site">
-  </form>
-  <div class="top-right">{_theme_pick()}<div class="top-buttons">{_lab_button(page)}{_deploy_button()}</div></div>
+  </form>{_theme_pick()}<div class="top-buttons">{_lab_button(page)}{_deploy_button()}</div></div>
 </header>
 <main id="main" class="page">
   <article>

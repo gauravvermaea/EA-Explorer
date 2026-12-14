@@ -23,7 +23,7 @@ a { color: var(--accent); }
 .sections a { color: var(--quiet); text-decoration: none; padding: 2px 0; }
 .sections a.here, .sections a:hover { color: var(--ink); border-bottom: 2px solid var(--accent); }
 .search input { font: inherit; padding: 6px 10px; border: 1px solid var(--line); border-radius: 6px; background: var(--bg);
-                color: var(--ink); width: 220px; max-width: 100%; }
+                color: var(--ink); width: 190px; max-width: 100%; }
 .page { max-width: 920px; margin: 0 auto; padding: 24px 16px 48px; }
 article h1 { margin: 8px 0 6px; font-size: 28px; line-height: 1.25; }
 article h2 { margin: 32px 0 10px; font-size: 20px; border-bottom: 1px solid var(--line); padding-bottom: 4px; }
@@ -185,12 +185,14 @@ details.videos.fold[open] > summary h2::before { transform: rotate(90deg); }
 p.cross { margin: 0 0 12px; }
 @media print { .related-tasks { display: none; } }
 /* the theme picker with Launch the Lab under it, at the top right (D1171) */
-.top-right { display: flex; flex-direction: column; align-items: flex-end; gap: 6px; }
+/* search, theme, Launch the Lab and Deploy on one line (D1192; owner, 14 Dec 2026, 16:00: "Can theme search deploy and Lab be
+   in same line?"); they wrap under each other only when the window is too narrow */
+.top-right { display: flex; flex-wrap: wrap; align-items: center; justify-content: flex-end; gap: 10px 14px; }
 a.launch-lab { display: inline-block; padding: 5px 12px; border-radius: 6px; background: var(--accent); color: #fff; text-decoration: none; font-size: 14px; font-weight: 600; }
 a.launch-lab:hover { filter: brightness(1.1); }
-.top-buttons { display: flex; gap: 8px; }
-a.launch-deploy { display: inline-block; padding: 4px 11px; border-radius: 6px; border: 1px solid var(--accent); color: var(--accent); text-decoration: none; font-size: 14px; font-weight: 600; }
-a.launch-deploy:hover { background: var(--accent); color: #fff; }
+.top-buttons { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 14px; }
+a.launch-deploy { display: inline-block; padding: 5px 12px; border-radius: 6px; background: var(--accent); color: #fff; text-decoration: none; font-size: 14px; font-weight: 600; }
+a.launch-deploy:hover { filter: brightness(1.1); }
 .lab-notice { border: 1px solid var(--accent); background: var(--accent-soft); border-radius: 8px; padding: 14px 18px; margin: 16px 0; }
 .lab-notice ul { margin: 6px 0 12px 20px; padding: 0; }
 a.lab-go { display: inline-block; padding: 9px 16px; border-radius: 8px; background: var(--accent); color: #fff; text-decoration: none; font-weight: 600; }
