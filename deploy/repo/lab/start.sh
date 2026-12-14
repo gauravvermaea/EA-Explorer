@@ -46,7 +46,27 @@ prepare() {
            -e "s#^EAX_LAB_REPORTS_URL=.*#EAX_LAB_REPORTS_URL=https://${CODESPACE_NAME}-8001.${domain}#" \
            -e "s#^EAX_LAB_DOCS_URL=.*#EAX_LAB_DOCS_URL=https://${CODESPACE_NAME}-8002.${domain}#" work/eaexplorer.env
   fi
+  link_file
   echo "The Lab is prepared."
+}
+
+# The full link to this codespace's EA Explorer, in a file the editor opens at the start (D1191; owner, 14 Dec 2026,
+# 15:35: "You can add the link ... in the read me or something on top"; "If possible just the full link is best"): the
+# address is this codespace's own, so it is written here, in a file git ignores (OPEN-EA-EXPLORER.md, deploy .gitignore).
+link_file() {
+  local url
+  url="$(screens_url)"
+  {
+    echo "# Your EA Explorer"
+    echo
+    echo "**Open it: [$url]($url)**"
+    echo
+    echo "$url"
+    echo
+    echo "It is ready about 10 minutes after the codespace is made (a minute or two when you come back to it). Open it"
+    echo "before then and it says *Starting*, and turns into EA Explorer by itself. No sign-in: you are its one user, with"
+    echo "full admin rights. More: lab/README.md."
+  } > OPEN-EA-EXPLORER.md
 }
 
 # The editor first (D1177): starting EA Explorer (pulling, unpacking, the first start) takes every core and the disk,

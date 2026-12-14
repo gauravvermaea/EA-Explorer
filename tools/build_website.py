@@ -155,7 +155,9 @@ def themes_css() -> str:
 # the Lab (Release 19, D1171; owner, 13 Dec 2026, 11:36: "on the homepage ... and deploy one there should be a button on
 # top right under theme etc Launch lab. WHen lab is launched there should be a disclamer that they need to check on
 # github and account etc"): every page's top bar links the Lab's page (lab.html), which says what it needs and opens it
-LAB_URL = ("https://codespaces.new/gauravvermaea/EA-Explorer-Deploy?quickstart=1"
+# from the deploy repository's lab branch, which the release script moves to each release's tag, never from main (D1191;
+# owner, 14 Dec 2026, 15:31: "lets do release 19. I want the lab to open form release 19 not main")
+LAB_URL = ("https://codespaces.new/gauravvermaea/EA-Explorer-Deploy/tree/lab?quickstart=1"
            "&devcontainer_path=.devcontainer%2Flab%2Fdevcontainer.json")
 
 

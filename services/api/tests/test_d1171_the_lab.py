@@ -251,7 +251,7 @@ def test_the_website_has_the_launch_button_and_a_page_saying_what_the_lab_needs(
     bw = importlib.util.module_from_spec(spec)
     sys.modules["build_website_d1171"] = bw
     spec.loader.exec_module(bw)
-    assert bw.LAB_URL.startswith("https://codespaces.new/gauravvermaea/EA-Explorer-Deploy?")
+    assert bw.LAB_URL.startswith("https://codespaces.new/gauravvermaea/EA-Explorer-Deploy/tree/lab?")   # the release (D1191)
     assert "devcontainer_path=.devcontainer%2Flab%2Fdevcontainer.json" in bw.LAB_URL
     page = bw.lab_page()
     words = page.body_md + page.extra_html if hasattr(page, "extra_html") else page.body_md

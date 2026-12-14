@@ -1,5 +1,8 @@
 # The EA Explorer Lab
 
+**Your EA Explorer's link is in OPEN-EA-EXPLORER.md**, open beside this file: click it (it says *Starting* until EA
+Explorer is ready, then turns into it by itself). Or: the **Ports** tab below, **EA Explorer (open this)**, port 8000.
+
 EA Explorer to try in your browser, with the Protea Insurance sample data: your own private copy, in a GitHub
 Codespace on your own GitHub account. Nothing is installed on your computer.
 

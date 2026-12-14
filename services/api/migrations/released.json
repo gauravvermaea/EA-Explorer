@@ -394,6 +394,15 @@
     "versions/0145_release_19_0_0.py": "1f8c803edae980d6a964297d0b2c3b4c34a10fa51e8d7b71f9df2392a11503a9",
     "sql/0145_release_19_0_0.sql": "3d2789b3ca07cf930aec82f6cee449736171691102c5a8df777fdeaafbb0ff15"
    }
+  },
+  {
+   "version": "19.0.1",
+   "from": "19.0.0",
+   "head": "0146_release_19_0_1",
+   "files": {
+    "versions/0146_release_19_0_1.py": "7f5a0d9ce9a4a4677474b624c75bf065c06162fe0da431057a37d9308a7c6fed",
+    "sql/0146_release_19_0_1.sql": "057d477131b3239674e5ca060b2f4f6d6cf6e247c45dd9b4d6e0e50e5109475e"
+   }
   }
  ]
 }

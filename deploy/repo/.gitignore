@@ -10,3 +10,5 @@ library/templates/togaf/*
 !library/templates/togaf/README.md
 !library/templates/togaf/README.txt
 __pycache__/
+# the Lab's link to its own EA Explorer, made in each codespace (D1191)
+OPEN-EA-EXPLORER.md
