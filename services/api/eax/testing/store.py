@@ -132,6 +132,12 @@ def clean_options(level: str = "smoke", role: str = "", area: str = "") -> tuple
     return level, role, area
 
 
+# the quick test (D1190): the suites of a run that must end within QUICK_MINUTES (the operations helper stops it there);
+# the operations helper keeps the same list (services/ops/testruns.py QUICK_SUITES)
+QUICK_SUITES = ("api", "ui", "db", "jobs", "mcp")
+QUICK_MINUTES = 15
+
+
 def estimate_minutes(level: str, suites: list[str], watch: bool = False) -> tuple[int, int]:
     """How long a run takes, roughly (minutes, from and to)."""
     if level == "smoke":
@@ -499,7 +505,7 @@ def screenshot(conn, result_id: int) -> bytes | None:
     return bytes(row[0]) if row and row[0] is not None else None
 
 
-_re_choice = __import__("re").compile(r"^  (smoke|full|backup-restore|backup|restore|failed|watch|stop|api|delete|prune|summary|clean)\s{2,}(.*)$")
+_re_choice = __import__("re").compile(r"^  (smoke|quick|full|backup-restore|backup|restore|failed|watch|stop|api|delete|prune|summary|clean)\s{2,}(.*)$")
 
 
 def test_entry(help_text: str) -> dict:

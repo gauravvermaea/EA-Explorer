@@ -508,7 +508,7 @@ $ {eax} import --all
 > Checks that Docker is running and the config and compose files are valid. Starts nothing.
 $ {eax} check
 
-### test [smoke|full|api-scenario|story|jobs|mcp|reports|security|performance|attack|sonar [--keep|--open|--reset]|backup|backup-restore|restore|jenkins [--only NAMES]|commands [--only NAMES]|failed [run] [--warnings]|watch [run] [--log|--browser]|stop [run]|api <method> <path>|delete <run|all> [--older-than DAYS]|prune <run|full-N|all> [--older-than DAYS]|summary [full-N]|tutorials [--film]|clean] [--yes]
+### test [smoke|quick|full|api-scenario|story|jobs|mcp|reports|security|performance|attack|sonar [--keep|--open|--reset]|backup|backup-restore|restore|jenkins [--only NAMES]|commands [--only NAMES]|failed [run] [--warnings]|watch [run] [--log|--browser]|stop [run]|api <method> <path>|delete <run|all> [--older-than DAYS]|prune <run|full-N|all> [--older-than DAYS]|summary [full-N]|tutorials [--film]|clean] [--yes]
 > Test this installation: smoke or full; only what failed last time; or delete the test data.
 The same two tests as System Admin > Tools > Self-test (owner, 12 Nov 2026, D592: "Smoke or Full. Not too many
 options"); a run started in either place shows in both. Each run first removes any test data earlier runs left
@@ -518,6 +518,10 @@ It prepares the test container first (seconds when it is current; the first time
 and IT Admins.
   smoke   (the default) a few minutes: every role signs in, every main area answers, every page opens and the key
           journeys run once.
+  quick   at most 15 minutes (D1190): every API endpoint as every role, every page and journey in a headless browser,
+          the database checks, the job queue and MCP. At 15 minutes it is stopped, whatever it is doing, and what ran is
+          its report; it then ends with a failure, as it did not finish. More than the smoke test, far less than full:
+          no API scenarios, story, tutorials, security scans, reports, backups or anything after the self-test.
   full    everything but the benchmark (D823): first eax dev check (lint, the unit tests and their coverage, the
           documents; --no-dev-check leaves it out), then every API endpoint as every role (allowed and refused), the
           database checks, security, then

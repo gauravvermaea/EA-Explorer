@@ -54,8 +54,15 @@ function took(r) {
   return s < 90 ? `${s} s` : `${Math.round(s / 60)} min`;
 }
 const what = (r) => (r.repeat_of ? `The failed checks of run ${r.repeat_of} again${r.repeat_warnings ? " (and its warnings)" : ""}`
-  : r.level === "smoke" ? "Smoke test" : r.suites.length >= 4 ? "Full test" : `Detailed: ${r.suites.join(", ")}`)
+  : r.level === "smoke" ? "Smoke test" : isQuick(r.suites) ? "Quick test" : r.suites.length >= 4 ? "Full test"
+  : `Detailed: ${r.suites.join(", ")}`)
   + (r.role ? ` · role ${r.role}` : "") + (r.area ? ` · area ${r.area}` : "") + (r.watch ? " · in a browser" : "");
+// the quick test's suites (D1190; the API's store.QUICK_SUITES, sent with the estimates as quick_suites)
+const QUICK_SUITES = ["api", "ui", "db", "jobs", "mcp"];
+function isQuick(suites) {
+  const s = [...(suites || [])].sort();
+  return s.length === QUICK_SUITES.length && [...QUICK_SUITES].sort().every((x, i) => x === s[i]);
+}
 const repeatable = (r) => r && !open_(r) && (r.failed > 0 || r.skipped > 0);
 
 // Run the failed ones again (R2.36, D605): a new run of only the checks that failed in run `id` (and its warnings if
@@ -297,9 +304,12 @@ function ManualStep({ step, onSaved }) {
 // ---------------------------------------------------------------- choosing and starting
 // Two choices only (owner, 12 Nov 2026, R2.0.1, D592: "Test from UI - Smoke or Full ... Not too many options"): a smoke test
 // or the full test (every suite: the API, the database, security, then every page and journey in a headless browser).
+// And the quick test between them (D1190; owner, 14 Dec 2026, 12:31: "Put it on the main page where can do full and smoke
+// tests"): at most 15 minutes, stopped there.
 // Each run starts its own test container, tests, reports and removes the container; it makes the data it needs itself.
 const CHOICES = [
   ["smoke", "Smoke test", "every role signs in, every main area answers, every page opens and the key journeys work once"],
+  ["quick", "Quick test", "more than the smoke test: every API endpoint as every role, every page and journey, the database, the job queue and MCP; stopped at 15 minutes, whatever it is doing"],
   ["full", "Full test", "everything: every API endpoint for every role, the database, security, then every page and journey in a browser"],
 ];
 
@@ -310,13 +320,14 @@ function Chooser({ data, onStarted }) {
   const [slow, setSlow] = useState(false);
   const [risky, setRisky] = useState(false);
   const runner = data.runner || {};
-  const est = (k) => (k === "smoke" ? data.estimates.smoke
+  const est = (k) => (k === "smoke" ? data.estimates.smoke : k === "quick" ? (data.estimates.quick || [7, 15])
     : SUITES.filter((x) => !x[3]).reduce((a, [s]) => [a[0] + data.estimates[s][0] - 1, a[1] + data.estimates[s][1] - 2], [1, 2]));
   const start = async () => {
     setBusy(true); setMsg("");
     try {
       const r = await apiFetch("/api/v1/admin/tests", { method: "POST", body: JSON.stringify({ ...(ask === "smoke"
-        ? { level: "smoke", suites: [] } : { level: "detailed", suites: SUITES.filter((x) => !x[3]).map(([k]) => k), risky }), live_slow: slow }) });
+        ? { level: "smoke", suites: [] } : ask === "quick" ? { quick: true }
+          : { level: "detailed", suites: SUITES.filter((x) => !x[3]).map(([k]) => k), risky }), live_slow: slow && ask !== "quick" }) });
       setMsg(r.message); setAsk(""); onStarted();
     } catch (e) { setMsg(e.message); setAsk(""); } finally { setBusy(false); }
   };
@@ -335,7 +346,7 @@ function Chooser({ data, onStarted }) {
           </div>))}
       </div>
       {msg && <p className="small">{msg}</p>}
-      <p className="quiet small">From the command line: <code>eax test smoke</code> or <code>eax test full</code> (the same runs; they show here too).</p>
+      <p className="quiet small">From the command line: <code>eax test smoke</code>, <code>eax test quick</code> or <code>eax test full</code> (the same runs; they show here too).</p>
       {/* the owner, 16 Nov 2026, 22:53: "In the testing page also mention and document to run backup and dr testing manually
           with the commands; call out it is not tested in this page" */}
       <section className="card self-test-elsewhere" aria-label="Backups and disaster recovery: not tested here">
@@ -365,7 +376,7 @@ function Chooser({ data, onStarted }) {
           <code>eax test full</code> from the command line runs the backup and restore test at its end.</p>
       </section>
       {ask && (
-        <Modal title={`Start the ${ask === "smoke" ? "smoke test" : "full test"} now?`} onClose={() => setAsk("")}
+        <Modal title={`Start the ${ask === "smoke" ? "smoke test" : ask === "quick" ? "quick test" : "full test"} now?`} onClose={() => setAsk("")}
           actions={<><button onClick={() => setAsk("")}>Cancel</button>
             <button className="primary" disabled={busy} onClick={start}>{busy ? "Starting..." : "Start now"}</button></>}>
           <p>It starts a test container of its own, tests, writes the report and removes the container. It takes about <b>{minutes(ask)}</b>
@@ -379,9 +390,10 @@ function Chooser({ data, onStarted }) {
             site sent and put back over itself, as content and as DR). About 30 to 60 minutes more.
             {!runner.risky_allowed && <span className="quiet"> Not on this installation: {runner.risky_why || "a laptop or an installation marked as a test one only"}.</span>}
           </label>}
-          <label className="check small"><input type="checkbox" checked={slow} onChange={(e) => setSlow(e.target.checked)} /> To be watched:
+          {ask === "quick" && <p className="small">It is stopped at <b>15 minutes</b>, whatever it is doing; what ran by then is its report.</p>}
+          {ask !== "quick" && <label className="check small"><input type="checkbox" checked={slow} onChange={(e) => setSlow(e.target.checked)} /> To be watched:
             slow motion, and pause after each step while someone has the Live browser open (Step, Continue); every journey's video and
-            trace kept (R5.20). Slower.</label>
+            trace kept (R5.20). Slower.</label>}
         </Modal>)}
     </section>
   );

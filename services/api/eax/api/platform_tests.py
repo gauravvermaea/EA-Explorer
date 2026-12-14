@@ -139,6 +139,9 @@ class Tests(MethodView):
                 "commands": _test_commands(),
                 "roles": store.TEST_ROLES, "areas": [{"code": c, "label": lbl} for c, lbl, _ in AREAS],
                 "estimates": {"smoke": store.estimate_minutes("smoke", []),
+                              "quick": (min(store.estimate_minutes("detailed", list(store.QUICK_SUITES))[0], store.QUICK_MINUTES),
+                                        store.QUICK_MINUTES),
+                              "quick_suites": list(store.QUICK_SUITES),
                               **{s: store.estimate_minutes("detailed", [s]) for s in SUITES},
                               "detailed_all": store.estimate_minutes("detailed", list(WEB_FULL_SUITES))}}
 
@@ -161,6 +164,9 @@ class Tests(MethodView):
                 suites = [x for x in suites if x != "restore"]
             journeys = store.clean_journeys(data.get("journeys"))
             pages_only = bool(data.get("pages_only"))
+            quick = bool(data.get("quick"))             # the quick test (D1190): its suites, stopped at its limit
+            if quick:
+                level, suites, journeys, pages_only = "detailed", list(store.QUICK_SUITES), [], False
             if journeys or pages_only:                  # a journey or the page sweep: the browser suite (D577)
                 level, suites = "detailed", ["ui"]
         except ValueError as exc:
@@ -189,6 +195,7 @@ class Tests(MethodView):
                 "live_slow": bool(data.get("live_slow")) and "ui" in suites,      # to be watched (R5.20)
                 "risky": risky, "replication": replication,
                 "film": bool(data.get("film")) and "tutorials" in suites,          # the tutorials filmed, only when asked (D1133)
+                "limit_minutes": store.QUICK_MINUTES if quick else 0,             # the quick test's limit (D1190)
                 **{f"bench_{k}": data.get(f"bench_{k}") for k in ("size", "users", "minutes") if data.get(f"bench_{k}")}}
         from ..testing import waiter
         if waiter.platform_managed():          # no Docker socket (R2.44, D635): the always-on runner service takes it
@@ -210,6 +217,8 @@ class Tests(MethodView):
                 store.set_state(conn, run_id, state="error", message=f"Could not start: {msg}")
             abort(503, message=f"The self-test could not start: {msg}")
         lo, hi = store.estimate_minutes(level, suites, watch)
+        if quick:                                     # never longer than its limit (D1190)
+            lo, hi = min(lo, store.QUICK_MINUTES), store.QUICK_MINUTES
         if build_first:
             return {"run_id": run_id, "message": f"Preparing the test runner (the first time 5 to 15 minutes), then the run: about {lo} to {hi} minutes."}
         return {"run_id": run_id, "message": f"Started: about {lo} to {hi} minutes."}

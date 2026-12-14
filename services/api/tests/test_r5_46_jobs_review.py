@@ -113,7 +113,7 @@ def test_the_self_test_has_a_jobs_item():
     web = (REPO / "services" / "web" / "src" / "TestRuns.jsx").read_text(encoding="utf-8")
     assert '["jobs", "Jobs",' in web
     assert '"jobs"' in (REPO / "eaxcli" / "commands.py").read_text()
-    assert "### test [smoke|full|api-scenario|story|jobs|" in (REPO / "eaxcli" / "help.txt").read_text()
+    assert "### test [smoke|quick|full|api-scenario|story|jobs|" in (REPO / "eaxcli" / "help.txt").read_text()
 
 
 def test_the_jobs_page_says_why_a_job_waits_and_offers_mark_stopped():

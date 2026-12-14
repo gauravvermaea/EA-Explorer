@@ -37,6 +37,14 @@ SUITES = ("api", "api-scenario", "ui", "story", "tutorials", "db", "jobs", "mcp"
 # only when asked for by name, never in the full test (owner, 15 Nov 2026: "I dont want full test to run performance test"; R5.29)
 ON_DEMAND = ("performance", "attack")            # by name only, never in the full test (R5.29, R8.2)
 FULL_SUITES = tuple(s for s in SUITES if s not in ON_DEMAND)
+# the quick test (D1190; owner, 14 Dec 2026, 12:30: "Is it possible to have something more than a smoke test but not full
+# test"; "I want the tests to run under 15 min"; "Build this quick test"; 12:31: "Put it on the main page where can do full and
+# smoke tests"): every API endpoint as every role, every page and journey in the browser, the database, the job queue and
+# MCP; never longer than QUICK_MINUTES: at the limit the run is stopped, and what ran is its report. The API keeps the same
+# list (eax/testing/store.py QUICK_SUITES; tests/test_d1190_quick_test.py keeps the two in step).
+QUICK_SUITES = ("api", "ui", "db", "jobs", "mcp")
+QUICK_MINUTES = 15
+LIMIT_MARGIN = 75                               # seconds before the limit the stop is asked: the runner is removed a minute later
 ALIASES = {"backup-restore": "restore"}   # R5.6-B1: eax runs it itself (eaxcli/backup_restore.py); a run leaves it out
 ZAP_IMAGE = os.environ.get("EAX_IMAGE_ZAP", "ghcr.io/zaproxy/zaproxy:2.16.1")     # R5.17: 2.15.0 was out of date
 TRIVY_IMAGE = os.environ.get("EAX_IMAGE_TRIVY", "aquasec/trivy:0.60.0")
@@ -705,8 +713,9 @@ def run_sequence(level: str, suites: list[str], role: str = "", area: str = "", 
                  by: str = "", trigger: str = "web", follow=None, journeys: list[str] | None = None,
                  pages_only: bool = False, repeat: int | None = None, warnings: bool = False,
                  bench: dict | None = None, live_slow: bool = False, risky: bool = False, replication: bool = False,
-                 film: bool = False) -> dict:
-    """The whole run: the runner, then (detailed with security) ZAP and Trivy, then collect. Returns {run_id, folder, code}."""
+                 film: bool = False, limit_minutes: int = 0) -> dict:
+    """The whole run: the runner, then (detailed with security) ZAP and Trivy, then collect. Returns {run_id, folder, code};
+    limited: true when limit_minutes (the quick test, D1190) ran out and the run was stopped."""
     say = follow or (lambda _m: None)
     with _lock:
         if current.get("busy"):
@@ -714,7 +723,7 @@ def run_sequence(level: str, suites: list[str], role: str = "", area: str = "", 
         current.clear()
         current.update(busy=True, started=time.time(), run_id=run_id, level=level, suites=suites, by=by, stop="")
     folder = time.strftime("%Y%m%dT%H%M%SZ", time.gmtime()) + (f"-run{run_id}" if run_id else "")
-    beating = memory = None
+    beating = memory = limiter = None
     if "attack" in suites or risky or replication:    # never against a real installation (R8.2, D927, D999)
         ok, why = attack_allowed()
         if not ok:
@@ -764,6 +773,8 @@ def run_sequence(level: str, suites: list[str], role: str = "", area: str = "", 
         cid = _start_runner(info, name, folder, cmd)
         current["container"] = cid
         say(f"the test runner started ({cid[:12]}); its output: runner-output.log")
+        if limit_minutes:                              # the quick test: stopped at its limit, whatever it is doing (D1190)
+            limiter = time_limit(limit_minutes, say)
         code, out = _wait(cid, follow, to_file=f"{WORK}/tests/{folder}/runner-output.log.part")
         say(f"the test runner ended with exit {code}")
         m = re.search(r"RUN_ID=(\d+)", out)
@@ -776,6 +787,8 @@ def run_sequence(level: str, suites: list[str], role: str = "", area: str = "", 
         except OSError:
             pass
         H["docker"]("rm", "-f", cid, timeout=60)
+        if limiter is not None:
+            limiter.cancel()
         if current.get("stop") and run_id:
             _collect(info, name, folder, run_id, ["--stopped", current["stop"]])
         elif run_id and code == 0 and ("SCANS_NEXT" in out or (repeat is None and level == "detailed"
@@ -795,7 +808,7 @@ def run_sequence(level: str, suites: list[str], role: str = "", area: str = "", 
                 os.rmdir(f"{WORK}/tests/{folder}")
             except OSError:
                 pass
-        return {"run_id": run_id, "folder": folder, "code": code}
+        return {"run_id": run_id, "folder": folder, "code": code, "limited": bool(limiter is not None and limiter.reached)}
     except Exception as exc:  # noqa: BLE001 - closes the run as an error, with the reason, when it was recorded
         say(f"ERROR: {exc}")
         if run_id:
@@ -813,12 +826,41 @@ def run_sequence(level: str, suites: list[str], role: str = "", area: str = "", 
                     say(f"removed {len(left)} test container(s) of this run still there: {', '.join(left)}")
             except Exception:  # noqa: BLE001, S110 - never in the way of closing the run
                 pass
+        if limiter is not None:
+            limiter.cancel()
         if beating is not None:
             beating.set()
         if memory is not None:
             memory.set()
         with _lock:
             current.update(busy=False, finished=time.time())
+
+
+class _Limit:
+    """The quick test's time limit (D1190): at started + minutes, less LIMIT_MARGIN, the run is asked to stop, as Stop on
+    the Self-test page does (the runner removed a minute later if it is still busy, the run closed as stopped)."""
+
+    def __init__(self, minutes: int, say) -> None:
+        self.minutes, self.say, self.reached = minutes, say, False
+        wait = max(1.0, float(current.get("started") or time.time()) + minutes * 60 - LIMIT_MARGIN - time.time())
+        self.timer = threading.Timer(wait, self.fire)
+        self.timer.daemon = True
+
+    def fire(self) -> None:
+        if current.get("busy") and not current.get("stop"):
+            self.reached = True
+            self.say(f"the {self.minutes}-minute limit is reached: the run is stopped; what ran is in the report")
+            stop({"by": f"the {self.minutes}-minute limit of the quick test"})
+
+    def cancel(self) -> None:
+        self.timer.cancel()
+
+
+def time_limit(minutes: int, say) -> _Limit:
+    """Starts the limit's clock (D1190)."""
+    lim = _Limit(minutes, say)
+    lim.timer.start()
+    return lim
 
 
 def memory_watch(folder: str, run_id: int, level: str, suites: list[str]):
@@ -896,6 +938,7 @@ def start(body: dict) -> dict:
         "warnings": bool(body.get("warnings")), "live_slow": bool(body.get("live_slow")),
         "risky": bool(body.get("risky")), "replication": bool(body.get("replication")),   # D927, D999: checked in run_sequence
         "film": bool(body.get("film")),                # the tutorials filmed, only when asked (D1133)
+        "limit_minutes": max(0, min(int(body.get("limit_minutes") or 0), 240)),   # the quick test's limit (D1190)
         "bench": {k: body.get(f"bench_{k}") for k in ("size", "users", "minutes") if body.get(f"bench_{k}")}}, daemon=True).start()
     return {"run_id": int(body.get("run_id") or 0), "suites": suites, "message": "The self-test is starting."}
 
@@ -918,6 +961,9 @@ def cli(args: list[str]) -> int:
     full = "full" in args
     if full:
         args = [a for a in args if a != "full"] + ["--detailed"]
+    quick = "quick" in args and not full               # the quick test (D1190): its suites, at most QUICK_MINUTES
+    if quick:
+        args = [a for a in args if a != "quick"] + ["--suite", ",".join(QUICK_SUITES)]
     args = [a for a in args if a != "smoke"]
     level = "detailed" if "--detailed" in args else "smoke"
     picked = [args[i + 1] for i, a in enumerate(args) if a in ("--suite", "--suites") and i + 1 < len(args)]
@@ -962,7 +1008,9 @@ def cli(args: list[str]) -> int:
         suites, level = ["ui"], "detailed"
     if picked and level == "smoke":
         level = "detailed"                            # choosing suites means the detailed tests
-    shown = "smoke test" if level == "smoke" else "full test" if set(FULL_SUITES) <= set(suites) else f"detailed ({', '.join(suites)})"
+    shown = (f"quick test (every API endpoint as every role, every page and journey, the database, the job queue and MCP; "
+             f"at most {QUICK_MINUTES} minutes: stopped there, what ran is the report)") if quick \
+        else "smoke test" if level == "smoke" else "full test" if set(FULL_SUITES) <= set(suites) else f"detailed ({', '.join(suites)})"
     if "attack" in suites and set(FULL_SUITES) <= set(suites):
         shown = ("full test, with the attack test (an hour or two more: ZAP full scan, API fuzzing, Nuclei, Semgrep "
                  "and Gitleaks, each brought up to date first)")
@@ -1003,9 +1051,13 @@ def cli(args: list[str]) -> int:
         return 2
     r = run_sequence(level, suites, role, area, False, by="eax test", trigger="ci" if "--ci" in args else "eax",
                      follow=lambda line: print(line, flush=True), journeys=journeys, pages_only=pages_only, bench=bench,
-                     risky=risky, replication=replication, film=film)
+                     risky=risky, replication=replication, film=film, limit_minutes=QUICK_MINUTES if quick else 0)
     if r.get("error"):
         print(f"The self-test could not finish: {r['error']}")
+        return 1
+    if r.get("limited"):                               # the quick test ran out of time (D1190): not finished, so not passed
+        print(f"Self-test {r['run_id']} reached the quick test's {QUICK_MINUTES}-minute limit and was stopped: what ran is in "
+              f"the report, work/tests/{r['folder']}/report.html", flush=True)
         return 1
     print(f"Self-test {r['run_id']} {'passed' if r['code'] == 0 else 'FAILED'}. Report: work/tests/{r['folder']}/report.html",
           flush=True)
