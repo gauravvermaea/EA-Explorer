@@ -66,4 +66,4 @@ def test_without_youtube_every_video_is_a_file_to_download(tmp_path, monkeypatch
     got = W._video_html(W.Page("videos.html", "Videos", "", "videos.html"), [])
     assert "Can't reach YouTube?" in got and f'href="{W.VIDEO_FILES}"' in got
     page = W._video_html(W.Page("how-do-i/tag-a-model.html", "Tag a model", "Body", "how-do-i/index.html"))
-    assert f'href="{W.VIDEO_FILES}/tree/main/videos/how-do-i/tag-a-model"' in page and "Download the video" in page
+    assert W.VIDEO_FILES not in page   # the Videos page only (owner, 17:31)

@@ -250,8 +250,8 @@ SHOTS = SRC / "shots"
 DOCUMENTS = ROOT / "documents"          # the printed guides, made by eax site pdfs (D783, D785, D790)
 MANUALS = ROOT / "docs" / "manuals" / "manuals.json"
 YOUTUBE = "https://www.youtube.com/@ea-explorer-os"
-# Every video also as a file, for machines that cannot reach YouTube (a DMS, an intranet) (owner, 14 Dec 2026, 17:27:
-# "in the website videos put if you cant access youtube all videos are in this link")
+# Every video also as a file, for machines that cannot reach YouTube (a DMS, an intranet), linked on the Videos page only
+# (owner, 14 Dec 2026, 17:27, 17:31: "Lets just have them linked to Videos page on our website for someone to download")
 VIDEO_FILES = "https://github.com/gauravvermaea/EA-Explorer-Videos"
 VIDEOS = ROOT / "docs" / "site" / "videos.json"   # a How do I page's video, once it is out: {"tag-a-model": "https://..."}
 GITHUB = "https://github.com/gauravvermaea/EA-Explorer"
@@ -989,7 +989,7 @@ def _videos_page(pages: list[Page]) -> str:
     no_youtube = (f'<p class="note video-files"><strong>Can\'t reach YouTube?</strong> Every video is also a file you can '
                   f'download, with its subtitles and transcript, to watch offline or put on your intranet or document '
                   f'management system: <a href="{VIDEO_FILES}" target="_blank" rel="noopener">{VIDEO_FILES[8:]} ↗</a> '
-                  f'(Code › Download ZIP, then open index.html: every video in tabs; CC BY 4.0).</p>')
+                  f'(Code › Download ZIP; CC BY 4.0).</p>')
     secs = {sec.get("title", ""): [k for k in sec.get("videos", []) if k in named] for sec in data.get("sections") or []}
     first = [k for k in ("01-introduction", "the-story") if k in named]
     out = [no_youtube] + ([_grid([named[k] for k in first], "Start here", "start-here")] if first else [])
@@ -1038,8 +1038,7 @@ def _video_html(page: Page, pages: list[Page] | None = None) -> str:
         if not url:
             return ""
         link = (f'<p class="video"><a href="{html.escape(url)}" target="_blank" rel="noopener">Watch the video on '
-                f'YouTube ↗</a> · No YouTube? <a href="{VIDEO_FILES}/tree/main/videos/how-do-i/{page.out[9:-5]}" '
-                f'target="_blank" rel="noopener">Download the video ↗</a></p>')
+                f'YouTube ↗</a></p>')
         return (_grid([{"title": page.title, "url": url}]) if SV.youtube_id(url) else "") + link
     if page.out == "videos.html":
         lists = playlists()
@@ -1127,7 +1126,6 @@ def render(page: Page, pages: list[Page], sources: dict[str, str]) -> str:
   <span>EA Explorer: free and open source (AGPL-3.0).</span>
   <span class="site-build" data-version="{html.escape(version())}">Version {html.escape(version())}</span>
   <a href="{YOUTUBE}" target="_blank" rel="noopener">Videos on YouTube ↗</a>
-  <a href="{VIDEO_FILES}" target="_blank" rel="noopener">The videos to download ↗</a>
   <a href="{DEPLOY}" target="_blank" rel="noopener">Install it: the deploy page ↗</a>
   <a href="{GITHUB}" target="_blank" rel="noopener">The code on GitHub ↗</a>
   <span class="printed-from">Printed from the EA Explorer website: {html.escape(page.out)}</span>
