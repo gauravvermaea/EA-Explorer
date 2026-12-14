@@ -208,7 +208,9 @@ def test_the_codespace_is_made_and_started_by_the_lab_script():
     assert all(watch.get(f"**/{d}/**") for d in ("work", "logs", "library", "backups"))   # the editor stays connected
     # D1174, D1179: prepared while it is made; EA Explorer started in the background at every start, so nothing waits
     # for the editor (in a browser it may never connect); the editor, when it connects, only shows how far it has got
-    assert dc["postCreateCommand"] == "bash lab/start.sh prepare" and dc["postStartCommand"] == "bash lab/start.sh background"
+    # D1188: the newest Lab scripts first, so a codespace from an older prebuild never runs an older start
+    assert dc["postCreateCommand"] == "git pull --ff-only -q || true; bash lab/start.sh prepare"
+    assert dc["postStartCommand"] == "git pull --ff-only -q || true; bash lab/start.sh background"
     assert dc["postAttachCommand"] == "bash lab/start.sh watch"
     # D1185: the images fetched in onCreateCommand, which a GitHub prebuild runs, with no eax init (no shared passwords)
     assert dc["onCreateCommand"] == "bash lab/start.sh prebuild"

@@ -1,5 +1,5 @@
 {
-  "//": "The Lab (Release 19, D1171, D1174): EA Explorer to try in the browser, in a GitHub Codespace on the person's own account. Made by EA Explorer's tools/deploy_repo.py from deploy/repo/.devcontainer/lab/devcontainer.json: change it there. Opened by the Launch the Lab button on the website and the deploy page (https://codespaces.new/gauravvermaea/EA-Explorer-Deploy?devcontainer_path=.devcontainer/lab/devcontainer.json). Prepared while the codespace is made; EA Explorer starts when the editor connects, in a terminal you can see (D1174); sshd lets gh codespace ssh and logs reach it. The editor does not watch or search work/, logs/, library/ or backups/ (EA Explorer writes there all the time, and work/tools holds a Python of tens of thousands of files), so it stays connected; EA Explorer starts by itself in the background at every start of the codespace, its tab opening at once on the starting page, so nothing depends on the editor connecting (D1179). The images are fetched in onCreateCommand, so a GitHub prebuild of this configuration carries them (D1185).",
+  "//": "The Lab (Release 19, D1171, D1174): EA Explorer to try in the browser, in a GitHub Codespace on the person's own account. Made by EA Explorer's tools/deploy_repo.py from deploy/repo/.devcontainer/lab/devcontainer.json: change it there. Opened by the Launch the Lab button on the website and the deploy page (https://codespaces.new/gauravvermaea/EA-Explorer-Deploy?devcontainer_path=.devcontainer/lab/devcontainer.json). Prepared while the codespace is made; EA Explorer starts when the editor connects, in a terminal you can see (D1174); sshd lets gh codespace ssh and logs reach it. The editor does not watch or search work/, logs/, library/ or backups/ (EA Explorer writes there all the time, and work/tools holds a Python of tens of thousands of files), so it stays connected; EA Explorer starts by itself in the background at every start of the codespace, its tab opening at once on the starting page, so nothing depends on the editor connecting (D1179). The images are fetched in onCreateCommand, so a GitHub prebuild of this configuration carries them (D1185). Each codespace takes the newest Lab scripts first (git pull), so one made from an older prebuild never runs an older start (D1188).",
   "name": "EA Explorer Lab",
   "image": "mcr.microsoft.com/devcontainers/base:ubuntu-24.04",
   "features": {
@@ -36,8 +36,8 @@
     "onAutoForward": "ignore"
   },
   "onCreateCommand": "bash lab/start.sh prebuild",
-  "postCreateCommand": "bash lab/start.sh prepare",
-  "postStartCommand": "bash lab/start.sh background",
+  "postCreateCommand": "git pull --ff-only -q || true; bash lab/start.sh prepare",
+  "postStartCommand": "git pull --ff-only -q || true; bash lab/start.sh background",
   "postAttachCommand": "bash lab/start.sh watch",
   "customizations": {
     "codespaces": {
