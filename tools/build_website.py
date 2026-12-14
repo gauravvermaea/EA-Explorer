@@ -231,6 +231,12 @@ def _lab_button(page) -> str:
     return f'<a class="launch-lab" href="{_rel(page.out, "lab.html")}">Launch the Lab</a>'
 
 
+def _deploy_button() -> str:
+    """The deploy page from every page's top bar, beside Launch the Lab (D1192; owner, 14 Dec 2026, 15:43: "Can the main
+    website have a deploy page as well?", answered "Deploy button in top bar")."""
+    return f'<a class="launch-deploy" href="{DEPLOY}" target="_blank" rel="noopener">Deploy ↗</a>'
+
+
 def _theme_pick() -> str:
     return ('<label class="theme-pick"><span>Theme</span><select aria-label="The website\'s theme">'
             '<option value="">Your computer\'s</option>'
@@ -1093,7 +1099,7 @@ def render(page: Page, pages: list[Page], sources: dict[str, str]) -> str:
   <form class="search" role="search" action="{_rel(page.out, 'search.html')}">
     <input type="search" name="q" placeholder="Search the site" aria-label="Search the site">
   </form>
-  <div class="top-right">{_theme_pick()}{_lab_button(page)}</div>
+  <div class="top-right">{_theme_pick()}<div class="top-buttons">{_lab_button(page)}{_deploy_button()}</div></div>
 </header>
 <main id="main" class="page">
   <article>

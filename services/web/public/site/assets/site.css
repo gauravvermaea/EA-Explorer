@@ -188,6 +188,9 @@ p.cross { margin: 0 0 12px; }
 .top-right { display: flex; flex-direction: column; align-items: flex-end; gap: 6px; }
 a.launch-lab { display: inline-block; padding: 5px 12px; border-radius: 6px; background: var(--accent); color: #fff; text-decoration: none; font-size: 14px; font-weight: 600; }
 a.launch-lab:hover { filter: brightness(1.1); }
+.top-buttons { display: flex; gap: 8px; }
+a.launch-deploy { display: inline-block; padding: 4px 11px; border-radius: 6px; border: 1px solid var(--accent); color: var(--accent); text-decoration: none; font-size: 14px; font-weight: 600; }
+a.launch-deploy:hover { background: var(--accent); color: #fff; }
 .lab-notice { border: 1px solid var(--accent); background: var(--accent-soft); border-radius: 8px; padding: 14px 18px; margin: 16px 0; }
 .lab-notice ul { margin: 6px 0 12px 20px; padding: 0; }
 a.lab-go { display: inline-block; padding: 9px 16px; border-radius: 8px; background: var(--accent); color: #fff; text-decoration: none; font-weight: 600; }
