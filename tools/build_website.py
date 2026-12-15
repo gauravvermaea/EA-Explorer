@@ -175,6 +175,15 @@ LAB_SHOTS = (
 )
 
 
+# The Lab's own video (owner, 15 Dec 2026, 09:18: "the youtube video is published https://youtu.be/lZHBs1GXwKI for labs
+# Please immediately publish it"): opening the Lab in a real codespace, step by step; at the top of the Lab page and on the
+# home page (docs/site/video-places.json), and in Start here on the Videos page. Kept here, not only in the owner's
+# workbook, so a videos.json made again from it never drops it.
+LAB_VIDEO = {"title": "Open the Lab: EA Explorer in your browser", "url": "https://www.youtube.com/watch?v=lZHBs1GXwKI",
+             "id": "lZHBs1GXwKI"}
+LAB_VIDEO_KEY = "the-lab"
+
+
 def lab_shots() -> str:
     """The pictures of opening the Lab, those that are there (pure but for the folder)."""
     # numbered cards, each picture beside its words (owner, 14 Dec 2026, 17:42); no link to the picture itself: the
@@ -931,7 +940,10 @@ def playlists() -> dict[str, str]:
 def _published() -> dict:
     data = SV.load(VIDEOS)
     named = data.get("named") if isinstance(data.get("named"), dict) else {}
-    return {k: v for k, v in named.items() if isinstance(v, dict) and SV.youtube_id(v.get("url", ""))}
+    got = {k: v for k, v in named.items() if isinstance(v, dict) and SV.youtube_id(v.get("url", ""))}
+    # the Lab's video always there by its own name (owner, 15 Dec 2026), the workbook's entry when it has one
+    got[LAB_VIDEO_KEY] = next((v for v in got.values() if v.get("id") == LAB_VIDEO["id"]), dict(LAB_VIDEO))
+    return got
 
 
 def guide_videos() -> dict[str, list[dict]]:
@@ -995,7 +1007,7 @@ def _videos_page(pages: list[Page]) -> str:
                   f'management system: <a href="{VIDEO_FILES}" target="_blank" rel="noopener">{VIDEO_FILES[8:]} ↗</a> '
                   f'(Code › Download ZIP; CC BY 4.0).</p>')
     secs = {sec.get("title", ""): [k for k in sec.get("videos", []) if k in named] for sec in data.get("sections") or []}
-    first = [k for k in ("01-introduction", "the-story") if k in named]
+    first = [k for k in ("01-introduction", "the-story", LAB_VIDEO_KEY) if k in named]
     out = [no_youtube] + ([_grid([named[k] for k in first], "Start here", "start-here")] if first else [])
     out.append(_grid4([named[k] for k in secs.get("Overview", [])], "Overview", "overview",
                       "EA Explorer in a few minutes: what it is and what it does."))

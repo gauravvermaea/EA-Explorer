@@ -2,7 +2,16 @@
  "about": "The published videos, made from videos/EA Explorer YouTube videos.xlsx by eax site build (tools/site_videos.py, D1169); do not edit by hand.",
  "playlists": {},
  "videos": {
-  "accept-a-delivery": "https://www.youtube.com/watch?v=1Cq2hZfWKFc"
+  "accept-a-delivery": "https://www.youtube.com/watch?v=1Cq2hZfWKFc",
+  "accept-a-pairing": "https://www.youtube.com/watch?v=b9S1Hqdsf0Q",
+  "accept-a-record-as-the-board": "https://www.youtube.com/watch?v=EOR5kNFdp90",
+  "accept-an-answer": "https://www.youtube.com/watch?v=jB2ObGn5qPQ",
+  "acknowledge-an-alert": "https://www.youtube.com/watch?v=j97cy1NoFV4",
+  "add-a-calendar-event": "https://www.youtube.com/watch?v=qIPaG7-06gY",
+  "add-a-discovery-source": "https://www.youtube.com/watch?v=jDWPGPSkQc8",
+  "add-a-document-from-a-template": "https://www.youtube.com/watch?v=Ml9R3zTOrt4",
+  "add-a-kind-of-governance-record": "https://www.youtube.com/watch?v=rTvyjXThxH8",
+  "add-a-link-to-a-document": "https://www.youtube.com/watch?v=vv8ZUdhwjqw"
  },
  "guides": {
   "01-overview": [
@@ -417,6 +426,51 @@
    "title": "How do I accept a delivery",
    "url": "https://www.youtube.com/watch?v=1Cq2hZfWKFc",
    "id": "1Cq2hZfWKFc"
+  },
+  "accept-a-pairing": {
+   "title": "How do I accept a pairing on the receiving site",
+   "url": "https://www.youtube.com/watch?v=b9S1Hqdsf0Q",
+   "id": "b9S1Hqdsf0Q"
+  },
+  "accept-a-record-as-the-board": {
+   "title": "How do I accept a record as the architecture board",
+   "url": "https://www.youtube.com/watch?v=EOR5kNFdp90",
+   "id": "EOR5kNFdp90"
+  },
+  "accept-an-answer": {
+   "title": "How do I accept an answer to your question",
+   "url": "https://www.youtube.com/watch?v=jB2ObGn5qPQ",
+   "id": "jB2ObGn5qPQ"
+  },
+  "acknowledge-an-alert": {
+   "title": "How do I acknowledge an alert",
+   "url": "https://www.youtube.com/watch?v=j97cy1NoFV4",
+   "id": "j97cy1NoFV4"
+  },
+  "add-a-calendar-event": {
+   "title": "How do I add an event to the project calendar",
+   "url": "https://www.youtube.com/watch?v=qIPaG7-06gY",
+   "id": "qIPaG7-06gY"
+  },
+  "add-a-discovery-source": {
+   "title": "How do I add a source to a discovery project",
+   "url": "https://www.youtube.com/watch?v=jDWPGPSkQc8",
+   "id": "jDWPGPSkQc8"
+  },
+  "add-a-document-from-a-template": {
+   "title": "How do I add a document from a template",
+   "url": "https://www.youtube.com/watch?v=Ml9R3zTOrt4",
+   "id": "Ml9R3zTOrt4"
+  },
+  "add-a-kind-of-governance-record": {
+   "title": "How do I add your own kind of governance record",
+   "url": "https://www.youtube.com/watch?v=rTvyjXThxH8",
+   "id": "rTvyjXThxH8"
+  },
+  "add-a-link-to-a-document": {
+   "title": "How do I add a link to a document",
+   "url": "https://www.youtube.com/watch?v=vv8ZUdhwjqw",
+   "id": "vv8ZUdhwjqw"
   },
   "01-introduction": {
    "title": "EA Explorer in two minutes",

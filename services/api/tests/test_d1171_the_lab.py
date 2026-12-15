@@ -329,6 +329,25 @@ def test_the_lab_page_shows_what_opening_it_looks_like():
     assert "counter(lab)" in css and "max-height: 360px" in css
 
 
+def test_the_labs_video_plays_on_the_lab_page_the_home_page_and_the_videos_page():
+    """Owner, 15 Dec 2026, 09:18: "the youtube video is published https://youtu.be/lZHBs1GXwKI for labs Please
+    immediately publish it": at the top of the Lab page, on the home page and in Start here on the Videos page; kept in
+    the builder, so a videos.json made again from the owner's workbook never drops it."""
+    spec = importlib.util.spec_from_file_location("build_website_lab_video", REPO / "tools/build_website.py")
+    bw = importlib.util.module_from_spec(spec)
+    sys.modules["build_website_lab_video"] = bw
+    spec.loader.exec_module(bw)
+    assert bw.LAB_VIDEO["id"] == "lZHBs1GXwKI" and bw.LAB_VIDEO["url"].endswith("watch?v=lZHBs1GXwKI")
+    assert bw._published()[bw.LAB_VIDEO_KEY]["id"] == "lZHBs1GXwKI"
+    places = json.loads(_text("docs/site/video-places.json"))["pages"]
+    assert places["lab.html"] == [bw.LAB_VIDEO_KEY] and bw.LAB_VIDEO_KEY in places["index.html"]
+    for out in ("lab.html", "index.html"):
+        got = bw._video_html(bw.Page(out, "x", "", out))
+        assert 'data-video="lZHBs1GXwKI"' in got and "<iframe" not in got, out
+    videos = bw._video_html(bw.Page("videos.html", "Videos", "", "videos.html"), [])
+    assert 'data-video="lZHBs1GXwKI"' in videos.split('id="overview"')[0]
+
+
 def test_the_lab_never_shows_under_maintenance_while_it_starts():
     """Owner, 14 Dec 2026, 11:49: "I am still getting mantainance page"; 11:50: "can u please carefully look at code and
     see why mantaiancne page is on the lab?" (D1189). Two causes: the front door shows its own page for a 502 while the
