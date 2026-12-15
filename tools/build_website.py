@@ -249,6 +249,15 @@ def _deploy_button() -> str:
     return f'<a class="launch-deploy" href="{DEPLOY}" target="_blank" rel="noopener">Deploy in your own environment</a>'
 
 
+MANAGED = "https://www.linkedin.com/in/gaurav-verma-2b8b141b/"
+
+
+def _managed_button() -> str:
+    """Managed installation and services from every page's top bar, beside the Lab and Deploy (D1202; owner, 15 Dec
+    2026, 14:20: "can it be a bit more in face so people can see it quickly. Also post these on ... main website")."""
+    return f'<a class="launch-managed" href="{MANAGED}" target="_blank" rel="noopener">Managed service and hosting</a>'
+
+
 def _theme_pick() -> str:
     return ('<label class="theme-pick"><span>Theme</span><select aria-label="The website\'s theme">'
             '<option value="">Your computer\'s</option>'
@@ -1121,7 +1130,7 @@ def render(page: Page, pages: list[Page], sources: dict[str, str]) -> str:
   <nav class="sections" aria-label="The site">{_nav(page)}</nav>
   <div class="top-right"><form class="search" role="search" action="{_rel(page.out, 'search.html')}">
     <input type="search" name="q" placeholder="Search the site" aria-label="Search the site">
-  </form>{_theme_pick()}<div class="top-buttons">{_lab_button(page)}{_deploy_button()}</div></div>
+  </form>{_theme_pick()}<div class="top-buttons">{_lab_button(page)}{_deploy_button()}{_managed_button()}</div></div>
 </header>
 <main id="main" class="page">
   <article>
