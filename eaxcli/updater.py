@@ -58,6 +58,33 @@ DEPLOY_REPO = "https://github.com/gauravvermaea/EA-Explorer-Deploy"
 REGISTRY = "ghcr.io/gauravvermaea/eaexplorer-"
 OURS = ["api", "web", "backup", "library", "views", "ops", "drawio", "superset", "jenkins"]   # as eaxcli/images.py
 HEALTH_MINUTES = int(os.environ.get("EAX_UPDATE_HEALTH_MINUTES", "20"))
+# An HTTP call made inside a container (Env.exec_http, D1197): argv method, url, timeout; the body on stdin; one line of
+# JSON out, {"status", "body"}. The operations helper's token is read there, from its Docker secret, never passed in.
+HTTP_IN_CONTAINER = """
+import json, os, sys, urllib.error, urllib.request
+def token():
+    try:
+        with open('/run/secrets/EAX_OPS_TOKEN', encoding='utf-8') as f:
+            v = f.read().strip()
+        if v:
+            return v
+    except OSError:
+        pass
+    return os.environ.get('EAX_OPS_TOKEN', '')
+method, url, timeout = sys.argv[1], sys.argv[2], float(sys.argv[3])
+data = sys.stdin.buffer.read() or (b'' if method == 'POST' else None)
+headers = {'Content-Type': 'application/json'}
+if url.startswith('http://127.0.0.1:8090/'):
+    headers['X-Ops-Token'] = token()
+req = urllib.request.Request(url, data=data, method=method, headers=headers)
+try:
+    with urllib.request.urlopen(req, timeout=timeout) as r:
+        print(json.dumps({'status': r.status, 'body': r.read().decode('utf-8', 'replace')}))
+except urllib.error.HTTPError as e:
+    print(json.dumps({'status': e.code, 'body': e.read().decode('utf-8', 'replace')}))
+except OSError:
+    print(json.dumps({'status': 0, 'body': ''}))
+"""
 
 
 def now() -> str:
@@ -122,19 +149,52 @@ class Env:
         """Runs git in the installation's folder."""
         return R.git(*args, cwd=self.root)
 
+    def compose_cmd(self, args: list[str]) -> list[str]:
+        """docker compose for this installation, as a command."""
+        kind = self.setting("EAX_DEPLOYMENT", "laptop")
+        return ["docker", "compose", "--ansi", "never", "--progress", "plain", "--env-file", "work/eaexplorer.env",
+                *(["-p", self.project] if self.project else []),
+                "-f", "docker-compose.yml", "-f", f"deploy/compose/docker-compose.{kind}.yml", *args]
+
     def compose(self, args: list[str], log=None, timeout: int = 3600) -> None:
         """Runs docker compose for this installation."""
-        kind = self.setting("EAX_DEPLOYMENT", "laptop")
-        cmd = ["docker", "compose", "--ansi", "never", "--progress", "plain", "--env-file", "work/eaexplorer.env",
-               *(["-p", self.project] if self.project else []),
-               "-f", "docker-compose.yml", "-f", f"deploy/compose/docker-compose.{kind}.yml", *args]
-        code = self.run(cmd, timeout=timeout, log=log)
+        code = self.run(self.compose_cmd(args), timeout=timeout, log=log)
         if code:
             raise UpdateError(f"docker compose {args[0]} failed (exit {code})")
+
+    # -- run on the computer itself, not in a container (Windows, D1197): the helper and the API are on Docker's
+    # internal network, which this computer cannot reach by name, so each call goes through docker compose exec
+    @staticmethod
+    def on_host() -> bool:
+        """Whether this updater runs on the computer itself (eax update on Windows, D1197)."""
+        return os.environ.get("EAX_UPDATER_ON_HOST") == "1"
+
+    def exec_http(self, service: str, method: str, url: str, body: bytes | None, timeout: int) -> tuple[int, bytes]:
+        """An HTTP call made inside one of the installation's containers (D1197): (status, body); (0, b"") when the
+        container cannot be reached."""
+        cmd = self.compose_cmd(["exec", "-T", service, "python3", "-c", HTTP_IN_CONTAINER, method, url, str(timeout)])
+        try:
+            p = subprocess.run(cmd, cwd=self.root, input=body or b"", capture_output=True, timeout=timeout + 60)
+            got = json.loads(p.stdout.decode("utf-8", "replace").strip().splitlines()[-1]) if p.returncode == 0 else {}
+        except (OSError, subprocess.TimeoutExpired, ValueError, IndexError):
+            got = {}
+        return int(got.get("status") or 0), str(got.get("body") or "").encode("utf-8")
 
     # -- the operations helper and the API (on the backend network)
     def ops(self, method: str, path: str, body: dict | None = None, timeout: int = 30) -> dict:
         """A call to the operations helper."""
+        if self.on_host():
+            status, raw = self.exec_http("ops", method, "http://127.0.0.1:8090" + path,
+                                         json.dumps(body).encode() if body is not None else None, timeout)
+            if status == 0:
+                raise UpdateError("the operations helper is not reachable (docker compose exec ops)")
+            try:
+                got = json.loads(raw or b"{}")
+            except ValueError:
+                got = {}
+            if status >= 400:
+                raise UpdateError(f"the operations helper refused {path}: {got.get('message') or status}")
+            return got
         url = os.environ.get("EAX_OPS_URL", "http://ops:8090") + path
         token = os.environ.get("EAX_OPS_TOKEN") or self.setting("EAX_OPS_TOKEN", "eax-ops-laptop")
         data = json.dumps(body).encode() if body is not None else (b"" if method == "POST" else None)
@@ -168,6 +228,12 @@ class Env:
 
     def heartbeat(self) -> dict:
         """The API's heartbeat (version and state)."""
+        if self.on_host():
+            status, raw = self.exec_http("api", "GET", "http://127.0.0.1:8000/api/v1/heartbeat", None, 10)
+            try:
+                return json.loads(raw or b"{}") if status == 200 else {}
+            except ValueError:
+                return {}
         url = os.environ.get("EAX_API_URL", "http://api:8000") + "/api/v1/heartbeat"
         try:
             with urllib.request.urlopen(url, timeout=10) as r:  # noqa: S310 - this installation's API
@@ -325,6 +391,9 @@ class Updater:
             local = f"eaexplorer/{name}:{version}"
             if self.env.run(["docker", "image", "inspect", "--format", "{{.Id}}", local], timeout=60) == 0:
                 continue
+            if self.pack_dir():               # a release pack's images were loaded by eax upgrade --pack (D1196)
+                raise UpdateError(f"{local} is not in Docker: load the release pack's images first "
+                                  "(eax release-pack load <pack>), then eax update --retry.")
             remote = f"{reg}{name}:{version}"
             log(f"pulling {remote}")
             if self.env.run(["docker", "pull", "--quiet", remote], timeout=1800, log=log) != 0:
@@ -334,11 +403,30 @@ class Updater:
                 raise UpdateError(f"{remote} could not be named {local}")
 
     # ------------------------------------------------------------ one version's files
+    def pack_dir(self) -> Path | None:
+        """A release pack's copy in this installation (work/packs/<version>, eax upgrade --pack, D1196), or None."""
+        rel = (self.state or {}).get("pack") or ""
+        return (self.env.root / rel) if rel else None
+
+    def from_pack(self, ref: str, staging: Path) -> str:
+        """The files of one version from a release pack (no internet, D1196): its files/ copied to staging; its commit."""
+        pack = self.pack_dir()
+        meta = read_json(pack / "PACK.json", {}) or {}
+        if meta.get("tag") != ref:
+            raise UpdateError(f"The release pack in {pack} is of {meta.get('tag') or 'nothing'}, not {ref}.")
+        if not (pack / "files").is_dir():
+            raise UpdateError(f"The release pack in {pack} has no files/.")
+        shutil.copytree(pack / "files", staging)
+        return str(meta.get("commit") or "")
+
     def checkout(self, url: str, ref: str) -> str:
         """The files of one version in the installation folder; its commit."""
         if not R.TAG.match(ref):         # R5.6-U1: only a published release's tag, never a branch or a commit
             raise R.ReleaseError(f"{ref} is not a release: updates install only the tag of a published release "
                                  "(vX.Y.Z), never the main branch or a commit.")
+        if self.pack_dir() and (self.env.root / ".git").exists():
+            raise UpdateError("A release pack upgrades an installation made from the deploy repository (images from a "
+                              "registry); this one is a git checkout that builds its images: use eax update.")
         if (self.env.root / ".git").exists():
             self.env.git("fetch", "--quiet", "--no-tags", url, f"+refs/tags/{ref}:refs/tags/{ref}")
             sha = self.env.git("rev-parse", f"refs/tags/{ref}^{{commit}}").strip()
@@ -352,7 +440,7 @@ class Updater:
             return sha
         staging = self.dir / self.state["id"] / "staging"
         shutil.rmtree(staging, ignore_errors=True)
-        sha = R.export(url, ref, staging, cache=self.dir / "cache.git")
+        sha = self.from_pack(ref, staging) if self.pack_dir() else R.export(url, ref, staging, cache=self.dir / "cache.git")
         if S.trusted_keys(self.env.root):                # signed deployments (R5.10): checked before anything changes
             self._signed(ref, sha, staging)
         new = {p.relative_to(staging).as_posix() for p in staging.rglob("*") if p.is_file()}
@@ -441,7 +529,7 @@ class Updater:
                       "channel": request["channel"], "url": request["url"], "from": inst, "to": request["to"],
                       "steps": [{"ref": r, "status": "waiting"} for r in request["steps"]], "status": "running",
                       "started": now(), "finished": None, "backup": "", "error": "", "notes": request.get("notes", ""),
-                      "log": []}
+                      "pack": request.get("pack", ""), "log": []}
         (self.dir / self.state["id"]).mkdir(parents=True, exist_ok=True)
         self.save()
         self.log(f"update {self.state['id']} by {self.state['by']}: {inst.get('version')} -> {request['to']} on "

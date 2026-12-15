@@ -4,12 +4,12 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>S-04  Back up, restore and a disaster recovery drill · EA Explorer</title>
-<meta name="description" content="Take a backup, check it restores, set a schedule, and run a restore drill.">
+<meta name="description" content="Take a backup, check it, restore it, keep a DR pack off the machine, and prove recovery with a restore drill.">
 <link rel="canonical" href="https://gauravvermaea.github.io/EA-Explorer/tutorials/s-04-back-up-restore-and-a-disaster-recovery-drill.html">
 <meta property="og:type" content="website">
 <meta property="og:site_name" content="EA Explorer">
 <meta property="og:title" content="S-04  Back up, restore and a disaster recovery drill · EA Explorer">
-<meta property="og:description" content="Take a backup, check it restores, set a schedule, and run a restore drill.">
+<meta property="og:description" content="Take a backup, check it, restore it, keep a DR pack off the machine, and prove recovery with a restore drill.">
 <meta property="og:url" content="https://gauravvermaea.github.io/EA-Explorer/tutorials/s-04-back-up-restore-and-a-disaster-recovery-drill.html">
 <link rel="stylesheet" href="../assets/site.css">
 <link rel="stylesheet" href="../assets/themes.css">
@@ -33,7 +33,7 @@
   <article>
     <h1>S-04  Back up, restore and a disaster recovery drill</h1>
     <p class="page-tools"><button type="button" class="print">Print or save as PDF</button></p>
-    <p class="summary">Take a backup, check it restores, set a schedule, and run a restore drill.</p>
+    <p class="summary">Take a backup, check it, restore it, keep a DR pack off the machine, and prove recovery with a restore drill.</p>
     
     
     <nav class="toc" aria-label="On this page"><strong>On this page</strong><ul><li><a href="#finding-your-way">Finding your way</a></li><li><a href="#what-you-will-do">What you will do</a></li><li><a href="#before-you-start">Before you start</a></li><li><a href="#steps">Steps</a></li><li><a href="#check-your-work">Check your work</a></li><li><a href="#if-something-goes-wrong">If something goes wrong</a></li><li><a href="#what-next">What next</a></li></ul></nav>
@@ -42,24 +42,29 @@
 <p>Every tutorial starts here. Read it once; come back when you are stuck.</p>
 <ul><li><strong>Find anything.</strong> Press <strong>/</strong> or <strong>Ctrl+K</strong> on any screen and type part of a name: a screen, a menu item, a model, a project or an entity. It lists what matches as you type, with where each one is; near spellings work. Choose one to go there.</li><li><strong>Get to a screen.</strong> The steps name the way in, from the top of EA Explorer: <strong>Model Admin › Wizards</strong> means open Model Admin, then Wizards. If you cannot see it, search for its last word with <strong>/</strong>. Most work happens inside a model or a project: check the one you opened is the one the tutorial names.</li><li><strong>A tab or a button is missing.</strong> What you see depends on your roles. In EA Explorer Lite you hold every role. On a shared installation, ask your System Admin for the role the tutorial's "Before you start" names.</li><li><strong>Search across every model.</strong> Search everything (search for it with <strong>/</strong>) finds entities in every model you can read, by name, ID, description, tag or value, with filters for model and type.</li><li><strong>Open what you found.</strong> Right-click an entity (a row, a card, a link) to open it, change it, see its relationships or its history.</li><li><strong>Read about a screen.</strong> <strong>Documentation</strong>, beside your name at the top, opens EA Explorer's help: How do I pages for every task, guides and concepts. The same pages are on the website.</li><li><strong>Nothing is lost by trying.</strong> Changes are yours until you commit them, a load from Excel can be undone as a whole, and the tutorials use the Protea sample data, not your own.</li></ul>
 <h2 id="what-you-will-do">What you will do</h2>
-<p>Take a backup, prove it restores, set the schedule, and run a restore drill: a backup you have never restored is a hope, not a backup.</p>
+<p>Take a backup, check it, restore from it, make a DR pack to keep off the machine, and run a restore drill. A backup you have never restored is a hope, not a backup.</p>
 <h2 id="before-you-start">Before you start</h2>
-<ul><li>The full EA Explorer (S-01), as a System Admin, and access to the machine.</li><li>No starting file.</li></ul>
+<ul><li>The full EA Explorer (S-01), as a System Admin, and a command window in its folder on the machine.</li><li>A folder outside the EA Explorer folder for the DR pack (another disk, or a share), with room for a full backup.</li><li>No starting file.</li></ul>
 <h2 id="steps">Steps</h2>
-<ol><li>Open <strong>System Admin &gt; Backups</strong>, <strong>Back up now</strong>, tag <strong>before the tutorial</strong>. It runs in the background.</li><li>On the machine: <code>eax verify</code>. Read the result: each database and the files compared.</li><li>Open a kind's schedule: set the time and how many to keep. <strong>Save</strong>.</li><li>Open <strong>System Admin &gt; Disaster recovery</strong>, <strong>Restore drill</strong>, pick your backup. Read the report; look at the restored copy it leaves running.</li></ol>
+<h3 id="a-backup-checked">A backup, checked</h3>
+<ol><li>Open <strong>System Admin &gt; Backups and recovery &gt; Backups</strong> and press <strong>Back up now</strong>. It runs in the background; the list shows it when it is done. On the machine the same is <code>eax backup before-the-tutorial</code> (the tag names it).</li><li>On the machine: <code>eax backups before-the-tutorial</code> lists it; <code>eax check-backup before-the-tutorial</code> opens every file in it and checks its fingerprint. It ends with 0 when all is right. It reads only; nothing changes.</li><li>Set a schedule: on the <strong>Backups</strong> tab, a kind's <strong>Change...</strong>: the time and how many to keep. <strong>Save</strong>.</li></ol>
+<h3 id="a-restore">A restore</h3>
+<ol><li>Make a small change you will see go away: add an entity called <strong>Restore tutorial</strong> to any model.</li><li>On the machine: <code>eax restore before-the-tutorial --what full</code>. It lists what it will put back and asks you to type RESTORE. A backup of the state now is taken first, so a restore can itself be undone.</li><li>Open EA Explorer again: <strong>Restore tutorial</strong> is gone; what was there before the backup is back. <strong>System Admin &gt; Backups and recovery &gt; Restores</strong> shows the restore and its log.</li></ol>
+<h3 id="a-dr-pack-and-a-drill">A DR pack and a drill</h3>
+<ol><li><code>eax dr-pack D:\dr-packs\tutorial</code>: a full backup, the version, the settings file and the code, each with a checksum, and the fingerprint of every table and file. It holds every password: keep it safe, away from this machine.</li><li>The drill proves it: on Windows `dr\eax-drill.ps1 -Install C:\EA-Explorer -Dr C:\EA-dr -Temp C:\EA-dr-temp -SmokeAfter -Strict -ThenBack<code>; on Linux </code>bash dr/eax-drill.sh --install /srv/ea-explorer --dr /srv/ea-dr --temp /srv/ea-dr-temp --smoke-after --strict --then-back`. It takes a backup, builds a copy beside the installation, restores it, signs in, compares every table and file, runs the smoke test on the copy, then starts the installation again. Note the time it took: that is your time to recover.</li><li>On a new machine, the DR pack becomes EA Explorer again: `dr\eax-dr.ps1 -Pack D:\dr-packs\tutorial -Install C:\EA-Explorer<code> (Linux: </code>bash dr/eax-dr.sh --pack /srv/dr-packs/tutorial --install /srv/ea-explorer`). It checks the pack, builds EA Explorer from the pack's own code and compares every table and file with the pack.</li></ol>
 <h2 id="check-your-work">Check your work</h2>
-<p>The backup verifies, the schedule is set, and the drill's report says the restore worked.</p>
+<ul><li><code>eax check-backup before-the-tutorial</code> ends with 0.</li><li>The restore took <strong>Restore tutorial</strong> away.</li><li>The drill's report (work/tests/drill-&lt;time&gt;/) says the restore, the sign-in, the comparison and the smoke test passed.</li></ul>
 <h2 id="if-something-goes-wrong">If something goes wrong</h2>
-<ul><li><strong>Verify fails.</strong> It says which part: take a new backup and verify again.</li></ul>
+<ul><li><strong>A check fails.</strong> It says which file: take a new backup and check that one.</li><li><strong>The restore stops.</strong> Nothing live changes until all is restored cleanly; read <code>eax restore-log &lt;id&gt;</code> and run it again once put right.</li><li><strong>The drill fails.</strong> Its report says the step; the installation is started again either way.</li></ul>
 <h2 id="what-next">What next</h2>
-<p>S-05 upgrades. To read more: <a href="../how-do-i/back-up-now.html">Take a backup now</a>, <a href="../how-do-i/check-a-backup-restores.html">Check a backup restores</a>, <a href="../how-do-i/set-a-backup-schedule.html">Set when backups are taken</a>, <a href="../how-do-i/run-a-restore-drill.html">Run a restore drill</a>.</p>
+<p>S-05 upgrades, with a DR pack made first. To read more: <a href="../how-do-i/back-up-now.html">Take a backup now</a>, <a href="../how-do-i/check-a-backup-restores.html">Check a backup restores</a>, <a href="../how-do-i/set-a-backup-schedule.html">Set when backups are taken</a>, <a href="../how-do-i/restore-everything.html">Restore everything from a backup</a>, <a href="../how-do-i/make-a-dr-pack.html">Make a DR pack</a>, <a href="../how-do-i/run-a-restore-drill.html">Run a restore drill</a>, <a href="../how-do-i/run-the-lifecycle-test.html">Run the lifecycle test</a>.</p>
     <p class="lab-fit no"><strong>Needs the full EA Explorer:</strong> backups, restores and the recovery drill are not in the Lab. Install it from <a href="https://gauravvermaea.github.io/EA-Explorer-Deploy/">the deploy page</a>.</p><aside class="tutorial-files"><strong>Files for this tutorial</strong><p>None: it starts from what you already have.</p></aside><nav class="tutorial-nav"><a href="s-03-users-roles-and-access.html">Before: S-03 Users, roles and access</a><a href="system-admin.html">All of System administrator</a><a href="s-05-upgrade-and-roll-back.html">Next: S-05 Upgrade and roll back</a></nav>
     
   </article>
 </main>
 <footer class="foot">
   <span>EA Explorer: free and open source (AGPL-3.0).</span>
-  <span class="site-build" data-version="19.0.2">Version 19.0.2</span>
+  <span class="site-build" data-version="19.5.0">Version 19.5.0</span>
   <a href="https://www.youtube.com/@ea-explorer-os" target="_blank" rel="noopener">Videos on YouTube ↗</a>
   <a href="https://gauravvermaea.github.io/EA-Explorer-Deploy/" target="_blank" rel="noopener">Install it: the deploy page ↗</a>
   <a href="https://github.com/gauravvermaea/EA-Explorer" target="_blank" rel="noopener">The code on GitHub ↗</a>

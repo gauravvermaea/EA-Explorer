@@ -84,7 +84,7 @@ def test_lite_uses_passwords_only():
 def test_init_makes_lites_passwords_and_asks_no_name():
     text = (REPO / "eaxcli" / "main.py").read_text(encoding="utf-8")
     init = text[text.index("def init(rest"):text.index("BASE_ASK = ")]
-    assert 'kind_ not in ("laptop", "lite")' in init                         # no host name asked
+    assert 'kind_ not in ("laptop", "lite", "lab")' in init                  # no host name asked (the Lab too, D1171)
     assert 'if kind_ == "lite":' in init and "_ask_base_folder()" in init     # no base folder asked for Lite
     assert 'if kind_ != "laptop":' in init                                    # passwords made for Lite as for a server
 
@@ -253,7 +253,7 @@ def test_the_lite_install_finds_or_installs_docker_and_shows_no_password():
 
 def test_the_deploy_page_has_a_lite_tile_and_guide():
     page = (REPO / "deploy" / "repo" / "index.html").read_text(encoding="utf-8")
-    assert '{ id: "lite", guides: ["lite"], title: "EA Explorer Lite"' in page and "function renderLite()" in page
+    assert '{ id: "lite", guides: ["lite", "lab"], title: "EA Explorer Lite"' in page   # the Lab's guide too (D1171) and "function renderLite()" in page
     assert 'basicDownload("cmd", "lite", liteVersion())' in page                 # D1088
     sys.path.insert(0, str(REPO))
     from eaxcli import setup as S

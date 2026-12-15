@@ -55,6 +55,19 @@ def test_a_pass_and_a_skip_are_as_before(tmp_path):
     assert [R.word(r["ok"]) for r in t.results] == ["pass", "skip"] and R.word(False) == "FAIL" and R.word(R.WARN) == "warn"
 
 
+def _deploy_files(f: Path) -> None:
+    """The files tools/deploy_repo.py makes that the release test reads (D1200): the compose file, eax images, the installers."""
+    sys.path.insert(0, str(REPO / "tools"))
+    import deploy_repo as D
+    (f / "downloads").mkdir(parents=True, exist_ok=True)
+    (f / "eaxcli").mkdir(parents=True, exist_ok=True)
+    (f / "docker-compose.yml").write_text(D.compose_for_deploy((REPO / "docker-compose.yml").read_text(encoding="utf-8")),
+                                          encoding="utf-8")
+    (f / "eaxcli" / "images.py").write_bytes((REPO / "eaxcli" / "images.py").read_bytes())
+    for inst in ("ea-explorer-basic.cmd", "ea-explorer-basic.sh"):
+        (f / "downloads" / inst).write_bytes((REPO / "deploy" / "repo" / "downloads" / inst).read_bytes())
+
+
 def test_the_basic_install_out_of_time_warns_and_skips_the_logins(tmp_path):
     """The run of 1 Dec: the basic install ran over its time (a folder-access prompt nobody answered)."""
     folder = tmp_path / "EA-release-test"
@@ -66,7 +79,7 @@ def test_the_basic_install_out_of_time_warns_and_skips_the_logins(tmp_path):
         if cmd[:3] == ["docker", "image", "inspect"]:
             return 1, "No such image"
         if "deploy_repo.py" in line:
-            (folder / "downloads").mkdir(parents=True, exist_ok=True)
+            _deploy_files(folder)               # what the release test reads of it (D1200)
         if "ea-explorer-basic" in line:
             return -1, "it did not end within 90 minutes: it and everything it started were stopped"
         if "logins" in cmd:

@@ -131,3 +131,4 @@ recovery from a lost machine, the backups on the NAS are what count: see
 | Install on the server you are on | `./eax.sh init server`, edit the config file, `./eax.sh up` |
 | Install on another server, or a new cloud machine | `.\eax deploy` (or Sites › Deploy EA Explorer) |
 | Run on Docker Swarm or another platform | `init server`, then `EAX_PLATFORM=managed` and `EAX_FILE_STORE=database` |
+| Install on a machine with no internet | a release pack made elsewhere (`eax release-pack make <version>`), then its `install.ps1 -To <folder>` (Windows) or `install.sh --to <folder> server` (Linux): [the release packs guide](guides/release-packs.md) (D1196) |

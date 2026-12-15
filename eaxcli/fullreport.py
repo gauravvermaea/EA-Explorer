@@ -40,8 +40,10 @@ MORE = (("cases", "backup and restore cases", "backup-cases-", "Backup and resto
         ("mirror", "site mirror test", "site-mirror-", "Site mirror"),
         ("commands", "every safe eax command", "commands-", "Every safe eax command"),
         ("ocr", "OCR test", "ocr-", "OCR"),                     # owner, 1 Dec 2026, 20:00: "add ocr to full test" (D1057)
-        ("release", "release test", "release-", "Release test"),
-        ("upgrade", "upgrade test", "upgrade-test-", "Upgrade test"))
+        ("release", "release test", "release-2", "Release test"),   # release-<time>, not release-pack-test- (D1196)
+        ("upgrade", "upgrade test", "upgrade-test-", "Upgrade test"),
+        ("packs", "release pack test", "release-pack-test-", "Release packs"),        # D1196
+        ("lifecycle", "lifecycle test", "lifecycle-", "Lifecycle: backups, restores, DR and upgrades"))   # D1198
 KINDS.update({title: kind for kind, title, _p, _c in MORE})
 
 

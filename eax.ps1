@@ -883,6 +883,26 @@ function Get-Version {
 }
 # Runs a command in a container with this console attached, so it can ask (choose a backup, type RESTORE) and show
 # progress as it comes; the restore keeps its own log in work\backups\restores
+# The test runner for this version (D1197): built from the code; in an installation made from the deploy repository
+# (EAX_IMAGES_FROM=registry) there is nothing to build it from, so it is pulled with the release's images (the full test of
+# 15 Dec 2026: the basic install's smoke test stopped at once, "the test runner image ... is not there")
+function Get-TestRunner {
+    if ((Get-Setting "EAX_IMAGES_FROM" "") -eq "registry") {
+        & (Join-Path $PSScriptRoot "eaxpy.ps1") images pull --with-tests --missing
+        if ($LASTEXITCODE -ne 0) { throw "The test runner could not be pulled (see above): is this release published, and can this machine reach the registry?" }
+    } else {
+        Invoke-Compose @("--profile", "test", "build", "testrunner") | Out-Null
+    }
+}
+
+# Windows: the update the operations helper prepared runs here, in this window, once its command has ended (D1197; the
+# full test of 15 Dec 2026: the helper refused to start the updater on Windows, so no Windows installation could update)
+function Invoke-HostUpdate {
+    if (-not (Test-Path (Join-Path $PSScriptRoot "work/updates/host-run.json"))) { return }
+    & (Join-Path $PSScriptRoot "eaxpy.ps1") update-here
+    if ($LASTEXITCODE -ne 0) { throw "The update ended with exit ${LASTEXITCODE}: .\eax update --status says where it stopped." }
+}
+
 function Invoke-Interactive([string[]]$Target, [string[]]$Arguments) {
     Write-Log "> docker compose exec $($Target -join ' ') $($Arguments -join ' ')  (interactive: output in this window, not in this log)"
     $old = $ErrorActionPreference; $ErrorActionPreference = "Continue"
@@ -1118,7 +1138,7 @@ if ($Command -eq "menu") {   # the numbered menu (R2.29): one Python program for
     & (Join-Path $PSScriptRoot "eaxpy.ps1") menu
     exit $LASTEXITCODE
 }
-if (($Command -in @("init", "certs", "deploy", "secrets", "packs", "schedule", "persist", "folders", "allow", "drill", "dr-pack", "sign", "verify", "db", "ticket", "jobs", "optimise", "estimate", "dev", "jenkins", "setup", "upgrade", "sync-sim", "sync-demo", "access", "hostname", "settings", "site", "errors", "sonar", "images", "diag")) -or ($Command -eq "logs" -and $RestArgs.Count -gt 0 -and $RestArgs[0] -in @("backup", "clean")) -or ($Command -eq "test" -and ($RestArgs -contains "--reset-survival" -or $RestArgs -contains "backup-restore" -or $RestArgs -contains "restore" -or $RestArgs -contains "full" -or $RestArgs -contains "sonar" -or $RestArgs[0] -eq "jenkins" -or $RestArgs[0] -eq "commands" -or $RestArgs[0] -eq "backup-cases" -or $RestArgs[0] -eq "release" -or $RestArgs[0] -eq "upgrade" -or $RestArgs[0] -eq "site-mirror" -or $RestArgs[0] -eq "ocr" -or $RestArgs -contains "--url"))) {   # packs (D546); schedule (D559); test --reset-survival (D561); test backup-restore, restore, full (R5.6-B1)
+if (($Command -in @("init", "certs", "deploy", "secrets", "packs", "schedule", "persist", "folders", "allow", "drill", "dr-pack", "sign", "verify", "db", "ticket", "jobs", "optimise", "estimate", "dev", "jenkins", "setup", "upgrade", "release-pack", "update-here", "sync-sim", "sync-demo", "access", "hostname", "settings", "site", "errors", "sonar", "images", "diag")) -or ($Command -eq "logs" -and $RestArgs.Count -gt 0 -and $RestArgs[0] -in @("backup", "clean")) -or ($Command -eq "test" -and ($RestArgs -contains "--reset-survival" -or $RestArgs -contains "backup-restore" -or $RestArgs -contains "restore" -or $RestArgs -contains "full" -or $RestArgs -contains "sonar" -or $RestArgs[0] -eq "jenkins" -or $RestArgs[0] -eq "commands" -or $RestArgs[0] -eq "backup-cases" -or $RestArgs[0] -eq "release" -or $RestArgs[0] -eq "upgrade" -or $RestArgs[0] -eq "release-pack" -or $RestArgs[0] -eq "lifecycle" -or $RestArgs[0] -eq "status" -or $RestArgs[0] -eq "site-mirror" -or $RestArgs[0] -eq "ocr" -or $RestArgs -contains "--url"))) {   # packs (D546); schedule (D559); test --reset-survival (D561); test backup-restore, restore, full (R5.6-B1)
     # phase 36 (D498, D504): one Python program for every form (D500); eaxpy.ps1 fetches uv and Python into work\tools
     $env:EAX_TYPED = ".\eax"   # messages then say .\eax, as typed, not .\eaxpy (R14)
     & (Join-Path $PSScriptRoot "eaxpy.ps1") $Command @RestArgs
@@ -1219,8 +1239,8 @@ try {
         "delete-restore" { Start-BackupHelpers; Invoke-Interactive @("ops", "python3", "/app/ops.py", "delete-restore") $RestArgs }
         "app-backup" { Invoke-Interactive @("api", "python", "-m", "eax.backups_cli", "backup") $RestArgs }
         "import" { Invoke-Interactive @("api", "python", "-m", "eax.deliveries_cli") $RestArgs }
-        "update" { Start-BackupHelpers; Invoke-Interactive @("ops", "python3", "/app/ops.py", "update") $RestArgs }      # phase 36, D417
-        "rollback" { Start-BackupHelpers; Invoke-Interactive @("ops", "python3", "/app/ops.py", "rollback") $RestArgs }
+        "update" { Start-BackupHelpers; Invoke-Interactive @("ops", "python3", "/app/ops.py", "update") $RestArgs; Invoke-HostUpdate }      # phase 36, D417; D1197
+        "rollback" { Start-BackupHelpers; Invoke-Interactive @("ops", "python3", "/app/ops.py", "rollback") $RestArgs; Invoke-HostUpdate }
         "restore-model" { Invoke-Interactive @("api", "python", "-m", "eax.backups_cli", "restore") $RestArgs }
         "model-backup" { Invoke-Interactive @("api", "python", "-m", "eax.backups_cli", "model-backup") $RestArgs }      # D970
         "project-backup" { Invoke-Interactive @("api", "python", "-m", "eax.backups_cli", "project-backup") $RestArgs }  # D970
@@ -1248,7 +1268,7 @@ try {
                 Invoke-Interactive @("api", "python", "-m", "eax.testing.cli", $RestArgs[0]) @($RestArgs | Select-Object -Skip 1)
             } elseif ($RestArgs -contains "--build") {      # only build the runner image (D570; the Self-test page's button)
                 Write-Host "Building the test runner (about 1.5 GB, 5 to 15 minutes the first time): base image, Python packages, Chromium, scanners."
-                Invoke-Compose @("--profile", "test", "build", "testrunner") | Out-Null
+                Get-TestRunner
                 Write-Host "The test runner is built."
             } elseif ($which.Count -gt 0) {
                 $rest = @($RestArgs | Where-Object { $_ -ne $which[0] })
@@ -1256,7 +1276,7 @@ try {
             } else {
                 # always prepare the runner first (D584): seconds when it is current, rebuilt when the code or version changed
                 Write-Host "Preparing the test runner... (the first time about 5 to 15 minutes; seconds when it is current)"
-                Invoke-Compose @("--profile", "test", "build", "testrunner") | Out-Null
+                Get-TestRunner
                 Start-BackupHelpers
                 Invoke-Interactive @("ops", "python3", "/app/ops.py", "test") ($RestArgs + @("--version", (Get-Version)))
             }

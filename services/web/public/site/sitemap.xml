@@ -156,6 +156,7 @@
   <url><loc>https://gauravvermaea.github.io/EA-Explorer/how-do-i/hand-over-a-model.html</loc></url>
   <url><loc>https://gauravvermaea.github.io/EA-Explorer/how-do-i/import-settings.html</loc></url>
   <url><loc>https://gauravvermaea.github.io/EA-Explorer/how-do-i/index.html</loc></url>
+  <url><loc>https://gauravvermaea.github.io/EA-Explorer/how-do-i/install-from-a-release-pack.html</loc></url>
   <url><loc>https://gauravvermaea.github.io/EA-Explorer/how-do-i/limit-who-can-reach-ea-explorer.html</loc></url>
   <url><loc>https://gauravvermaea.github.io/EA-Explorer/how-do-i/list-the-administrators.html</loc></url>
   <url><loc>https://gauravvermaea.github.io/EA-Explorer/how-do-i/load-data-from-excel.html</loc></url>
@@ -171,6 +172,7 @@
   <url><loc>https://gauravvermaea.github.io/EA-Explorer/how-do-i/make-a-model-from-a-metamodel-workbook.html</loc></url>
   <url><loc>https://gauravvermaea.github.io/EA-Explorer/how-do-i/make-a-model-of-common-elements.html</loc></url>
   <url><loc>https://gauravvermaea.github.io/EA-Explorer/how-do-i/make-a-pairing-key.html</loc></url>
+  <url><loc>https://gauravvermaea.github.io/EA-Explorer/how-do-i/make-a-release-pack.html</loc></url>
   <url><loc>https://gauravvermaea.github.io/EA-Explorer/how-do-i/make-a-separate-copy.html</loc></url>
   <url><loc>https://gauravvermaea.github.io/EA-Explorer/how-do-i/make-a-service-account.html</loc></url>
   <url><loc>https://gauravvermaea.github.io/EA-Explorer/how-do-i/make-a-tracking-sheet.html</loc></url>
@@ -236,6 +238,8 @@
   <url><loc>https://gauravvermaea.github.io/EA-Explorer/how-do-i/run-a-restore-drill.html</loc></url>
   <url><loc>https://gauravvermaea.github.io/EA-Explorer/how-do-i/run-sql.html</loc></url>
   <url><loc>https://gauravvermaea.github.io/EA-Explorer/how-do-i/run-the-data-quality-wizard.html</loc></url>
+  <url><loc>https://gauravvermaea.github.io/EA-Explorer/how-do-i/run-the-lifecycle-test.html</loc></url>
+  <url><loc>https://gauravvermaea.github.io/EA-Explorer/how-do-i/run-the-quick-test.html</loc></url>
   <url><loc>https://gauravvermaea.github.io/EA-Explorer/how-do-i/run-the-self-test.html</loc></url>
   <url><loc>https://gauravvermaea.github.io/EA-Explorer/how-do-i/save-a-picture-as-a-drawn-view.html</loc></url>
   <url><loc>https://gauravvermaea.github.io/EA-Explorer/how-do-i/save-a-project-as-a-template.html</loc></url>
@@ -309,6 +313,7 @@
   <url><loc>https://gauravvermaea.github.io/EA-Explorer/how-do-i/tailor-the-adm-steps.html</loc></url>
   <url><loc>https://gauravvermaea.github.io/EA-Explorer/how-do-i/take-changes-from-the-parent.html</loc></url>
   <url><loc>https://gauravvermaea.github.io/EA-Explorer/how-do-i/take-data-out-with-the-guide.html</loc></url>
+  <url><loc>https://gauravvermaea.github.io/EA-Explorer/how-do-i/test-upgrades-from-older-releases.html</loc></url>
   <url><loc>https://gauravvermaea.github.io/EA-Explorer/how-do-i/track-performance-measures.html</loc></url>
   <url><loc>https://gauravvermaea.github.io/EA-Explorer/how-do-i/try-ea-explorer-in-the-lab.html</loc></url>
   <url><loc>https://gauravvermaea.github.io/EA-Explorer/how-do-i/try-the-api-in-the-browser.html</loc></url>
@@ -318,7 +323,9 @@
   <url><loc>https://gauravvermaea.github.io/EA-Explorer/how-do-i/unfreeze-a-model.html</loc></url>
   <url><loc>https://gauravvermaea.github.io/EA-Explorer/how-do-i/unlock-a-model.html</loc></url>
   <url><loc>https://gauravvermaea.github.io/EA-Explorer/how-do-i/unlock-an-administrator.html</loc></url>
+  <url><loc>https://gauravvermaea.github.io/EA-Explorer/how-do-i/update-on-windows.html</loc></url>
   <url><loc>https://gauravvermaea.github.io/EA-Explorer/how-do-i/update-to-a-new-release.html</loc></url>
+  <url><loc>https://gauravvermaea.github.io/EA-Explorer/how-do-i/upgrade-from-a-release-pack.html</loc></url>
   <url><loc>https://gauravvermaea.github.io/EA-Explorer/how-do-i/upgrade-to-another-framework.html</loc></url>
   <url><loc>https://gauravvermaea.github.io/EA-Explorer/how-do-i/upload-a-document-template.html</loc></url>
   <url><loc>https://gauravvermaea.github.io/EA-Explorer/how-do-i/upload-a-model-package.html</loc></url>
@@ -353,6 +360,7 @@
   <url><loc>https://gauravvermaea.github.io/EA-Explorer/install/new-machine.html</loc></url>
   <url><loc>https://gauravvermaea.github.io/EA-Explorer/install/pairings.html</loc></url>
   <url><loc>https://gauravvermaea.github.io/EA-Explorer/install/rebuild.html</loc></url>
+  <url><loc>https://gauravvermaea.github.io/EA-Explorer/install/release-packs.html</loc></url>
   <url><loc>https://gauravvermaea.github.io/EA-Explorer/install/remote.html</loc></url>
   <url><loc>https://gauravvermaea.github.io/EA-Explorer/install/restores.html</loc></url>
   <url><loc>https://gauravvermaea.github.io/EA-Explorer/install/security.html</loc></url>
@@ -379,6 +387,7 @@
   <url><loc>https://gauravvermaea.github.io/EA-Explorer/platform/get-the-code.html</loc></url>
   <url><loc>https://gauravvermaea.github.io/EA-Explorer/platform/index.html</loc></url>
   <url><loc>https://gauravvermaea.github.io/EA-Explorer/platform/make-a-change.html</loc></url>
+  <url><loc>https://gauravvermaea.github.io/EA-Explorer/platform/manual-tests.html</loc></url>
   <url><loc>https://gauravvermaea.github.io/EA-Explorer/platform/release-it.html</loc></url>
   <url><loc>https://gauravvermaea.github.io/EA-Explorer/platform/run-it-on-your-machine.html</loc></url>
   <url><loc>https://gauravvermaea.github.io/EA-Explorer/platform/start-here.html</loc></url>
@@ -412,6 +421,7 @@
   <url><loc>https://gauravvermaea.github.io/EA-Explorer/releases/19.0.0.html</loc></url>
   <url><loc>https://gauravvermaea.github.io/EA-Explorer/releases/19.0.1.html</loc></url>
   <url><loc>https://gauravvermaea.github.io/EA-Explorer/releases/19.0.2.html</loc></url>
+  <url><loc>https://gauravvermaea.github.io/EA-Explorer/releases/19.5.0.html</loc></url>
   <url><loc>https://gauravvermaea.github.io/EA-Explorer/releases/2.0.0.html</loc></url>
   <url><loc>https://gauravvermaea.github.io/EA-Explorer/releases/3.0.0.html</loc></url>
   <url><loc>https://gauravvermaea.github.io/EA-Explorer/releases/3.5.0.html</loc></url>

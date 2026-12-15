@@ -60,8 +60,9 @@ const what = (r) => (r.repeat_of ? `The failed checks of run ${r.repeat_of} agai
 // the quick test's suites (D1190; the API's store.QUICK_SUITES, sent with the estimates as quick_suites)
 const QUICK_SUITES = ["api", "ui", "db", "jobs", "mcp"];
 function isQuick(suites) {
-  const s = [...(suites || [])].sort();
-  return s.length === QUICK_SUITES.length && [...QUICK_SUITES].sort().every((x, i) => x === s[i]);
+  const byName = (a, b) => a.localeCompare(b);    // SonarQube javascript:S2871 (the full test of 15 Dec 2026)
+  const s = [...(suites || [])].sort(byName);
+  return s.length === QUICK_SUITES.length && [...QUICK_SUITES].sort(byName).every((x, i) => x === s[i]);
 }
 const repeatable = (r) => r && !open_(r) && (r.failed > 0 || r.skipped > 0);
 

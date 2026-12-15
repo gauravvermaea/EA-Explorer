@@ -177,8 +177,13 @@ def test_the_upgrade_test_runs_every_step_and_starts_this_installation_again(mon
         if "upgrade" in cmd:
             (folder / "work" / "updates").mkdir(parents=True, exist_ok=True)
             (folder / "work" / "updates" / "installed.json").write_text('{"version": "15.0.0-rc.1"}')
-        if "rollback" in cmd:
-            (folder / "work" / "updates" / "installed.json").write_text('{"version": "14.8.0"}')
+        if "dr-pack" in cmd:                                                  # the way back (D1200)
+            Path(cmd[-1]).mkdir(parents=True, exist_ok=True)
+            (Path(cmd[-1]) / "PACK.sha256").write_text("x")
+        if any(str(c).endswith(("eax-dr.sh", "eax-dr.ps1")) for c in cmd):
+            back = Path(cmd[cmd.index("--install") + 1])
+            (back / "work" / "updates").mkdir(parents=True, exist_ok=True)
+            (back / "work" / "updates" / "installed.json").write_text('{"version": "14.8.0"}')
         silent = "--silent" in cmd or "/silent" in cmd
         return 0, "READY: the smoke test passed\n" if silent else "ok"
     t.run_ = fake
@@ -192,7 +197,7 @@ def test_the_upgrade_test_runs_every_step_and_starts_this_installation_again(mon
     words = [" ".join(c) for c in seen]
     order = [next(i for i, w in enumerate(words) if k in w) for k in
              ("git clone", "eax stop", "--silent", "drill content ", "upgrade --from 14.8.0 --to 15.0.0-rc.1",
-              "drill content-check", "rollback --yes", "down -v", "eax up --wait-all")]
+              "drill content-check", "eax-dr.sh --pack", "down -v", "eax up --wait-all")]
     assert order == sorted(order)
     assert "EAX_UPDATE_RC=on" in (folder / "work" / "eaexplorer.env").read_text()
     assert (folder / "work" / "compose-project").read_text().strip() == UT.PROJECT

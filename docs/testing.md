@@ -10,7 +10,12 @@ Two choices, from the screen or the command line, nothing else to pick:
 | | From the screen | From the command line | What it tests |
 | --- | --- | --- | --- |
 | **Smoke test** | System Admin › Tools › Self-test › **Start the smoke test** | `eax test` | every role signs in, every main area answers, every page opens, the key journeys work once (a few minutes) |
+| **Quick test** (D1190) | System Admin › Tools › Self-test › **Start the quick test** | `eax test quick` | the API, UI, database, jobs and MCP suites, stopped at 15 minutes: more than the smoke test, far less than the full test; a run stopped at its limit is not finished, so it does not pass |
 | **Full test** | System Admin › Tools › Self-test › **Start the full test** | `eax test full` | every API endpoint as every role (allowed and refused), the database, security, then every page and every journey in a headless browser |
+| **Upgrade test** (D1194, D1195) | the command line only (the Self-test page's Upgrade test card gives the commands) | `eax test upgrade`; `eax test upgrade --from 18.0.0` | the last published releases installed from GitHub in a folder of their own, given content and fingerprints, and upgraded to this code (main) straight and one release at a time, the smoke test and the checks after each step; `--from` goes from the release you choose through every release after it. The report and the Summary say which release went to which. Part of `eax test full` |
+| **Release packs** (D1196) | the command line only | `eax release-pack make <version>`, `check`, `install`, `eax upgrade --pack`; the test: `eax test release-pack` | a release whole in one folder (files and every image), then installed and upgraded with no internet: see Before a release, below. The test is part of `eax test full` |
+| **How do I test** (D1199) | the command line (the browser suite runs it in the full test) | `eax test howdoi` | every How do I page: done on the screens by a journey or its own steps, its screen opened, or said how it is tested (another suite, by hand, not yet); the last line is the coverage list's count |
+| **Lifecycle test** (D1198) | the command line only | `eax test lifecycle`; `eax test lifecycle --from 19.0.2` | backups, restores, DR and upgrades end to end on an installation made as a site makes it, with eax commands only: installed, its DR pack, upgraded to this code, rolled back from the DR pack, the old release's backup on the new code, a full backup and restore, the backup cases, the DR drill, an update that cannot happen. Each scenario a result of its own. Part of `eax test full` |
 | **Delete test results** | Self-test › History › a run's Delete, or Delete all test results... (and Keep test results N days) | `eax test delete 12`, `eax test delete all`, `eax test delete --older-than 30` | each run's test data, results and screenshots, report, log and videos, for good; old runs also go by themselves after the days set (default 30) (D610) |
 | **Keep only the summaries** | Self-test › History › a run's Keep summary only, or Delete the detailed files, keep the summaries...; Self-test › Summary › Keep the summary only...; Command centre › Schedules › Scheduled upkeep (Clean up now, or every night) | `eax test prune 12`, `eax test prune full-3`, `eax test prune all`, `eax test prune --older-than 14` | only the detailed files: reports, logs, videos, scanners' reports and screenshots, and the SonarQube, backup and restore and dev check results run by themselves; each run's counts, results and summary stay, and each full test's summary page (D825) |
 | **The full test's summary** | Self-test › **Summary** (a card a step; Download the summary page) | `eax test summary`, `eax test summary full-3`; the page is `work/tests/full-<time>/index.html` | each step of the last `eax test full`: the dev check, the code coverage of our code as a ring, the self-test, the security gate, the attack test, the backup and restore test and SonarQube (D825) |
@@ -30,15 +35,43 @@ of its own; makes the models, project and test accounts it needs (`self_test_<id
 the report (History, and `work/tests/<run>/report.html`); and removes the container. Nothing else changes. Runs started
 on the screen and from the command line are the same and show in the same History.
 
-**Not tested on the Self-test page: backups and disaster recovery.** The smoke and full tests started on the screen
+**Not tested on the Self-test page: backups, disaster recovery and upgrades.** The smoke and full tests started on the screen
 never take a full backup, restore one or rebuild EA Explorer: those stop EA Explorer, so they are run by hand from the
-command line, each asking nothing: `eax test backup-restore`, `dr/eax-drill` and `eax dr-pack` with `dr/eax-dr` (the
-rows above). The Self-test page says so and lists the commands. When to use a backup and when DR:
+command line, each asking nothing: `eax test backup-restore`, `dr/eax-drill`, `eax dr-pack` with `dr/eax-dr`, and
+`eax test upgrade` (the rows above). The Self-test page says so and lists the commands. When to use a backup and when DR:
 docs/backup-disaster-recovery.md.
 
 What only the command line does: `eax test --reset-survival --confirm <name>` (a real reset that deletes all data, to
 check settings survive it) and the older detailed options (`--suite`, `--role`, `--area`, `--journey`, `--pages-only`),
 kept for scripts and CI but no longer shown.
+
+## Before a release: what is tested, and in what order (14 Dec 2026)
+
+How 19.0.2 was tested, and every release after it is (owner, 14 Dec 2026: "Lets first test the entire application
+before we publish it"; "last 2 releases and whatever is on main branch"):
+
+1. **Check the code in to main first**, so what is tested is what GitHub has: the upgrade test names it
+   `main (<version>, <commit>)` and warns when the folder differs from GitHub's main or has changes not checked in.
+2. **During the day: the quick test** (`eax test quick`, under 15 minutes) after each change, and the smoke test.
+3. **Overnight: a clean rebuild and the full test in one command**, with the backup schedule switched off first so a
+   backup cannot start in the middle (`eax schedule list`, `eax schedule off <id>`; on again afterwards). Either
+   `eax clean-restart-full-test` (it deletes the data and starts fresh), or `eax clean-restart --wait-all`, then
+   switch off any backup schedule the fresh start made (System Admin, and `eax schedule list`), then `eax test full`.
+   The full test runs the dev check, the self-test, the security gate, the attack test, the backup and restore test,
+   SonarQube, the release test, the **upgrade test** (the last two published releases installed from GitHub and
+   upgraded to this code (main), straight and one release at a time; for now the newest 18 too, straight), the
+   **release pack test** and the **lifecycle test** (D1198). Its Summary (Self-test › Summary, and
+   `eax test summary`) has the table **The upgrades proved: to main (version, commit), from …**, one row per start.
+4. **The Lab, from the release**: launch it from the website (Launch the Lab), wait for the first start (15 to 20
+   minutes), check EA Explorer opens (from the Ports tab, port 8000, if no tab opens by itself), stop it and open it
+   again (a few minutes), then delete the codespace.
+5. **Release packs**, on a machine with internet: `eax release-pack make <version> --out <folder>`, then
+   `eax release-pack check <pack>`; on a machine with no internet (or the network cable out): the pack's install script
+   into an empty folder, and `eax upgrade --pack <pack>` on an installation one release behind.
+6. **Then publish** with the release script; after it, `eax test release --published` checks the release as people
+   get it, and `eax upgrade` on an installation one release behind upgrades over the internet.
+
+Any other release, any time: `eax test upgrade --from <version>` proves every release from that one up to main.
 
 ## Every kind of test
 

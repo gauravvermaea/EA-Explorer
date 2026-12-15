@@ -4,12 +4,12 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>S-01  Install the full EA Explorer · EA Explorer</title>
-<meta name="description" content="Install the full, multi-user EA Explorer on a server from the deploy page&#x27;s script.">
+<meta name="description" content="Install the full, multi-user EA Explorer on a server from the deploy page, or from a release pack with no internet, check it, and sign in as the first Super Admin.">
 <link rel="canonical" href="https://gauravvermaea.github.io/EA-Explorer/tutorials/s-01-install-the-full-ea-explorer.html">
 <meta property="og:type" content="website">
 <meta property="og:site_name" content="EA Explorer">
 <meta property="og:title" content="S-01  Install the full EA Explorer · EA Explorer">
-<meta property="og:description" content="Install the full, multi-user EA Explorer on a server from the deploy page&#x27;s script.">
+<meta property="og:description" content="Install the full, multi-user EA Explorer on a server from the deploy page, or from a release pack with no internet, check it, and sign in as the first Super Admin.">
 <meta property="og:url" content="https://gauravvermaea.github.io/EA-Explorer/tutorials/s-01-install-the-full-ea-explorer.html">
 <link rel="stylesheet" href="../assets/site.css">
 <link rel="stylesheet" href="../assets/themes.css">
@@ -33,7 +33,7 @@
   <article>
     <h1>S-01  Install the full EA Explorer</h1>
     <p class="page-tools"><button type="button" class="print">Print or save as PDF</button></p>
-    <p class="summary">Install the full, multi-user EA Explorer on a server from the deploy page&#x27;s script.</p>
+    <p class="summary">Install the full, multi-user EA Explorer on a server from the deploy page, or from a release pack with no internet, check it, and sign in as the first Super Admin.</p>
     
     
     <nav class="toc" aria-label="On this page"><strong>On this page</strong><ul><li><a href="#finding-your-way">Finding your way</a></li><li><a href="#what-you-will-do">What you will do</a></li><li><a href="#before-you-start">Before you start</a></li><li><a href="#steps">Steps</a></li><li><a href="#check-your-work">Check your work</a></li><li><a href="#if-something-goes-wrong">If something goes wrong</a></li><li><a href="#what-next">What next</a></li></ul></nav>
@@ -42,24 +42,26 @@
 <p>Every tutorial starts here. Read it once; come back when you are stuck.</p>
 <ul><li><strong>Find anything.</strong> Press <strong>/</strong> or <strong>Ctrl+K</strong> on any screen and type part of a name: a screen, a menu item, a model, a project or an entity. It lists what matches as you type, with where each one is; near spellings work. Choose one to go there.</li><li><strong>Get to a screen.</strong> The steps name the way in, from the top of EA Explorer: <strong>Model Admin › Wizards</strong> means open Model Admin, then Wizards. If you cannot see it, search for its last word with <strong>/</strong>. Most work happens inside a model or a project: check the one you opened is the one the tutorial names.</li><li><strong>A tab or a button is missing.</strong> What you see depends on your roles. In EA Explorer Lite you hold every role. On a shared installation, ask your System Admin for the role the tutorial's "Before you start" names.</li><li><strong>Search across every model.</strong> Search everything (search for it with <strong>/</strong>) finds entities in every model you can read, by name, ID, description, tag or value, with filters for model and type.</li><li><strong>Open what you found.</strong> Right-click an entity (a row, a card, a link) to open it, change it, see its relationships or its history.</li><li><strong>Read about a screen.</strong> <strong>Documentation</strong>, beside your name at the top, opens EA Explorer's help: How do I pages for every task, guides and concepts. The same pages are on the website.</li><li><strong>Nothing is lost by trying.</strong> Changes are yours until you commit them, a load from Excel can be undone as a whole, and the tutorials use the Protea sample data, not your own.</li></ul>
 <h2 id="what-you-will-do">What you will do</h2>
-<p>Install the full EA Explorer, for many people, on a server: answer the deploy page's questions, run the script it writes, and sign in as the first Super Admin.</p>
+<p>Install the full EA Explorer, for many people, on a server: from the deploy page's basic install, with its smoke test, or from a release pack on a machine with no internet. Then check every part and sign in as the first Super Admin.</p>
 <h2 id="before-you-start">Before you start</h2>
-<ul><li>A server (Linux or Windows) with Docker, and its address. Not your Lite computer.</li><li>No starting file.</li></ul>
+<ul><li>A server (Linux or Windows) with Docker installed, 16 GB of memory or more, and the address people will use. Not your Lite computer.</li><li>About an hour; most of it is the first download of the images (about 5 GB).</li><li>No starting file.</li></ul>
 <h2 id="steps">Steps</h2>
-<ol><li>Open the deploy page, <strong>gauravvermaea.github.io/EA-Explorer-Deploy</strong>, and choose the full EA Explorer.</li><li>Answer its questions: the machine, the address people will use, the release. Nothing you type leaves the page.</li><li>Download the script it writes, and run it on the server, as the page says. It shows each step.</li><li>Note the first Super Admin's sign-in it gives you: it is shown on screen once, never written to a file.</li><li>Open the address, sign in, and finish the first-run setup.</li><li>Open <strong>System Admin &gt; Running &gt; Health</strong>: every part is green.</li></ol>
+<ol><li>Open the deploy page, <strong>gauravvermaea.github.io/EA-Explorer-Deploy</strong>, and choose the full EA Explorer.</li><li>Answer its questions: the machine, the address people will use, the release. Nothing you type leaves the page.</li><li>Download the basic install it offers (Windows: <strong>ea-explorer-basic.cmd</strong>; Linux: <strong>ea-explorer-basic.sh</strong>) and run it on the server. Ask for the smoke test: on Windows <code>ea-explorer-basic.cmd /test</code>, on Linux <code>bash ea-explorer-basic.sh --test</code>. It shows each stage: the settings, the images, the start, then the smoke test.</li><li>Wait for <strong>READY: the smoke test passed</strong>. The install downloads the test runner too when you ask for the smoke test, so the test runs straight away.</li><li>In the EA Explorer folder, run <code>eax logins --admins</code> (Windows: <code>.\eax logins --admins</code>). It shows the first Super Admin's sign-in on screen; it is never written to a file. Note it somewhere safe.</li><li>Open the address, sign in, and finish the first-run setup.</li><li>Open <strong>System Admin &gt; Health and monitoring &gt; Health</strong>: every part is green. On the machine, <code>eax status</code> says the same.</li></ol>
+<h3 id="with-no-internet-a-release-pack">With no internet: a release pack</h3>
+<ol><li>On a machine that has internet and EA Explorer, make the pack: <code>eax release-pack make latest --out D:\packs</code>. It holds the release's files, every image it runs and a checksum for every file (several GB).</li><li>Copy the whole folder to the server, then check it there: <code>eax release-pack check D:\packs\eax-release-&lt;version&gt;</code>.</li><li>With nothing of EA Explorer on the server yet, run the pack's own installer: on Windows <code>install.ps1 -To C:\EA-Explorer</code>, on Linux <code>bash install.sh --to /srv/ea-explorer server</code>. Nothing is downloaded.</li><li>Carry on from step 5.</li></ol>
 <h2 id="check-your-work">Check your work</h2>
-<p>The installation opens at its address, you are signed in as the Super Admin, and Health is green.</p>
+<ul><li>The installation opens at its address and you are signed in as the Super Admin.</li><li><strong>Health</strong> is green and <code>eax status</code> shows every container running.</li><li><code>eax test smoke</code> passes (about ten minutes).</li></ul>
 <h2 id="if-something-goes-wrong">If something goes wrong</h2>
-<ul><li><strong>A part stays red.</strong> Open it for why; <strong>System Admin &gt; Logs</strong> has more.</li><li><strong>The script stops.</strong> Read its last lines; run it again once put right.</li></ul>
+<ul><li><strong>"READY, but the smoke test failed".</strong> Run <code>eax test smoke</code> again and read its report in work/tests/; the parts it names are on <strong>Health</strong> too.</li><li><strong>A part stays red.</strong> Open it for why; <strong>System Admin &gt; Logs</strong> has more.</li><li><strong>The script stops.</strong> Read its last lines; run it again once put right. It carries on from what is already there.</li><li><strong>A release pack fails its check.</strong> A file changed or was not copied whole: copy the folder again.</li></ul>
 <h2 id="what-next">What next</h2>
-<p>S-02 sizes it. To read more: <a href="../how-do-i/finish-the-first-run-setup.html">Finish the first-run setup</a>, <a href="../how-do-i/see-the-health-of-every-part.html">See the health of every part</a>.</p>
+<p>S-02 sizes it; S-04 backs it up. To read more: <a href="../how-do-i/finish-the-first-run-setup.html">Finish the first-run setup</a>, <a href="../how-do-i/see-the-health-of-every-part.html">See the health of every part</a>, <a href="../how-do-i/make-a-release-pack.html">Make a release pack</a>, <a href="../how-do-i/install-from-a-release-pack.html">Install from a release pack</a>, <a href="../how-do-i/run-the-self-test.html">Run the self-test</a>.</p>
     <p class="lab-fit no"><strong>Needs the full EA Explorer:</strong> it installs EA Explorer on your own server. Install it from <a href="https://gauravvermaea.github.io/EA-Explorer-Deploy/">the deploy page</a>.</p><aside class="tutorial-files"><strong>Files for this tutorial</strong><p>None: it starts from what you already have.</p></aside><nav class="tutorial-nav"><a href="system-admin.html">All of System administrator</a><a href="s-02-sizing-and-sites.html">Next: S-02 Sizing and sites</a></nav>
     
   </article>
 </main>
 <footer class="foot">
   <span>EA Explorer: free and open source (AGPL-3.0).</span>
-  <span class="site-build" data-version="19.0.2">Version 19.0.2</span>
+  <span class="site-build" data-version="19.5.0">Version 19.5.0</span>
   <a href="https://www.youtube.com/@ea-explorer-os" target="_blank" rel="noopener">Videos on YouTube ↗</a>
   <a href="https://gauravvermaea.github.io/EA-Explorer-Deploy/" target="_blank" rel="noopener">Install it: the deploy page ↗</a>
   <a href="https://github.com/gauravvermaea/EA-Explorer" target="_blank" rel="noopener">The code on GitHub ↗</a>

@@ -11,7 +11,8 @@
   "add-a-discovery-source": "https://www.youtube.com/watch?v=jDWPGPSkQc8",
   "add-a-document-from-a-template": "https://www.youtube.com/watch?v=Ml9R3zTOrt4",
   "add-a-kind-of-governance-record": "https://www.youtube.com/watch?v=rTvyjXThxH8",
-  "add-a-link-to-a-document": "https://www.youtube.com/watch?v=vv8ZUdhwjqw"
+  "add-a-link-to-a-document": "https://www.youtube.com/watch?v=vv8ZUdhwjqw",
+  "try-ea-explorer-in-the-lab": "https://www.youtube.com/watch?v=lZHBs1GXwKI"
  },
  "guides": {
   "01-overview": [
@@ -471,6 +472,11 @@
    "title": "How do I add a link to a document",
    "url": "https://www.youtube.com/watch?v=vv8ZUdhwjqw",
    "id": "vv8ZUdhwjqw"
+  },
+  "try-ea-explorer-in-the-lab": {
+   "title": "How do I try EA Explorer in the Lab",
+   "url": "https://www.youtube.com/watch?v=lZHBs1GXwKI",
+   "id": "lZHBs1GXwKI"
   },
   "01-introduction": {
    "title": "EA Explorer in two minutes",

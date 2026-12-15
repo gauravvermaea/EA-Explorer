@@ -50,6 +50,7 @@ class _Links(html.parser.HTMLParser):
         self.ids: set[str] = set()
 
     def handle_starttag(self, tag, attrs):
+        """Each tag of the page: the ids and anchors it names kept, and the links it holds."""
         a = dict(attrs)
         for k in ("id", "name"):
             if a.get(k) and (k == "id" or tag == "a"):
@@ -189,6 +190,7 @@ def report(r: dict, where: str) -> str:
 
 
 def main(argv: list[str], say=print) -> int:
+    """eax site links [--local] [--no-outside] [--out <file>]: every link checked, a report written; 1 when one fails."""
     ap = argparse.ArgumentParser(prog="eax site links", description="Check every link of the website and the deploy page.")
     ap.add_argument("--local", action="store_true", help="the website as built here, not the published one")
     ap.add_argument("--no-outside", action="store_true", help="only the site's own pages and files")

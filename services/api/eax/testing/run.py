@@ -1321,8 +1321,11 @@ def cmd_run(args) -> int:
                 if "ui" in suites and not args.watch:
                     r.log("browser: every page, then the journeys (Chromium, headless)" if not (journeys or args.pages_only)
                           else "browser: the page sweep" if args.pages_only else f"browser: journey {', '.join(journeys)}")
+                    # the How do I pages (D1199): after the journeys in a whole browser suite; alone with --howdoi
+                    howdoi = "only" if getattr(args, "howdoi", False) else (
+                        "with" if not (journeys or args.pages_only or role) else "")
                     r.counts.update(ui_journeys.run_all(ids, ticket, r.dir, r.recorder("ui"), role=role, journeys=journeys, live=_live(r),
-                                                        pages_only=args.pages_only, extra=r.tutorial_screens))
+                                                        pages_only=args.pages_only, extra=r.tutorial_screens, howdoi=howdoi))
                 if "ui" in suites and args.watch:
                     _wait_for_browser(engine, run_id, r)
             finally:
@@ -1581,6 +1584,7 @@ def main(argv: list[str] | None = None) -> int:
     a.add_argument("--watch", action="store_true")
     a.add_argument("--journey", action="append", default=[])
     a.add_argument("--pages-only", action="store_true")
+    a.add_argument("--howdoi", action="store_true", help="the How do I pages only (D1199): eax test howdoi")
     a.add_argument("--risky", action="store_true", help="the risky suite too (R14.5, D927): only on a test installation")
     a.add_argument("--replication", action="store_true",
                    help="full site replication (D999): the site pairing both ways, the entire site put back over itself; "

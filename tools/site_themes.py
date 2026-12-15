@@ -29,6 +29,16 @@ def themes() -> list[tuple[str, str, str]]:
     return out
 
 
+def _declared(body: str, prop: str) -> str:
+    """A CSS property's value in a rule's body ("" when it has none), read without a regular expression (SonarQube
+    python:S8786, the full test of 15 Dec 2026: ':\\s*([^;]+);' could backtrack)."""
+    i = body.find(prop + ":")
+    if i < 0:
+        return ""
+    j = body.find(";", i)
+    return body[i + len(prop) + 1:j].strip() if j > 0 else ""
+
+
 def themes_css(alias: dict[str, str] | None = None) -> str:
     """Each theme on html[data-theme=<slug>]; alias names a page's own variable for a theme's (the deploy page calls
     --quiet --muted). Nothing chosen: the page's own colours."""
@@ -38,13 +48,13 @@ def themes_css(alias: dict[str, str] | None = None) -> str:
         extra = ("--warn: #ffcf7a; --warn-soft: #3a2e14;" if dark else
                  "--warn: #8a4b00; --warn-soft: #fff4d6; color-scheme: light;")
         for theirs, ours in (alias or {}).items():
-            m = re.search(re.escape(theirs) + r":\s*([^;]+);", body)
-            if m:
-                extra += f" {ours}: {m.group(1)};"
+            got = _declared(body, theirs)
+            if got:
+                extra += f" {ours}: {got};"
         out.append(f'html[data-theme="{slug}"] {{ {body} {extra} }}')
-        fam = re.search(r"font-family:\s*([^;]+);", body)
+        fam = _declared(body, "font-family")
         if fam:
-            out.append(f'html[data-theme="{slug}"], html[data-theme="{slug}"] body {{ font-family: {fam.group(1)}; }}')
+            out.append(f'html[data-theme="{slug}"], html[data-theme="{slug}"] body {{ font-family: {fam}; }}')
     out.append('html[data-theme="high-contrast"] a { text-decoration: underline; }')
     out.append('html[data-theme="high-contrast"] :focus-visible { outline: 3px solid #ff8c00; outline-offset: 2px; }')
     return "\n".join(out) + "\n"

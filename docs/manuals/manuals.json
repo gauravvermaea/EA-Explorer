@@ -54,6 +54,7 @@
         {"title": "Certificates", "sources": ["page:docs/guides/certificates.md", "howdoi:pages=put-in-your-certificate"]},
         {"title": "Host names, DNS and DR", "sources": ["page:docs/guides/dns.md"]},
         {"title": "The Lab: try it in your browser", "sources": ["page:docs/guides/lab.md", "howdoi:pages=try-ea-explorer-in-the-lab"]},
+        {"title": "With no internet: from a release pack", "sources": ["page:docs/guides/release-packs.md", "howdoi:pages=make-a-release-pack,install-from-a-release-pack", "help:commands=release-pack"]},
         {"title": "After installing", "sources": ["howdoi:pages=finish-the-first-run-setup,follow-a-setup-guide,run-the-self-test"]}
       ]
     },
@@ -248,7 +249,8 @@
       "purpose": "Testing an installation from the inside and from outside: the self-test and its suites, watching a test, reading the results, cleaning up, and the test bench.",
       "chapters": [
         {"title": "Testing EA Explorer", "sources": ["page:docs/testing.md"]},
-        {"title": "Running and reading a test", "sources": ["howdoi:pages=run-the-self-test,watch-a-self-test,see-failing-checks,clear-test-data"]},
+        {"title": "Running and reading a test", "sources": ["howdoi:pages=run-the-self-test,run-the-quick-test,watch-a-self-test,see-failing-checks,clear-test-data"]},
+        {"title": "Testing a release and its upgrades", "sources": ["howdoi:pages=test-upgrades-from-older-releases,run-the-lifecycle-test", "help:commands=upgrade"]},
         {"title": "The test bench", "sources": ["page:docs/testbench.md"]}
       ]
     },
@@ -271,7 +273,8 @@
       "purpose": "Upgrading EA Explorer, either directly from a release on git (Updates, or eax update) or by getting the latest code by hand and upgrading; choosing channels, and rolling an update back.",
       "chapters": [
         {"title": "Upgrades and rollbacks", "sources": ["page:docs/guides/upgrades.md"]},
-        {"title": "From a git release", "sources": ["howdoi:pages=choose-update-channels,update-to-a-new-release,roll-back-an-update", "help:commands=update,rollback"]},
+        {"title": "From a git release", "sources": ["howdoi:pages=choose-update-channels,update-to-a-new-release,update-on-windows,roll-back-an-update", "help:commands=upgrade,update,update-here,rollback"]},
+        {"title": "With no internet: from a release pack", "sources": ["page:docs/guides/release-packs.md", "howdoi:pages=make-a-release-pack,upgrade-from-a-release-pack", "help:commands=release-pack"]},
         {"title": "By hand, from the latest code", "sources": ["page:docs/command-line-and-console.md#Updating to a new release", "page:docs/starting.md"]},
         {"title": "Signed releases", "sources": ["help:commands=sign,verify"]}
       ]

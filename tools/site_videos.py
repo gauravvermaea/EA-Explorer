@@ -99,7 +99,13 @@ def _get(row: list[str], cols: dict[str, int], name: str) -> str:
 
 def _title(t: str) -> str:
     """The title without the channel's own ending (" | EA Explorer", " | EA Explorer guide")."""
-    return re.sub(r"\s*\|\s*EA Explorer( guide)?\s*$", "", t).strip()
+    # read without a regular expression: the one it had could backtrack on a long title (SonarQube python:S8786, the full
+    # test of 15 Dec 2026)
+    s = t.rstrip()
+    for tail in ("EA Explorer guide", "EA Explorer"):
+        if s.endswith(tail) and s[:-len(tail)].rstrip().endswith("|"):
+            return s[:-len(tail)].rstrip()[:-1].strip()
+    return t.strip()
 
 
 def _video(title: str, url: str) -> dict | None:
@@ -204,6 +210,7 @@ def refresh(path: Path = WORKBOOK, out: Path = VIDEOS) -> str:
 
 
 def load(out: Path = VIDEOS) -> dict:
+    """docs/site/videos.json as it is ({} when it is missing or cannot be read)."""
     try:
         data = json.loads(out.read_text(encoding="utf-8"))
     except (OSError, ValueError):

@@ -13,14 +13,17 @@ the deploy repository tagged the same). Nothing is built here.
      ports), the basic install run silently there (its images pulled, its smoke test).
   3. Content made there and counted: a test project, models and content of every kind (eax drill content), and every
      table and file's fingerprint (eax drill fingerprint).
-  4. The upgrade there, as a site runs it: eax upgrade --from <before> --to <candidate> --channel rc, the DR check with
-     the smoke test, the upgrade, the smoke test after; nobody asked (a failure is left, then rolled back in step 6).
+  4. The way back made first: eax dr-pack beside the folder (D1200: there is no other rollback). Then the upgrade there,
+     as a site runs it: eax upgrade --from <before> --to <candidate> --channel rc, the DR check with the smoke test, the
+     upgrade, the smoke test after; nobody asked (a failure is left as it is).
   5. Checked: the version there is the candidate; the content reads back the same (eax drill content-check); the
      fingerprints compared (a difference is a warning, as in the DR drill); the database at the newest migration, and
      what each release after the one upgraded from brought made, used and removed there (D1109; owner, 6 Dec 2026,
      10:17: "this is a good case for it with code, tests and DB updating": Release 17's operating models, made in the
      test's project after the upgrade from 16.5.0; the API's features command, FEATURES in eax/testing/backup_restore.py).
-  6. The rollback: eax rollback there; the version back to the release before and the content the same.
+  6. Back from the DR pack (D1200; owner, 15 Dec 2026, 10:40: "As we had agreed we will do a dr to rollback not anything
+     else"): the upgraded installation stopped, dr/eax-dr --pack into a new folder beside it (its own Docker project);
+     the version there the release before and the content the same; that copy removed. eax rollback is never used.
   7. Everything it made removed (its containers and volumes, the DR copy's; the folder kept for reading, emptied next
      time); this installation started again.
 
@@ -49,8 +52,12 @@ repository (D973), done by the test: the deploy repository's files as this code 
 moved to this version, everything started (the API upgrades the database as it starts), the version recorded, then the
 smoke test. The newest release goes straight to this code; the one before goes by both paths (Test 1: through the
 published release between with eax upgrade, then to this code, checked at the end; Test 2: checked after each). The
-code tested is checked against GitHub's main (a difference is a warning: commit and push first). No rollback in this
-mode (the step to this code is not the updater's).
+code tested is checked against GitHub's main (a difference is a warning: commit and push first). The way back from this
+code is proved by eax test lifecycle (L2, L4: a DR pack made before, restored after).
+
+On Windows, from a release before HOST_UPDATE_FROM, the upgrade is this code's updater (eaxcli/hostupdate.py
+--bootstrap): before it, the DR check that release's eax upgrade would have made (dr/eax-drill --strict --smoke-after
+--then-back, as eaxcli/upgrade.py drill_args), so no step is ever taken without it (D1200).
 
 The report: work/tests/upgrade-test-<time>/report.md. Nothing it prints holds a password."""
 from __future__ import annotations
@@ -74,6 +81,13 @@ DEPLOY_REPO = "https://github.com/gauravvermaea/EA-Explorer-Deploy"
 STARTS = 3                       # the releases upgraded from (D1194)
 STARTS_TO_CODE = 2               # before a release is published: the two newest, then this code (D1195)
 CODE = "code"                    # the path's last stop when it is this code (D1195)
+# for now, also from the newest release of these (owner, 15 Dec 2026, 09:33: "In upgrade tests also for now add from 18
+# to latest as a part of the testing"; D1197): straight to the latest only, through every release on the way
+ALSO_FROM = ("18",)
+# the first release whose eax update runs the updater on a Windows computer itself (D1197): an installation of an older
+# release on Windows is updated with this code's updater (eaxcli/hostupdate.py --bootstrap), as its release notes say
+HOST_UPDATE_FROM = "19.5.0"
+BACK = "eaexplorer-upgrade-test-back"     # the copy restored from the DR pack (D1200)
 
 
 def upgrade_folder(root: Path = ROOT) -> Path:
@@ -109,6 +123,25 @@ def starts_for(published: list[dict], ver: str, n: int = STARTS) -> list[str]:
     return list(reversed(before))[:max(n, 0)]
 
 
+def also_from(published: list[dict], ver: str, starts: list[str], majors: tuple[str, ...] = ALSO_FROM) -> list[str]:
+    """The newest published release of each of majors (18: 18.0.1, say) that can be upgraded and is not a start already
+    (pure, D1197)."""
+    finals = sorted({r["version"] for r in published if not R.is_rc(r["version"]) and R.parse(r["version"])}, key=R.parse)
+    out = []
+    for m in majors:
+        mine = [x for x in finals if x.split(".")[0] == m and R.parse(x) < R.parse(R.base(ver)) and not R.below_floor(x)]
+        if mine and mine[-1] not in starts and mine[-1] not in out:
+            out.append(mine[-1])
+    return out
+
+
+def needs_bootstrap(cur: str, windows: bool | None = None) -> bool:
+    """Whether the update from cur runs with this code's updater on the computer itself (pure, D1197): on Windows, from a
+    release before HOST_UPDATE_FROM, whose operations helper refuses to run the updater there."""
+    windows = os.name == "nt" if windows is None else windows
+    return windows and bool(R.parse(cur)) and R.parse(cur) < R.parse(HOST_UPDATE_FROM)
+
+
 def to_code_starts(published: list[dict], ver: str, n: int = STARTS_TO_CODE) -> list[str]:
     """Before a release is published (D1195): the n newest published releases older than this code's version."""
     return starts_for(published, ver, n)
@@ -127,8 +160,8 @@ def code_label() -> str:
     """This code, as the reports name it: main at its version and commit."""
     import subprocess
     try:
-        sha = subprocess.run(["git", "rev-parse", "--short", "HEAD"], cwd=ROOT, capture_output=True, text=True,
-                             timeout=60, check=False).stdout.strip()
+        sha = subprocess.run(["git", "rev-parse", "HEAD"], cwd=ROOT, capture_output=True, text=True,
+                             timeout=60, check=False).stdout.strip()[:8]
     except (OSError, subprocess.TimeoutExpired):
         sha = ""
     return f"main ({version()}{', ' + sha if sha else ''})"
@@ -149,9 +182,10 @@ def code_on_github(t: Test) -> None:
 
 
 def build_args() -> list[str]:
-    """docker compose build for this installation, as eax runs compose (its config file and compose files)."""
+    """docker compose build for this installation, as eax runs compose (its config file and compose files); the test
+    runner too, which the smoke test on this code needs (D1197)."""
     from .core import compose_args
-    return compose_args(["build"])
+    return compose_args(["--profile", "test", "build"])
 
 
 def code_images(t: Test) -> bool:
@@ -215,6 +249,95 @@ def remove_tree(folder: Path) -> bool:
 def there_eax(folder: Path) -> list[str]:
     """eax in the test's installation (pure)."""
     return ["cmd.exe", "/c", str(folder / "eax.cmd")] if os.name == "nt" else ["bash", str(folder / "eax.sh")]
+
+
+def beside(f: Path, what: str) -> Path:
+    """A folder beside the test's installation (the DR pack, the copy rolled back to, the drill's folders)."""
+    return f.parent / f"{f.name}-{what}"
+
+
+def dr_tool(f: Path, tool: str, args: list[str], windows: bool | None = None) -> list[str]:
+    """A DR tool of the test's installation (dr/eax-dr, dr/eax-drill), as a person runs it there (pure): -Pack on
+    Windows, --pack elsewhere."""
+    windows = os.name == "nt" if windows is None else windows
+    if windows:
+        ps = [("-" + "".join(w.capitalize() for w in a[2:].split("-"))) if a.startswith("--") else a for a in args]
+        return ["powershell", "-NoProfile", "-ExecutionPolicy", "Bypass", "-File", str(f / "dr" / f"{tool}.ps1"), *ps]
+    return ["bash", str(f / "dr" / f"{tool}.sh"), *args]
+
+
+def json_line(out: str) -> dict:
+    """The last JSON line a command printed (eax drill answers one), {} when there is none (pure)."""
+    for line in reversed((out or "").splitlines()):
+        if line.strip().startswith("{"):
+            try:
+                return json.loads(line)
+            except ValueError:
+                break
+    return {}
+
+
+def drill_args(f: Path) -> list[str]:
+    """The DR check eax upgrade makes before a step (pure; the same folders and options as eaxcli/upgrade.py
+    drill_args): strict, the smoke test on the DR copy, then back to the installation."""
+    return ["--install", str(f), "--dr", str(beside(f, "upgrade-dr")), "--temp", str(beside(f, "upgrade-temp")),
+            "--smoke-after", "--strict", "--then-back"]
+
+
+def dr_check(t: Test, cur: str, env: dict) -> tuple[int, str]:
+    """The DR check before an upgrade this code's updater makes for an older release (D1200)."""
+    f = t.folder
+    for d in (beside(f, "upgrade-dr"), beside(f, "upgrade-temp")):
+        if d.exists():
+            remove_tree(d)
+    return t.sh(f"the DR check on {cur} (dr/eax-drill: strict, smoke-tested on a DR copy, then back)",
+                dr_tool(f, "eax-drill", drill_args(f)), cwd=f, env=env, seconds=4 * 3600)
+
+
+def way_back(t: Test, env: dict, label: str = "4") -> Path | None:
+    """The DR pack made before the upgrade (D1200: the only way back); its folder, or None when it could not be made."""
+    f = t.folder
+    pack = beside(f, "drpack")
+    if pack.exists() and not remove_tree(pack):
+        t.rec(f"{label} the earlier DR pack removed", False, f"{pack} could not be removed")
+        return None
+    code, out = t.sh("the DR pack (the way back)", [*there_eax(f), "dr-pack", str(pack)], cwd=f, env=env, seconds=2 * 3600)
+    ok = t.rec(f"{label} eax dr-pack before the upgrade (the way back)", code == 0 and (pack / "PACK.sha256").is_file(),
+               _last(out))
+    return pack if ok else None
+
+
+def back_from_pack(t: Test, env: dict, pack: Path, frm: str, state: Path, label: str = "6") -> None:
+    """Back from the DR pack (D1200): the upgraded installation stopped, dr/eax-dr --pack into a new folder beside it,
+    its version and content checked, then that copy removed and its folder emptied."""
+    f = t.folder
+    back = beside(f, "back")
+    if back.exists() and not remove_tree(back):
+        t.rec(f"{label} the earlier copy's folder removed", False, f"{back} could not be removed")
+        return
+    code, out = t.sh("the upgraded installation stopped (the copy uses the same ports)", [*there_eax(f), "stop"], cwd=f,
+                     env=env, seconds=900)
+    t.rec(f"{label} the upgraded installation stopped (its data kept)", code == 0, _last(out))
+    benv = {**env, "COMPOSE_PROJECT_NAME": BACK}
+    try:
+        code, out = t.sh("back from the DR pack", dr_tool(f, "eax-dr", ["--pack", str(pack), "--install", str(back),
+                                                                         "--project", BACK]),
+                         cwd=f, env=benv, seconds=3 * 3600)
+        if t.rec(f"{label} dr/eax-dr from the DR pack into a new folder: built, restored, checked against the pack",
+                 code == 0, _last(out)):
+            there = there_eax(back)
+            code, out = t.sh("the version there", [*there, "drill", "info"], cwd=back, env=benv, seconds=300)
+            got = json_line(out).get("version") or installed_there(back)
+            t.rec(f"{label} the copy from the DR pack runs {frm}", got == frm, f"it runs {got or 'unknown'}")
+            code, out = t.sh("its content", [*there, "drill", "content-check", str(state)], cwd=back, env=benv,
+                             seconds=1800)
+            t.rec(f"{label} the content there is as it was before the upgrade", code == 0, _last(out))
+    finally:
+        t.sh("the copy from the DR pack removed", [*there_eax(f), "drill", "remove-copy", BACK], cwd=f, env=env,
+             seconds=900)
+        t.sh("its containers and volumes removed", ["docker", "compose", "-p", BACK, "down", "-v", "--remove-orphans"],
+             seconds=900)
+        remove_tree(back)
 
 
 def set_setting(env_file: Path, name: str, value: str) -> None:
@@ -324,9 +447,33 @@ def fresh(t: Test, frm: str, label: str = "2") -> bool:
     return True
 
 
+def pull_runner(t: Test, ver: str) -> tuple[int, str]:
+    """The test runner of a published release pulled and named eaexplorer/testrunner:<ver>, when it is not here (D1197;
+    the full test of 15 Dec 2026: the releases before 19.5.0 install without it, so their smoke test stopped at once,
+    "the test runner image ... is not there")."""
+    from . import images as I
+    local = f"eaexplorer/testrunner:{ver}"
+    code, _out = t.sh(f"the test runner of {ver} here", ["docker", "image", "inspect", local], seconds=120)
+    if code == 0:
+        return 0, "there"
+    remote = f"{I.registry()}testrunner:{ver}"
+    code, out = t.sh(f"the test runner of {ver} pulled", ["docker", "pull", "--quiet", remote], seconds=1800)
+    if code != 0:
+        return code, out
+    return t.sh(f"the test runner of {ver} named", ["docker", "tag", remote, local], seconds=120)
+
+
+def runner_for(t: Test, ver: str, label: str) -> bool:
+    """The release's test runner there before its smoke test (D1197)."""
+    code, out = pull_runner(t, ver)
+    return bool(t.rec(f"{label} the test runner of {ver} there (pulled when missing)", code == 0, _last(out)))
+
+
 def install(t: Test, frm: str, env: dict, label: str = "2") -> bool:
     """The basic install of frm in the test's folder, silent, its smoke test passing; release candidates offered there."""
     f = t.folder
+    if not runner_for(t, frm, label):
+        return False
     code, out = t.sh("the basic install of the release before", basic_command(f), cwd=f, env=env, seconds=2 * 3600)
     if not t.rec(f"{label} {frm} installed by the basic install (silent), its smoke test passed",
                  code == 0 and "READY: the smoke test passed" in out, _last(out)):
@@ -365,8 +512,23 @@ def checked(t: Test, label: str, frm: str, expect: str, env: dict, features: boo
 
 def step_up(t: Test, cur: str, nxt: str, env: dict) -> tuple[int, str]:
     """One release up there, as a site runs it (every eax since 14.8.0 knows these options): the DR check with the smoke
-    test, the upgrade, the smoke test after; nobody asked."""
+    test, the upgrade, the smoke test after; nobody asked. On Windows from a release before HOST_UPDATE_FROM (D1197):
+    the DR check that release's eax upgrade would make (D1200), this code's updater on the computer itself
+    (eaxcli/hostupdate.py --bootstrap), then the smoke test."""
     f = t.folder
+    code, out = pull_runner(t, nxt) if R.parse(nxt) else (0, "")
+    if code != 0:
+        return code, f"the test runner of {nxt} could not be pulled: {_last(out)}"
+    if needs_bootstrap(cur):
+        code, out = dr_check(t, cur, env)
+        if code != 0:
+            return code, f"the DR check on {cur} failed, so nothing was upgraded: {_last(out)}"
+        code, out = t.sh(f"the upgrade {cur} -> {nxt} (this code's updater, on Windows)",
+                         [sys.executable, str(ROOT / "eaxcli" / "hostupdate.py"), "--bootstrap", "--root", str(f),
+                          "--to", nxt, "--channel", "rc"], cwd=f, env=env, seconds=4 * 3600)
+        if code != 0:
+            return code, out
+        return t.sh(f"the smoke test on {nxt}", [*there_eax(f), "test", "smoke"], cwd=f, env=env, seconds=3600)
     return t.sh(f"the upgrade {cur} -> {nxt}", [*there_eax(f), "upgrade", "--from", cur, "--to", nxt, "--channel", "rc",
                                                "--dr-test", "smoke", "--test", "smoke", "--yes"], cwd=f, env=env, seconds=4 * 3600)
 
@@ -406,7 +568,7 @@ def straight(t: Test, frm: str, to: str, path: list[str]) -> None:
                 cur = installed_there(f) or nxt
             checked(t, f"{tag}: at {code_label()}", frm, version(), env, True)
             return
-        if knows_latest(t, env):
+        if not needs_bootstrap(frm) and knows_latest(t, env):
             code, out = t.sh("eax upgrade latest", [*there_eax(f), "upgrade", "latest", "--channel", "rc", "--dr-test", "smoke",
                                                     "--test", "smoke", "--yes"], cwd=f, env=env, seconds=len(path) * 4 * 3600)
             if not t.rec(f"{tag}: eax upgrade latest ({' -> '.join([frm, *path])}), the smoke test after", code == 0, _last(out)):
@@ -459,7 +621,7 @@ def proved(t: Test, frm: str, how: str, route: list[str], fn, *args) -> None:
                        "passed": bool(got) and not any(r["ok"] is False for r in got)})
 
 
-def run_all(t: Test, starts: list[str], to: str, published: list[dict]) -> None:
+def run_all(t: Test, starts: list[str], to: str, published: list[dict], also: list[str] | None = None) -> None:
     """Every start (D1194): the newest one release up and back (run), the older ones by both paths; this installation
     stopped once for all of them (they share its ports) and started again whatever happens."""
     stopped = False
@@ -473,13 +635,16 @@ def run_all(t: Test, starts: list[str], to: str, published: list[dict]) -> None:
             path = path_from(published, frm, to)
             proved(t, frm, "straight to the latest", [frm, *path], straight, t, frm, to, path)
             proved(t, frm, "one release at a time", [frm, *path], one_at_a_time, t, frm, to, path)
+        for frm in also or []:                            # for now, from 18 too (D1197)
+            path = path_from(published, frm, to)
+            proved(t, frm, "straight to the latest", [frm, *path], straight, t, frm, to, path)
     finally:
         if stopped:
             code, out = t.sh("this installation started again", [*launcher(), "up", "--wait-all"], seconds=3600)
             t.rec("7 this installation started again", code == 0, _last(out))
 
 
-def run_all_to_code(t: Test, starts: list[str], published: list[dict]) -> None:
+def run_all_to_code(t: Test, starts: list[str], published: list[dict], also: list[str] | None = None) -> None:
     """Before a release is published (D1195): this code's images built once; this installation stopped once; the newest
     release straight to this code; the one before by both paths; this installation started again whatever happens."""
     stopped = False
@@ -500,6 +665,9 @@ def run_all_to_code(t: Test, starts: list[str], published: list[dict]) -> None:
                 continue
             proved(t, frm, "straight to the latest", route, straight, t, frm, CODE, path)
             proved(t, frm, "one release at a time", route, one_at_a_time, t, frm, CODE, path)
+        for frm in also or []:                            # for now, from 18 too (D1197): straight to this code only
+            path = path_from(published, frm, CODE)
+            proved(t, frm, "straight to the latest", [frm, *path[:-1], here], straight, t, frm, CODE, path)
     finally:
         if stopped:
             code, out = t.sh("this installation started again", [*launcher(), "up", "--wait-all"], seconds=3600)
@@ -527,9 +695,11 @@ def run(t: Test, frm: str, to: str, own_ports: bool = True) -> None:
         # 3. content made and counted
         if not content(t, env):
             return
-        # 4. the upgrade, as a site runs it
-        code, out = t.sh("the upgrade", [*eax, "upgrade", "--from", frm, "--to", to, "--channel", "rc",
-                                         "--dr-test", "smoke", "--test", "smoke", "--yes"], cwd=f, env=env, seconds=4 * 3600)
+        # 4. the way back made first (D1200), then the upgrade, as a site runs it
+        pack = way_back(t, env)
+        if pack is None:
+            return
+        code, out = step_up(t, frm, to, env)
         upgraded = t.rec(f"4 eax upgrade {frm} -> {to}: the DR check, the upgrade, the smoke test after", code == 0, _last(out))
         # 5. checked
         now = installed_there(f)
@@ -541,12 +711,8 @@ def run(t: Test, frm: str, to: str, own_ports: bool = True) -> None:
             code, out = t.sh("compared", [*eax, "drill", "compare", str(before), str(after)], cwd=f, env=env, seconds=600)
             t.rec("5 the counts compared with before (a difference is a warning)", True if code == 0 else None, _last(out))
             check_features(t, features_there(f, state, frm, env), frm, to, newest_migration())
-        # 6. the rollback
-        code, out = t.sh("the rollback", [*eax, "rollback", "--yes"], cwd=f, env=env, seconds=3 * 3600)
-        t.rec(f"6 eax rollback: back to {frm}", code == 0 and installed_there(f) == frm,
-              f"{_last(out)}; the version there: {installed_there(f) or 'unknown'}")
-        code, out = t.sh("content after the rollback", [*eax, "drill", "content-check", str(state)], cwd=f, env=env, seconds=1800)
-        t.rec("6 the content reads back the same after the rollback", code == 0, _last(out))
+        # 6. back from the DR pack (D1200: there is no other rollback)
+        back_from_pack(t, env, pack, frm, state)
     finally:
         # 7. what it made removed; this installation started again
         clear(t, env)
@@ -610,15 +776,17 @@ def main(args: list[str], published=None) -> int:
         # before this version is published: from the two newest releases to this code (D1195)
         n = int(opt("--starts")) if opt("--starts").isdigit() else STARTS_TO_CODE
         starts = [chosen] if chosen else to_code_starts(rel, version(), n)
+        also = [] if chosen else also_from(rel, version(), starts)
         here = code_label()
-        t.rec(f"1 which upgrades: from {', '.join(starts)} to {here}", True)
+        t.rec(f"1 which upgrades: from {', '.join(starts + also)} to {here}", True)
         say(f"The upgrade test, to {here} from {', '.join(starts)} (D1195): this code's images built, "
             + "; ".join(f"{s} straight to it" if len(path_from(rel, s, CODE)) == 1 else
                         f"{s} through {' -> '.join(path_from(rel, s, CODE)[:-1])} to it, straight and one release at a time"
                         for s in starts)
+            + "".join(f"; {a} straight to it ({' -> '.join(path_from(rel, a, CODE)[:-1])})" for a in also)
             + f". Each from a fresh install in {t.folder}; then removed and this installation started again. Hours.", "cyan")
-        run_all_to_code(t, starts, rel)
-        passed = write_report(t, ", ".join(starts), here, "")
+        run_all_to_code(t, starts, rel, *([also] if also else []))
+        passed = write_report(t, ", ".join(starts + also), here, "")
         say_upgrades(t, here)
         say(f"The upgrade test {'PASSED' if passed else 'FAILED'}. Report: {(rdir / 'report.md').relative_to(ROOT)}",
             "green" if passed else "red")
@@ -630,14 +798,15 @@ def main(args: list[str], published=None) -> int:
         return 0
     n = int(opt("--starts")) if opt("--starts").isdigit() else STARTS
     starts = [frm] if opt("--from") else (starts_for(rel, version(), n) or [frm])
-    t.rec(f"1 which upgrades: from {', '.join(starts)} to {to}", True)
+    also = [] if opt("--from") else also_from(rel, version(), starts)
+    t.rec(f"1 which upgrades: from {', '.join(starts + also)} to {to}", True)
     say(f"The upgrade test, to {to} from {', '.join(starts)} (D1194): {starts[0]} one release up and back; "
         + ("; ".join(f"{s} straight to {to}, then one release at a time ({' -> '.join([s, *path_from(rel, s, to)])})"
                      for s in starts[1:]) or "no older release")
         + f". Each from a fresh install in {t.folder}, with content made and checked; then removed and this installation "
         "started again. Hours.", "cyan")
-    run_all(t, starts, to, rel)
-    frm = ", ".join(starts)
+    run_all(t, starts, to, rel, *([also] if also else []))
+    frm = ", ".join(starts + also)
     passed = write_report(t, frm, to, "")
     say_upgrades(t, to)
     say(f"The upgrade test {'PASSED' if passed else 'FAILED'}. Report: {(rdir / 'report.md').relative_to(ROOT)}",

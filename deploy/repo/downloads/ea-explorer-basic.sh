@@ -71,7 +71,7 @@ step "4 of 7: the settings (laptop)"
 [ -f work/eaexplorer.env ] && echo "   kept: the settings are already there" || $D bash ./eax init laptop --password
 
 step "5 of 7: the images (the first time takes a while)"
-$D bash ./eax images pull --missing
+$D bash ./eax images pull --missing $([ -n "$TEST" ] && echo --with-tests)   # the test runner for --test (D1197)
 
 step "6 of 7: starting EA Explorer (several minutes)"
 $D bash ./eax up --wait-all

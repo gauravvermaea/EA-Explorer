@@ -184,7 +184,7 @@ def test_it_is_a_command_of_its_own_and_a_step_of_the_full_test():
     # D1057 (owner, 1 Dec 2026, 20:00: "add ocr to full test"): after every safe eax command, before the backups
     assert full.count('full_step("OCR test", lambda: ocr_test.main([]))') == 1
     assert full.index('full_step("every safe eax command"') < full.index('full_step("OCR test"') < full.index('full_step("backup and restore test"')
-    assert 'if not no_ocr and not part:' in full and '"--no-ocr" in rest' in full and '"--no-mirror", "--no-ocr")]' in full
+    assert 'if not no_ocr and not part:' in full and '"--no-ocr" in rest' in full and '"--no-mirror", "--no-ocr", "--no-release-pack",' in full
     assert "--restart" not in full.split('full_step("OCR test"', 1)[1].split("\n", 1)[0]   # never restarts the site there
     assert "  ocr     the OCR suite (D1044); in eax test full after every safe eax command" in (REPO / "eaxcli/help.txt").read_text(encoding="utf-8")
 

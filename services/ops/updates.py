@@ -157,6 +157,10 @@ def mount_args(me: dict) -> list[str]:
 
 WINDOWS_REFUSED = ("On Windows this runs from PowerShell in the installation folder, not from the web: {cmd}. (Compose in a "
                    "container would give the containers Linux paths for your Windows folders, R2.49.)")
+# On Windows the updater runs on the computer itself (D1197; the full test of 15 Dec 2026: eax update stopped at
+# WINDOWS_REFUSED, so no Windows installation could be updated): this helper writes what to run here, and eax.ps1 runs it
+# in the same window (eaxcli/hostupdate.py) once this command has ended
+HOST_RUN = "host-run.json"
 
 
 def install_folder(d: dict) -> str:
@@ -214,12 +218,15 @@ def _shell(install: str, run_id: str, script: str, args: list[str]) -> str:
     return f"git config --global --add safe.directory '*' && cd '{install}' && exec python3 eaxcli/releases.py {q}"
 
 
-def _start_container(run_id: str, args: list[str]) -> str:
+def _start_container(run_id: str, args: list[str], host: bool = False) -> str:
     me = _me()
     if updater_running():
         raise RuntimeError("An updater is already running.")
     if me["windows"]:
-        raise RuntimeError(WINDOWS_REFUSED.format(cmd=".\\eax update"))
+        if not host:                    # the web and the scheduler: only eax update in PowerShell can run it there
+            raise RuntimeError(WINDOWS_REFUSED.format(cmd=".\\eax update"))
+        _write(HOST_RUN, {"id": run_id, "args": list(args), "project": me["project"], "asked": _now()})
+        return "this window (Windows)"
     name = f"{me['project']}-updater-{run_id}"[:60]
     env = ["-e", f"COMPOSE_PROJECT_NAME={me['project']}", "-e", "EAX_OPS_URL=http://ops:8090",
            "-e", f"EAX_OPS_TOKEN={os.environ.get('EAX_OPS_TOKEN', '')}", "-e", "EAX_API_URL=http://api:8000"]
@@ -333,27 +340,50 @@ def versions(channel: str) -> dict:
     return out
 
 
+def pack_versions(pack: str) -> dict:
+    """The versions a release pack offers (D1196), read from its PACK.json, not from GitHub: no internet needed.
+    pack: its copy in the installation (work/packs/<version>, made by eax upgrade --pack)."""
+    if not re.fullmatch(r"work/packs/[0-9A-Za-z.+-]+", pack or ""):
+        raise ValueError("A release pack is given as work/packs/<version> (eax upgrade --pack puts it there).")
+    try:
+        with open(os.path.join(REPO, pack, "PACK.json"), encoding="utf-8") as f:
+            meta = json.load(f)
+    except (OSError, ValueError) as exc:
+        raise ValueError(f"{pack} is not a release pack ({exc}).") from exc
+    inst = installed()
+    have = inst.get("version") or "0.0.0"
+    later = [v for v in meta.get("published") or [] if R.parse(v) and not R.is_rc(v) and R.newer(v, have)]
+    vs = [{"channel": "prod", "version": v, "ref": f"v{v}", "commit": meta.get("commit", "") if v == meta["version"] else "",
+           "title": meta.get("title", v) if v == meta["version"] else v,
+           "notes": meta.get("notes", "") if v == meta["version"] else ""} for v in later]
+    return {"versions": vs, "installed": inst, "channel": "prod", "pack": meta["version"]}
+
+
 def start(body: dict) -> dict:
-    """An update now, or at a time (body.at, ISO date and time)."""
+    """An update now, or at a time (body.at, ISO date and time); body.pack: from a release pack (D1196)."""
     with _lock:
         by = str(body.get("by") or "")
         channel = str(body.get("channel") or "prod")
+        pack = str(body.get("pack") or "")
         cur = _read("current.json")
         if cur and cur.get("status") in ("running", "failed", "rolling-back"):
             raise RuntimeError(f"Update {cur['id']} is {cur['status']}: finish it first (Retry or Roll back).")
-        got = versions(channel)
+        got = pack_versions(pack) if pack else versions(channel)
         if got.get("error"):
             raise RuntimeError(got["error"])
         offered = [R.Version(**{k: v for k, v in x.items() if k in R.Version.__dataclass_fields__}) for x in got["versions"]]
         pick = R.plan(offered, str(body.get("to") or ""), installed=str((got.get("installed") or {}).get("version") or ""))
+        if pack and pick.version != got["pack"]:
+            raise RuntimeError(f"The release pack is of {got['pack']}, but the next release here is {pick.version}: one "
+                               f"release at a time (D982). Bring {pick.version}'s pack first.")
         at = str(body.get("at") or "").strip()
         if at:
             when = _parse_at(at)
             sched = {"id": uuid.uuid4().hex[:12], "channel": channel, "to": pick.version, "ref": pick.ref,
-                     "steps": pick.steps, "at": when, "by": by, "set": _now()}
+                     "steps": pick.steps, "at": when, "by": by, "set": _now(), "pack": pack}
             _write("scheduled.json", sched)
             return {"scheduled": sched}
-        return _launch(channel, pick, by)
+        return _launch(channel, pick, by, pack=pack, **({"host": True} if body.get("host") else {}))
 
 
 def _parse_at(at: str) -> str:
@@ -375,11 +405,11 @@ def _parse_at(at: str) -> str:
     return when.astimezone(UTC).strftime("%Y-%m-%dT%H:%M:%SZ")
 
 
-def _launch(channel: str, pick, by: str, run_id: str = "") -> dict:
+def _launch(channel: str, pick, by: str, run_id: str = "", pack: str = "", host: bool = False) -> dict:
     run_id = run_id or datetime.now(UTC).strftime("%Y%m%dT%H%M%S") + "-" + uuid.uuid4().hex[:4]
     notes = pick.notes if hasattr(pick, "notes") else ""
     req = {"id": run_id, "by": by, "channel": channel, "to": pick.version, "url": settings()["git_url"],
-           "steps": list(pick.steps), "notes": notes, "asked": _now()}
+           "steps": list(pick.steps), "notes": notes, "asked": _now(), "pack": pack}
     _write(os.path.join(run_id, "request.json"), req)
     try:                                   # the logs first, where an update cannot lose them (R2.30)
         import logsops
@@ -387,23 +417,26 @@ def _launch(channel: str, pick, by: str, run_id: str = "") -> dict:
             logsops.K.backup(logsops.LOGS, logsops.WORK / "logs", logsops.K.kept_backups(logsops.LOGS), "before-update")
     except Exception as exc:  # noqa: BLE001 - a log backup never stops an update
         print(f"updates: the logs could not be backed up first ({exc})", flush=True)
-    name = _start_container(run_id, ["run", "--id", run_id])
-    return {"started": True, "id": run_id, "container": name, "to": pick.version, "steps": list(pick.steps)}
+    name = _start_container(run_id, ["run", "--id", run_id], host=host)
+    return {"started": True, "id": run_id, "container": name, "to": pick.version, "steps": list(pick.steps),
+            "on_host": name == "this window (Windows)"}
 
 
-def decide(action: str, by: str) -> dict:
-    """After a failed update: retry or roll back."""
+def decide(action: str, by: str, host: bool = False) -> dict:
+    """After a failed update: retry or roll back (host: on Windows, run by eax.ps1 in its window, D1197)."""
     cur = _read("current.json")
     if action == "retry":
         if not cur or cur.get("status") != "failed":
             raise RuntimeError("No failed update to retry.")
-        return {"started": True, "id": cur["id"], "container": _start_container(cur["id"], ["retry", "--id", cur["id"], "--by", by])}
+        name = _start_container(cur["id"], ["retry", "--id", cur["id"], "--by", by], host=host)
+        return {"started": True, "id": cur["id"], "container": name, "on_host": name == "this window (Windows)"}
     if action == "rollback":
         uid = cur["id"] if cur else next((h["id"] for h in sorted(_read("history.json", []) or [], key=lambda h: h.get("started") or "",
                                                                     reverse=True) if h.get("kind") == "update" and h.get("status") == "ok"), "")
         if not uid:
             raise RuntimeError("Nothing to roll back.")
-        return {"started": True, "id": uid, "container": _start_container(uid, ["rollback", "--id", uid, "--by", by])}
+        name = _start_container(uid, ["rollback", "--id", uid, "--by", by], host=host)
+        return {"started": True, "id": uid, "container": name, "on_host": name == "this window (Windows)"}
     raise ValueError("retry or rollback")
 
 
@@ -434,7 +467,7 @@ def scheduler_tick(now: float | None = None) -> str:
     try:
         os.remove(os.path.join(UPD, "scheduled.json"))
         pick = R.Version(channel=s["channel"], version=s["to"], ref=s["ref"], steps=s["steps"])
-        _launch(s["channel"], pick, s["by"], s["id"])
+        _launch(s["channel"], pick, s["by"], s["id"], **({"pack": s["pack"]} if s.get("pack") else {}))
         print(f"ops: the update scheduled for {s['at']} by {s['by']} has started", flush=True)
         return "started"
     except Exception as exc:  # noqa: BLE001 - recorded so the screen shows it
@@ -468,7 +501,11 @@ def _ask(prompt: str, choices: list[str] | None = None) -> str:
         print(f"  Type one of: {', '.join(choices)}")
 
 
-def _follow(uid: str) -> int:
+def _follow(uid: str, on_host: bool = False) -> int:
+    if on_host:                         # Windows (D1197): eax.ps1 runs it next, in this window
+        print(f"On Windows the update runs on this computer, in this window: it starts now (work/updates/{uid}/update.log).",
+              flush=True)
+        return 0
     print(f"The update runs in its own container. Following its log (work/updates/{uid}/update.log); Ctrl+C stops "
           "following, not the update. EA Explorer restarts during the update, which may end this window: then check "
           "with eax update --status.", flush=True)
@@ -514,17 +551,18 @@ def print_status() -> int:
 
 def cli(args: list[str], who: str = "eax command") -> int:
     """eax update [--status] [--retry] [--channel prod|rc] [--to <version>] [--at <time>] [--url <link>] [--yes]
+                  [--pack work/packs/<version>]   (from a release pack, no internet: D1196)
        eax rollback [--yes]"""
     if args and args[0] == "rollback":
         if "--yes" not in args and _ask("Roll back to the version before the last update? Work done since then is lost. Type YES: ") != "YES":
             print("Nothing done.")
             return 1
         try:
-            out = decide("rollback", who)
+            out = decide("rollback", who, host=True)
         except RuntimeError as exc:
             print(exc)
             return 1
-        return _follow(out["id"])
+        return _follow(out["id"], out.get("on_host", False))
     opt = lambda name: args[args.index(name) + 1] if name in args and args.index(name) + 1 < len(args) else ""  # noqa: E731
     if "--status" in args:
         return print_status()
@@ -533,11 +571,14 @@ def cli(args: list[str], who: str = "eax command") -> int:
         print("Repository link set:", save_settings({**s, "git_url": opt("--url")}, who)["git_url"])
     if "--retry" in args:
         try:
-            return _follow(decide("retry", who)["id"])
+            out = decide("retry", who, host=True)
+            return _follow(out["id"], out.get("on_host", False))
         except RuntimeError as exc:
             print(exc)
             return 1
-    channel, to, at = opt("--channel"), opt("--to"), opt("--at")
+    channel, to, at, pack = opt("--channel"), opt("--to"), opt("--at"), opt("--pack")
+    if pack:
+        channel = "prod"
     guided = not channel
     if guided:
         print_status()
@@ -547,7 +588,7 @@ def cli(args: list[str], who: str = "eax command") -> int:
                                          for k, c in ch.items()))
         channel = _ask(f"Channel ({'/'.join(on)}) [prod]: ", on + [""]) or "prod"
     try:
-        got = versions(channel)
+        got = pack_versions(pack) if pack else versions(channel)
     except (RuntimeError, ValueError, PermissionError) as exc:
         print(exc)
         return 1
@@ -584,7 +625,7 @@ def cli(args: list[str], who: str = "eax command") -> int:
         print("Nothing done.")
         return 1
     try:
-        out = start({"channel": channel, "to": to or pick.version, "at": at, "by": who})
+        out = start({"channel": channel, "to": to or pick.version, "at": at, "by": who, "pack": pack, "host": not at})
     except (RuntimeError, ValueError, PermissionError) as exc:
         print(exc)
         return 1
@@ -592,4 +633,4 @@ def cli(args: list[str], who: str = "eax command") -> int:
         s = out["scheduled"]
         print(f"Scheduled: to {s['to']} at {s['at']} (UTC). Signed-in people see a banner beforehand. Cancel in System admin > Updates.")
         return 0
-    return _follow(out["id"])
+    return _follow(out["id"], out.get("on_host", False))

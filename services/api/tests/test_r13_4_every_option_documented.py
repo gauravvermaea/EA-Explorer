@@ -29,7 +29,7 @@ PASSED_ON = {
     "--exclude": "tar, copying the code into the test runner (R14.27, eaxcli/dev_cli.py)",
     "--no-recreate": "docker compose up", "--pull": "docker compose up", "--scale": "docker compose up",
     "--remove-orphans": "docker compose down", "--services": "docker compose config and ps", "--filter": "docker ps",
-    "--format": "docker and git", "--tail": "docker logs", "--timestamps": "docker logs", "--detach": "docker run",
+    "--format": "docker and git", "--tail": "docker logs", "--timestamps": "docker logs",
     "--no-cache": "docker build", "--ignore-buildable": "docker compose pull",
     "--follow": "docker logs (the screen only refuses a typed -f or --follow; eax logs follows by itself)",
     # git

@@ -1017,7 +1017,7 @@
   },
   {
    "file": "TestRuns.jsx",
-   "title": "Start the ${ask  ? \"smoke test\" : \"full test\"} now?",
+   "title": "Start the ${ask  ? \"smoke test\" : ask  ? \"quick test\" : \"full test\"} now?",
    "alts": [],
    "reach": ""
   },

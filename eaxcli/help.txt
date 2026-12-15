@@ -427,7 +427,7 @@ test runner too. --version: another release's (normally the one in the settings)
 $ {eax} images
 $ {eax} images pull --missing
 
-### update [--status] [--retry] [--channel prod|rc] [--to <version>] [--at <time>] [--url <link>] [--yes]
+### update [--status] [--retry] [--channel prod|rc] [--to <version>] [--at <time>] [--url <link>] [--pack <folder>] [--yes]
 > Moves to the next published GitHub release: a full backup first; one release at a time (D982).
 Without options it is guided: it shows the installed version and the channels, lists the published releases above the
 installed one (forward only; never the main branch) with their release notes, and offers the next one (one release at
@@ -445,8 +445,19 @@ $ {eax} update
 $ {eax} update --status
 $ {eax} update --channel prod --to 15.0.0 --at 22:00
 $ {eax} update --retry
+On Windows (D1197) the helper cannot run the updater in a container (Compose there would give the containers Linux
+paths for your Windows folders), so eax update, --retry and eax rollback run it in the same PowerShell window once the
+helper has prepared it (eax update-here): the same steps and log. From the web, or at a time, it is refused there.
 
-### upgrade [latest] [--from <version>] [--to <version>] [--dr-test smoke|full] [--test smoke|full] [--channel prod|rc] [--yes]
+### update-here [--bootstrap --to <version> [--channel prod|rc] [--root <folder>]]
+> Windows: the update the helper prepared, run here in this window (D1197); eax update runs it itself.
+--bootstrap: an installation of a release before 19.5.0, whose helper still refuses on Windows, updated to the next
+release with this release's updater (the request written as the helper writes it); --root the installation's folder
+(default this one). The updater is copied into work/updates/<id>/runner first; its calls to the helper and the API go
+through docker compose exec. eax test upgrade uses it for the releases before 19.5.0.
+$ {eax} update-here --bootstrap --to 19.5.0 --root C:\EA-Explorer
+
+### upgrade [latest] [--from <version>] [--to <version>] [--dr-test smoke|full] [--test smoke|full] [--channel prod|rc] [--pack <folder>] [--yes]
 > One release up, the safe way (Release 22, D982): the DR check, the upgrade, then the final check.
 Plain eax upgrade goes to the next release with nothing to type but YES (D1194): the installed version is read here, and
 both tests are smoke unless --dr-test or --test say full. eax upgrade latest goes to the newest published release, one
@@ -462,12 +473,33 @@ the upgrade fails it stops and asks: ROLLBACK (eax rollback) or LEAVE (to look a
 nobody there, it leaves it and says how to roll back. When the test after the upgrade fails, the upgrade stays: it is
 never rolled back for that and nothing is asked; the findings are reported (eax rollback is there if you decide). --channel rc for a release candidate
 (enabled in System admin > Updates). Three releases behind: run it three times. The deploy page's Upgrade tile makes the
-command. The report: work/tests/upgrade-<time>/report.md.
+command. With no internet (D1196): --pack <folder>, a release pack made elsewhere by eax release-pack make: it is
+checked (every file against its checksum), it must be the next release after this one, its images are loaded into
+Docker and its files copied to work/packs/<version>, then the same DR check, upgrade and test, with nothing downloaded
+(an installation made from the deploy repository; one pack is one release, so not with latest).
+The report: work/tests/upgrade-<time>/report.md.
 $ {eax} upgrade
+$ {eax} upgrade --pack D:\packs\eax-release-19.5.0
 $ {eax} upgrade latest
 $ {eax} upgrade --from 14.8.0
 $ {eax} upgrade --from 14.8.0 --dr-test smoke --test full
 $ {eax} upgrade --from 15.0.0 --to 15.1.0-rc.1 --channel rc --dr-test smoke --test smoke --yes
+
+### release-pack make <version|latest> [--out <folder>] [--with-tests] | check <pack> | load <pack> | install <pack> --to <folder> [laptop|server]
+> A release whole in one folder, to install it or upgrade to it on a machine with no internet (D1196).
+make (with internet, from any EA Explorer folder): the release's deploy files from GitHub at its tag, every image it runs
+(ours from the registry, and the others it needs: PostgreSQL, Keycloak, Valkey, nginx, Mayan) saved as files, its release
+notes, the list of published releases (an upgrade checks the pack is the next one), eax's tools on Windows (uv and its
+Python, when made on Windows) and a checksum for every file, in <out>/eax-release-<version>; several GB. --with-tests
+adds the test runner and the test-only images. check: every file against its checksum, and what it holds. load: its
+images into Docker. install: a new installation from the pack in an empty folder (the files, the images, eax init,
+eax up --wait-all, the admin logins), nothing downloaded. On a machine with nothing of EA Explorer, the pack's own
+install.ps1 (Windows) or install.sh (Linux) does the same. To upgrade from a pack: eax upgrade --pack <pack>.
+Docker itself must already be installed on the machine.
+$ {eax} release-pack make 19.5.0 --out D:\packs
+$ {eax} release-pack make latest --out /srv/packs
+$ {eax} release-pack check D:\packs\eax-release-19.5.0
+$ {eax} release-pack install D:\packs\eax-release-19.5.0 --to C:\EA-Explorer laptop
 
 ### rollback [--yes]
 > Back to the version before the last update: its code and its pre-update backup put back.
@@ -514,7 +546,7 @@ $ {eax} import --all
 > Checks that Docker is running and the config and compose files are valid. Starts nothing.
 $ {eax} check
 
-### test [smoke|quick|full|api-scenario|story|jobs|mcp|reports|security|performance|attack|sonar [--keep|--open|--reset]|backup|backup-restore|restore|jenkins [--only NAMES]|commands [--only NAMES]|failed [run] [--warnings]|watch [run] [--log|--browser]|stop [run]|api <method> <path>|delete <run|all> [--older-than DAYS]|prune <run|full-N|all> [--older-than DAYS]|summary [full-N]|tutorials [--film]|clean] [--yes]
+### test [smoke|quick|full|api-scenario|story|jobs|mcp|reports|security|performance|attack|sonar [--keep|--open|--reset]|backup|backup-restore|restore|jenkins [--only NAMES]|commands [--only NAMES]|failed [run] [--warnings]|watch [run] [--log|--browser]|stop [run]|api <method> <path>|delete <run|all> [--older-than DAYS]|prune <run|full-N|all> [--older-than DAYS]|summary [full-N]|tutorials [--film]|status|clean] [--yes] [--detach]
 > Test this installation: smoke or full; only what failed last time; or delete the test data.
 The same two tests as System Admin > Tools > Self-test (owner, 12 Nov 2026, D592: "Smoke or Full. Not too many
 options"); a run started in either place shows in both. Each run first removes any test data earlier runs left
@@ -623,6 +655,8 @@ and IT Admins.
   release  the release as other people get it, tested the way the DR drill tests a recovery (D980): the release
           images built here as GitHub Actions builds them (deploy/release/docker-bake.hcl, this machine's processor),
           the deploy repository made in a folder beside this one (<folder>-release-test, a Docker project of its own),
+          its files checked (every image its compose file never pulls is one its basic install pulls with the smoke
+          test, D1200),
           this installation stopped, the basic install run there silently (ea-explorer-basic.cmd /silent on Windows,
           ea-explorer-basic.sh --silent elsewhere: settings, images, start, the smoke test with the release's test
           runner), the admin accounts listed, then everything it made removed and this installation started again.
@@ -632,9 +666,11 @@ and IT Admins.
   upgrade  the upgrade as a site does it (R22.12, D982), only from what is published: the release before (--from,
           default the newest published release before this one) installed beside this one (<folder>-upgrade-test,
           its own Docker project) from the deploy repository at its tag with the basic install, content made and
-          counted, then eax upgrade to this release's published candidate (--to, default its newest v<version>-rc.N
-          pre-release) with the smoke test for the DR check and after, the version and the content checked, eax
-          rollback and checked again, then everything removed and this installation started again. Then from the
+          counted, its DR pack made (eax dr-pack: the only way back, D1200), then eax upgrade to this release's
+          published candidate (--to, default its newest v<version>-rc.N pre-release) with the smoke test for the DR
+          check and after, the version and the content checked, then back from the DR pack (dr/eax-dr --pack into a
+          new folder: the release before there and the content the same; eax rollback is never used), then
+          everything removed and this installation started again. Then from the
           last three releases (D1194: the newest three published before this one, read from GitHub each run; --starts N,
           or --from alone): each older one installed fresh twice, once upgraded straight to the latest (eax upgrade
           latest when its eax knows it, else one release at a time) with the smoke test and the content and counts
@@ -644,8 +680,35 @@ and IT Admins.
           smoke test, the content and counts checked; the code is checked against GitHub's main (commit and push
           first). --from <version> alone: that published release all the way up to this code (main), through every
           release after it, straight and one release at a time. Skipped (not failed) only when nothing is published to
-          upgrade from. Runs in eax test full after
-          the release test; --no-upgrade leaves it out. Hours. The report: work/tests/upgrade-test-<time>/report.md.
+          upgrade from. For now also from the newest 18 (D1197), straight to the latest. Each release's own test runner
+          is pulled first (a release installation has none to build); this code's is built with its images. On
+          Windows a release before 19.5.0 is updated with this code's updater on the computer itself (eax update-here
+          --bootstrap --root <folder> --to <version>), as its own helper cannot run the updater there, after the DR
+          check its own eax upgrade would make (dr/eax-drill --strict --smoke-after --then-back). Runs in eax test
+          full after the release test; --no-upgrade leaves it out. Hours. The report:
+          work/tests/upgrade-test-<time>/report.md.
+  release-pack  release packs as a site with no internet uses them (D1196): the newest release's pack made, checked
+          (a file changed on purpose is found), installed with nothing to download into a folder beside this one, its
+          smoke test; then (from 19.5.0) upgraded from a pack of this code with the DR check, the content checked.
+          --release <version> another published release. Runs in eax test full after the upgrade test;
+          --no-release-pack leaves it out. Hours. The report: work/tests/release-pack-test-<time>/report.md.
+  howdoi  every How do I page of the website (D1199): those done on the screens run as journeys in a browser (the
+          task itself, or its screen opened as its role), every other page said how it is tested (another suite or
+          command, by hand, or not yet); the last line counts them: the coverage list. Also part of the browser suite
+          in eax test full. The report: work/tests/<run>/report.html.
+  status  how far a full test started with --detach has got (D1200): running or ended, since when, its log's last
+          lines; once ended, its summary folder. eax test full --detach starts the full test on its own (nothing asked,
+          no browser), its output in work/tests/full-detached-<time>.log, and returns at once: the window can be closed
+          (keep the computer on and awake).
+  lifecycle  backups, restores, DR and upgrades end to end, eax commands only, on an installation made as a site
+          makes it (D1198): the newest release installed beside this one, content made; its DR pack and a backup;
+          upgraded to this code; rolled back from the DR pack into a new folder (there is no other rollback), its
+          version and content as before; the old release's backup restored on this code (a refusal fails: an older
+          backup onto newer code must restore); a full backup and restore (what came
+          after it gone, what was before back); eax test backup-cases there; the DR drill there; an update that
+          cannot happen refused with nothing changed. Each scenario a result of its own. --from <version> starts from
+          that release. Runs in eax test full after the release pack test; --no-lifecycle leaves it out. Hours. The
+          report: work/tests/lifecycle-<time>/report.md.
           The last step of eax test full; every safe eax command (eax test commands, below; --no-commands leaves it
           out) runs earlier, before the backups (D1041). Jenkins is not part of the full test: eax jenkins up, then
           eax test jenkins, on their own.
@@ -740,6 +803,8 @@ for the sample data or the industry packs; a switched-off service's checks are s
 The report: work/tests/<run>/report.html (and the Self-test page's History). The exit code is 1 when a test failed.
 $ {eax} test
 $ {eax} test full
+$ {eax} test full --detach
+$ {eax} test status
 $ {eax} test full --risky
 $ {eax} test performance --size medium --users 50
 $ {eax} test attack
@@ -751,6 +816,11 @@ $ {eax} test release --published
 $ {eax} test upgrade
 $ {eax} test upgrade --from 18.0.0
 $ {eax} test upgrade --from 14.8.0 --to 15.0.0-rc.1
+$ {eax} test release-pack
+$ {eax} test release-pack --release 19.5.0
+$ {eax} test lifecycle
+$ {eax} test lifecycle --from 19.0.2
+$ {eax} test howdoi
 $ {eax} test api GET /api/v1/models --as architect
 $ {eax} test watch
 $ {eax} test watch --browser

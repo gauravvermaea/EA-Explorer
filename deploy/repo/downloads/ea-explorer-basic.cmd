@@ -212,7 +212,10 @@ if (-not (Test-Path (Join-Path $Folder "work\eaexplorer.env"))) {
 } else { Say "Kept: the settings are already there." }
 
 Stage 5 "Downloading the images" "About 5 GB, once. The next start is quick."
-if ((Run "eax.cmd images pull --missing" $Folder) -ne 0) { Fail "The images could not be downloaded: the details say why." }
+# the test runner too when the smoke test is asked for (D1197; the full test of 15 Dec 2026: without it /test ended
+# "READY, but the smoke test failed" at once, as a release installation has nothing to build it from)
+$Pull = if ($RunSmoke) { "eax.cmd images pull --missing --with-tests" } else { "eax.cmd images pull --missing" }
+if ((Run $Pull $Folder) -ne 0) { Fail "The images could not be downloaded: the details say why." }
 
 Stage 6 "Starting EA Explorer" "Each part starts and is checked: several minutes."
 if ((Run "eax.cmd up --wait-all" $Folder) -ne 0) { Fail "EA Explorer did not start: the details say why. In its folder, eax.cmd status shows each part." }

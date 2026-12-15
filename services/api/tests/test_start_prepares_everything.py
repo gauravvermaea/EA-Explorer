@@ -98,12 +98,20 @@ def test_every_test_run_builds_the_runner_first_in_every_form():
     py = (REPO / "eaxcli" / "main.py").read_text(encoding="utf-8")
     for text in (ps1, sh, py):
         assert "Preparing the test runner..." in text
+    # D1197: built from the code, or pulled with the images on a release installation (nothing to build it from there)
     i = ps1.index("Preparing the test runner...")
-    assert ps1.index('"build", "testrunner"', i) < ps1.index('"/app/ops.py", "test"', i)
+    assert ps1.index("Get-TestRunner", i) < ps1.index('"/app/ops.py", "test"', i)
+    fn = ps1[ps1.index("function Get-TestRunner"):]
+    assert '"build", "testrunner"' in fn[:1500] and "--with-tests" in fn[:1500]
     i = sh.index("Preparing the test runner...")
-    assert sh.index("build testrunner", i) < sh.index("ops.py test", i)
+    assert sh.index("test_runner ||", i) < sh.index("ops.py test", i)
+    fn = sh[sh.index("test_runner() {"):]
+    assert "build testrunner" in fn[:400] and "--with-tests" in fn[:400]
     i = py.index("Preparing the test runner...")
-    assert py.index('"build", "testrunner"', i) < py.index('[*ops, "test"]', i)
+    assert py.index("testrunner_ready()", i) < py.index('[*ops, "test"]', i)
+    stack = (REPO / "eaxcli" / "stack.py").read_text(encoding="utf-8")
+    fn = stack[stack.index("def testrunner_ready"):]
+    assert '"build", "testrunner"' in fn[:900]
     api = (REPO / "services/api/eax/api/platform_tests.py").read_text(encoding="utf-8")
     assert 'data.get("build_first", True) is not False' in api                             # the page: always prepared
 

@@ -126,7 +126,10 @@ def explode(data: bytes, base: str = "", out: dict[str, bytes] | None = None) ->
             name = _safe_member(info.filename)
             b = z.read(info)
             here = f"{base}{name}"
-            node: dict[str, Any] = {"name": name, "sha": sha(b)}
+            # its time, compression and attributes kept, so the zip is made again byte for byte (the full test of 15 Dec
+            # 2026: a zip inside, made again in another second, had other bytes and its backup.json another fingerprint)
+            node: dict[str, Any] = {"name": name, "sha": sha(b), "time": list(info.date_time),
+                                    "comp": info.compress_type, "attr": info.external_attr}
             if name.endswith(".zip") and zipfile.is_zipfile(io.BytesIO(b)):
                 _f, sub = explode(b, f"{here[:-4]}/", out)
                 node.update(kind="zip", members=sub["members"])
@@ -162,8 +165,9 @@ def _join_value(node: dict, read) -> Any:
 
 def implode(node: dict, read) -> bytes:
     """The zip file again from its node and the repository's files (read(path) -> bytes). Every piece is checked against
-    the sha it was taken with; a zip inside is made again (its bytes differ), and the backup.json beside it is told its
-    new fingerprint (D968), so the restore's own check still passes."""
+    the sha it was taken with; a zip inside is made again, with each member's time, compression and attributes as they
+    were taken (the same bytes), and the backup.json beside it is told its fingerprint all the same (D968), so the
+    restore's own check passes for a tree pushed before those were kept too."""
     built: dict[str, bytes] = {}
     remade: dict[str, str] = {}
     for m in node["members"]:
@@ -191,7 +195,13 @@ def implode(node: dict, read) -> bytes:
     buf = io.BytesIO()
     with zipfile.ZipFile(buf, "w", zipfile.ZIP_DEFLATED) as z:
         for m in node["members"]:
-            z.writestr(m["name"], built[m["name"]])
+            if "time" in m:                  # as it was taken (trees pushed before 19.5.0 have no time: made now)
+                zi = zipfile.ZipInfo(m["name"], date_time=tuple(m["time"]))
+                zi.compress_type = int(m.get("comp", zipfile.ZIP_DEFLATED))
+                zi.external_attr = int(m.get("attr", 0))
+                z.writestr(zi, built[m["name"]])
+            else:
+                z.writestr(m["name"], built[m["name"]])
     return buf.getvalue()
 
 

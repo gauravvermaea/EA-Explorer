@@ -38,7 +38,9 @@ def test_the_codespace_opens_the_full_link_first():
 
 
 def test_release_19_0_1_is_consistent():
-    assert 'version = "19.0.1"' in _src("services/api/version.toml")
+    # 19.0.1 or a release after it (the full test of 15 Dec 2026 found this pinned to 19.0.1 after 19.0.2 was made)
+    got = re.search(r'^version = "(\d+)\.(\d+)\.(\d+)', _src("services/api/version.toml"), re.M)
+    assert got and tuple(int(x) for x in got.groups()) >= (19, 0, 1)
     sql = _src("services/api/migrations/sql/0146_release_19_0_1.sql")
     assert "('19.0.1', '0146_release_19_0_1'" in sql
     py = _src("services/api/migrations/versions/0146_release_19_0_1.py")

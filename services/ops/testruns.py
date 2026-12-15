@@ -713,7 +713,7 @@ def run_sequence(level: str, suites: list[str], role: str = "", area: str = "", 
                  by: str = "", trigger: str = "web", follow=None, journeys: list[str] | None = None,
                  pages_only: bool = False, repeat: int | None = None, warnings: bool = False,
                  bench: dict | None = None, live_slow: bool = False, risky: bool = False, replication: bool = False,
-                 film: bool = False, limit_minutes: int = 0) -> dict:
+                 film: bool = False, limit_minutes: int = 0, howdoi: bool = False) -> dict:
     """The whole run: the runner, then (detailed with security) ZAP and Trivy, then collect. Returns {run_id, folder, code};
     limited: true when limit_minutes (the quick test, D1190) ran out and the run was stopped."""
     say = follow or (lambda _m: None)
@@ -757,6 +757,8 @@ def run_sequence(level: str, suites: list[str], role: str = "", area: str = "", 
             cmd += ["--journey", j]
         if pages_only:
             cmd.append("--pages-only")
+        if howdoi:                                     # the How do I pages only (D1199): eax test howdoi
+            cmd.append("--howdoi")
         if risky:                                      # the risky suite too (D927)
             cmd.append("--risky")
         if replication:                                # full site replication (D999); the risky suite runs it too
@@ -847,12 +849,14 @@ class _Limit:
         self.timer.daemon = True
 
     def fire(self) -> None:
+        """The limit reached: the run still going is asked to stop, as Stop on the Self-test page does."""
         if current.get("busy") and not current.get("stop"):
             self.reached = True
             self.say(f"the {self.minutes}-minute limit is reached: the run is stopped; what ran is in the report")
             stop({"by": f"the {self.minutes}-minute limit of the quick test"})
 
     def cancel(self) -> None:
+        """The run ended before its limit: the clock stopped."""
         self.timer.cancel()
 
 
@@ -938,6 +942,7 @@ def start(body: dict) -> dict:
         "warnings": bool(body.get("warnings")), "live_slow": bool(body.get("live_slow")),
         "risky": bool(body.get("risky")), "replication": bool(body.get("replication")),   # D927, D999: checked in run_sequence
         "film": bool(body.get("film")),                # the tutorials filmed, only when asked (D1133)
+        "howdoi": bool(body.get("howdoi")),            # the How do I pages only (D1199)
         "limit_minutes": max(0, min(int(body.get("limit_minutes") or 0), 240)),   # the quick test's limit (D1190)
         "bench": {k: body.get(f"bench_{k}") for k in ("size", "users", "minutes") if body.get(f"bench_{k}")}}, daemon=True).start()
     return {"run_id": int(body.get("run_id") or 0), "suites": suites, "message": "The self-test is starting."}
@@ -964,6 +969,9 @@ def cli(args: list[str]) -> int:
     quick = "quick" in args and not full               # the quick test (D1190): its suites, at most QUICK_MINUTES
     if quick:
         args = [a for a in args if a != "quick"] + ["--suite", ",".join(QUICK_SUITES)]
+    howdoi = "howdoi" in args and not full and not quick   # every How do I page (D1199): the browser suite, only those
+    if howdoi:
+        args = [a for a in args if a != "howdoi"] + ["--suite", "ui"]
     args = [a for a in args if a != "smoke"]
     level = "detailed" if "--detailed" in args else "smoke"
     picked = [args[i + 1] for i, a in enumerate(args) if a in ("--suite", "--suites") and i + 1 < len(args)]
@@ -1008,7 +1016,8 @@ def cli(args: list[str]) -> int:
         suites, level = ["ui"], "detailed"
     if picked and level == "smoke":
         level = "detailed"                            # choosing suites means the detailed tests
-    shown = (f"quick test (every API endpoint as every role, every page and journey, the database, the job queue and MCP; "
+    shown = "the How do I test (every How do I page: done on the screens, opened, or said how it is tested)" if howdoi \
+        else (f"quick test (every API endpoint as every role, every page and journey, the database, the job queue and MCP; "
              f"at most {QUICK_MINUTES} minutes: stopped there, what ran is the report)") if quick \
         else "smoke test" if level == "smoke" else "full test" if set(FULL_SUITES) <= set(suites) else f"detailed ({', '.join(suites)})"
     if "attack" in suites and set(FULL_SUITES) <= set(suites):
@@ -1051,7 +1060,8 @@ def cli(args: list[str]) -> int:
         return 2
     r = run_sequence(level, suites, role, area, False, by="eax test", trigger="ci" if "--ci" in args else "eax",
                      follow=lambda line: print(line, flush=True), journeys=journeys, pages_only=pages_only, bench=bench,
-                     risky=risky, replication=replication, film=film, limit_minutes=QUICK_MINUTES if quick else 0)
+                     risky=risky, replication=replication, film=film, limit_minutes=QUICK_MINUTES if quick else 0,
+                     **({"howdoi": True} if howdoi else {}))
     if r.get("error"):
         print(f"The self-test could not finish: {r['error']}")
         return 1

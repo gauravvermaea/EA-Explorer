@@ -122,3 +122,24 @@ def test_the_screens_offer_github_on_lite_only():
 def test_lite_gives_a_push_time_to_finish():
     text = (REPO / "deploy" / "templates" / "eaexplorer.lite.env").read_text(encoding="utf-8")
     assert "EAX_API_TIMEOUT=300" in text
+
+
+def test_a_zip_inside_comes_back_byte_for_byte():
+    """The full test of 15 Dec 2026 (the dev check): a model's zip inside the project's, made again in another second,
+    had other bytes, so its backup.json another fingerprint, and the project came back changed. Each member's time,
+    compression and attributes are kept now: an old backup (made in 2001) comes back exactly as it went."""
+    def old_zip(members: dict[str, bytes]) -> bytes:
+        buf = io.BytesIO()
+        with zipfile.ZipFile(buf, "w", zipfile.ZIP_DEFLATED) as z:
+            for name, b in members.items():
+                zi = zipfile.ZipInfo(name, date_time=(2001, 1, 1, 0, 0, 0))
+                zi.compress_type, zi.external_attr = zipfile.ZIP_DEFLATED, 0o600 << 16
+                z.writestr(zi, b)
+        return buf.getvalue()
+    inner = old_zip({"model.json": b'{"elements": []}'})
+    model = old_zip({"backup.json": json.dumps({"format": "eax-model", "files": {"package.zip": hashlib.sha256(inner).hexdigest()}}).encode(),
+                     "package.zip": inner})
+    data = old_zip({"backup.json": b'{"format": "eax-project-backup/2", "files": {}}', "models/m.eaxbackup.zip": model})
+    files, _manifest = pg.tree_for(data, {"project": {"name": "Pilot", "guid": "g1"}}, "eaadmin")
+    again, _got = pg.from_tree(lambda p: files[p])
+    assert again == data

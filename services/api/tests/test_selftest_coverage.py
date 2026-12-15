@@ -359,9 +359,17 @@ def test_eax_test_has_two_choices_and_clean():
     assert entry["syntax"].startswith("test [smoke|quick|full|api-scenario|story|jobs|mcp|reports|security|performance|attack|sonar [--keep|--open|--reset]|backup|backup-restore|restore|jenkins [--only NAMES]|commands [--only NAMES]|failed")   # backup-restore: R5.6-B1; sonar: R8 (D792); attack: R8.2; jenkins, commands: R9.13, R9.14
     names = [o["flag"].split()[0] for o in entry["options"]]
     assert names == ["smoke", "quick", "full", "backup", "backup-restore", "failed", "watch", "stop", "api", "delete", "prune", "summary", "clean"], names   # restore: R3.8; watch, stop: R3.2   # ui-review removed: D770; quick: D1190
-    assert entry["examples"] == ["{eax} test", "{eax} test full", "{eax} test full --risky", "{eax} test performance --size medium --users 50", "{eax} test attack", "{eax} test backup", "{eax} test backup-restore", "{eax} test backup-cases", "{eax} test release", "{eax} test release --published", "{eax} test upgrade", "{eax} test upgrade --from 18.0.0", "{eax} test upgrade --from 14.8.0 --to 15.0.0-rc.1", "{eax} test api GET /api/v1/models --as architect", "{eax} test watch", "{eax} test watch --browser", "{eax} test stop 12", "{eax} test failed",
-                                 "{eax} test failed 12 --warnings", "{eax} test delete --older-than 30",
-                                 "{eax} test prune --older-than 14", "{eax} test summary", "{eax} test clean", "{eax} test clean --dry-run"]
+    assert entry["examples"] == ["{eax} test", "{eax} test full", "{eax} test full --detach", "{eax} test status",   # D1200
+                                 "{eax} test full --risky", "{eax} test performance --size medium --users 50", "{eax} test attack",
+                                 "{eax} test backup", "{eax} test backup-restore", "{eax} test backup-cases", "{eax} test release",
+                                 "{eax} test release --published", "{eax} test upgrade", "{eax} test upgrade --from 18.0.0",
+                                 "{eax} test upgrade --from 14.8.0 --to 15.0.0-rc.1",
+                                 "{eax} test release-pack", "{eax} test release-pack --release 19.5.0",   # D1196
+                                 "{eax} test lifecycle", "{eax} test lifecycle --from 19.0.2", "{eax} test howdoi",   # D1198, D1199
+                                 "{eax} test api GET /api/v1/models --as architect", "{eax} test watch", "{eax} test watch --browser",
+                                 "{eax} test stop 12", "{eax} test failed", "{eax} test failed 12 --warnings",
+                                 "{eax} test delete --older-than 30", "{eax} test prune --older-than 14", "{eax} test summary",
+                                 "{eax} test clean", "{eax} test clean --dry-run"]
     ops = (ROOT / "services" / "ops" / "testruns.py").read_text(encoding="utf-8")
     assert 'full = "full" in args' in ops and '+ ["--detailed"]' in ops
     for f, needle in (("eax.ps1", '$RestArgs[0] -eq "clean"'), ("eax.sh", '[ "${1:-}" = "clean" ]'),

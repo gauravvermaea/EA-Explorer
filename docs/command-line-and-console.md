@@ -279,6 +279,10 @@ Phase 36 (D417, D511): see [phase-36-updates.md](phase-36-updates.md) and [relea
 | `eax update --url <link>` | Sets the repository link (EAX_UPDATE_GIT_URL). |
 | `eax update --retry` | A failed update: the failed step again, then the rest. |
 | `eax rollback [--yes]` | Back to the version before the last update: its code and its pre-update backup put back (work since is lost; the current state is backed up first). |
+| `eax upgrade` | The safe way, one release up (D982, D1194): the DR check on a copy, then `eax update` to the next release, then the smoke test; `eax upgrade latest` goes through every release after this one in turn. |
+| `eax release-pack make <version> --out <folder>` | With internet: a release whole in one folder, its files and every image, with a checksum for each file (D1196). |
+| `eax release-pack check <pack>`, `eax release-pack install <pack> --to <folder>` | With no internet: the pack checked, then a new installation from it (or the pack's own install.ps1 / install.sh). |
+| `eax upgrade --pack <pack>` | With no internet: the next release from its pack, with the same DR check, upgrade and test. |
 
 The same on System admin › Updates (IT Admins and Super Admins).
 

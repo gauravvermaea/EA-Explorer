@@ -102,6 +102,8 @@ NOT_RUN: dict[str, str] = {
     "update": "updates EA Explorer",
     "rollback": "rolls an update back",
     "dr-pack": "writes a whole DR pack (eax test full and the drill cover it)",
+    "release-pack": "writes a release pack of several GB (eax test release-pack covers it, D1196)",
+    "update-here": "runs an update on Windows (eax test upgrade covers it on Windows, D1197)",
     "drill": "shuts EA Explorer down for a restore drill",
     "service": "switches an optional service on or off",
     "standby": "changes the database's standby",

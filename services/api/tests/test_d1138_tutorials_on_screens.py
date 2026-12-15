@@ -132,7 +132,7 @@ def test_the_tutorials_actions_count_in_the_screens_coverage():
 
 def test_the_full_test_passes_them_to_the_browser_suite_after_the_tutorials():
     run = _src("services/api/eax/testing/run.py")
-    assert "pages_only=args.pages_only, extra=r.tutorial_screens))" in run
+    assert "pages_only=args.pages_only, extra=r.tutorial_screens, howdoi=howdoi))" in run   # howdoi: D1199
     assert run.index('tutorial_tests(r, tokens, ids, film=bool(getattr(args, "film", False)), ticket=ticket)') < run.index(
         "extra=r.tutorial_screens")
     assert "self.tutorial_screens: list = []" in run

@@ -60,4 +60,4 @@ def test_a_dashboard_page_that_never_opened_is_tried_once_more():
     src = (REPO / "services" / "api" / "eax" / "testing" / "reports_check.py").read_text(encoding="utf-8")
     i = src.index("def open(self, dash")
     body = src[i:src.index("def shot(self)")]
-    assert body.count("self.page.goto(") == 2 and "self._fresh_page()" in body
+    assert body.count("self._goto(") == 2 and "self._fresh_page()" in body       # through _goto (the maintenance wait)

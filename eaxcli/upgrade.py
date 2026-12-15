@@ -6,7 +6,7 @@ current install. If it fails ask. DR testing and then final application post upg
 want". With his points of 28 Nov 2026: a DR first, the DR checked, then the upgrade.
 
   eax upgrade [latest] [--from <installed version>] [--to <next version>] [--dr-test smoke|full] [--test smoke|full]
-              [--channel prod|rc] [--yes]
+              [--channel prod|rc] [--pack <release pack>] [--yes]
 
 Simplest (D1194; owner, 14 Dec 2026, 16:44: "why cant it just upgrade to next version?"; 16:48: "eax upgrade
 <<<<<<<<<, Upgrades to next version" and "eax upgrade latest <<<<<<< upgrades incrementally to latest"):
@@ -31,6 +31,11 @@ with no one to ask (--yes, EAX_NONINTERACTIVE) it leaves it and says how to roll
 full test after the upgrade) the upgrade is NOT rolled back and nothing is asked (owner, 29 Nov 2026, 08:00: "if a smoke
 test fails after upgrade or a full test fails after upgrade do not roll back the install"): the upgraded installation
 stays, the test's findings are reported, and eax rollback is there if someone decides to go back.
+From a release pack (D1196; owner, 14 Dec 2026, 21:09: "Ability to upgrade to that version pack"): eax upgrade --pack
+<folder> takes the next release from a pack made by eax release-pack make, with no internet: the pack is checked (every
+file against its checksum), it must be the next release after this one (from the list of published releases the pack
+holds), its images are loaded into Docker and its files copied to work/packs/<version>; then the same DR check, upgrade
+(eax update --pack work/packs/<version>) and final check. One pack is one release: latest is refused with it.
 The tests are smoke when not given (smoke: about ten minutes; full: hours); they are no longer asked (D1194).
 
 The report: work/tests/upgrade-<time>/report.md.
@@ -106,6 +111,26 @@ def path_to_latest(installed: str, channel: str = "prod", offered=None) -> list[
     if not path:
         raise Failure(f"Nothing to upgrade to: {installed} is the newest published release.")
     return path
+
+
+def pack_offered(meta: dict) -> list[R.Version]:
+    """The releases a release pack knew were published, as versions (pure; D1196): the pack's own with its notes."""
+    return [R.Version(channel="prod", version=v, ref=f"v{v}", commit=meta.get("commit", "") if v == meta["version"] else "",
+                      title=meta.get("title", v) if v == meta["version"] else v,
+                      notes=meta.get("notes", "") if v == meta["version"] else "")
+            for v in meta.get("published") or [] if R.parse(v) and not R.is_rc(v)]
+
+
+def pack_into(pack: Path, root: Path, version: str) -> str:
+    """The pack's PACK.json and files/ copied into work/packs/<version>, where the updater finds them; that path."""
+    import shutil
+    rel = f"work/packs/{version}"
+    dest = root / rel
+    shutil.rmtree(dest, ignore_errors=True)
+    dest.mkdir(parents=True)
+    shutil.copy2(pack / "PACK.json", dest / "PACK.json")
+    shutil.copytree(pack / "files", dest / "files")
+    return rel
 
 
 def eax_line(args: list[str]) -> list[str]:
@@ -190,6 +215,19 @@ class Upgrade:
             raise Failure(f"This installation reports {here or 'no version'}, not {frm}: nothing done. Check the "
                           f"version (eax status), or leave --from out.")
         channel = self.opt("--channel") or "prod"
+        pack = Path(self.opt("--pack")).resolve() if self.opt("--pack") else None
+        meta: dict = {}
+        if pack:
+            if latest:
+                raise Failure("One release pack is one release: eax upgrade --pack <the next release's pack>, then again "
+                              "with the pack of each release after it.")
+            from . import releasepack as P
+            meta = P.checked(pack)
+            self.offered = pack_offered(meta)
+            nxt = next_release(here, "prod", "", self.offered)
+            if nxt.version != meta["version"]:
+                raise Failure(f"This pack is of {meta['version']}; the next release after {here} is {nxt.version} (one "
+                              f"release at a time, D982). Make that one's pack: eax release-pack make {nxt.version}.")
         if latest:
             why = R.below_floor(here)
             if why:
@@ -208,16 +246,27 @@ class Upgrade:
         say("  A failed step 2 stops and asks: roll back that upgrade or leave it to look at.")
         if len(path) == 1 and last.notes:
             say("\nRelease notes:\n" + "\n".join("  " + ln for ln in last.notes.splitlines()[:40]))
+        if pack:
+            say(f"  From the release pack in {pack} (nothing is downloaded).")
         if not self.unattended and self.ask("Type YES to go ahead: ") != "YES":
             say("Nothing done.")
             return 1
+        packed = ""
+        if pack:
+            from . import releasepack as P
+            say("\n> the release pack's images into Docker", "cyan")
+            t0 = time.time()
+            P.load(pack)
+            P.tools_into(pack, self.root)
+            packed = pack_into(pack, self.root, meta["version"])
+            self.steps.append(("the release pack's images loaded and its files copied", "ok", packed, (time.time() - t0) / 60))
         if not self.step(f"the DR check ({dr_test} test on a DR copy)", drill_args(self.root, dr_test)):
             say("The DR check failed: nothing was upgraded. Its report is in work/tests/drill-<time>/.", "red")
             return self.report(here, last.version, 1)
         at = here
         for p in path:
-            if not self.step(f"the upgrade to {p.version}", ["update", "--channel", p.channel or "prod",
-                                                             "--to", p.version, "--yes"]):
+            how = ["--pack", packed] if packed else ["--channel", p.channel or "prod"]
+            if not self.step(f"the upgrade to {p.version}", ["update", *how, "--to", p.version, "--yes"]):
                 return self.report(here, p.version, self.decide(at, f"The upgrade to {p.version}"))
             now_at = installed_version(self.root)
             if now_at != p.version:

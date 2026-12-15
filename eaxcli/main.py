@@ -646,6 +646,12 @@ def dispatch(command: str, rest: list[str], wait_all: bool) -> None:
         stack.interactive([*api, command], rest)
     elif command == "check-backup":     # every backup file read and checked (D968)
         stack.interactive([*api, "check"], rest)
+    elif command == "test" and "full" in rest and "--detach" in rest:   # in the background (D1200)
+        from . import detach
+        return detach.start(rest)
+    elif command == "test" and rest[:1] == ["status"]:   # how far a detached full test has got (D1200)
+        from . import detach
+        return detach.status()
     elif command == "test" and "--build" in rest:   # only build the test runner image (D570; the Self-test page's button)
         say("Building the test runner (about 1.5 GB, 5 to 15 minutes the first time): base image, Python packages, "
             "Chromium, scanners.")
@@ -690,9 +696,21 @@ def dispatch(command: str, rest: list[str], wait_all: bool) -> None:
     elif command == "upgrade":          # one release up: the DR check, the upgrade, the final check (Release 22, D982)
         from . import upgrade
         return upgrade.main(rest)
+    elif command == "update-here":      # Windows: the update run on this computer, in this window (D1197)
+        from . import hostupdate
+        return hostupdate.main(rest)
+    elif command == "release-pack":     # a release whole in one folder, to install or upgrade with no internet (D1196)
+        from . import releasepack
+        return releasepack.main(rest)
     elif command == "test" and rest[:1] == ["upgrade"]:   # the release before upgraded to this candidate and back (R22.12)
         from . import upgrade_test
         return upgrade_test.main(rest[1:])
+    elif command == "test" and rest[:1] == ["release-pack"]:   # release packs made, installed and upgraded from (D1196)
+        from . import releasepack_test
+        return releasepack_test.main(rest[1:])
+    elif command == "test" and rest[:1] == ["lifecycle"]:   # backups, restores, DR and upgrades end to end (D1198)
+        from . import lifecycle_test
+        return lifecycle_test.main(rest[1:])
     elif command == "test" and rest[:1] == ["release"]:   # the release as people get it, like the DR drill (D980)
         from . import release_test
         return release_test.main(rest[1:])
@@ -746,8 +764,11 @@ def dispatch(command: str, rest: list[str], wait_all: bool) -> None:
             no_commands = "--no-commands" in rest     # every safe eax command (R9.14), last (D992); its pipelines are tested on their own
             no_mirror = "--no-mirror" in rest         # the site mirror both ways with the simulator (owner, 29 Nov 2026, 11:52)
             no_ocr = "--no-ocr" in rest               # the OCR suite (owner, 1 Dec 2026, 20:00: "add ocr to full test", D1057)
+            no_packs = "--no-release-pack" in rest    # release packs made, installed and upgraded from (D1196)
+            no_lifecycle = "--no-lifecycle" in rest   # backups, restores, DR and upgrades end to end (D1198)
             rest = [a for a in rest if a not in ("--no-dev-check", "--no-sonar", "--no-dr", "--no-release", "--no-upgrade",
-                                                 "--no-commands", "--no-mirror", "--no-ocr")]
+                                                 "--no-commands", "--no-mirror", "--no-ocr", "--no-release-pack",
+                                                 "--no-lifecycle")]
             # a self-test already running (one a schedule started, run 7: the 08:00 smoke test): waited for, never
             # run beside it; building the runner again would end it, and two runs share the test data (D1016)
             stack.wait_for_self_test(say)
@@ -795,6 +816,12 @@ def dispatch(command: str, rest: list[str], wait_all: bool) -> None:
                 if not no_upgrade and not part:   # the release before upgraded to this candidate and back (R22.12, D982)
                     from . import upgrade_test
                     steps.append(full_step("upgrade test", lambda: upgrade_test.main([])))
+                if not no_packs and not part:     # release packs, as a site with no internet uses them (D1196)
+                    from . import releasepack_test
+                    steps.append(full_step("release pack test", lambda: releasepack_test.main([])))
+                if not no_lifecycle and not part:  # backups, restores, DR and upgrades end to end, eax commands only (D1198)
+                    from . import lifecycle_test
+                    steps.append(full_step("lifecycle test", lambda: lifecycle_test.main([])))
                 _sonar.after_tests()               # SonarQube stops once the tests are done (D1011)
                 stack.mark_full_test(False)
                 return full_summary(steps, began)

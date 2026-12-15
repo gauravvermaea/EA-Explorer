@@ -33,25 +33,28 @@
    ]
   },
   "03-install": {
-   "version": 8,
-   "date": "13 Dec 2026",
-   "for": "19.0.0",
-   "fingerprint": "9f542bea505d87c2254a77bb201f732c83d9bc304dfa2191907b6001f3c2fccc",
+   "version": 9,
+   "date": "15 Dec 2026",
+   "for": "19.5.0",
+   "fingerprint": "d79671cbbacf639b392aef81bba86af898373047b60477e5325b6ab35bc46b0a",
    "chapters": {
-    "Choosing where it runs": "e27c9eceff35a80e6f167c3e1e37bc303304ed2f6c34d03fe882af489634eb94",
+    "Choosing where it runs": "43b334e15e4ac987e1971c5b697973858d52185b38ad11baea8b7e1a4a9f0310",
     "Preparing the machine": "afd6039c3192f3c63cea2dc81b39e3b36faa48e61445c54c2907b0a1be3f45a1",
-    "Deploying from the deploy project": "95228f203dac5f7ab9f68f7a23dbfd70ca8527900adfb3b3f69dcf7ed4aff988",
+    "Deploying from the deploy project": "d9881c922371ffd5b4f8fd572449b3d6887f28ce1d4ad073b7e6dc97bf20abdd",
     "In the cloud: AWS and Azure": "4037d0b5bb137ab4bc3f3c3ca81d9c9a6eef0ea08d4901672670084a33063e14",
     "Installing": "48245674028859bdf4645bd8527e6006b3073e61ebab9cc5549f675b59b241af",
     "Your own database server": "36bfa0c91b3c871d72885da3b6e8b585bd29af121dbc30a48569ecdca768359f",
     "Certificates": "be69b6e24df7d4ef750c8884b44c0f87b3a1e1e996a656deb34bcc5c16006dbd",
     "Host names, DNS and DR": "24dd2b03410dea5dda9a7d90dfc1dbce5602a3310314d43a975a743ea399590c",
-    "The Lab: try it in your browser": "a516eafe8bc0e57533b09accf18e3b2ca2de2342a78cdf41d4e15777d8492079",
+    "The Lab: try it in your browser": "16a0a0afc296adb29076a9de708525ef48d7eda3dba4392326feb368f5276dab",
+    "With no internet: from a release pack": "7e8c746bc868e880de4b12effd1b07a4c63e8a3ff6f6acad1b843456c8ea5aee",
     "After installing": "3097f013c7f10b94da4305e6b1e0a40f2bb533b0b6b4f7ba2507e7c90d95ba69"
    },
    "changed": [
+    "Choosing where it runs",
     "Deploying from the deploy project",
-    "The Lab: try it in your browser"
+    "The Lab: try it in your browser",
+    "With no internet: from a release pack"
    ]
   },
   "04-system-admin": {
@@ -252,15 +255,16 @@
    ]
   },
   "15-eax-commands": {
-   "version": 4,
-   "date": "10 Dec 2026",
-   "for": "18.0.0",
-   "fingerprint": "81a9a1126781fbbb9d868907c85536610288bf13af639246f52c0e7f45c437dc",
+   "version": 5,
+   "date": "15 Dec 2026",
+   "for": "19.5.0",
+   "fingerprint": "ad0c4d5d5703807b6a4f75740c775303c5eed4119b896b239436ac0f44972253",
    "chapters": {
-    "The command line and the console": "d325523ac0c14902815f8834c30ea898e21416911f09d758ca70094a417e8194",
-    "Every command": "e3ac9718be8fd5980e2855742dabefa89ca91a7a1edc4a2d3501440cfda7339e"
+    "The command line and the console": "28bda8eeb2b3defa5f748ae3249101eb6551fcb13c05e8fe35ffe31a681bb8a8",
+    "Every command": "187327540c0f1029c02798ab17f0742663a75beb3f1ad541161da2a001cf27f1"
    },
    "changed": [
+    "The command line and the console",
     "Every command"
    ]
   },
@@ -306,17 +310,20 @@
    ]
   },
   "18-testing-the-installation": {
-   "version": 2,
-   "date": "8 Dec 2026",
-   "for": "17.0.2",
-   "fingerprint": "231f3ecf282947d3ffe84f27ef919796f9f2779d6f15965b6e57975831538216",
+   "version": 3,
+   "date": "15 Dec 2026",
+   "for": "19.5.0",
+   "fingerprint": "008816d96fe1da4d0593067f793a95b8b3d93db1d0dc746cd4d09c1c0a0a2f5a",
    "chapters": {
-    "Testing EA Explorer": "2804abe1126f67f102c86062b78af7bdbead2336ebd9bf59fefbea6d283b94cb",
-    "Running and reading a test": "38a1a2d39cc89cd24d605de86ff4e1f328af275f971845cf9ff9fe188b48a086",
+    "Testing EA Explorer": "a70ac1ee29049291249c24ea8b705e13c83472e20523cf3a9ba4fc2ef0a8744c",
+    "Running and reading a test": "b52d115e4369226b471aa9e28c507096087f9b55ccf775dfa465e53db837109e",
+    "Testing a release and its upgrades": "f82dd1d32ab09cb5e59f543f98d8cc01180b7bfac7762da92ebc26a86f4b718d",
     "The test bench": "4ce8b5fefe897dea9c3ffc82dcd4756a63033539f0ea0144ef8ee1391682d11b"
    },
    "changed": [
-    "Running and reading a test"
+    "Testing EA Explorer",
+    "Running and reading a test",
+    "Testing a release and its upgrades"
    ]
   },
   "19-testing-backup-and-dr": {
@@ -335,18 +342,22 @@
    ]
   },
   "20-upgrade": {
-   "version": 3,
-   "date": "11 Dec 2026",
-   "for": "18.0.0",
-   "fingerprint": "d3845ed510a25618c990292dcd640e9d96a7e92b46218d00f1242f1601cdb626",
+   "version": 4,
+   "date": "15 Dec 2026",
+   "for": "19.5.0",
+   "fingerprint": "1ee89a164eaa4b23f75ceeda5e958651d16aea57c60e8d173391da3d11692380",
    "chapters": {
-    "Upgrades and rollbacks": "8210feb45144d16f4a52066146ed187a4f264a3077be576cbbb7c5e6f5fd4fad",
-    "From a git release": "73670c5121d7a070afb6d2a05a00ba61477faf639ce73230a9287d5b85fb6f7a",
-    "By hand, from the latest code": "a242d27f16daca814875a0573049e7bbd34658232c5a3258e612d45f9f1349a4",
+    "Upgrades and rollbacks": "fbe8e8f1a95c07a37d208d6e30c7dab660fc90d44491c7a988a25d0bde8ab59a",
+    "From a git release": "4a224bb87d06b36be6be0915cd0e90a44089c1d9136fa1e026336a255686c045",
+    "With no internet: from a release pack": "abd00a03a3e9988ce3e07fa13b76fc438557b229834666f8610e7705110b058f",
+    "By hand, from the latest code": "3e97fe7df3c817d50602a2866ec687d01bbaac0c54594629d9f97e2a044a6116",
     "Signed releases": "8a192021b617ec8e91ab026cddc3c35a53d4ec635ed4959d3328be71dbc1dd9a"
    },
    "changed": [
-    "Upgrades and rollbacks"
+    "Upgrades and rollbacks",
+    "From a git release",
+    "With no internet: from a release pack",
+    "By hand, from the latest code"
    ]
   },
   "21-troubleshooting": {
@@ -428,14 +439,14 @@
    ]
   },
   "26-security-and-performance-testing": {
-   "version": 4,
-   "date": "10 Dec 2026",
-   "for": "18.0.0",
-   "fingerprint": "3e801262f33b4127953f60a33413658fdacff4784b6f1b26bea21f8f1adeb9a6",
+   "version": 5,
+   "date": "15 Dec 2026",
+   "for": "19.5.0",
+   "fingerprint": "e053fbafc3afcceccfbfaaf1f6830376a81eaa67d4949c55ccbce890d6f9e95f",
    "chapters": {
     "Security and performance testing": "356af49251e157cecad3e51f83a29594c7c2c862b83c380ee60bc3035bec7c17",
     "Running and watching a test": "8913aeaa01348b2612d4bf504c6ce3c3246fb6dbe8d3f1411fa8631320999f03",
-    "The commands": "9806a1d328038b47a475071c012380cac8238307a5733e2000a40e7342b1ad71"
+    "The commands": "60322cd98bd9f7b0e15bdbbe12cf6916bd67c3e2e84cca177bebeb77ce7e0d05"
    },
    "changed": [
     "The commands"
@@ -929,21 +940,25 @@
    "changed": []
   },
   "Tutorials-system-admin": {
-   "version": 2,
-   "date": "13 Dec 2026",
-   "for": "19.0.0",
-   "fingerprint": "2ae369d563555e93680701919ac80f16500c387aee53fcedbe726e895db3792f",
+   "version": 3,
+   "date": "15 Dec 2026",
+   "for": "19.5.0",
+   "fingerprint": "aedd73bb53c2e3e1557f3da859838fe12fea4af080506e577638071cfc43b384",
    "chapters": {
     "Finding your way": "f3ed605a161f409756c67899a322036a58949e4361113f7e77f1b5e538978faa",
-    "S-01 Install the full EA Explorer": "136aae5cf5da6478eb48da2d8b8fa1c1a4f72a3dbac2ba7398556e4601e8af1a",
+    "S-01 Install the full EA Explorer": "d08a3a3116b0334774d01ea6d836155961460eb63a4f9c8c4e7f90ea4d91259d",
     "S-02 Sizing and sites": "67d0752d081aaa52aa5117cc366733706c3c01251fb46a25bf083345de5cccd8",
     "S-03 Users, roles and access": "4ee7ac241684501866415c5cca49d57d31df74906e2a9d7028acc06b0071832d",
-    "S-04 Back up, restore and a disaster recovery drill": "7e6817665a5b00d94e6c9d13eb68f07b5035cf7db9e16b383cc6f654e2b65385",
-    "S-05 Upgrade and roll back": "db69e26671f80f1787c283b8a9875c79aa1b424c6e46f52211103b694a8e83f9",
+    "S-04 Back up, restore and a disaster recovery drill": "9d423257615984216204979d45dbb9ce1003bdd256108b5b8f50e4933d11d591",
+    "S-05 Upgrade and roll back": "dbf7811f31448c7fa34380e644d716ff4cd5e98e8575aaff47d8c5cbc5e07c5c",
     "S-06 Diagnose and self-test": "d638a98d34d920dbb9caa61be24e3506b94d9bce0e52dce3a0e5a5d2417c0ddc",
     "S-07 Lite: backups to OneDrive or GitHub": "8b315e3cdaff42fdbb0d528e1e5626ae2895f61e4ef1c8a6cf3ed891ab57d864"
    },
-   "changed": []
+   "changed": [
+    "S-01 Install the full EA Explorer",
+    "S-04 Back up, restore and a disaster recovery drill",
+    "S-05 Upgrade and roll back"
+   ]
   },
   "Tutorials-technology": {
    "version": 2,

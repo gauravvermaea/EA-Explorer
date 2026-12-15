@@ -12,6 +12,19 @@ sys.path.insert(0, str(REPO))
 from eaxcli import release_test as R  # noqa: E402
 
 
+def _deploy_files(f: Path) -> None:
+    """What tools/deploy_repo.py makes that the release test reads (D1200): the compose file, eax images, the installers."""
+    sys.path.insert(0, str(REPO / "tools"))
+    import deploy_repo as D
+    (f / "downloads").mkdir(parents=True, exist_ok=True)
+    (f / "eaxcli").mkdir(parents=True, exist_ok=True)
+    (f / "docker-compose.yml").write_text(D.compose_for_deploy((REPO / "docker-compose.yml").read_text(encoding="utf-8")),
+                                          encoding="utf-8")
+    (f / "eaxcli" / "images.py").write_bytes((REPO / "eaxcli" / "images.py").read_bytes())
+    for inst in ("ea-explorer-basic.cmd", "ea-explorer-basic.sh"):
+        (f / "downloads" / inst).write_bytes((REPO / "deploy" / "repo" / "downloads" / inst).read_bytes())
+
+
 class Fake:
     """Every command answered as a working machine would; fail=<what>: that step fails."""
 
@@ -28,7 +41,7 @@ class Fake:
         if cmd[:3] == ["docker", "image", "inspect"]:
             return (0, "sha256:before\n") if "eaexplorer/api:" in cmd[-1] else (1, "No such image")
         if "deploy_repo.py" in line and self.downloads:
-            (self.folder / "downloads").mkdir(parents=True, exist_ok=True)
+            _deploy_files(self.folder)
         if "ea-explorer-basic" in line:
             return 0, "== 7 of 7: the smoke test\nREADY: the smoke test passed. The passwords: eax.cmd logins"
         if "logins" in cmd:

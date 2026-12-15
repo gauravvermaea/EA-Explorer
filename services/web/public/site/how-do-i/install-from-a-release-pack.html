@@ -1,0 +1,71 @@
+<!doctype html>
+<html lang="en-GB">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Install from a release pack · EA Explorer</title>
+<meta name="description" content="Install EA Explorer on a machine with no internet, from a release pack made elsewhere.">
+<link rel="canonical" href="https://gauravvermaea.github.io/EA-Explorer/how-do-i/install-from-a-release-pack.html">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="EA Explorer">
+<meta property="og:title" content="Install from a release pack · EA Explorer">
+<meta property="og:description" content="Install EA Explorer on a machine with no internet, from a release pack made elsewhere.">
+<meta property="og:url" content="https://gauravvermaea.github.io/EA-Explorer/how-do-i/install-from-a-release-pack.html">
+<link rel="stylesheet" href="../assets/site.css">
+<link rel="stylesheet" href="../assets/themes.css">
+<script src="../assets/theme.js"></script>
+<link rel="icon" href="../assets/favicon.svg" type="image/svg+xml">
+<link rel="icon" href="../assets/favicon-32.png" type="image/png" sizes="32x32">
+<link rel="alternate icon" href="../assets/favicon.ico" sizes="any">
+<link rel="apple-touch-icon" href="../assets/apple-touch-icon.png">
+<meta property="og:image" content="https://gauravvermaea.github.io/EA-Explorer/assets/apple-touch-icon.png">
+</head>
+<body data-root="../">
+<a class="skip" href="#main">Skip to the page</a>
+<header class="top">
+  <a class="brand" href="../index.html"><img src="../assets/favicon.svg" alt="">EA Explorer</a>
+  <nav class="sections" aria-label="The site"><a href="../index.html">Home</a><a href="../features.html">Features</a><a href="../roles/index.html">Your role</a><a href="../concepts/index.html">Concepts</a><a href="../how-do-i/index.html" class="here">How do I</a><a href="../faq.html">Questions</a><a href="../guides/index.html">Walkthroughs</a><a href="../tutorials/index.html">Tutorials</a><a href="../printed-guides/index.html">Printed guides</a><a href="../reports/index.html">Reports</a><a href="../integrate/index.html">Integrate</a><a href="../platform/index.html">Platform</a><a href="../install/index.html">Install and run</a><a href="../releases/index.html">Releases</a><a href="../videos.html">Videos</a><a href="../further-reading.html">Further reading</a></nav>
+  <div class="top-right"><form class="search" role="search" action="../search.html">
+    <input type="search" name="q" placeholder="Search the site" aria-label="Search the site">
+  </form><label class="theme-pick"><span>Theme</span><select aria-label="The website's theme"><option value="">Your computer's</option><option value="standard">Standard (light)</option><option value="dark">Dark</option><option value="high-contrast">High contrast</option><option value="corporate">Corporate (muted)</option><option value="blue">Blue</option><option value="red">Red</option><option value="green">Green</option><option value="teal">Teal</option><option value="purple">Purple</option><option value="orange">Orange</option><option value="rose">Rose</option><option value="indigo">Indigo</option><option value="gold">Gold</option><option value="graphite">Graphite</option><option value="navy">Navy</option><option value="sand">Sand</option></select></label><div class="top-buttons"><a class="launch-lab" href="../lab.html">Launch the Lab</a><a class="launch-deploy" href="https://gauravvermaea.github.io/EA-Explorer-Deploy/" target="_blank" rel="noopener">Deploy in your own environment</a></div></div>
+</header>
+<main id="main" class="page">
+  <article>
+    <h1>Install from a release pack</h1>
+    <p class="who">For: System Admin</p><p class="page-tools"><button type="button" class="print">Print or save as PDF</button></p>
+    <p class="summary">Install EA Explorer on a machine with no internet, from a release pack made elsewhere.</p>
+    
+    <figure class="shot missing"><div>Picture to come: <code>#/admin/updates</code></div><figcaption>Taken by <code>eax site shots</code> on an installation with the demo data.</figcaption></figure>
+    <nav class="toc" aria-label="On this page"><strong>On this page</strong><ul><li><a href="#why-do-this">Why do this</a></li><li><a href="#steps">Steps</a></li><li><a href="#check-it-worked">Check it worked</a></li><li><a href="#if-something-goes-wrong">If something goes wrong</a></li><li><a href="#related">Related</a></li></ul></nav>
+    
+    <h2 id="why-do-this">Why do this</h2>
+<p>A machine with no internet cannot download EA Explorer or its images. A release pack brings everything with it, so the installation is the same as anywhere else, with nothing fetched. See <a href="../concepts/running-the-installation.html">Running the installation</a>.</p>
+<p>The installation is built to look after itself as far as it can, and to ask before anything risky. These tasks are the decisions it leaves to you: what to run, when, and how far to trust a change.</p>
+<p><strong>In TOGAF terms:</strong> Outside the method: this keeps the tool that holds the Architecture Repository running. See <a href="../concepts/ea-explorer-and-togaf.html">EA Explorer and the TOGAF Standard</a>.</p>
+<p><strong>The goal:</strong> EA Explorer runs on the machine, installed from the pack.</p>
+<blockquote class="before"><p><strong>Before you start</strong> Docker must already be installed on the machine (Docker Desktop on Windows; Docker Engine with the compose plugin on Linux). You need the release pack, copied whole, and an empty folder for EA Explorer.</p></blockquote>
+<h2 id="steps">Steps</h2>
+<ol><li>Copy the release pack to the machine, for example <code>D:\packs\eax-release-19.5.0</code>.</li><li>Windows, in PowerShell: <code>powershell -ExecutionPolicy Bypass -File D:\packs\eax-release-19.5.0\install.ps1 -To C:\EA-Explorer</code>.</li><li>Linux: <code>bash /srv/packs/eax-release-19.5.0/install.sh --to /opt/ea-explorer server</code>.</li><li>It checks every file of the pack, copies the release's files into the folder, loads every image into Docker, makes the settings (every password strong and random) and starts EA Explorer.</li><li>Save the admin passwords it shows in your password manager.</li></ol>
+<p>With EA Explorer already on the machine, <code>eax release-pack install D:\packs\eax-release-19.5.0 --to C:\EA-Explorer</code> does the same.</p>
+<h2 id="check-it-worked">Check it worked</h2>
+<p>The address it shows opens EA Explorer, and <strong>System Admin › Updates</strong> shows the pack's release as installed. Run the smoke test (<code>eax test smoke</code>).</p>
+<h2 id="if-something-goes-wrong">If something goes wrong</h2>
+<ul><li><strong>Docker is not running</strong>: start it (Docker Desktop: wait for Engine running), then run the script again.</li><li><strong>The folder is not empty</strong>: choose a new folder; to move an existing installation up, use Upgrade from a release pack.</li><li><strong>A file is missing or damaged</strong>: copy the pack again.</li></ul>
+<h2 id="related">Related</h2>
+<ul><li><a href="../how-do-i/make-a-release-pack.html">Make a release pack</a></li><li><a href="../how-do-i/upgrade-from-a-release-pack.html">Upgrade from a release pack</a></li></ul>
+    
+    
+  </article>
+</main>
+<footer class="foot">
+  <span>EA Explorer: free and open source (AGPL-3.0).</span>
+  <span class="site-build" data-version="19.5.0">Version 19.5.0</span>
+  <a href="https://www.youtube.com/@ea-explorer-os" target="_blank" rel="noopener">Videos on YouTube ↗</a>
+  <a href="https://gauravvermaea.github.io/EA-Explorer-Deploy/" target="_blank" rel="noopener">Install it: the deploy page ↗</a>
+  <a href="https://github.com/gauravvermaea/EA-Explorer" target="_blank" rel="noopener">The code on GitHub ↗</a>
+  <span class="printed-from">Printed from the EA Explorer website: how-do-i/install-from-a-release-pack.html</span>
+</footer>
+<script src="../assets/search-index.js"></script>
+<script src="../assets/site.js"></script>
+</body>
+</html>

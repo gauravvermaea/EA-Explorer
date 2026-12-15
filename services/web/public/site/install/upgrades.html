@@ -56,20 +56,22 @@
 <p>Linux or macOS:</p>
 <pre class="code"><code>./eax.sh backup</code></pre>
 <h3 id="3-upgrade-one-release">3. Upgrade one release</h3>
-<p>From <code>&lt;VERSION&gt;</code> (what this installation runs now) to the next published release only: a full backup; the DR check (a copy restored beside this installation and tested); the upgrade (the new images pulled before anything stops, the release's database scripts, every container, the settings merged); then the test you chose. A failed step stops and asks: roll back, or leave it to look at. The report: work/tests/upgrade-&lt;time&gt;/report.md.</p>
+<p>From <code>&lt;VERSION&gt;</code> (what this installation runs now, read by the upgrade itself) to the next published release only: a full backup; the DR check (a copy restored beside this installation and tested); the upgrade (the new images pulled before anything stops, the release's database scripts, every container, the settings merged); then the test you chose. --from is only a check: plain eax upgrade reads the version itself, with both tests smoke, and asks only YES. A failed step stops and asks: roll back, or leave it to look at. The report: work/tests/upgrade-&lt;time&gt;/report.md.</p>
 <p>Windows (PowerShell):</p>
 <pre class="code"><code>.\eax upgrade --from &lt;VERSION&gt; --dr-test smoke --test smoke</code></pre>
 <p>Linux or macOS:</p>
 <pre class="code"><code>./eax.sh upgrade --from &lt;VERSION&gt; --dr-test smoke --test smoke</code></pre>
 <h3 id="4-several-releases-behind">4. Several releases behind</h3>
-<p>One release at a time, never skipping one: step 3 again for each release, each time from the version just reached (for example from 17.1.1 to 18.0.0, then from 18.0.0 to the next). Nothing older than 14.8.0 can be upgraded.</p>
-<h3 id="5-roll-back-if-needed">5. Roll back if needed</h3>
+<p>One release at a time, never skipping one: <code>eax upgrade latest</code> goes through each release after <code>&lt;VERSION&gt;</code> in turn up to the newest (the DR check once, each release's upgrade with its own backup and check, then the test once); or step 3 again for each release, each time from the version just reached. Nothing older than 14.8.0 can be upgraded.</p>
+<h3 id="5-with-no-internet-from-a-release-pack">5. With no internet: from a release pack</h3>
+<p>A release pack made on a machine with internet and copied here (the Release packs guide): <code>eax upgrade --pack &lt;the pack&#x27;s folder&gt;</code> checks it, makes sure it is the next release after <code>&lt;VERSION&gt;</code>, loads its images and uses its files; the same DR check, upgrade and test, nothing downloaded (an installation made from the deploy repository).</p>
+<h3 id="6-roll-back-if-needed">6. Roll back if needed</h3>
 <p>The release before: its code and its pre-upgrade backup put back. Work done since the upgrade is lost; the state you leave is backed up first and kept.</p>
 <p>Windows (PowerShell):</p>
 <pre class="code"><code>.\eax rollback</code></pre>
 <p>Linux or macOS:</p>
 <pre class="code"><code>./eax.sh rollback</code></pre>
-<h3 id="6-never-one-container-at-a-time">6. Never one container at a time</h3>
+<h3 id="7-never-one-container-at-a-time">7. Never one container at a time</h3>
 <p>Every container's version, PostgreSQL's too, changes only with a release and only through this upgrade: never an image pulled, replaced or upgraded by hand. A release that needs a new major PostgreSQL version moves the data as part of its own upgrade (D1155).</p>
     
     
@@ -77,7 +79,7 @@
 </main>
 <footer class="foot">
   <span>EA Explorer: free and open source (AGPL-3.0).</span>
-  <span class="site-build" data-version="19.0.2">Version 19.0.2</span>
+  <span class="site-build" data-version="19.5.0">Version 19.5.0</span>
   <a href="https://www.youtube.com/@ea-explorer-os" target="_blank" rel="noopener">Videos on YouTube ↗</a>
   <a href="https://gauravvermaea.github.io/EA-Explorer-Deploy/" target="_blank" rel="noopener">Install it: the deploy page ↗</a>
   <a href="https://github.com/gauravvermaea/EA-Explorer" target="_blank" rel="noopener">The code on GitHub ↗</a>

@@ -1,0 +1,71 @@
+<!doctype html>
+<html lang="en-GB">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Upgrade from a release pack · EA Explorer</title>
+<meta name="description" content="Move EA Explorer up one release on a machine with no internet, the safe way, from a release pack.">
+<link rel="canonical" href="https://gauravvermaea.github.io/EA-Explorer/how-do-i/upgrade-from-a-release-pack.html">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="EA Explorer">
+<meta property="og:title" content="Upgrade from a release pack · EA Explorer">
+<meta property="og:description" content="Move EA Explorer up one release on a machine with no internet, the safe way, from a release pack.">
+<meta property="og:url" content="https://gauravvermaea.github.io/EA-Explorer/how-do-i/upgrade-from-a-release-pack.html">
+<link rel="stylesheet" href="../assets/site.css">
+<link rel="stylesheet" href="../assets/themes.css">
+<script src="../assets/theme.js"></script>
+<link rel="icon" href="../assets/favicon.svg" type="image/svg+xml">
+<link rel="icon" href="../assets/favicon-32.png" type="image/png" sizes="32x32">
+<link rel="alternate icon" href="../assets/favicon.ico" sizes="any">
+<link rel="apple-touch-icon" href="../assets/apple-touch-icon.png">
+<meta property="og:image" content="https://gauravvermaea.github.io/EA-Explorer/assets/apple-touch-icon.png">
+</head>
+<body data-root="../">
+<a class="skip" href="#main">Skip to the page</a>
+<header class="top">
+  <a class="brand" href="../index.html"><img src="../assets/favicon.svg" alt="">EA Explorer</a>
+  <nav class="sections" aria-label="The site"><a href="../index.html">Home</a><a href="../features.html">Features</a><a href="../roles/index.html">Your role</a><a href="../concepts/index.html">Concepts</a><a href="../how-do-i/index.html" class="here">How do I</a><a href="../faq.html">Questions</a><a href="../guides/index.html">Walkthroughs</a><a href="../tutorials/index.html">Tutorials</a><a href="../printed-guides/index.html">Printed guides</a><a href="../reports/index.html">Reports</a><a href="../integrate/index.html">Integrate</a><a href="../platform/index.html">Platform</a><a href="../install/index.html">Install and run</a><a href="../releases/index.html">Releases</a><a href="../videos.html">Videos</a><a href="../further-reading.html">Further reading</a></nav>
+  <div class="top-right"><form class="search" role="search" action="../search.html">
+    <input type="search" name="q" placeholder="Search the site" aria-label="Search the site">
+  </form><label class="theme-pick"><span>Theme</span><select aria-label="The website's theme"><option value="">Your computer's</option><option value="standard">Standard (light)</option><option value="dark">Dark</option><option value="high-contrast">High contrast</option><option value="corporate">Corporate (muted)</option><option value="blue">Blue</option><option value="red">Red</option><option value="green">Green</option><option value="teal">Teal</option><option value="purple">Purple</option><option value="orange">Orange</option><option value="rose">Rose</option><option value="indigo">Indigo</option><option value="gold">Gold</option><option value="graphite">Graphite</option><option value="navy">Navy</option><option value="sand">Sand</option></select></label><div class="top-buttons"><a class="launch-lab" href="../lab.html">Launch the Lab</a><a class="launch-deploy" href="https://gauravvermaea.github.io/EA-Explorer-Deploy/" target="_blank" rel="noopener">Deploy in your own environment</a></div></div>
+</header>
+<main id="main" class="page">
+  <article>
+    <h1>Upgrade from a release pack</h1>
+    <p class="who">For: System Admin</p><p class="page-tools"><button type="button" class="print">Print or save as PDF</button></p>
+    <p class="summary">Move EA Explorer up one release on a machine with no internet, the safe way, from a release pack.</p>
+    
+    <figure class="shot missing"><div>Picture to come: <code>#/admin/updates</code></div><figcaption>Taken by <code>eax site shots</code> on an installation with the demo data.</figcaption></figure>
+    <nav class="toc" aria-label="On this page"><strong>On this page</strong><ul><li><a href="#why-do-this">Why do this</a></li><li><a href="#steps">Steps</a></li><li><a href="#check-it-worked">Check it worked</a></li><li><a href="#if-something-goes-wrong">If something goes wrong</a></li><li><a href="#related">Related</a></li></ul></nav>
+    
+    <h2 id="why-do-this">Why do this</h2>
+<p>An upgrade normally downloads the release's files and images. With no internet, a release pack brings them, and the upgrade is otherwise the same: the DR check first, the upgrade with its own backup, then a test. See <a href="../concepts/running-the-installation.html">Running the installation</a>.</p>
+<p>The installation is built to look after itself as far as it can, and to ask before anything risky. These tasks are the decisions it leaves to you: what to run, when, and how far to trust a change.</p>
+<p><strong>In TOGAF terms:</strong> Outside the method: this keeps the tool that holds the Architecture Repository running. See <a href="../concepts/ea-explorer-and-togaf.html">EA Explorer and the TOGAF Standard</a>.</p>
+<p><strong>The goal:</strong> EA Explorer is on the next release, upgraded with nothing downloaded.</p>
+<blockquote class="before"><p><strong>Before you start</strong> You need the Super Admin or IT Admin role on the machine, an installation made from the deploy repository on 19.5.0 or newer, and the pack of the next release after the one it runs (one release at a time).</p></blockquote>
+<h2 id="steps">Steps</h2>
+<ol><li>Check the version this installation runs: <strong>System Admin › Updates</strong>, or <code>eax update --status</code>.</li><li>Copy the pack of the next release to the machine, for example <code>D:\packs\eax-release-20.0.0</code>.</li><li>In the installation's folder: <code>eax upgrade --pack D:\packs\eax-release-20.0.0</code>, and type YES.</li><li>It checks the pack, makes sure it is the next release, loads its images, then runs the DR check (a copy restored beside this installation and tested), the upgrade (with its own backup) and the smoke test.</li></ol>
+<p>Two releases behind: the first release's pack, then the second's, one after the other.</p>
+<h2 id="check-it-worked">Check it worked</h2>
+<p>The version at the top left changes; <strong>System Admin › Updates</strong> shows it in the history. The report is in <code>work/tests/upgrade-&lt;time&gt;/report.md</code>.</p>
+<h2 id="if-something-goes-wrong">If something goes wrong</h2>
+<ul><li><strong>Not the next release</strong>: the message names the release to bring first; make its pack.</li><li><strong>The upgrade failed</strong>: it stops and asks: roll back (<code>eax rollback</code>) or leave it to look at.</li><li><strong>The test after it failed</strong>: the upgrade stays; read the test's report, and roll back only if you decide to.</li></ul>
+<h2 id="related">Related</h2>
+<ul><li><a href="../how-do-i/make-a-release-pack.html">Make a release pack</a></li><li><a href="../how-do-i/update-to-a-new-release.html">Update to a new release</a></li><li><a href="../how-do-i/roll-back-an-update.html">Roll back an update</a></li></ul>
+    
+    
+  </article>
+</main>
+<footer class="foot">
+  <span>EA Explorer: free and open source (AGPL-3.0).</span>
+  <span class="site-build" data-version="19.5.0">Version 19.5.0</span>
+  <a href="https://www.youtube.com/@ea-explorer-os" target="_blank" rel="noopener">Videos on YouTube ↗</a>
+  <a href="https://gauravvermaea.github.io/EA-Explorer-Deploy/" target="_blank" rel="noopener">Install it: the deploy page ↗</a>
+  <a href="https://github.com/gauravvermaea/EA-Explorer" target="_blank" rel="noopener">The code on GitHub ↗</a>
+  <span class="printed-from">Printed from the EA Explorer website: how-do-i/upgrade-from-a-release-pack.html</span>
+</footer>
+<script src="../assets/search-index.js"></script>
+<script src="../assets/site.js"></script>
+</body>
+</html>

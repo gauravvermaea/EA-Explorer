@@ -638,6 +638,12 @@
   "file": "import-settings.png"
  },
  {
+  "page": "install-from-a-release-pack",
+  "title": "Install from a release pack",
+  "screen": "#/admin/updates",
+  "file": "install-from-a-release-pack.png"
+ },
+ {
   "page": "limit-who-can-reach-ea-explorer",
   "title": "Limit who can reach EA Explorer",
   "screen": "#/admin/security",
@@ -726,6 +732,12 @@
   "title": "Make a pairing key",
   "screen": "#/admin/pairings",
   "file": "make-a-pairing-key.png"
+ },
+ {
+  "page": "make-a-release-pack",
+  "title": "Make a release pack",
+  "screen": "#/admin/updates",
+  "file": "make-a-release-pack.png"
  },
  {
   "page": "make-a-separate-copy",
@@ -1118,6 +1130,18 @@
   "title": "Run the data quality wizard",
   "screen": "#/model-admin/wizards?wizard=quality",
   "file": "run-the-data-quality-wizard.png"
+ },
+ {
+  "page": "run-the-lifecycle-test",
+  "title": "Run the lifecycle test",
+  "screen": "#/admin/self-test",
+  "file": "run-the-lifecycle-test.png"
+ },
+ {
+  "page": "run-the-quick-test",
+  "title": "Run the quick test",
+  "screen": "#/admin/self-test",
+  "file": "run-the-quick-test.png"
  },
  {
   "page": "run-the-self-test",
@@ -1560,6 +1584,12 @@
   "file": "take-data-out-with-the-guide.png"
  },
  {
+  "page": "test-upgrades-from-older-releases",
+  "title": "Test upgrades from older releases",
+  "screen": "#/admin/self-test",
+  "file": "test-upgrades-from-older-releases.png"
+ },
+ {
   "page": "track-performance-measures",
   "title": "Track performance measures",
   "screen": "#/repository/measures",
@@ -1614,10 +1644,22 @@
   "file": "unlock-an-administrator.png"
  },
  {
+  "page": "update-on-windows",
+  "title": "Update on Windows",
+  "screen": "#/admin/updates",
+  "file": "update-on-windows.png"
+ },
+ {
   "page": "update-to-a-new-release",
   "title": "Update to a new release",
   "screen": "#/admin/updates",
   "file": "update-to-a-new-release.png"
+ },
+ {
+  "page": "upgrade-from-a-release-pack",
+  "title": "Upgrade from a release pack",
+  "screen": "#/admin/updates",
+  "file": "upgrade-from-a-release-pack.png"
  },
  {
   "page": "upgrade-to-another-framework",

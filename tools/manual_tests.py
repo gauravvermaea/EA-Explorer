@@ -23,7 +23,8 @@ RESULTS = ("Pass", "Fail", "Blocked", "Not run")
 # each area's folder in manual-tests/: its STEPS.md (made here) and its test data, if it has any
 FOLDERS = {"00": "00-setup", "01": "01-discovery", "02": "02-site-mirror", "03": "03-dr", "04": "04-monte-carlo",
            "05": "05-ai-mcp", "06": "06-scenario-planning", "07": "07-upgrade", "08": "08-cloud", "09": "09-deploy-page",
-           "10": "10-website-and-search", "11": "11-other-manual-checks"}
+           "10": "10-website-and-search", "11": "11-other-manual-checks",
+           "12": "12-workflows"}
 
 
 def cases() -> dict:
@@ -55,6 +56,40 @@ def steps_md(area: str, about: str, steps: list) -> str:
         if data:
             lines += [f"**Test data:** {data}", ""]
         lines += [f"**Should happen:** {expect}", ""]
+    return "\n".join(lines)
+
+
+SITE_PAGE = ROOT / "docs" / "site" / "platform" / "manual-tests.md"
+
+
+def site_md(c: dict) -> str:
+    """The website's page of the manual tests (pure; D1200, owner, 15 Dec 2026, 11:35: "manual tests on site"): every
+    area and step as on the sheets, with the platform pages' sections (a worked example, what can go wrong, read next)."""
+    steps = sum(len(s) for _a, s in c.values())
+    lines = ["---", "title: Manual tests", (f"summary: What the automated tests cannot do, by hand: {len(c)} areas, {steps} steps, "
+              "each area with its own test data and its own clean-up."), "group: The code", "roles: platform-developer", "---", "",
+             "## Why by hand", "",
+             ("Some things need people, phones, other apps, two sites at once, a real cloud or your own AI over MCP. Those are "
+             "tested by hand, from the manual test pack in the repository's manual-tests folder: one sheet per area in "
+             "manual-tests.xlsx, and the same steps here."), "",
+             "## How to run them", "",
+             ("Do 00 Setup first, then any area in any order. Each area loads its own test data into a model or project of its "
+             "own, named for the area, and its last step removes everything it made. Record each step's result (Pass, Fail, "
+             "Blocked, Not run) on System Admin › Tools › Self-test › Manual tests, or in manual-tests.xlsx."), "",
+             "## The areas", ""]
+    for area, (about, st) in c.items():
+        num = area.split(" ", 1)[0]
+        lines += [f"### {area}", "", about, ""]
+        for i, (do, data, expect) in enumerate(st, 1):
+            lines.append(f"{i}. **{num}-{i:02d}** {do}" + (f" Test data: {data}." if data else "") + f" Should happen: {expect}")
+        lines.append("")
+    lines += ["## A worked example", "",
+              ("Before a release: sign in (00 Setup), then 07 Upgrade's steps one by one. Step 07-09 runs eax test lifecycle; "
+              "its report says each scenario passed. Record Pass on the Manual tests tab, then do its Clean up step."), "",
+              "## If something goes wrong", "",
+              ("Record Fail with what you saw in Notes, then do the area's Clean up step anyway, so the next area starts clean. "
+              "A step that cannot be done (no second machine, no cloud account) is Blocked, with why."), "",
+              "## Read next", "", "- [[test-it]]", "- [[run-the-self-test]]", "- [[run-the-lifecycle-test]]", ""]
     return "\n".join(lines)
 
 
@@ -124,7 +159,7 @@ def main(argv: list[str]) -> int:
         ok = now == js and (PACK / "manual-tests.xlsx").exists() and all(
             (PACK / FOLDERS[a.split(" ", 1)[0]] / "STEPS.md").is_file()
             and (PACK / FOLDERS[a.split(" ", 1)[0]] / "STEPS.md").read_text(encoding="utf-8") == steps_md(a, ab, st)
-            for a, (ab, st) in c.items())
+            for a, (ab, st) in c.items()) and SITE_PAGE.is_file() and SITE_PAGE.read_text(encoding="utf-8") == site_md(c)
         print("The manual test pack is in step with cases.py." if ok else "Out of step: run python tools/manual_tests.py")
         return 0 if ok else 1
     (PACK / "cases.json").write_text(js, encoding="utf-8", newline="\n")
@@ -133,8 +168,9 @@ def main(argv: list[str]) -> int:
         d = PACK / FOLDERS[area.split(" ", 1)[0]]
         d.mkdir(exist_ok=True)
         (d / "STEPS.md").write_text(steps_md(area, about, steps), encoding="utf-8", newline="\n")
+    SITE_PAGE.write_text(site_md(c), encoding="utf-8", newline="\n")
     steps = sum(len(s) for _a, s in c.values())
-    print(f"Wrote manual-tests/manual-tests.xlsx and cases.json: {len(c)} areas, {steps} steps.")
+    print(f"Wrote manual-tests/manual-tests.xlsx, cases.json and the website's page: {len(c)} areas, {steps} steps.")
     return 0
 
 

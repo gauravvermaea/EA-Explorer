@@ -4,12 +4,12 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>S-05  Upgrade and roll back · EA Explorer</title>
-<meta name="description" content="Update to a newer release from System Admin, and know how to roll back.">
+<meta name="description" content="Upgrade to the next release the safe way (a DR pack first, the DR check, the smoke test after), and know the way back: the DR pack.">
 <link rel="canonical" href="https://gauravvermaea.github.io/EA-Explorer/tutorials/s-05-upgrade-and-roll-back.html">
 <meta property="og:type" content="website">
 <meta property="og:site_name" content="EA Explorer">
 <meta property="og:title" content="S-05  Upgrade and roll back · EA Explorer">
-<meta property="og:description" content="Update to a newer release from System Admin, and know how to roll back.">
+<meta property="og:description" content="Upgrade to the next release the safe way (a DR pack first, the DR check, the smoke test after), and know the way back: the DR pack.">
 <meta property="og:url" content="https://gauravvermaea.github.io/EA-Explorer/tutorials/s-05-upgrade-and-roll-back.html">
 <link rel="stylesheet" href="../assets/site.css">
 <link rel="stylesheet" href="../assets/themes.css">
@@ -33,33 +33,33 @@
   <article>
     <h1>S-05  Upgrade and roll back</h1>
     <p class="page-tools"><button type="button" class="print">Print or save as PDF</button></p>
-    <p class="summary">Update to a newer release from System Admin, and know how to roll back.</p>
+    <p class="summary">Upgrade to the next release the safe way (a DR pack first, the DR check, the smoke test after), and know the way back: the DR pack.</p>
     
     
-    <nav class="toc" aria-label="On this page"><strong>On this page</strong><ul><li><a href="#finding-your-way">Finding your way</a></li><li><a href="#what-you-will-do">What you will do</a></li><li><a href="#before-you-start">Before you start</a></li><li><a href="#steps">Steps</a></li><li><a href="#check-your-work">Check your work</a></li><li><a href="#if-something-goes-wrong">If something goes wrong</a></li><li><a href="#what-next">What next</a></li></ul></nav>
+    <nav class="toc" aria-label="On this page"><strong>On this page</strong><ul><li><a href="#finding-your-way">Finding your way</a></li><li><a href="#what-you-will-do">What you will do</a></li><li><a href="#before-you-start">Before you start</a></li><li><a href="#steps">Steps</a></li><li><a href="#if-it-goes-wrong-the-way-back-is-the-dr-pack">If it goes wrong: the way back is the DR pack</a></li><li><a href="#check-your-work">Check your work</a></li><li><a href="#what-next">What next</a></li></ul></nav>
     
     <h2 id="finding-your-way">Finding your way</h2>
 <p>Every tutorial starts here. Read it once; come back when you are stuck.</p>
 <ul><li><strong>Find anything.</strong> Press <strong>/</strong> or <strong>Ctrl+K</strong> on any screen and type part of a name: a screen, a menu item, a model, a project or an entity. It lists what matches as you type, with where each one is; near spellings work. Choose one to go there.</li><li><strong>Get to a screen.</strong> The steps name the way in, from the top of EA Explorer: <strong>Model Admin › Wizards</strong> means open Model Admin, then Wizards. If you cannot see it, search for its last word with <strong>/</strong>. Most work happens inside a model or a project: check the one you opened is the one the tutorial names.</li><li><strong>A tab or a button is missing.</strong> What you see depends on your roles. In EA Explorer Lite you hold every role. On a shared installation, ask your System Admin for the role the tutorial's "Before you start" names.</li><li><strong>Search across every model.</strong> Search everything (search for it with <strong>/</strong>) finds entities in every model you can read, by name, ID, description, tag or value, with filters for model and type.</li><li><strong>Open what you found.</strong> Right-click an entity (a row, a card, a link) to open it, change it, see its relationships or its history.</li><li><strong>Read about a screen.</strong> <strong>Documentation</strong>, beside your name at the top, opens EA Explorer's help: How do I pages for every task, guides and concepts. The same pages are on the website.</li><li><strong>Nothing is lost by trying.</strong> Changes are yours until you commit them, a load from Excel can be undone as a whole, and the tutorials use the Protea sample data, not your own.</li></ul>
 <h2 id="what-you-will-do">What you will do</h2>
-<p>Update the installation to a newer release, and know how to roll back if it goes wrong.</p>
+<p>Move the installation up one release the safe way: a DR pack first, then <code>eax upgrade</code> (the DR check, the upgrade, the smoke test after). If it goes wrong, the way back is the DR pack you made first.</p>
 <h2 id="before-you-start">Before you start</h2>
-<ul><li>The full EA Explorer (S-01), as a System Admin; a newer release offered.</li><li>No starting file.</li></ul>
+<ul><li>The full EA Explorer (S-01), as a System Admin, and a command window in its folder; a newer release published.</li><li>A folder outside the EA Explorer folder for the DR pack (S-04).</li><li>No starting file.</li></ul>
 <h2 id="steps">Steps</h2>
-<ol><li>Open <strong>System Admin &gt; Updates</strong>: the version installed and the newer releases, each with its notes. Read the notes.</li><li>Choose the release and <strong>Update now</strong> (or at a time; a banner tells people first). EA Explorer takes a pinned full backup first.</li><li>When it is done, check <strong>Health</strong> and the version.</li><li>Read <strong>Roll back</strong> without confirming: what would be lost (work since the update), and the warning.</li></ol>
+<ol><li>Open <strong>System Admin &gt; Tools &gt; Updates</strong>: the version installed and the releases above it, each with its notes. Read the notes. On the machine: <code>eax update --status</code>.</li><li>Make the way back first: <code>eax dr-pack D:\dr-packs\before-upgrade</code>.</li><li>Upgrade: <code>eax upgrade</code>. It reads the version installed, offers the next release only (one release at a time) and asks you to type YES. Then: the DR check (a copy restored beside the installation and smoke-tested), the upgrade (its own pinned backup, the maintenance page, the release's files and images, its database scripts), and the smoke test on the upgraded installation.</li><li>Several releases behind: <code>eax upgrade latest</code> goes through each release in turn, the DR check once and the test once.</li><li>No internet: <code>eax upgrade --pack D:\packs\eax-release-&lt;version&gt;</code>, from a release pack (S-01).</li><li>On Windows the update runs in the same PowerShell window; leave it open until it ends.</li><li>When it is done, check <strong>Health</strong> and the version at the top left of every screen.</li></ol>
+<h2 id="if-it-goes-wrong-the-way-back-is-the-dr-pack">If it goes wrong: the way back is the DR pack</h2>
+<ul><li><strong>Going back.</strong> Restore the DR pack from step 2 into a new folder: <code>dr\eax-dr.ps1 -Pack D:\dr-packs\before-upgrade -Install C:\EA-Explorer-back</code> (Linux: `bash dr/eax-dr.sh --pack /srv/dr-packs/before-upgrade --install /srv/ea-explorer-back`). It checks the pack, builds the release before from the pack's own code, restores it and compares every table and file with the pack: the release before, with its data as it was when the pack was made. This is the way back every full test proves; work done since the pack is lost.</li><li><strong>The upgrade itself fails.</strong> It stops and asks ROLLBACK or LEAVE: type LEAVE, look at it, and either try again with <code>eax update --retry</code> or go back from the DR pack as above.</li><li><strong>The smoke test fails after the upgrade.</strong> The upgrade stays; read the test's report in work/tests/ and decide: put it right, or go back from the DR pack.</li></ul>
 <h2 id="check-your-work">Check your work</h2>
-<p>The installation runs the newer release; you know what rolling back would cost.</p>
-<h2 id="if-something-goes-wrong">If something goes wrong</h2>
-<ul><li><strong>No newer release is offered.</strong> You are on the newest: read the notes of the one you have.</li></ul>
+<ul><li>The installation runs the newer release; <strong>Health</strong> is green.</li><li>The upgrade's report (work/tests/upgrade-&lt;time&gt;/report.md) shows every step passed.</li><li>You have a DR pack of the release before, and you know how to restore it.</li></ul>
 <h2 id="what-next">What next</h2>
-<p>S-06 diagnoses. To read more: <a href="../how-do-i/update-to-a-new-release.html">Update to a new release</a>, <a href="../how-do-i/roll-back-an-update.html">Roll back an update</a>.</p>
+<p>S-06 diagnoses. To read more: <a href="../how-do-i/update-to-a-new-release.html">Update to a new release</a>, <a href="../how-do-i/roll-back-an-update.html">Roll back an update</a>, <a href="../how-do-i/update-on-windows.html">Update on Windows</a>, <a href="../how-do-i/upgrade-from-a-release-pack.html">Upgrade from a release pack</a>, <a href="../how-do-i/test-upgrades-from-older-releases.html">Test upgrades from older releases</a>.</p>
     <p class="lab-fit no"><strong>Needs the full EA Explorer:</strong> updates and rollbacks are not in the Lab. Install it from <a href="https://gauravvermaea.github.io/EA-Explorer-Deploy/">the deploy page</a>.</p><aside class="tutorial-files"><strong>Files for this tutorial</strong><p>None: it starts from what you already have.</p></aside><nav class="tutorial-nav"><a href="s-04-back-up-restore-and-a-disaster-recovery-drill.html">Before: S-04 Back up, restore and a disaster recovery drill</a><a href="system-admin.html">All of System administrator</a><a href="s-06-diagnose-and-self-test.html">Next: S-06 Diagnose and self-test</a></nav>
     
   </article>
 </main>
 <footer class="foot">
   <span>EA Explorer: free and open source (AGPL-3.0).</span>
-  <span class="site-build" data-version="19.0.2">Version 19.0.2</span>
+  <span class="site-build" data-version="19.5.0">Version 19.5.0</span>
   <a href="https://www.youtube.com/@ea-explorer-os" target="_blank" rel="noopener">Videos on YouTube ↗</a>
   <a href="https://gauravvermaea.github.io/EA-Explorer-Deploy/" target="_blank" rel="noopener">Install it: the deploy page ↗</a>
   <a href="https://github.com/gauravvermaea/EA-Explorer" target="_blank" rel="noopener">The code on GitHub ↗</a>

@@ -127,7 +127,7 @@ def run(ids: dict[str, str], ticket: str, folder: Path, record: Record, role: st
 def run_all(ids: dict[str, str], ticket: str, folder: Path, record: Record, role: str = "", smoke: bool = False,
             journeys: list[str] | None = None, pages_only: bool = False, routes: list[str] | None = None,
             names: set[str] | None = None, live: dict | None = None,
-            extra: list[tuple[str, list[dict], dict]] | None = None) -> dict[str, int]:
+            extra: list[tuple[str, list[dict], dict]] | None = None, howdoi: str = "") -> dict[str, int]:
     """The browser suite (D575, D576): the page sweep (every page, group, tab and sub-tab, as Super Admin) and the journeys
     that click, type and save (each as the roles allowed, and refused to one that is not), headless. Returns the counts
     for the report's coverage summary. A repeat (R2.36) gives names (the "journey: …" results to run again) and routes
@@ -135,7 +135,9 @@ def run_all(ids: dict[str, str], ticket: str, folder: Path, record: Record, role
     watched on Self-test > Watch > Live browser (streamed only while someone watches, screencast.py); slow: Playwright's
     slow motion and pause after each step; keep: every journey's video and Playwright trace kept, passed or not.
     extra (D1138): actions done on the screens before this suite, by the tutorials suite: (screen, the controls it
-    showed, the step), counted in the screens' coverage as the journeys' own."""
+    showed, the step), counted in the screens' coverage as the journeys' own. howdoi (D1199): "with" runs the How do I
+    pages' own steps after the journeys and records every page (howdoi_check); "only" (eax test howdoi) runs the
+    journeys the pages name, then the pages' own steps, and nothing else."""
     repeat = names is not None
     from . import ui_flows, ui_pages
     try:
@@ -154,7 +156,7 @@ def run_all(ids: dict[str, str], ticket: str, folder: Path, record: Record, role
     n_browser = [0]
     from . import screen_coverage
     # the screens' coverage (R14.5.1, D924): only in a whole browser suite, the page sweep and every journey
-    whole = not repeat and not journeys and not pages_only
+    whole = not repeat and not journeys and not pages_only and howdoi != "only"
     screens = screen_coverage.Collector() if whole else None
     with sync_playwright() as pw:
         browser = pw.chromium.launch(args=[f"--host-resolver-rules=MAP {host} {proxy}, MAP *.{host} {proxy}", "--disable-dev-shm-usage"],
@@ -189,7 +191,7 @@ def run_all(ids: dict[str, str], ticket: str, folder: Path, record: Record, role
         def rec(name, outcome, detail="", ms=0, **kw):
             record(name, outcome, detail, ms, browser=version, **kw)
 
-        if (not repeat and not journeys) or (repeat and routes):          # the page sweep (or the failed pages again)
+        if ((not repeat and not journeys) or (repeat and routes)) and howdoi != "only":   # the page sweep (or the failed pages again)
             ctx, page, open_route = context(role if role else "super-admin", video=False, label="the page sweep")
             opened: list[str] = []
             counts.update({f"pages_{k}" if k != "pages" else k: v
@@ -212,7 +214,7 @@ def run_all(ids: dict[str, str], ticket: str, folder: Path, record: Record, role
                         coverage=False, read_only=True).items()})
                     _close_caster(page)
                     ctx.close()
-            if not repeat or "#/break-glass" in (routes or []):        # in a browser of its own (R3.13)
+            if (not repeat or "#/break-glass" in (routes or [])) and howdoi != "only":   # in a browser of its own (R3.13)
                 alone = browser.new_context(ignore_https_errors=True, viewport={"width": 1400, "height": 900})
                 ui_pages.break_glass_page(alone.new_page(), base, rec)
                 alone.close()
@@ -253,16 +255,58 @@ def run_all(ids: dict[str, str], ticket: str, folder: Path, record: Record, role
                     v.unlink(missing_ok=True)
                     return ""
                 return page, open_route, close
-            js = ui_flows.journeys(ids, role=role, only=journeys, smoke=smoke)
+            from . import howdoi_check as H
+            seen: list[tuple[str, str]] = []
+
+            def keep(name, outcome, detail="", ms=0, **kw):     # each journey's outcome, for the How do I pages (D1199)
+                seen.append((name, outcome))
+                rec(name, outcome, detail, ms, **kw)
+            only = journeys
+            if howdoi == "only":                                 # the journeys the How do I pages name, once each
+                only = sorted({e["journey"].split(":")[0] for e in H.PAGES.values() if e["how"] == "journey"})
+            js = ui_flows.journeys(ids, role=role, only=only, smoke=smoke)
             if repeat:
                 js = [j for j in js if f"journey: {j['name']}" in names]
-            jc = ui_flows.run(factory, js, rec)
+            jc = ui_flows.run(factory, js, keep)
             counts.update({f"journeys_{k}" if k != "journeys" else k: v for k, v in jc.items()})
+            if howdoi in ("with", "only") and not repeat and not role:   # every How do I page (D1199)
+                counts.update(howdoi_pages(factory, ids, seen, rec))
         browser.close()
     if screens is not None:
         add_actions(screens, extra)
         counts.update(screens_result(screens, folder, rec, risky=bool(ids.get("risky"))))
     return counts
+
+
+def howdoi_pages(factory, ids: dict[str, str], seen: list[tuple[str, str]], rec) -> dict[str, int]:
+    """The How do I pages (D1199): those with their own steps, or to open, run as journeys ("how do i: <page>"); every
+    other page recorded with how it is tested (a page a journey does takes that journey's result from this run); then
+    the coverage line."""
+    from . import howdoi_check as H
+    from . import ui_flows
+    mine = H.journeys(ids, ui_flows.fill_text)
+    kinds = {j["name"]: H.PAGES[j["name"][len("how do i: "):]]["how"] for j in mine}
+    ran = {"steps passed": 0, "view passed": 0, "failed": 0}
+
+    def rec_page(name, outcome, detail="", ms=0, **kw):
+        if outcome == "passed":
+            ran[f"{kinds.get(name, 'steps')} passed"] += 1
+        elif outcome == "failed":
+            ran["failed"] += 1
+        rec(name, outcome, detail, ms, **kw)
+    ui_flows.run(factory, mine, _renamed(rec_page))
+    tally = H.record_the_rest(H.journey_results(seen), rec)
+    outcome, detail = H.coverage_line(tally, ran)
+    rec("coverage: the How do I pages", outcome, detail, 0)
+    return {"howdoi screens": tally.get("on the screens", 0) + ran["steps passed"], "howdoi opened": ran["view passed"],
+            "howdoi not yet": tally.get("not yet", 0)}
+
+
+def _renamed(rec):
+    """ui_flows.run records "journey: <name>"; a How do I page's line is "how do i: <page>"."""
+    def inner(name, outcome, detail="", ms=0, **kw):
+        rec(name[len("journey: "):] if name.startswith("journey: how do i: ") else name, outcome, detail, ms, **kw)
+    return inner
 
 
 def add_actions(screens, extra) -> int:

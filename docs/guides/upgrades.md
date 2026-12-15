@@ -46,7 +46,7 @@ Linux or macOS:
 
 ### 3. Upgrade one release
 
-From `<VERSION>` (what this installation runs now) to the next published release only: a full backup; the DR check (a copy restored beside this installation and tested); the upgrade (the new images pulled before anything stops, the release's database scripts, every container, the settings merged); then the test you chose. A failed step stops and asks: roll back, or leave it to look at. The report: work/tests/upgrade-<time>/report.md.
+From `<VERSION>` (what this installation runs now, read by the upgrade itself) to the next published release only: a full backup; the DR check (a copy restored beside this installation and tested); the upgrade (the new images pulled before anything stops, the release's database scripts, every container, the settings merged); then the test you chose. --from is only a check: plain eax upgrade reads the version itself, with both tests smoke, and asks only YES. A failed step stops and asks: roll back, or leave it to look at. The report: work/tests/upgrade-<time>/report.md.
 
 Windows (PowerShell):
 
@@ -62,9 +62,13 @@ Linux or macOS:
 
 ### 4. Several releases behind
 
-One release at a time, never skipping one: step 3 again for each release, each time from the version just reached (for example from 17.1.1 to 18.0.0, then from 18.0.0 to the next). Nothing older than 14.8.0 can be upgraded.
+One release at a time, never skipping one: `eax upgrade latest` goes through each release after `<VERSION>` in turn up to the newest (the DR check once, each release's upgrade with its own backup and check, then the test once); or step 3 again for each release, each time from the version just reached. Nothing older than 14.8.0 can be upgraded.
 
-### 5. Roll back if needed
+### 5. With no internet: from a release pack
+
+A release pack made on a machine with internet and copied here (the Release packs guide): `eax upgrade --pack <the pack's folder>` checks it, makes sure it is the next release after `<VERSION>`, loads its images and uses its files; the same DR check, upgrade and test, nothing downloaded (an installation made from the deploy repository).
+
+### 6. Roll back if needed
 
 The release before: its code and its pre-upgrade backup put back. Work done since the upgrade is lost; the state you leave is backed up first and kept.
 
@@ -80,6 +84,6 @@ Linux or macOS:
 ./eax.sh rollback
 ```
 
-### 6. Never one container at a time
+### 7. Never one container at a time
 
 Every container's version, PostgreSQL's too, changes only with a release and only through this upgrade: never an image pulled, replaced or upgraded by hand. A release that needs a new major PostgreSQL version moves the data as part of its own upgrade (D1155).

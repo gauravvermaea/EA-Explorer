@@ -62,7 +62,7 @@ def test_the_checks_are_recorded(tmp_path, monkeypatch):
 def test_the_step_runs_after_the_content_is_read_back():
     src = (ROOT / "eaxcli" / "upgrade_test.py").read_text(encoding="utf-8")
     i = src.index('t.rec("5 the content reads back the same after the upgrade"')
-    assert i < src.index("check_features(t, features_there(f, state, frm, env), frm, to, newest_migration())") < src.index("# 6. the rollback")
+    assert i < src.index("check_features(t, features_there(f, state, frm, env), frm, to, newest_migration())") < src.index("# 6. back from the DR pack")
     assert "Even when any other release is running" in src
 
 

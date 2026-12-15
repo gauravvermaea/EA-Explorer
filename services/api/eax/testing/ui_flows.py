@@ -40,6 +40,8 @@ filled from the run's ids, and {$name}, filled from a "remember" step of the sam
                                              sign-off comments, D1026)
   {"absent": "text"}                         no visible button or link with this text ("exact", "row", "within" as a
                                              click's): what a role may not do is not offered to it (D1026)
+  {"absent_sel": "css"}                      nothing visible matches (an error box on a screen opened by a How do I
+                                             page, D1199); headless only
   "last": true on a fill or select           the last visible field with that label, not the first: a row just added
                                              under others (the project's people, D1026)
 A refused check (the role that may not): {"open": route, "disabled_or_absent": "button text"}: the button is missing or
@@ -58,7 +60,8 @@ from pathlib import Path
 Record = Callable[..., None]
 
 STEP_KINDS = ["open", "click", "click_re", "choose", "fill", "select", "press", "expect", "expect_not", "expect_sel",
-              "upload", "download", "as", "remember", "drawio_ready", "drawio_drop", "drawio", "popup", "answer", "absent"]
+              "upload", "download", "as", "remember", "drawio_ready", "drawio_drop", "drawio", "popup", "answer", "absent",
+              "absent_sel"]
 DIALOG = "[role=dialog]"
 
 # the drawn-view journey's checks inside draw.io (D583): a shape bound to an entity, found by the name it shows
@@ -75,6 +78,85 @@ def _line(name: str) -> str:
 
 
 JOURNEYS: list[dict] = [
+    # 19.5 (D1200; owner, 15 Dec 2026, 10:42: "Do 19.6 tests of all the parts now"; 11:34: "everything in 19.5"): two models compared on the
+    # screens, written from Versions.jsx (CompareScreen, Comparison, CompareResult): the run's model against itself, so
+    # nothing differs; nothing is saved
+    # 19.5 (D1200; owner, 15 Dec 2026, 11:35: "please write missing tests"): the service desk end to end, written from
+    # ServiceDesk.jsx (Ask, RequestForm, TicketPage): asked for, taken, answered, done; the request is the run's own
+    {"name": "service desk: ask for something, take it, answer it, mark it done", "smoke": False, "roles": ["super-admin"],
+     "why_no_refusal": "everyone may ask the service desk; taking and closing a request is the Super Admins' (the API suite refuses it to others)",
+     "steps": [
+         {"open": "#/service-desk/ask", "expect": "What is it about?"},
+         {"click": "Something else"},
+         {"fill": "A short title", "value": "self_test_{sid} desk {role}"},
+         {"click": "Send to the Super Admins"},
+         {"expect": "asked for this", "timeout": 30000},
+         {"expect": "self_test_{sid} desk {role}"},
+         {"click": "Take it myself"},
+         {"fill": "Write a comment", "value": "self_test_{sid} the answer"},
+         {"click": "Send the comment"},
+         {"expect": "self_test_{sid} the answer"},
+         {"click": "Mark it done"},
+         {"expect": "set it to Done"},
+     ]},
+    # 19.5 (D1200): a request, written from Notifications.jsx (NewRequest, RequestPage): a note to yourself (only you
+    # see it, nobody is told), started, commented on
+    {"name": "requests: a note to yourself, started, commented", "smoke": False, "roles": ["super-admin"],
+     "why_no_refusal": "everyone may send a request or keep a note",
+     "steps": [
+         {"open": "#/notifications/new", "expect": "New request"},
+         {"click": "Note to myself"},
+         {"fill": "Subject", "value": "self_test_{sid} request {role}"},
+         {"fill": "Details", "value": "self_test_{sid} what is asked"},
+         {"click": "Keep the note"},
+         {"expect": "self_test_{sid} request {role}", "timeout": 30000},
+         {"click": "▶ Start"},
+         {"fill": "Add a comment", "value": "self_test_{sid} comment"},
+         {"click": "Comment", "exact": True},
+         {"expect": "self_test_{sid} comment"},
+     ]},
+    # 19.5 (D1200): System admin tasks that change nothing of the installation, written from ChangeLog.jsx,
+    # SettingsTransfer.jsx, DbIntegrity.jsx and Sizing.jsx: the change log's delete dialog opened on the run's own
+    # entries and cancelled; the settings exported to a file; the database checked (no fix); an estimate made, not saved
+    {"name": "change log: the run's entries found, the delete dialog opened and cancelled", "smoke": False,
+     "roles": ["super-admin"], "why_no_refusal": "System admin screens are offered to the Super Admin and IT Admin only; the API suite refuses their calls to every other role",
+     "steps": [
+         {"open": "#/change-log", "expect": "Change log"},
+         {"fill": "Search item, model, user or value", "value": "self_test_{sid}"},
+         {"click": "Delete"},
+         {"expect": "Type DELETE to confirm", "within": ".ed-dialog"},
+         {"click": "Cancel", "exact": True, "within": ".ed-dialog"},
+     ]},
+    {"name": "settings export: every part exported to a file", "smoke": False, "roles": ["super-admin"],
+     "why_no_refusal": "System admin screens are offered to the Super Admin and IT Admin only; the API suite refuses their calls to every other role",
+     "steps": [
+         {"open": "#/admin/settings-transfer", "expect": "Settings import and export"},
+         {"click": "All", "exact": True},
+         {"download": "Export to a file"},
+     ]},
+    {"name": "database integrity: checked now, nothing fixed", "smoke": False, "roles": ["super-admin"],
+     "why_no_refusal": "System admin screens are offered to the Super Admin and IT Admin only; the API suite refuses their calls to every other role",
+     "steps": [
+         {"open": "#/admin/db-maintenance", "expect": "Integrity"},
+         {"click": "Check the integrity now"},
+         {"expect_sel": ".db-integrity .status[role=status]", "timeout": 180000},
+     ]},
+    {"name": "sizing: an estimate made, not saved", "smoke": False, "roles": ["super-admin"],
+     "why_no_refusal": "System admin screens are offered to the Super Admin and IT Admin only; the API suite refuses their calls to every other role",
+     "steps": [
+         {"open": "#/admin/sizing"},
+         {"click": "Estimate", "exact": True},
+         {"expect": "GB RAM", "timeout": 60000},
+     ]},
+    {"name": "compare: a model against itself, nothing differs", "smoke": False, "roles": ["super-admin"],
+     "why_no_refusal": "anyone who may read a model may compare it; nothing is saved",
+     "steps": [
+         {"open": "#/compare?left=model:{m}&right=model:{m}", "expect": "1. What to compare"},
+         {"click": "Compare with the defaults"},
+         {"expect": "relationship differences", "timeout": 180000},
+         {"expect": "0 metamodel differences"},
+         {"expect": "Save as a gap analysis..."},
+     ]},
     {"name": "model content: create, edit, history", "smoke": True,
      "roles": ["model-admin", "committer", "architect"],
      "refused": {"role": "report-viewer", "open": "#/metamodel/{m}/entry", "select": ("Entity type", "Application Component"),
@@ -90,6 +172,27 @@ JOURNEYS: list[dict] = [
          {"expect": "Journey app {sid} {role}"},
          {"open": "#/metamodel/{m}/changes", "expect": "Journey app {sid}", "optional": True},
          {"open": "#/metamodel/{m}/history", "optional": True},
+     ]},
+    # 19.5 (D1200): an entity of the run's own made, retired, restored and deleted, written from DataEntry.jsx
+    # (EntityActions, the entry list's rows): its page opened from its id in the list
+    {"name": "entity: made, retired, restored, deleted", "smoke": False, "roles": ["super-admin"],
+     "refused": {"role": "report-viewer", "open": "#/metamodel/{m}/entry", "select": ("Entity type", "Application Component"),
+                 "disabled_or_absent": "+ In a form"},
+     "steps": [
+         {"open": "#/metamodel/{m}/entry", "expect": "Entity type"},
+         {"select": "Entity type", "option": "Application Component"},
+         {"click": "+ In a form", "opens": DIALOG},
+         {"fill": "Name", "value": "Delete me {sid} {role}"},
+         {"fill": "Commit message", "value": "self-test journey", "optional": True},
+         {"click": "Save", "exact": True, "optional_alt": "Save and commit"},
+         {"fill": "Filter", "value": "Delete me {sid} {role}", "wait": 800},
+         {"click_re": "^[A-Z0-9]", "row": "Delete me {sid} {role}"},
+         {"expect": "Delete..."},
+         {"click": "Retire", "exact": True},
+         {"click": "Restore", "exact": True},
+         {"click": "Delete...", "exact": True},
+         {"click": "Delete", "exact": True, "within": ".ed-dialog"},
+         {"expect_not": "Delete me {sid} {role}", "timeout": 15000},
      ]},
     {"name": "quality and duplicates: find and merge", "smoke": True, "roles": ["model-admin"],
      "refused": {"role": "report-viewer", "open": "#/metamodel/{m}/duplicates", "click_first": "Find duplicates",
@@ -152,6 +255,49 @@ JOURNEYS: list[dict] = [
          {"expect": "Library"},
          {"click": "Architecture Work", "exact": True}, {"click": "Project library", "within": ".tm-area.open"},
          {"expect": "Project library"},
+     ]},
+    # 19.5 (D1199; owner, 14 Dec 2026: "opening existing viewpoints and creating new viewpoints ... name collision ...
+    # Making a copy of the viewpoint and then updating it"): a built-in viewpoint opened in each of its shapes, copied,
+    # a taken code refused in the dialog, the copy changed, then deleted
+    {"name": "viewpoints: open one, copy it, a taken code refused, change the copy, delete it", "smoke": False,
+     "roles": ["super-admin"],
+     "refused": {"role": "architect", "open": "#/metamodel/{m}/viewpoints", "disabled_or_absent": "+ New viewpoint"},
+     "steps": [
+         {"open": "#/metamodel/{m}/viewpoints", "expect": "VP-01"},
+         {"click": "VP-01"},
+         {"expect": "Copy"},
+         {"click": "Catalog"}, {"click": "Heat map"}, {"click": "Matrix"}, {"click": "Relationships"}, {"click": "Diagram"},
+         {"click": "Copy", "exact": True, "opens": DIALOG},
+         {"fill": "Code", "value": "OVP-T{sid}", "within": DIALOG},
+         {"fill": "Name", "value": "Self-test viewpoint {sid}", "within": DIALOG},
+         {"click": "Save", "exact": True, "within": DIALOG},
+         {"expect": "Self-test viewpoint {sid}", "timeout": 30000},
+         {"click": "Copy", "exact": True, "opens": DIALOG},                     # the same code again: refused, said
+         {"fill": "Code", "value": "OVP-T{sid}", "within": DIALOG},
+         {"click": "Save", "exact": True, "within": DIALOG},
+         {"expect_sel": "[role=dialog] .status.bad", "timeout": 30000},
+         {"click": "Cancel", "exact": True, "within": DIALOG},
+         {"click": "Edit", "exact": True, "opens": DIALOG},
+         {"fill": "Name", "value": "Self-test viewpoint {sid} changed", "within": DIALOG},
+         {"click": "Save", "exact": True, "within": DIALOG},
+         {"expect": "Self-test viewpoint {sid} changed", "timeout": 30000},
+         {"click": "Edit", "exact": True, "opens": DIALOG},
+         {"click": "Delete", "exact": True, "within": DIALOG},
+         {"expect": "VP-01", "timeout": 30000},
+         {"expect_not": "Self-test viewpoint {sid}", "timeout": 5000},
+     ]},
+    # 19.5 (D1199; owner, 15 Dec 2026, 09:52: "In your UI testing also add ability to fetch external industry packs"): the
+    # library's packs from GitHub read on the screen: every source checked, each pack's state listed. Nothing installed or
+    # removed: the library's packs are not the run's own (a journey changes only what it made)
+    {"name": "industry packs from GitHub: every source checked, each pack's state listed", "smoke": False,
+     "roles": ["library-admin"],
+     "refused": {"role": "architect", "open": "#/library", "disabled_or_absent": "Check for packs"},
+     "steps": [
+         {"open": "#/library", "expect": "Industry packs from GitHub"},
+         {"click": "Check for packs", "exact": True},
+         {"expect_sel": "section.packs-github table", "timeout": 180000},
+         {"expect_not": "Checking…", "timeout": 180000},
+         {"expect": "Version", "within": "section.packs-github"},
      ]},
     {"name": "help and documentation", "smoke": False, "roles": ["architect", "report-viewer"], "refused": None,
      "why_no_refusal": "everyone signed in may read the help and the documentation",
@@ -647,6 +793,31 @@ JOURNEYS: list[dict] = [
 # A tracking sheet has no delete on its screen: it goes with the run's project. window.confirm is accepted headless.
 _RV = "report-viewer"
 PROJECT_JOURNEYS: list[dict] = [
+    # 19.5 (D1200): the project's own uploads, written from OtherDocs.jsx (ProjectUploads, UploadDialog,
+    # ReplaceDialog, VersionsDialog): uploaded, replaced (version 2, the first kept), its versions read, deleted
+    {"name": "project uploads: upload a file, replace it, read its versions, delete it", "smoke": False,
+     "roles": ["super-admin"],
+     "refused": {"role": _RV, "open": "#/projects/{p}/otherdocs", "disabled_or_absent": "⬆ Upload files"},
+     "steps": [
+         {"open": "#/projects/{p}/otherdocs", "expect": "Uploaded by the project"},
+         {"click": "⬆ Upload files"},
+         {"upload": "input[type=file]", "within": ".ed-dialog", "text": "self-test notes, version 1",
+          "name": "self_test_{sid}_{role}.txt"},
+         {"fill": "Title", "value": "self_test_{sid} upload {role}", "within": ".ed-dialog"},
+         {"click": "Upload", "exact": True, "within": ".ed-dialog"},
+         {"expect": "self_test_{sid} upload {role}"},
+         {"click": "Replace…", "row": "self_test_{sid} upload {role}"},
+         {"upload": "input[type=file]", "within": ".ed-dialog", "text": "self-test notes, version 2",
+          "name": "self_test_{sid}_{role}.txt"},
+         {"fill": "What changed", "value": "self_test_{sid} v2 {role}", "within": ".ed-dialog"},
+         {"click": "Replace", "exact": True, "within": ".ed-dialog"},
+         {"click_re": "^2 versions$", "row": "self_test_{sid} upload {role}"},   # {u.versions} versions
+         {"expect": "self_test_{sid} v2 {role}", "within": ".ed-dialog"},
+         {"click": "Close", "exact": True, "within": ".ed-dialog"},
+         {"click": "Delete", "exact": True, "row": "self_test_{sid} upload {role}"},
+         {"click": "Delete", "exact": True, "within": ".ed-dialog"},
+         {"expect_not": "self_test_{sid} upload {role}", "timeout": 15000},
+     ]},
     {"name": "project tasks: add one, change its status, delete it", "smoke": False, "roles": ["architect"],
      "refused": {"role": _RV, "open": "#/projects/{p}/tasks", "disabled_or_absent": "＋ Add", "exact": True},
      "steps": [
@@ -1646,6 +1817,11 @@ def step(page, s: dict, open_route: Callable[..., None], state: dict | None = No
         el = _clickable(root, s["absent"], bool(s.get("exact")))
         if el is not None and _visible(el):
             return f"\"{s['absent']}\" is offered, where it should not be"
+    elif "absent_sel" in s:                           # nothing visible matches: no error box (D1199)
+        page.wait_for_timeout(int(s.get("wait", 1500)))
+        loc = root.locator(f"{s['absent_sel']} >> visible=true")
+        if loc.count():
+            return f"{s['absent_sel']} shows: {loc.first.inner_text()[:200]}"
     elif "expect" in s:
         _shows(root, s["expect"], timeout)
     elif "expect_not" in s:

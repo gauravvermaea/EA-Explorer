@@ -61,7 +61,40 @@ This file adds what those don't: how the owner likes to work with Claude, and th
    The script used for 18.0.0 is `work/release-18.0.0.ps1` (publishes only; -Restart, -Test when wanted) (copy it for the next release; work/ can be deleted, so
    the steps above are the record).
 
-## Hand-over, 10 Dec 2026, 17:03 (pick up from here)
+## Hand-over, 15 Dec 2026, 12:50 (pick up from here)
+
+**Where it stands.** Release 19.5.0 is made and in the repository (D1196 to D1200; there is no 19.6 content in it beyond
+the tests the owner pulled in: "everything in 19.5"). Not yet: the night's full test and the publishing.
+- What it holds: release packs; eax update on Windows in its own window (eaxcli/hostupdate.py, --bootstrap for older
+  releases); the installer pulls the test runner; eax test lifecycle (L1 to L10); the upgrade test from 18 and the last
+  releases, going back only from a DR pack (eax rollback stays in the product, owner: no code removed before the test);
+  the release test sees an image the installer would not pull; eax test howdoi (every How do I page at least opened on
+  its screen as the Super Admin, 52 done by journeys); eax test full --detach and eax test status; the manual tests on
+  the website and area 12 Workflows; tutorials S-01, S-04, S-05; README and capabilities say 19.5.0.
+- The dev check of 15 Dec 2026, 12:28 failed on 20 tests, every one a test not kept in step with the code (the owner's
+  rule: that is a bug in the test): fixed the same hour (journey keys and refusals, the release test's fakes, the help
+  examples, the runner's build or pull, the front page, the How do I routes read from the pages).
+
+**The owner's next steps** (scripts in work/, never checked in; he runs them):
+1. `work\prepare-19.5.ps1`: PDFs, website, dev check, push the code, tutorials and the videos repository's CLAUDE.md,
+   prove nothing is left (-Videos films changed How do I pages; off by default).
+2. At night: backup schedule off, `.\eax clean-restart-full-test`.
+3. When green: `work\release-19.5.0.ps1` (10 steps, -From N to carry on): tutorials tagged, scripts frozen, pushed,
+   tagged, GitHub's release and images waited for, the release titled and set latest with the Lite exe, the deploy
+   repository, eax test release --published and eax test release-pack, this installation up. Then mark 19.5 accepted.
+
+**The plan after 19.5** (claude/ea-explorer-release-plan in the Claude project, docs/todo.md): 19.6 the remaining tests
+(about 180 How do I pages still only opened become journeys written from their JSX; workflows, conflicts, reports on
+known data, governance with several people, the deeper areas, a Linux server with Jenkins); 19.8 connectors (a hub of
+its own); 20 the whole YouTube set-up (every video uploaded by the owner, playlists, the role-wise demos); then
+marketing, which Claude leads (the owner has no marketing experience): open source, free and his own, plus SaaS and
+managed services to offer.
+
+**Learned this session:** a failing test must mean a product bug (CLAUDE.md "Writing tests"); stage fresh copies, the
+uploads folder can be days old; the How do I videos film the screens, so command-line pages get none; the owner wants
+one script per stage, with -From to carry on, and nothing left over after it.
+
+## Hand-over, 10 Dec 2026, 17:03
 
 Written for the next Claude (owner, 17:03: "write to claude session if some other claude instance needs to pick this
 work"). Read this section first, then `docs/handover.md`'s newest entries.

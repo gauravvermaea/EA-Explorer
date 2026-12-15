@@ -93,7 +93,7 @@ def test_the_three_releases_are_read_each_time_from_github():
 def test_the_full_upgrade_test_runs_both_paths_from_the_older_releases(monkeypatch, tmp_path):
     folder = tmp_path / "inst-upgrade-test"
     t = UT.Test(folder, tmp_path / "rep", True, run=None)
-    seen, at = [], {"v": ""}
+    seen, at, dr = [], {"v": ""}, {"from": ""}
 
     def fake(cmd, cwd, env, seconds):
         seen.append(cmd)
@@ -104,10 +104,16 @@ def test_the_full_upgrade_test_runs_both_paths_from_the_older_releases(monkeypat
             (folder / "services" / "api" / "version.toml").write_text(f'version = "{at["v"]}"\n')
             (folder / "work" / "updates" / "installed.json").write_text(f'{{"version": "{at["v"]}"}}')
         if "upgrade" in cmd and "--to" in cmd:
+            dr["from"] = cmd[cmd.index("--from") + 1]
             at["v"] = cmd[cmd.index("--to") + 1]
             (folder / "work" / "updates" / "installed.json").write_text(f'{{"version": "{at["v"]}"}}')
-        if "rollback" in cmd:
-            (folder / "work" / "updates" / "installed.json").write_text('{"version": "19.0.0"}')
+        if "dr-pack" in cmd:                                                  # the way back (D1200)
+            Path(cmd[-1]).mkdir(parents=True, exist_ok=True)
+            (Path(cmd[-1]) / "PACK.sha256").write_text("x")
+        if any(str(c).endswith(("eax-dr.sh", "eax-dr.ps1")) for c in cmd):    # back from the DR pack into a new folder
+            back = Path(cmd[cmd.index("--install") + 1] if "--install" in cmd else cmd[cmd.index("-Install") + 1])
+            (back / "work" / "updates").mkdir(parents=True, exist_ok=True)
+            (back / "work" / "updates" / "installed.json").write_text(f'{{"version": "{dr["from"]}"}}')
         if cmd[-2:] == ["help", "upgrade"]:
             return 0, "### upgrade --from <version>"                          # an older eax: no upgrade latest
         return 0, "READY: the smoke test passed\n" if ("--silent" in cmd or "/silent" in cmd) else "ok"
@@ -132,6 +138,10 @@ def test_the_full_upgrade_test_runs_both_paths_from_the_older_releases(monkeypat
     for stop in ("18.0.1", "19.0.0", "19.0.1-rc.1"):                          # test 2 checks at every release
         assert any(n.startswith(f"18.0.0 one release at a time to 19.0.1-rc.1: at {stop}: the content reads back") for n in names)
     assert not any(n.startswith("18.0.0 straight to 19.0.1-rc.1: at 18.0.1") for n in names)    # test 1 checks only at the end
+    # the newest goes up and back, and back only from the DR pack made before (D1200): never eax rollback
+    assert not any(" rollback" in w for w in words)
+    assert words.index(next(w for w in words if " dr-pack " in w)) < words.index(next(w for w in words if "upgrade --from 19.0.0" in w))
+    assert any(r["name"].startswith("6 the copy from the DR pack runs 19.0.0") and r["ok"] for r in t.results)
 
 
 def test_a_release_whose_eax_knows_latest_uses_it(monkeypatch, tmp_path):

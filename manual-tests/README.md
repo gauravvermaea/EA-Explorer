@@ -26,6 +26,7 @@ first (sign in, connect your AI); then any area, in any order.
 | [08-cloud/](08-cloud) | the test model, to load into the cloud installation |
 | [09-deploy-page/](09-deploy-page), [10-website-and-search/](10-website-and-search) | none |
 | [11-other-manual-checks/](11-other-manual-checks) | the test model; `protea-claims-handbook.pdf` with the word KESTREL to search for |
+| [12-workflows/](12-workflows) | the test model: a child merged back, changes flowing down with a clash, two people on one entity, a gap analysis, a document's versions, governance with two people |
 
 The test model, `protea-claims-model.zip` (32 entities, 34 relationships, ArchiMate 4, in EA Explorer's CSV import
 format), is uploaded on a model's Import and export tab. Each folder that needs it has its own copy; the copies are

@@ -228,6 +228,17 @@ mask() {
 
 # ------------------------------------------------------------------ settings and compose
 # Value of a setting, without surrounding single or double quotes
+# The test runner for this version (D1197): built from the code; in an installation made from the deploy repository
+# (EAX_IMAGES_FROM=registry) there is nothing to build it from, so it is pulled with the release's images (the full test
+# of 15 Dec 2026: the basic install's smoke test stopped at once, "the test runner image ... is not there")
+test_runner() {
+  if [ "$(setting EAX_IMAGES_FROM)" = registry ]; then
+    "$BASH" ./eaxpy.sh images pull --with-tests --missing
+  else
+    compose --profile test build testrunner
+  fi
+}
+
 setting() {
   local v
   v=$(grep -E "^$1=" "$ENV_FILE" 2>/dev/null | head -n1 | cut -d= -f2- | tr -d '\r') || true
@@ -826,8 +837,10 @@ unknown_command() {
 # ------------------------------------------------------------------ commands
 # eax test --reset-survival: settings outlive a real reset (D561); eax test backup-restore, restore and full: the backup
 # and restore test runs one command after another from eax itself (R5.6-B1): one Python program for every form
-if [ "$CMD" = "test" ]; then case " $* " in *" test backup-cases "*|*" test release "*|*" test upgrade "*|*" --reset-survival "*|*" backup-restore "*|*" restore "*|*" full "*|*" sonar "*|*" test jenkins "*|*" test commands "*|*" test site-mirror "*|*" test ocr "*|*" --url "*) exec "$BASH" ./eaxpy.sh "$@" ;; esac; fi
+if [ "$CMD" = "test" ]; then case " $* " in *" test backup-cases "*|*" test release "*|*" test upgrade "*|*" test release-pack "*|*" test lifecycle "*|*" test status "*|*" --reset-survival "*|*" backup-restore "*|*" restore "*|*" full "*|*" sonar "*|*" test jenkins "*|*" test commands "*|*" test site-mirror "*|*" test ocr "*|*" --url "*) exec "$BASH" ./eaxpy.sh "$@" ;; esac; fi
 [ "$CMD" = upgrade ] && exec "$BASH" ./eaxpy.sh "$@"   # one release up, the safe way (Release 22, D982)
+[ "$CMD" = release-pack ] && exec "$BASH" ./eaxpy.sh "$@"   # a release whole in one folder, for no internet (D1196)
+[ "$CMD" = update-here ] && exec "$BASH" ./eaxpy.sh "$@"    # the updater on this computer (Windows; D1197)
 [ "$CMD" = sync-sim ] && exec "$BASH" ./eaxpy.sh "$@"   # the site mirror simulator (owner, 29 Nov 2026)
 [ "$CMD" = sync-demo ] && exec "$BASH" ./eaxpy.sh "$@"   # site pairing shown live (owner, 29 Nov 2026, 17:15)
 case "$CMD" in
@@ -979,7 +992,7 @@ case "$CMD" in
   test) shift                                                              # the self-test (phase 36.1, D367, D529)
         case " $* " in *" --build "*)                                          # only build the runner image (D570)
           echo "Building the test runner (about 1.5 GB, 5 to 15 minutes the first time): base image, Python packages, Chromium, scanners."
-          compose --profile test build testrunner && echo "The test runner is built."; exit $? ;;
+          test_runner && echo "The test runner is ready."; exit $? ;;
         esac
         if [ "${1:-}" = "clean" ]; then shift                                 # delete every test run's data (R2.0.1, D593)
           compose exec api python -m eax.testing.cli clean all "$@"; exit $?
@@ -1012,7 +1025,7 @@ case "$CMD" in
           compose exec api python -m eax.testing.cli "$READ" $REST
         else
           echo "Preparing the test runner... (the first time about 5 to 15 minutes; seconds when it is current)"   # D584
-          compose --profile test build testrunner || { err "the test runner could not be built."; exit 1; }
+          test_runner || { err "the test runner could not be built or pulled."; exit 1; }
           VER=$(sed -n 's/^version = "\(.*\)"/\1/p' services/api/version.toml)
           backup_helpers; compose exec ops python3 /app/ops.py test "$@" --version "$VER"
         fi ;;

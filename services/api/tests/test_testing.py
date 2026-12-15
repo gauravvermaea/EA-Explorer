@@ -291,12 +291,13 @@ def test_build_command_in_every_form():
     i = main.index('command == "test" and "--build" in rest')
     assert '"--profile", "test", "build", "testrunner"' in main[i:i + 600]
     sh = (REPO / "eax.sh").read_text()
-    assert '*" --build "*)' in sh and "compose --profile test build testrunner &&" in sh
+    # D1197: the runner built from the code, or pulled with the images on a release installation (test_runner)
+    assert '*" --build "*)' in sh and "test_runner && echo" in sh and "compose --profile test build testrunner" in sh
     ps = (REPO / "eax.ps1").read_text()
     assert '$RestArgs -contains "--build"' in ps
     helptext = (REPO / "eaxcli/help.txt").read_text()
     # --build still works for scripts but is no longer shown (R2.0.1, D592): the help shows smoke, full and clean
-    assert "### test [smoke|quick|full|api-scenario|story|jobs|mcp|reports|security|performance|attack|sonar [--keep|--open|--reset]|backup|backup-restore|restore|jenkins [--only NAMES]|commands [--only NAMES]|failed [run] [--warnings]|watch [run] [--log|--browser]|stop [run]|api <method> <path>|delete <run|all> [--older-than DAYS]|prune <run|full-N|all> [--older-than DAYS]|summary [full-N]|tutorials [--film]|clean] [--yes]" in helptext and "$ {eax} test full" in helptext and "$ {eax} test clean" in helptext
+    assert "### test [smoke|quick|full|api-scenario|story|jobs|mcp|reports|security|performance|attack|sonar [--keep|--open|--reset]|backup|backup-restore|restore|jenkins [--only NAMES]|commands [--only NAMES]|failed [run] [--warnings]|watch [run] [--log|--browser]|stop [run]|api <method> <path>|delete <run|all> [--older-than DAYS]|prune <run|full-N|all> [--older-than DAYS]|summary [full-N]|tutorials [--film]|status|clean] [--yes] [--detach]" in helptext and "$ {eax} test full" in helptext and "$ {eax} test clean" in helptext
     sys.path.insert(0, str(REPO))
     from eaxcli import commands as C
     assert C.check_argv(["test", "--build"]) == ["test", "--build"]
