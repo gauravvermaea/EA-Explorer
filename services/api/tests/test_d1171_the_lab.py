@@ -260,7 +260,7 @@ def test_the_website_has_the_launch_button_and_a_page_saying_what_the_lab_needs(
         assert said.lower() in words.lower(), said
     assert bw.LAB_URL.replace("&", "&amp;") in words or bw.LAB_URL in words
     src = _text("tools/build_website.py")
-    assert '{_theme_pick()}<div class="top-buttons">{_lab_button(page)}{_deploy_button()}</div>' in src   # Deploy beside it (D1192)
+    assert '{_theme_pick()}<div class="top-buttons">{_lab_button(page)}{_deploy_button()}{_managed_button()}</div>' in src   # Deploy beside it (D1192)
     css = _text("docs/site/assets/site.css")
     assert "a.launch-lab" in css and ".lab-notice" in css
 

@@ -11,6 +11,12 @@ with your permissions.
 It is free and open source (AGPL-3.0), with no charge per user, per object or per module, and it runs where you choose:
 a laptop, one server, or a machine in your cloud.
 
+## Managed service and hosting
+
+Rather not run it yourself? EA Explorer can be installed on your own servers or in your own AWS or Azure account, or
+hosted for you, and looked after: backups, disaster recovery, upgrades and monitoring.
+**[Contact for Managed Service and Hosting options](https://www.linkedin.com/in/gaurav-verma-2b8b141b/)**
+
 ## Install it
 
 The [deploy page](https://gauravvermaea.github.io/EA-Explorer-Deploy/) asks where and how you want EA Explorer (this machine or a remote server;

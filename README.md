@@ -1,12 +1,12 @@
 <p align="center"><img src="docs/images/github-banner.png" alt="EA Explorer: enterprise architecture you run yourself" width="100%"></p>
 
+<p align="center"><a href="https://www.linkedin.com/in/gaurav-verma-2b8b141b/"><img src="https://img.shields.io/badge/Managed%20service%20and%20hosting-Contact%20me%20on%20LinkedIn-0A66C2?style=for-the-badge&logo=linkedin&logoColor=white" alt="Contact for Managed Service and Hosting options"></a><br><b>EA Explorer installed, hosted and looked after for you: <a href="https://www.linkedin.com/in/gaurav-verma-2b8b141b/">Contact for Managed Service and Hosting options</a></b></p>
+
 [![Licence: AGPL-3.0](https://img.shields.io/badge/licence-AGPL--3.0-blue)](LICENSE) [![Latest release](https://img.shields.io/github/v/release/gauravvermaea/EA-Explorer?label=latest%20release)](https://github.com/gauravvermaea/EA-Explorer/releases/latest) [![Try it in the Lab](https://img.shields.io/badge/try%20it-in%20the%20Lab-2ea44f)](https://gauravvermaea.github.io/EA-Explorer/lab.html) [![Website](https://img.shields.io/badge/website-guides%20and%20tutorials-0a66c2)](https://gauravvermaea.github.io/EA-Explorer/)
 
 **Who it is for:** enterprise architects and EA teams, from one architect on a laptop to an organisation on its own servers.
 **Why:** no licence fees, your architecture stays on your own machines, and nothing is hidden: the code, the guides,
 the tutorials and the tests are all here.
-
-**Managed service and hosting:** EA Explorer run, hosted and looked after for you. **[Contact for Managed Service and Hosting options](https://www.linkedin.com/in/gaurav-verma-2b8b141b/)**
 
 # EA Explorer
 

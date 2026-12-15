@@ -195,6 +195,8 @@ a.launch-lab:hover { filter: brightness(1.1); }
 .top-buttons { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 14px; }
 a.launch-deploy { display: inline-block; padding: 5px 12px; border-radius: 6px; background: var(--accent); color: #fff; text-decoration: none; font-size: 14px; font-weight: 600; }
 a.launch-deploy:hover { filter: brightness(1.1); }
+a.launch-managed { display: inline-block; padding: 5px 12px; border-radius: 6px; background: #0a66c2; color: #fff; text-decoration: none; font-size: 14px; font-weight: 600; }
+a.launch-managed:hover { filter: brightness(1.1); }
 .lab-notice { border: 1px solid var(--accent); background: var(--accent-soft); border-radius: 8px; padding: 14px 18px; margin: 16px 0; }
 .lab-notice ul { margin: 6px 0 12px 20px; padding: 0; }
 a.lab-go { display: inline-block; padding: 9px 16px; border-radius: 8px; background: var(--accent); color: #fff; text-decoration: none; font-weight: 600; }

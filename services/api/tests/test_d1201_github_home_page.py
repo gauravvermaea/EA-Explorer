@@ -39,5 +39,7 @@ def test_managed_service_and_hosting_points_to_linkedin():
     # owner, 15 Dec 2026, 14:14: "say Contact for Managed Service and Hosting options on the page and redirect to my
     # linkedin page"
     top = README.split("# EA Explorer\n", 1)[0].replace("\r", "")
-    assert ("[Contact for Managed Service and Hosting options](https://www.linkedin.com/in/gaurav-verma-2b8b141b/)"
-            in top)
+    # 14:20: "can it be a bit more in face": a LinkedIn button right under the banner (D1202)
+    lines = [ln for ln in top.splitlines() if ln.strip()]
+    assert lines[1].startswith('<p align="center"><a href="https://www.linkedin.com/in/gaurav-verma-2b8b141b/"><img ')
+    assert ">Contact for Managed Service and Hosting options</a>" in lines[1]

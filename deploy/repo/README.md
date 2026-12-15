@@ -1,3 +1,6 @@
+> **Managed installation and services:** EA Explorer installed on your servers or your cloud, or hosted for you, and looked after.
+> **[Contact for Managed Service and Hosting options](https://www.linkedin.com/in/gaurav-verma-2b8b141b/)**
+
 # EA Explorer: deploy it
 
 **EA Explorer {{VERSION}}** is an open-source enterprise architecture repository: models, projects, documents,
