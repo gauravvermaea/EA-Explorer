@@ -294,6 +294,7 @@ function CONSOLE_TASKS() {
 
 // the front page: a tile for each kind of work; a tile with several wizards asks which first
 const TILES = [
+  { id: "managed", title: "Managed installation and services", tag: "We run it for you", web: true, blurb: "Rather not run it yourself? EA Explorer installed on your servers or your cloud, or hosted for you, and looked after: backups, DR, upgrades and monitoring.", tabs: ["managed"] },
   { id: "basic", guides: ["laptop", "new-machine"], title: "Basic install", tag: "Start here", blurb: "EA Explorer on this computer, no questions: everything installed and started, the passwords shown and your browser opened. Tests run only when you start them (System admin > Self-test).", tabs: ["basic"] },
   { id: "lite", guides: ["lite", "lab"], title: "EA Explorer Lite", tag: "One person", blurb: "EA Explorer on your own desktop for one person: this computer only, no sign-in, lighter (8 GB of memory), with an icon in the system tray to open it, start and stop it, and back it up to a folder of your choice. Windows.", tabs: ["lite"] },
   { id: "advanced", guides: ["deploy.md", "server", "remote", "new-machine", "external-db", "dns", "certificates", "security"], title: "Advanced install", blurb: "A server for a team, this machine or a remote one over SSH: the folders, HTTPS, the database, the add-ons, Jenkins, eax in its container.", tabs: ["new"] },
@@ -311,6 +312,7 @@ const TILES = [
 
 const WHERE = ["where", "from_os", "server_os", "ssh_host", "ssh_user", "ssh_port", "ssh_key", "folder"];
 const TABS = [
+  { group: "Services", id: "managed", title: "Managed installation and services", quick: true, page: () => renderManaged(), steps: [], make: null },
   { group: "Install", id: "basic", title: "Basic install", quick: true, steps: [], make: null },
   { group: "Install", id: "lite", title: "EA Explorer Lite", quick: true, page: () => renderLite(), steps: [], make: null },
   { group: "Read", id: "books", title: "Books and guides", quick: true, page: () => renderBooks(), steps: [], make: null },
@@ -394,7 +396,7 @@ function render() {
   window.scrollTo(0, 0);
   if (!tile) {
     $("#main").innerHTML = `<h2>What do you want to do?</h2><p class="lead">Pick one: a few questions, then a script made for your case.</p>
-      <div class="tiles">${TILES.map((t, i) => `<button class="tile${i === 0 ? " first" : ""}" data-tile="${t.id}">${t.tag ? `<em class="tag">${esc(t.tag)}</em>` : ""}<b>${esc(t.title)}</b><span>${esc(t.blurb)}</span></button>`).join("")}</div>`;
+      <div class="tiles">${TILES.filter((t) => !(IN_APP && t.web)).map((t, i) => `<button class="tile${i === 0 ? " first" : ""}" data-tile="${t.id}">${t.tag ? `<em class="tag">${esc(t.tag)}</em>` : ""}<b>${esc(t.title)}</b><span>${esc(t.blurb)}</span></button>`).join("")}</div>`;
     $("#main").querySelectorAll("[data-tile]").forEach((b) => b.onclick = () => {
       tile = b.dataset.tile; const t = TILES.find((x) => x.id === tile);
       tab = t.tabs.length === 1 ? TAB(t.tabs[0]) : null; step = 0; render();
@@ -446,6 +448,21 @@ function render() {
 // ---------------------------------------------------------------- Books and guides: the printed guides on the website
 // the website's front page opens that page of its newest release's copy (#to=, D838): the newest guides, always
 const PRINTED_GUIDES = "https://gauravvermaea.github.io/EA-Explorer/index.html#to=printed-guides/index.html";
+// ---------------------------------------------------------------- Managed installation and services (D1202)
+// owner, 15 Dec 2026, 14:20: "Have a tab Manged installation or managed services as first one in deploy website": the
+// first tile on the website's copy only (web: true; EA Explorer's own Setup page leaves it out), pointing at the owner
+const MANAGED = "https://www.linkedin.com/in/gaurav-verma-2b8b141b/";
+function renderManaged() {
+  $("#main").innerHTML = `${crumbs()}<div class="card"><h2>Managed installation and services</h2>
+    <p class="lead">Rather not run EA Explorer yourself? It can be installed, hosted and looked after for you.</p>
+    <ul><li><b>Installed for you</b>: on your own servers, or in your own AWS or Azure account.</li>
+    <li><b>Hosted for you</b>: EA Explorer as a service, with nothing to install.</li>
+    <li><b>Looked after</b>: backups, disaster recovery, upgrades and monitoring.</li></ul>
+    <div class="nav"><a class="primary button" href="${MANAGED}" target="_blank" rel="noopener">Contact for Managed Service and Hosting options</a></div>
+    <p class="small">EA Explorer stays free and open source: the other tiles write the scripts to run it yourself.</p></div>`;
+  bindCrumbs();
+}
+
 function renderBooks() {
   $("#main").innerHTML = `${crumbs()}<div class="card"><h2>Books and guides</h2>
     <p class="lead">EA Explorer's books and guides, as PDFs to download, read offline or print, are on its website.</p>
