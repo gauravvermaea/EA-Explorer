@@ -33,3 +33,11 @@ def test_the_old_page_is_still_all_there():
                  "## Contributing"):
         assert kept in text, kept
     assert text.index("**Who it is for:**") < text.index("# EA Explorer\n")
+
+
+def test_managed_service_and_hosting_points_to_linkedin():
+    # owner, 15 Dec 2026, 14:14: "say Contact for Managed Service and Hosting options on the page and redirect to my
+    # linkedin page"
+    top = README.split("# EA Explorer\n", 1)[0].replace("\r", "")
+    assert ("[Contact for Managed Service and Hosting options](https://www.linkedin.com/in/gaurav-verma-2b8b141b/)"
+            in top)

@@ -6,6 +6,8 @@
 **Why:** no licence fees, your architecture stays on your own machines, and nothing is hidden: the code, the guides,
 the tutorials and the tests are all here.
 
+**Managed service and hosting:** EA Explorer run, hosted and looked after for you. **[Contact for Managed Service and Hosting options](https://www.linkedin.com/in/gaurav-verma-2b8b141b/)**
+
 # EA Explorer
 
 A free, open-source enterprise architecture platform you run yourself: a governed repository of your architecture,
