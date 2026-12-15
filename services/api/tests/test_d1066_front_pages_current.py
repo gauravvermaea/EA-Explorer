@@ -71,7 +71,7 @@ def test_the_releases_are_in_order_with_no_gaps():
 def test_the_readme_is_small_and_points_to_the_rest():
     """The home page is about what EA Explorer does, and small (owner, 2 Dec 2026, 18:22; D1074): no releases table,
     and it links the releases, the running guide and every document."""
-    assert len(README.splitlines()) <= 120
+    assert len(README.splitlines()) <= 130   # 120 and the GitHub banner, badges and who it is for on top (D1201)
     assert not [ln for ln in README.splitlines() if ln.startswith("| 1 | [1.0.0]")]
     for link in ("releases/README.md", "docs/running-on-a-laptop.md", "docs/index.md", "docs/capabilities.md"):
         assert f"({link})" in README, link

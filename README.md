@@ -1,3 +1,11 @@
+<p align="center"><img src="docs/images/github-banner.png" alt="EA Explorer: enterprise architecture you run yourself" width="100%"></p>
+
+[![Licence: AGPL-3.0](https://img.shields.io/badge/licence-AGPL--3.0-blue)](LICENSE) [![Latest release](https://img.shields.io/github/v/release/gauravvermaea/EA-Explorer?label=latest%20release)](https://github.com/gauravvermaea/EA-Explorer/releases/latest) [![Try it in the Lab](https://img.shields.io/badge/try%20it-in%20the%20Lab-2ea44f)](https://gauravvermaea.github.io/EA-Explorer/lab.html) [![Website](https://img.shields.io/badge/website-guides%20and%20tutorials-0a66c2)](https://gauravvermaea.github.io/EA-Explorer/)
+
+**Who it is for:** enterprise architects and EA teams, from one architect on a laptop to an organisation on its own servers.
+**Why:** no licence fees, your architecture stays on your own machines, and nothing is hidden: the code, the guides,
+the tutorials and the tests are all here.
+
 # EA Explorer
 
 A free, open-source enterprise architecture platform you run yourself: a governed repository of your architecture,
