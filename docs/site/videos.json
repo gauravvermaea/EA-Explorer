@@ -12,6 +12,16 @@
   "add-a-document-from-a-template": "https://www.youtube.com/watch?v=Ml9R3zTOrt4",
   "add-a-kind-of-governance-record": "https://www.youtube.com/watch?v=rTvyjXThxH8",
   "add-a-link-to-a-document": "https://www.youtube.com/watch?v=vv8ZUdhwjqw",
+  "add-a-person-in-keycloak": "https://www.youtube.com/watch?v=v5CEQ9Vz8_c",
+  "add-a-principle-to-a-project": "https://www.youtube.com/watch?v=Q078TUYN4pE",
+  "add-a-quality-rule": "https://www.youtube.com/watch?v=ycezqTqiu_g",
+  "add-a-relationship": "https://www.youtube.com/watch?v=nk7eOyF1zX4",
+  "add-a-stakeholder": "https://www.youtube.com/watch?v=tYZGL-Zj9Yw",
+  "add-a-standard": "https://www.youtube.com/watch?v=d3zkrfN7SDM",
+  "add-a-task": "https://www.youtube.com/watch?v=CohQuXk7VCE",
+  "add-an-attribute": "https://www.youtube.com/watch?v=EIXn-EVyb_8",
+  "add-an-entity": "https://www.youtube.com/watch?v=r0QwtYFJKx0",
+  "add-an-entity-type": "https://www.youtube.com/watch?v=IxSQYD0OB1Y",
   "try-ea-explorer-in-the-lab": "https://www.youtube.com/watch?v=lZHBs1GXwKI"
  },
  "guides": {
@@ -472,6 +482,56 @@
    "title": "How do I add a link to a document",
    "url": "https://www.youtube.com/watch?v=vv8ZUdhwjqw",
    "id": "vv8ZUdhwjqw"
+  },
+  "add-a-person-in-keycloak": {
+   "title": "How do I add a person in Keycloak",
+   "url": "https://www.youtube.com/watch?v=v5CEQ9Vz8_c",
+   "id": "v5CEQ9Vz8_c"
+  },
+  "add-a-principle-to-a-project": {
+   "title": "How do I add a principle to a project",
+   "url": "https://www.youtube.com/watch?v=Q078TUYN4pE",
+   "id": "Q078TUYN4pE"
+  },
+  "add-a-quality-rule": {
+   "title": "How do I add a data quality rule",
+   "url": "https://www.youtube.com/watch?v=ycezqTqiu_g",
+   "id": "ycezqTqiu_g"
+  },
+  "add-a-relationship": {
+   "title": "How do I add a relationship between two entities",
+   "url": "https://www.youtube.com/watch?v=nk7eOyF1zX4",
+   "id": "nk7eOyF1zX4"
+  },
+  "add-a-stakeholder": {
+   "title": "How do I add a stakeholder",
+   "url": "https://www.youtube.com/watch?v=tYZGL-Zj9Yw",
+   "id": "tYZGL-Zj9Yw"
+  },
+  "add-a-standard": {
+   "title": "How do I add a standard a project follows",
+   "url": "https://www.youtube.com/watch?v=d3zkrfN7SDM",
+   "id": "d3zkrfN7SDM"
+  },
+  "add-a-task": {
+   "title": "How do I add a project task",
+   "url": "https://www.youtube.com/watch?v=CohQuXk7VCE",
+   "id": "CohQuXk7VCE"
+  },
+  "add-an-attribute": {
+   "title": "How do I add an attribute to a type",
+   "url": "https://www.youtube.com/watch?v=EIXn-EVyb_8",
+   "id": "EIXn-EVyb_8"
+  },
+  "add-an-entity-type": {
+   "title": "How do I add an entity type",
+   "url": "https://www.youtube.com/watch?v=IxSQYD0OB1Y",
+   "id": "IxSQYD0OB1Y"
+  },
+  "add-an-entity": {
+   "title": "How do I add an entity",
+   "url": "https://www.youtube.com/watch?v=r0QwtYFJKx0",
+   "id": "r0QwtYFJKx0"
   },
   "try-ea-explorer-in-the-lab": {
    "title": "How do I try EA Explorer in the Lab",
