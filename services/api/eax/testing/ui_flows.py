@@ -65,7 +65,7 @@ Record = Callable[..., None]
 
 STEP_KINDS = ["open", "click", "click_re", "choose", "fill", "select", "press", "expect", "expect_not", "expect_sel",
               "upload", "download", "as", "remember", "drawio_ready", "drawio_drop", "drawio", "popup", "answer", "absent",
-              "absent_sel", "no_load_error"]
+              "absent_sel", "no_load_error", "type"]
 DIALOG = "[role=dialog]"
 
 # the drawn-view journey's checks inside draw.io (D583): a shape bound to an entity, found by the name it shows
@@ -1277,6 +1277,1090 @@ JOURNEYS += AREA_JOURNEYS
 # same journey were never opened)
 JOURNEYS[:] = [x for j in JOURNEYS for x in (in_parts([j]) if j["name"].startswith("project tabs that show") else [j])]
 
+# ---------------------------------------------------------------- 19.6, batch 1: models and content (D1204)
+# Owner, 16 Dec 2026, 06:52: "Lets do them in batches of 25 in the next release"; 08:14: "Let them ship untested they are
+# only tests". Each written from its screen's JSX; each changes only what it made (in the run's models). They run with
+# eax test ui --journey <key>; their How do I pages move from "opened" to these journeys (BATCH_1 below) once the owner has
+# seen them pass. Not here, and why: the commit pages (commit, review, a clash, roll back a commit) and the grid pages, which
+# needed a step that types into a cell ("type"), are in batch 2; "comment on an entity" has no screen (no comment on an entity page or in the API: the page is to be
+# corrected); "tag entities with labels" is the Tags field of an entity's form, not the Tags tab its page names.
+_ENTRY = [{"open": "#/metamodel/{m}/entry", "expect": "Entity type"}, {"select": "Entity type", "option": "Application Component"}]
+
+
+def _new_app(name: str) -> list[dict]:
+    """An Application Component of the journey's own, from Data entry's form (DataEntry.jsx, EntityFormDialog)."""
+    return [{"click": "+ In a form", "opens": DIALOG}, {"fill": "Name", "value": name, "within": DIALOG},
+            {"click": "Save", "exact": True, "within": DIALOG}]
+
+
+def _open_entity(name: str) -> list[dict]:
+    """The entity's page, from its display ID in Data entry's list (as the entity journey does)."""
+    return [*_ENTRY, {"fill": "Filter", "value": name, "wait": 800}, {"click_re": "^[A-Z0-9]", "row": name}, {"expect": name}]
+
+
+def _commit_mine(message: str, model: str = "{m}") -> list[dict]:
+    """The journey's account's own uncommitted changes committed (Changes.jsx, MySet): the run's model is a project model,
+    so what a journey saves is its author's alone until committed (D165)."""
+    return [{"open": f"#/metamodel/{model}/changes", "expect": "My uncommitted changes"},
+            {"fill": "Commit message (optional)", "value": message},
+            {"click": "Commit all", "exact": True},
+            {"expect": "Committed as commit", "timeout": 60000}]
+
+
+# the self-test's own models are out of the lists for everyone until a Super Admin ticks this (ModelMarks.jsx, D529)
+_SHOW_SELF_TEST = {"choose": "Show self-test runs", "checked": True}
+
+
+BATCH_1_JOURNEYS: list[dict] = [
+    # ModelViews.jsx (EntityPage, RelationsTab), DataEntry.jsx (AddRelationshipDialog: the dialog stays open, so one
+    # entity is related to several in it; RelationshipAttributesButton "⋯"; RemoveRelationshipButton "✕"), RelAttributes.jsx
+    {"name": "relationships: one entity related to two, a relationship's attributes, one removed", "smoke": False,
+     "roles": ["super-admin"],
+     "refused": {"role": "report-viewer", "open": "#/metamodel/{m}/entry", "select": ("Entity type", "Application Component"),
+                 "disabled_or_absent": "+ In a form"},
+     "steps": [
+         *_ENTRY, *_new_app("Rel A {sid} {role}"), *_new_app("Rel B {sid} {role}"), *_new_app("Rel C {sid} {role}"),
+         {"fill": "Filter", "value": "Rel A {sid} {role}", "wait": 800},
+         {"click_re": "^[A-Z0-9]", "row": "Rel A {sid} {role}"},
+         {"click": "Relations", "exact": False},
+         {"click": "+ Relationship", "opens": DIALOG},
+         {"select": "Relationship and the type at the other end", "option": "Serving: Application Component", "within": DIALOG},
+         {"fill": "Search by name or ID", "value": "Rel B {sid} {role}", "within": DIALOG},
+         {"click": "Rel B {sid} {role}", "within": DIALOG},
+         {"click": "Add", "exact": True, "within": DIALOG},
+         {"expect": "Added:", "within": DIALOG},
+         {"select": "Relationship and the type at the other end", "option": "Serving: Application Component", "within": DIALOG},
+         {"fill": "Search by name or ID", "value": "Rel C {sid} {role}", "within": DIALOG},
+         {"click": "Rel C {sid} {role}", "within": DIALOG},
+         {"click": "Add", "exact": True, "within": DIALOG},
+         {"expect": "Rel C {sid} {role}", "within": DIALOG},
+         {"click": "Done", "exact": True, "within": DIALOG},
+         {"expect": "Rel B {sid} {role}"}, {"expect": "Rel C {sid} {role}"},
+         {"click": "⋯", "row": "Rel B {sid} {role}", "opens": DIALOG},
+         {"fill": "Relationship name", "value": "self_test_{sid} nightly file", "within": DIALOG},
+         {"click": "Save", "exact": True, "within": DIALOG},
+         {"expect": "Saved.", "within": DIALOG},
+         {"press": "Escape"},
+         {"click": "✕", "row": "Rel C {sid} {role}"},
+         {"expect_not": "Rel C {sid} {role}", "timeout": 15000},
+     ]},
+    # ModelViews.jsx (HistoryTab: Now, then each moment, ◀ Earlier; EntityGraphTab's kinds), DataEntry.jsx (EntityActions
+    # ✎ Edit, RollBackButton and its dialog)
+    {"name": "entity history: changed, rolled back, its graph", "smoke": False, "roles": ["super-admin"],
+     "refused": {"role": "report-viewer", "open": "#/metamodel/{m}/entry", "select": ("Entity type", "Application Component"),
+                 "disabled_or_absent": "+ In a form"},
+     "steps": [
+         *_ENTRY, *_new_app("Roll me {sid} {role}"), *_commit_mine("self_test_{sid} roll me made"),
+         *_open_entity("Roll me {sid} {role}"),
+         {"click": "✎ Edit", "opens": DIALOG},
+         {"fill": "Description", "value": "self_test_{sid} changed", "within": DIALOG},
+         {"click": "Save", "exact": True, "within": DIALOG},
+         {"expect": "self_test_{sid} changed"},
+         *_commit_mine("self_test_{sid} roll me changed"),           # only committed content has a history (Changes.jsx)
+         *_open_entity("Roll me {sid} {role}"),
+         {"click": "History", "exact": True},
+         {"expect": "Now"},
+         {"click_re": r"^\d", "within": ".timeline"},                # the newest moment: the change
+         {"click": "◀ Earlier"},                                       # the one before: as it was made
+         {"click_re": "Roll back to here", "opens": DIALOG},
+         {"click": "Roll back", "exact": True, "within": DIALOG},
+         {"click": "Details", "exact": True},
+         {"expect_not": "self_test_{sid} changed", "timeout": 15000},
+         {"click": "Graph", "exact": True},
+         {"expect": "Neighbourhood"},
+         {"click": "Both ways"}, {"click": "Family tree"},
+         {"expect_sel": "main svg", "timeout": 30000},
+     ]},
+    # Metamodel.jsx (the Metamodel tab's toolbar; a type's page: + Attribute, + Mapping, + Rule), MetamodelEditor.jsx
+    # (EditButton, ChangeDialog "Saved as metamodel version", entityTypeSpec, attributeSpec, mappingSpec, ruleSpec)
+    {"name": "metamodel: a type of the run's own, an attribute, an allowed relationship, a rule", "smoke": False,
+     "roles": ["super-admin"],
+     "refused": {"role": "architect", "open": "#/metamodel/{m}/metamodel", "disabled_or_absent": "+ Entity type"},
+     "steps": [
+         {"open": "#/metamodel/{m}/metamodel", "expect": "+ Entity type"},
+         {"click": "+ Entity type", "opens": DIALOG},
+         {"fill": "Name", "value": "Self-test type {sid}", "within": DIALOG},
+         {"select": "Domain", "option": "*", "within": DIALOG},
+         {"click": "Save", "exact": True, "within": DIALOG},
+         {"expect": "Saved as metamodel version", "timeout": 30000},
+         {"click": "Close", "exact": True, "within": DIALOG},
+         {"open": "#/metamodel/{m}/types", "expect": "Self-test type {sid}"},
+         {"fill": "Filter entity types", "value": "Self-test type {sid}", "wait": 800},
+         {"click": "Self-test type {sid}"},
+         {"click": "definition and rules"},
+         {"click": "+ Attribute", "opens": DIALOG},
+         {"fill": "Name", "value": "Self-test attribute {sid}", "within": DIALOG},
+         {"select": "Data type", "option": "Text", "within": DIALOG},
+         {"click": "Save", "exact": True, "within": DIALOG},
+         {"expect": "Saved as metamodel version", "timeout": 30000},
+         {"click": "Close", "exact": True, "within": DIALOG},
+         {"expect": "Self-test attribute {sid}"},
+         {"click": "+ Mapping", "opens": DIALOG},
+         {"select": "Relationship type", "option": "Association", "within": DIALOG},
+         {"select": "Target entity type", "option": "Self-test type {sid}", "within": DIALOG},
+         {"click": "Save", "exact": True, "within": DIALOG},
+         {"expect": "Saved as metamodel version", "timeout": 30000},
+         {"click": "Close", "exact": True, "within": DIALOG},
+         {"click": "+ Rule", "opens": DIALOG},
+         {"select": "Checks", "option": "Self-test attribute {sid}", "within": DIALOG},
+         {"select": "Rule", "option": "Mandatory", "within": DIALOG},
+         {"fill": "Message shown when it fails", "value": "self_test_{sid} rule", "within": DIALOG},
+         {"click": "Save", "exact": True, "within": DIALOG},
+         {"expect": "Saved as metamodel version", "timeout": 30000},
+         {"click": "Close", "exact": True, "within": DIALOG},
+         {"expect": "self_test_{sid} rule"},
+     ]},
+    # ModelOps.jsx (Drafts: + New draft, NewDraftDialog; DraftPage: + Comment, Send back..., Resubmit..., Reject...,
+    # NoteDialog, DRAFT_STATUS)
+    {"name": "metamodel draft: started for the run's model, commented, sent back, resubmitted, rejected", "smoke": False,
+     "roles": ["super-admin"],
+     "refused": {"role": "report-viewer", "open": "#/model-admin/drafts", "disabled_or_absent": "+ New draft"},
+     "steps": [
+         {"open": "#/model-admin/drafts", "expect": "+ New draft"},
+         {"click": "+ New draft", "opens": DIALOG},
+         {"click": "Changes to a model", "within": DIALOG},
+         {"select": "The model", "option": "{model_name}", "within": DIALOG},
+         {"fill": "Note", "value": "self_test_{sid} draft", "within": DIALOG},
+         {"click": "Create the draft", "within": DIALOG},
+         {"expect": "Waiting for review", "timeout": 30000},
+         {"expect": "self_test_{sid} draft"},
+         {"click": "+ Comment", "opens": DIALOG},
+         {"fill": "Comment", "value": "self_test_{sid} a comment", "within": DIALOG},
+         {"click": "Add comm", "within": DIALOG},
+         {"expect": "self_test_{sid} a comment"},
+         {"click": "Send back...", "opens": DIALOG},
+         {"fill": "What to change", "value": "self_test_{sid} please change", "within": DIALOG},
+         {"click": "Send back for changes", "within": DIALOG},
+         {"expect": "Sent back for changes"},
+         {"click": "Resubmit...", "opens": DIALOG},
+         {"click": "Resubmit for review", "within": DIALOG},
+         {"expect": "Waiting for review"},
+         {"click": "Reject...", "opens": DIALOG},
+         {"fill": "Why", "value": "self_test_{sid} done", "within": DIALOG},
+         {"click": "Reject", "exact": True, "within": DIALOG},
+         {"expect": "Rejected"},
+     ]},
+    # Quality.jsx (the model's page: the score, Measure now; Settings, weights and rules: Stale after, + New rule and its
+    # dialog, Delete), MetamodelEditor.jsx (FailingChecks: Search entity or message)
+    {"name": "quality: measured, how it is measured, a quality rule made and deleted, the failing checks", "smoke": False,
+     "roles": ["super-admin"],
+     "why_no_refusal": "the quality page is read by everyone on the model; its settings and rules are a Model Admin's (the API suite refuses them to others)",
+     "steps": [
+         {"open": "#/metamodel/{m}/quality", "expect": "The score:", "timeout": 30000},
+         {"click": "Measure now"},
+         {"expect": "Completeness by entity type", "timeout": 60000},
+         {"click": "Settings, weights and rules"},
+         {"fill": "Stale after", "value": "120"},
+         {"click": "Save", "exact": True},
+         {"expect_sel": ".q-settings .status", "timeout": 30000},
+         {"click": "+ New rule", "opens": DIALOG},
+         {"fill": "Code", "value": "QRT{sid}", "within": DIALOG},
+         {"fill": "Name", "value": "self_test_{sid} quality rule", "within": DIALOG},
+         {"select": "Entity type", "option": "Application Component", "within": DIALOG},
+         {"click": "What would it find?", "within": DIALOG},
+         {"click": "Save", "exact": True, "within": DIALOG},
+         {"expect": "self_test_{sid} quality rule", "timeout": 30000},
+         {"click": "Delete", "exact": True, "row": "self_test_{sid} quality rule"},
+         {"expect_not": "self_test_{sid} quality rule", "timeout": 30000},
+         {"open": "#/metamodel/{m}/checks", "expect_sel": "main h2, main h3, main table, main .quiet", "timeout": 60000},
+         {"fill": "Search entity or message", "value": "Self-test", "optional": True},
+     ]},
+    # Kpis.jsx (+ Add a KPI, its dialog "Add a KPI": Name, Entity type, Save; Change; Stop keeping it)
+    {"name": "model KPIs: one of the run's own added, read, stopped", "smoke": False, "roles": ["super-admin"],
+     "why_no_refusal": "the KPIs are read by everyone on the model; adding one is a Model Admin's (+ Add a KPI shows only to them)",
+     "steps": [
+         {"open": "#/metamodel/{m}/kpis", "expect": "+ Add a KPI", "timeout": 30000},
+         {"click": "+ Add a KPI", "opens": DIALOG},
+         {"fill": "Name", "value": "self_test_{sid} KPI", "within": DIALOG},
+         {"select": "Entity type", "option": "Application Component", "within": DIALOG},
+         {"click": "Save", "exact": True, "within": DIALOG},
+         {"expect": "self_test_{sid} KPI", "timeout": 30000},
+         {"click": "self_test_{sid} KPI"},
+         {"click": "Change", "exact": True, "row": "self_test_{sid} KPI", "opens": DIALOG},
+         {"click": "Stop keeping it", "within": DIALOG},
+     ]},
+    # Versions.jsx (TagsTab: the tag's name, 🏷 Tag the model now; Make this the latest... and RestoreDialog), on the run's
+    # second model (the first is everyone else's fixture)
+    {"name": "tags: the run's second model tagged, then made that tag again", "smoke": False, "roles": ["super-admin"],
+     "why_no_refusal": "tagging needs a content role and restoring the Model Admin's (the API suite refuses both to others)",
+     "steps": [
+         {"open": "#/metamodel/{other}/tags", "expect": "(the latest)"},
+         {"fill": "Tag name, e.g. Baseline 2026", "value": "self_test_{sid} tag"},
+         {"click_re": "Tag the model now"},
+         {"open": "#/metamodel/{other}/tags", "expect": "self_test_{sid} tag", "reload": True, "timeout": 180000},
+         {"click": "Make this the latest...", "row": "self_test_{sid} tag", "opens": DIALOG},
+         {"fill": "Type the tag's name to confirm", "value": "self_test_{sid} tag", "within": DIALOG},
+         {"click": "Overwrite the model", "within": DIALOG},
+         {"open": "#/metamodel/{other}/tags", "expect": "automatic", "reload": True, "timeout": 180000},
+     ]},
+    # ModelAdmin.jsx (Model admin › Wizards ?wizard=: PickModel "Run it on", Next; the lock card's own dialog with
+    # LockControl: Lock..., Why (shown to everyone), Lock, Unlock; FreezeDialog), on the run's second model
+    {"name": "lock and freeze: the run's second model locked and unlocked, frozen and unfrozen", "smoke": False,
+     "roles": ["super-admin"],
+     "why_no_refusal": "locking is the Model Admin's and unfreezing a Super Admin's (the API suite refuses both to others)",
+     "steps": [
+         {"open": "#/model-admin/wizards?wizard=lock", "expect": "Run it on"},
+         {"select": "Run it on", "option": "{other_name}", "within": DIALOG},
+         {"click": "Next", "exact": True, "within": DIALOG},
+         {"expect": "Lock or unlock {other_name}", "timeout": 30000},
+         {"click": "Lock...", "exact": True, "within": DIALOG},
+         {"fill": "Why (shown to everyone)", "value": "self_test_{sid} lock", "within": DIALOG},
+         {"click": "Lock", "exact": True, "within": DIALOG},
+         {"click": "Unlock", "exact": True, "within": DIALOG, "timeout": 30000},
+         {"expect": "Lock...", "within": DIALOG},
+         {"press": "Escape"},
+         {"open": "#/model-admin/wizards?wizard=freeze", "expect": "Run it on"},
+         {"select": "Run it on", "option": "{other_name}", "within": DIALOG},
+         {"click": "Next", "exact": True, "within": DIALOG},
+         {"fill": "Why (shown on the model)", "value": "self_test_{sid} freeze", "within": DIALOG},
+         {"fill": "Type the model's name", "value": "{other_name}", "within": DIALOG},
+         {"click": "Freeze for good", "within": DIALOG},
+         {"open": "#/model-admin/wizards?wizard=freeze", "expect": "Run it on"},
+         {"select": "Run it on", "option": "{other_name}", "within": DIALOG},
+         {"click": "Next", "exact": True, "within": DIALOG},
+         {"click": "Unfreeze", "exact": True, "within": DIALOG, "timeout": 30000},
+     ]},
+    # ModelAdmin.jsx (the spec card: Download the metamodel, from PickModel's Next), ModelAdmin's Hierarchy tab
+    {"name": "metamodel download and the model family: the run's model's metamodel downloaded, its child in the hierarchy",
+     "smoke": False, "roles": ["super-admin"],
+     "why_no_refusal": "anyone who reads a model may download its metamodel and see the hierarchy",
+     "steps": [
+         {"open": "#/model-admin/wizards?wizard=spec", "expect": "Run it on"},
+         {"select": "Run it on", "option": "{model_name}", "within": DIALOG},
+         {"download": "Next", "within": DIALOG},
+         {"open": "#/model-admin/hierarchy", "expect": "Hierarchy"},
+         _SHOW_SELF_TEST,
+         {"expect": "{model_name}", "timeout": 30000},
+         {"expect": "{other_name}"},
+     ]},
+]
+JOURNEYS += BATCH_1_JOURNEYS
+
+# their How do I pages, moved from "opened" to these once the owner has seen them pass (D1204)
+BATCH_1 = {
+    "add-a-relationship": "relationships", "relate-an-entity-to-many": "relationships", "set-relationship-attributes": "relationships",
+    "roll-an-entity-back": "entity history", "see-an-entitys-network": "entity history",
+    "add-an-entity-type": "metamodel", "add-an-attribute": "metamodel", "allow-a-relationship": "metamodel",
+    "start-a-metamodel-draft": "metamodel draft", "review-a-metamodel-draft": "metamodel draft",
+    "see-a-models-quality-score": "quality", "set-how-quality-is-measured": "quality", "add-a-quality-rule": "quality",
+    "see-failing-checks": "quality",
+    "add-your-own-kpi": "model KPIs", "see-the-model-kpis": "model KPIs",
+    "tag-a-model": "tags", "go-back-to-a-tag": "tags",
+    "lock-a-model": "lock and freeze", "unlock-a-model": "lock and freeze", "freeze-a-model": "lock and freeze",
+    "unfreeze-a-model": "lock and freeze",
+    "download-a-metamodel": "metamodel download and the model family", "see-the-model-hierarchy": "metamodel download and the model family",
+    "see-the-change-log": "change log",
+}
+
+
+# ---------------------------------------------------------------- 19.6, batch 2: commits, the grid, models and views (D1206)
+# Owner, 16 Dec 2026, 09:04: "do batch 2". Written from the JSX as batch 1 was; each changes only what it made, in the run's
+# models and project. The run's first model is a project model, so what a journey saves is its own until committed: the
+# commit pages commit what the journey made (and an architect's change the journey asked for). Not here, and why (later
+# batches): "silence a check" silences a real check of the installation (shared, not the run's own) and answers a
+# window.prompt; "give people roles on a model" needs a person in Keycloak, and the run's accounts are not there; "add
+# documents to a model" names a Documents tab the model page has not got (its Change documents are another thing);
+# "set a model's architecture level" names a properties form the model page has not got; the reports and dashboards open
+# in the reporting tool, another site; "extend from another model" needs a metamodel part one model has and the other not.
+def _grid_type() -> list[dict]:
+    return [{"open": "#/metamodel/{m}/grid", "expect": "Grid of"}, {"select": "Grid of", "option": "Application Component"}]
+
+
+def _merge_through(wizard: str, model_name: str, child: bool) -> list[dict]:
+    """A merge wizard (ModelAdmin.jsx PickModel, ChildPick, MergeWizard): read and compare, every step taken as offered, merged."""
+    return [{"open": f"#/model-admin/wizards?wizard={wizard}", "expect": "Run it on"},
+            {"select": "Run it on", "option": model_name, "within": DIALOG},
+            {"click": "Next", "exact": True, "within": DIALOG},
+            *([{"select": "Into which child", "option": "{other_name}", "within": DIALOG},
+               {"click": "Next", "exact": True, "within": DIALOG}] if child else []),
+            {"click": "Read and compare", "within": DIALOG, "timeout": 30000},
+            {"click": "Next", "exact": True, "within": DIALOG, "timeout": 180000},   # once both models are read
+            {"click": "Next", "exact": True, "within": DIALOG},
+            {"click": "Next", "exact": True, "within": DIALOG},
+            {"click": "Next", "exact": True, "within": DIALOG},
+            {"click": "Merge", "exact": True, "within": DIALOG},
+            {"click": "Close", "exact": True, "within": DIALOG, "timeout": 240000}]
+
+
+def _in_other(name: str) -> list[dict]:
+    """The entity shows in the run's second model's Data entry."""
+    return [{"open": "#/metamodel/{other}/entry", "expect": "Entity type"},
+            {"select": "Entity type", "option": "Application Component"},
+            {"fill": "Filter", "value": name, "wait": 800},
+            {"expect": name, "timeout": 30000}]
+
+
+BATCH_2_JOURNEYS: list[dict] = [
+    # Changes.jsx (Mine: Commit message (optional), Commit all; History: the commit's number, CommitDetail: Roll back the
+    # whole commit, "Changed since this commit" and Roll back anyway)
+    {"name": "commits: what the journey made committed, then that commit rolled back", "smoke": False, "roles": ["super-admin"],
+     "why_no_refusal": "committing is a Committer's; the API suite refuses it to the Architect and the Report Viewer",
+     "steps": [
+         *_ENTRY, *_new_app("Commit me {sid} {role}"),
+         {"open": "#/metamodel/{m}/changes", "expect": "Commit me {sid} {role}"},
+         *_commit_mine("self_test_{sid} commit me"),
+         {"click": "Commits", "exact": True},
+         {"click_re": r"^\d+$", "row": "self_test_{sid} commit me"},
+         {"expect": "Commit me {sid} {role}"},
+         {"click": "Roll back the whole commit"},
+         {"click": "Roll back anyway", "within": DIALOG, "optional": True},
+         {"expect": "Rolled back as commit", "timeout": 60000},
+         {"open": "#/metamodel/{m}/entry", "expect": "Entity type"},
+         {"select": "Entity type", "option": "Application Component"},
+         {"fill": "Filter", "value": "Commit me {sid} {role}", "wait": 1500},
+         {"expect_not": "Commit me {sid} {role}", "timeout": 15000},
+     ]},
+    # Changes.jsx (MySet: A note for the committers, Ask for a commit; Requests: Waiting for a commit, Send back... and its
+    # What to change, Commit all; ConflictDialog: All mine, Commit with these choices), DataEntry.jsx (✎ Edit)
+    {"name": "commit review: an architect's change sent back, asked again, clashed with a commit and committed", "smoke": False,
+     "roles": ["super-admin"],
+     "why_no_refusal": "the architect's side is in the journey itself: an Architect asks, only a Committer commits",
+     "steps": [
+         *_ENTRY, *_new_app("Clash app {sid}"), *_commit_mine("self_test_{sid} clash app made"),
+         {"as": "architect"},                                           # the architect changes it and asks for a commit
+         *_open_entity("Clash app {sid}"),
+         {"click": "✎ Edit", "opens": DIALOG},
+         {"fill": "Description", "value": "self_test_{sid} the architect's", "within": DIALOG},
+         {"click": "Save", "exact": True, "within": DIALOG},
+         {"open": "#/metamodel/{m}/changes", "expect": "Clash app {sid}"},
+         {"fill": "A note for the committers (optional)", "value": "self_test_{sid} please commit"},
+         {"click": "Ask for a commit", "exact": True},
+         {"expect": "Asked for a commit"},
+         {"as": "{role}"},                                         # the committer sends it back
+         {"open": "#/metamodel/{m}/changes/requests", "expect": "self_test_{sid} please commit"},
+         {"click": "Send back...", "within": ".change-set", "opens": DIALOG},
+         {"fill": "What to change", "value": "self_test_{sid} say why", "within": DIALOG},
+         {"click": "Send back", "exact": True, "within": DIALOG},
+         {"expect": "Sent back to the author"},
+         {"as": "architect"},                                           # the architect asks again
+         {"open": "#/metamodel/{m}/changes", "expect": "self_test_{sid} say why"},
+         {"click": "Ask for a commit", "exact": True},
+         {"as": "{role}"},                                         # meanwhile the committer changes the same field
+         *_open_entity("Clash app {sid}"),
+         {"click": "✎ Edit", "opens": DIALOG},
+         {"fill": "Description", "value": "self_test_{sid} the committer's", "within": DIALOG},
+         {"click": "Save", "exact": True, "within": DIALOG},
+         *_commit_mine("self_test_{sid} the committer's"),
+         {"open": "#/metamodel/{m}/changes/requests", "expect": "Clash app {sid}"},
+         {"expect": "clash with content committed since"},
+         {"click": "Commit all", "exact": True, "within": ".change-set", "opens": DIALOG},
+         {"click": "All mine", "exact": True, "within": DIALOG},
+         {"click": "Commit with these choices", "within": DIALOG},
+         {"expect": "Committed as commit", "timeout": 60000},
+     ]},
+    # GridPages.jsx (GridTab: Grid of; EntityGrid's Description column; ViewPicker: Save view, SaveViewDialog), Grid.jsx (a
+    # cell edited on a double click, Enter keeps it; Save; "Saved 1 row"; Columns (n/m) and a column's tick box)
+    {"name": "grid: a cell of the journey's own row typed into and saved, a column hidden, the layout saved as a view",
+     "smoke": False, "roles": ["super-admin"],
+     "refused": {"role": "report-viewer", "open": "#/metamodel/{m}/grid", "select": ("Grid of", "Application Component"),
+                 "disabled_or_absent": "+ Row"},
+     "steps": [
+         *_ENTRY, *_new_app("Grid app {sid} {role}"),
+         *_grid_type(),
+         {"fill": "Filter", "value": "Grid app {sid} {role}", "wait": 800},
+         {"type": "self_test_{sid} typed in the grid", "cell": "Description", "row": "Grid app {sid} {role}"},
+         {"click": "Save", "exact": True},
+         {"expect": "Saved 1 row", "timeout": 30000},
+         {"click": "Columns (", "exact": False},
+         {"choose": "Tags", "checked": False},
+         {"click": "Save view", "exact": True, "opens": DIALOG},
+         {"fill": "Name", "value": "self_test_{sid} grid view", "within": DIALOG},
+         {"click": "Save", "exact": True, "within": DIALOG},
+         {"expect_not": "Keeps the columns shown", "timeout": 15000},
+     ]},
+    # Quality.jsx (QualityAdmin: Every model, a model's link to its Quality tab)
+    {"name": "quality across models: every model's score, the run's model opened", "smoke": False, "roles": ["super-admin"],
+     "why_no_refusal": "everyone sees the scores of the models they may read; nothing is measured or changed",
+     "steps": [
+         {"open": "#/admin/quality", "expect": "Every model", "timeout": 30000},
+         {"click": "{model_name}", "optional": True},
+         {"expect": "The score:", "timeout": 30000, "optional": True},
+     ]},
+    # ModelAdmin.jsx (PickModel, the quality card), GuidedWizards.jsx (QualityWizard: Start with n entities, Stop here, Close)
+    {"name": "data quality wizard: started on the run's model and stopped, nothing filled in", "smoke": False,
+     "roles": ["super-admin"],
+     "refused": {"role": "report-viewer", "open": "#/model-admin/wizards", "disabled_or_absent": "Start…"},
+     "steps": [
+         {"open": "#/model-admin/wizards?wizard=quality", "expect": "Run it on"},
+         {"select": "Run it on", "option": "{model_name}", "within": DIALOG},
+         {"click": "Next", "exact": True, "within": DIALOG},
+         {"expect": "Improve the data quality of", "timeout": 120000},
+         {"click_re": "^Start with", "within": DIALOG},
+         {"click": "Stop here", "exact": True, "within": DIALOG},
+         {"click": "Close", "exact": True, "within": DIALOG},
+     ]},
+    # ModelAdmin.jsx (Propagate to a child: ChildPick "Into which child"; Propagate changes from the parent; MergeWizard: Read
+    # and compare, Next, Merge, Close), on the run's model and its child
+    {"name": "propagation: the run's model's change sent down to its child, then taken from the parent", "smoke": False,
+     "roles": ["super-admin"],
+     "why_no_refusal": "propagating needs the Model Admin role on the child (the API suite refuses it to others)",
+     "steps": [
+         *_ENTRY, *_new_app("Pushed app {sid}"), *_commit_mine("self_test_{sid} pushed app"),
+         *_merge_through("to-child", "{model_name}", True),
+         *_in_other("Pushed app {sid}"),
+         *_ENTRY, *_new_app("Pulled app {sid}"), *_commit_mine("self_test_{sid} pulled app"),
+         *_merge_through("down", "{other_name}", False),
+         *_in_other("Pulled app {sid}"),
+     ]},
+    # ModelAdmin.jsx (PickModel lists archived models for this wizard; the card archives, or reactivates, at once)
+    {"name": "archive: the run's second model archived and reactivated", "smoke": False, "roles": ["super-admin"],
+     "why_no_refusal": "archiving is the Model Admin's (the API suite refuses it to others)",
+     "steps": [
+         {"open": "#/model-admin/wizards?wizard=archive", "expect": "Run it on"},
+         {"select": "Run it on", "option": "{other_name}", "within": DIALOG},
+         {"click": "Next", "exact": True, "within": DIALOG, "wait": 3000},
+         {"open": "#/model-admin/wizards?wizard=archive", "expect": "Run it on"},
+         {"select": "Run it on", "option": "{other_name}", "within": DIALOG},
+         {"click": "Next", "exact": True, "within": DIALOG, "wait": 3000},
+         {"open": "#/metamodel/{other}", "expect": "{other_name}"},       # active again: its own page opens
+     ]},
+    # PinButton.jsx (☆ Pin, ★ Pinned), Metamodel.jsx (the icon button: + icon, ✎), ModelOps.jsx (IconDialog: Save)
+    {"name": "pin and icon: the run's second model pinned and unpinned, given an icon", "smoke": False, "roles": ["super-admin"],
+     "why_no_refusal": "anyone may pin a model for themselves; the icon is the Model Admin's (the button shows only to them)",
+     "steps": [
+         {"open": "#/metamodel/{other}", "expect": "{other_name}"},
+         {"click": "Pin", "exact": True},
+         {"click": "Pinned", "exact": True, "timeout": 15000},
+         {"expect": "Pin"},
+         {"click_re": r"\+ icon", "opens": DIALOG},
+         {"click": "Save", "exact": True, "within": DIALOG},
+         {"expect_not": "Shown wherever the model is named", "timeout": 15000},
+     ]},
+    # Trees.jsx (the model's tree: Open all, Filter: entity type, entity, ID or value, Download Excel), Metamodel.jsx (Model
+    # admin's Models: Show self-test runs, Search name, description, owner, industry; the Hierarchy tab)
+    {"name": "hierarchy and every model: the run's model's tree, then the run's models in Model admin", "smoke": False,
+     "roles": ["super-admin"],
+     "why_no_refusal": "anyone who reads a model sees its tree and the models they may read",
+     "steps": [
+         {"open": "#/metamodel/{m}/hierarchy", "expect": "Open all", "timeout": 30000},
+         {"click": "Open all", "exact": True},
+         {"fill": "Filter: entity type, entity, ID or value", "value": "Self-test capability 1"},
+         {"expect": "Self-test capability 1", "timeout": 30000},
+         {"download": "Download Excel"},
+         {"open": "#/model-admin/list", "expect": "Model admin"},
+         _SHOW_SELF_TEST,
+         {"fill": "Search name, description, owner, industry", "value": "self_test_{sid}"},
+         {"expect": "{model_name}", "timeout": 30000},
+         {"expect": "{other_name}"},
+         {"click": "Hierarchy", "exact": True},
+         {"expect": "{other_name}", "timeout": 30000},
+     ]},
+    # Versions.jsx (Comparison: Compare with the defaults, Save as a gap analysis...; the New gap analysis dialog: Name, Store
+    # the gaps in, Compare and keep; the analysis's page)
+    {"name": "gap analysis between models: the run's model against its child, kept in the run's model", "smoke": False,
+     "roles": ["super-admin"],
+     "why_no_refusal": "anyone who may read both models may compare them; keeping the gaps needs content rights on the model kept in",
+     "steps": [
+         {"open": "#/compare?left=model:{m}&right=model:{other}", "expect": "1. What to compare"},
+         {"click": "Compare with the defaults"},
+         {"expect": "relationship differences", "timeout": 180000},
+         {"click": "Save as a gap analysis...", "opens": DIALOG},
+         {"fill": "Name", "value": "self_test_{sid} gaps", "within": DIALOG},
+         {"select": "Store the gaps in", "option": "{model_name}", "within": DIALOG},
+         {"click": "Compare and keep", "within": DIALOG},
+         {"expect": "self_test_{sid} gaps", "timeout": 180000},
+         {"expect": "← Gap analyses"},
+     ]},
+    # Views.jsx (a standard view's Diagram, Catalog, Heat map, Matrix, Relationships; Copy as my model's view and the
+    # ViewDialog: Name, Save; the own view's Edit, Delete)
+    {"name": "standard view: every way of showing it, copied as the run's model's own view, the copy deleted", "smoke": False,
+     "roles": ["super-admin"],
+     "refused": {"role": "report-viewer", "open": "#/metamodel/{m}/views/VP-01", "disabled_or_absent": "Copy as my model's view"},
+     "steps": [
+         {"open": "#/metamodel/{m}/views/VP-01", "expect": "Copy as my model's view", "timeout": 30000},
+         {"click": "Catalog", "exact": True}, {"click": "Heat map", "exact": True}, {"click": "Matrix", "exact": True},
+         {"click": "Relationships", "exact": True}, {"click": "Diagram", "exact": True},
+         {"click": "Copy as my model's view", "opens": DIALOG},
+         {"fill": "Name", "value": "self_test_{sid} own view", "within": DIALOG},
+         {"click": "Save", "exact": True, "within": DIALOG},
+         {"expect": "self_test_{sid} own view", "timeout": 30000},
+         {"click": "Edit", "exact": True, "opens": DIALOG},
+         {"click": "Delete", "exact": True, "within": DIALOG},
+         {"expect_not": "self_test_{sid} own view", "timeout": 15000},
+     ]},
+    # BusinessArchitecture.jsx (the Business tab: Artifact, View, Reports, Shows; a view's link), EntityGraph.jsx and
+    # ModelViews.jsx (the Graph: Impact chain, Start from an entity..., Follow)
+    {"name": "business view and impact: the run's model's business artifacts, an impact chain from its application",
+     "smoke": False, "roles": ["super-admin"],
+     "why_no_refusal": "anyone who reads a model sees its business views and graphs; nothing is changed",
+     "steps": [
+         {"open": "#/metamodel/{m}/business", "expect": "Artifact", "timeout": 30000},
+         {"click_re": ".", "within": ".ba-table tbody"},
+         {"expect_sel": "main", "timeout": 30000},
+         {"open": "#/metamodel/{m}/graph", "expect": "Impact chain"},
+         {"click": "Impact chain", "exact": True},
+         {"fill": "Start from an entity...", "value": "Self-test application 1"},
+         {"click": "Self-test application 1", "within": ".graph-matches"},
+         {"select": "Follow", "option": "lines coming in"},
+         {"expect_sel": "main svg", "timeout": 30000},
+     ]},
+    # ReportDesigner.jsx (1. About, Show the first rows, Name it, Save; the saved design's Delete)
+    {"name": "report designer: a design of the run's own made, saved and deleted", "smoke": False, "roles": ["super-admin"],
+     "why_no_refusal": "anyone who reads a model may design reports on it; a design is its author's",
+     "steps": [
+         {"open": "#/metamodel/{m}/designer", "expect": "Report designer", "timeout": 30000},
+         {"select": "1. About", "option": "Application Component"},
+         {"click": "Show the first rows", "exact": True},
+         {"fill": "Name it", "value": "self_test_{sid} design"},
+         {"click": "Save", "exact": True},
+         {"expect": "self_test_{sid} design", "timeout": 30000},
+         {"click": "Delete", "exact": True, "row": "self_test_{sid} design"},
+         {"expect_not": "self_test_{sid} design", "timeout": 15000},
+     ]},
+    # DrawnView.jsx (Use as project evidence…, EvidenceDialog: Project, a deliverable's artifact, Deliverable, Note
+    # (optional), Add as evidence), on the run's drawn view and project
+    {"name": "view as evidence: the run's drawn view linked to a deliverable of the run's project", "smoke": False,
+     "roles": ["super-admin"],
+     "why_no_refusal": "the link is the project's: the API suite refuses it to people not on the project",
+     "headless_only": True, "why_headless": "the drawn view waits for the draw.io canvas, a separate site",
+     "steps": [
+         {"open": "#/metamodel/{m}/drawn-views/{view}", "expect": "{view_name}"},
+         {"drawio_ready": 60000},
+         {"click": "Use as project evidence", "opens": DIALOG},
+         {"select": "Project", "option": "{project_name}", "within": DIALOG},
+         {"choose": "a deliverable's artifact", "within": DIALOG},
+         {"select": "Deliverable", "option": "*", "within": DIALOG},
+         {"fill": "Note (optional)", "value": "self_test_{sid} evidence", "within": DIALOG},
+         {"click": "Add as evidence", "within": DIALOG},
+         {"expect_not": "Add as evidence", "timeout": 15000},
+     ]},
+    # ArchitectureRepository.jsx (the repository; its measures: Data quality, Project completion, Governance health,
+    # Sign-off turnaround, Repository coverage)
+    {"name": "architecture repository and its measures: each measure read", "smoke": False, "roles": ["super-admin"],
+     "why_no_refusal": "everyone with a role reads the repository; nothing is changed",
+     "steps": [
+         {"open": "#/repository", "expect_sel": "main h1, main h2", "timeout": 30000},
+         {"open": "#/repository/measures", "expect": "Project completion", "timeout": 30000},
+         {"click": "Project completion", "exact": True}, {"click": "Governance health", "exact": True},
+         {"click": "Sign-off turnaround", "exact": True}, {"click": "Repository coverage", "exact": True},
+         {"click": "Data quality", "exact": True},
+         {"expect_sel": "main", "timeout": 30000},
+     ]},
+]
+JOURNEYS += BATCH_2_JOURNEYS
+
+# their How do I pages, moved from "opened" to these once the owner has seen them pass (D1206)
+BATCH_2 = {
+    "commit-your-changes": "commits", "roll-back-a-commit": "commits",
+    "review-someone-elses-changes": "commit review", "resolve-a-clash-when-committing": "commit review",
+    "edit-entities-in-the-grid": "grid", "set-up-a-grid-column": "grid",
+    "see-quality-across-models": "quality across models", "run-the-data-quality-wizard": "data quality wizard",
+    "push-changes-to-a-child": "propagation", "take-changes-from-the-parent": "propagation",
+    "archive-a-model": "archive", "reactivate-a-model": "archive",
+    "pin-a-model-or-project": "pin and icon", "set-a-models-icon": "pin and icon",
+    "see-the-hierarchy": "hierarchy and every model", "see-every-model": "hierarchy and every model",
+    "run-a-gap-analysis-between-models": "gap analysis between models",
+    "open-a-standard-view": "standard view", "copy-a-view-into-your-model": "standard view",
+    "see-the-business-view": "business view and impact", "see-the-impact-of-a-change": "business view and impact",
+    "build-your-own-report": "report designer", "use-a-view-as-project-evidence": "view as evidence",
+    "use-the-architecture-repository": "architecture repository and its measures",
+    "track-performance-measures": "architecture repository and its measures",
+}
+
+
+# ---------------------------------------------------------------- 19.6, batch 3: the run's project, and finding things (D1207)
+# Owner, 16 Dec 2026, 09:23: "do batch 3 and fix the help pages". Written from the JSX; each changes only what it made, in the
+# run's project (self_test_<id>_3). Not here, and why (later batches): the sign-off pages need the project's sign-off
+# people set (the run's project has none: "no approvers set"); "make a gap analysis" in a project picks its two models from
+# lists with no label to find them by (Versions.jsx SidePicker), and "make a work package from a gap" needs a Work Package
+# entity; "organise project documents in folders" names its folder in a window.prompt; the principles library is the
+# Organisation base's, shared by every project; "edit a project" and "give people roles on a project" save the whole
+# wizard, which a project made through MCP may not pass (its sponsor); "choose a project's base" named a model and tag
+# picker the Base tab has not got (its page is put right: the Base tab offers the base's steps, principles and standards,
+# and the run's project may have none to take); "compare business scenarios" is a tab only a project with scenarios shows.
+_PHASE_DOC = "self_test_{sid} doc {role}"
+_PHASE_CLASS = "self_test_{sid} class {role}"
+
+BATCH_3_JOURNEYS: list[dict] = [
+    # Projects.jsx (PhasesTab: a phase's tab, Documents, Templates/documents not in use, Steps, Views; RepoTable: ⬆ Add a
+    # document, Check out, Check in…, History (n), Won't need, ↺ Bring it back; AddDocDialog, CheckInDialog, NotNeededDialog)
+    {"name": "phase documents: a class and a document of the run's own, checked out and in, its history, not needed and back",
+     "smoke": False, "roles": ["super-admin"],
+     "refused": {"role": _RV, "open": "#/projects/{p}/phases", "disabled_or_absent": "⬆ Add a document"},
+     "steps": [
+         {"open": "#/projects/{p}/phases", "expect": "Templates/documents not in use"},
+         {"click_re": "^(🔒 )?P · "},
+         {"click_re": "^Steps", "within": ".tab-panel"}, {"click_re": "^Views", "within": ".tab-panel"},
+         {"click_re": "^Documents", "within": ".tab-panel"},
+         {"click": "⬆ Add a document", "opens": DIALOG},
+         {"select": "Document class", "option": "＋ A new class", "within": DIALOG},
+         {"fill": "New class name", "value": _PHASE_CLASS, "within": DIALOG},
+         {"select": "Phase", "option": "*", "within": DIALOG},
+         {"fill": "Document name", "value": _PHASE_DOC, "within": DIALOG},
+         {"upload": "input[type=file]", "within": DIALOG, "text": "self-test document, version 1", "name": "self_test_{sid}_{role}.txt"},
+         {"click": "Add it", "exact": True, "within": DIALOG},
+         {"expect": _PHASE_DOC, "timeout": 30000},
+         {"click": "Check out", "exact": True, "row": _PHASE_DOC},
+         {"click": "Check in…", "row": _PHASE_DOC, "opens": DIALOG},
+         {"upload": "input[type=file]", "within": DIALOG, "text": "self-test document, version 2", "name": "self_test_{sid}_{role}.txt"},
+         {"fill": "What changed", "value": "self_test_{sid} v2", "within": DIALOG},
+         {"click": "Check in", "exact": True, "within": DIALOG},
+         {"click_re": r"History \(2\)", "row": _PHASE_DOC, "timeout": 30000},
+         {"expect": "⬇ Download"},
+         {"click": "Won't need", "row": _PHASE_CLASS, "opens": DIALOG},
+         {"fill": "Why", "value": "self_test_{sid} not needed", "within": DIALOG},
+         {"click": "Mark it not needed", "within": DIALOG},
+         {"click_re": "^Templates/documents not in use", "within": ".tab-panel"},
+         {"expect": "self_test_{sid} not needed", "timeout": 15000},
+         {"click_re": "Bring it back", "row": _PHASE_CLASS},
+     ]},
+    # Projects.jsx (StepsTab, StepList: ＋ Add a step, ＋ sub step, Take away; StepDialog: Step, Note, Add the step, Open the
+    # sub step)
+    {"name": "project steps: a step of the run's own added, done again as a sub step, the sub step taken away", "smoke": False,
+     "roles": ["super-admin"],
+     "refused": {"role": _RV, "open": "#/projects/{p}/steps", "disabled_or_absent": "＋ Add a step"},
+     "steps": [
+         {"open": "#/projects/{p}/steps", "expect": "＋ Add a step"},
+         {"click": "＋ Add a step", "opens": DIALOG},
+         {"fill": "Step", "value": "self_test_{sid} step {role}", "within": DIALOG},
+         {"click": "Add the step", "within": DIALOG},
+         {"expect": "self_test_{sid} step {role}", "timeout": 15000},
+         {"click": "＋ sub step", "row": "self_test_{sid} step {role}", "opens": DIALOG},
+         {"fill": "Note", "value": "self_test_{sid} again", "within": DIALOG},
+         {"click": "Open the sub step", "within": DIALOG},
+         {"expect": "1 open", "timeout": 15000},
+         {"click": "Take away", "exact": True, "row": "self_test_{sid} step {role}"},
+     ]},
+    # ProjectGovernance.jsx (CharterTab: a section's ✎ Change, its rich-text box, Save; Approve the charter, Approved)
+    {"name": "project charter: its scope written, the charter approved", "smoke": False, "roles": ["super-admin"],
+     "why_no_refusal": "the charter is changed and approved by a Project Admin or Lead Architect (the API suite refuses others)",
+     "headless_only": True, "why_headless": "the Scope section is found by its heading's words (:has-text), which only the headless browser reads",
+     "steps": [
+         {"open": "#/projects/{p}/charter", "expect": "The project's architecture charter"},
+         {"click": "✎ Change", "within": 'section.charter-section:has(h3:has-text("Scope"))'},
+         {"type": "self_test_{sid} the scope: Claims, three years", "into": ".rich-edit", "then": ""},
+         {"click": "Save", "exact": True, "within": 'section.charter-section:has(h3:has-text("Scope"))'},
+         {"expect": "self_test_{sid} the scope: Claims, three years", "timeout": 15000},
+         {"click": "Approve the charter", "optional": True},       # an approved charter (a run before) shows no button
+         {"expect": "approved by", "timeout": 15000},
+     ]},
+    # KeyQuestions.jsx (+ Add a key question, The question, Add the question; ✎ Answer it, the answer's rich-text box,
+    # + a link, Link 1, Answer it; Record the stakeholder's decision…, Who decided, Record it; Remove)
+    {"name": "key question answered: asked, answered with a link, the stakeholder's acceptance recorded, taken out",
+     "smoke": False, "roles": ["super-admin"],
+     "refused": {"role": _RV, "open": "#/projects/{p}/questions", "disabled_or_absent": "+ Add a key question"},
+     "steps": [
+         {"open": "#/projects/{p}/questions", "expect": "Add a key question"},
+         {"click": "+ Add a key question"},
+         {"fill": "The question", "value": "self_test_{sid} answered {role}"},
+         {"click": "Add the question"},
+         {"expect": "self_test_{sid} answered {role}"},
+         {"click": "✎ Answer it", "within": '.kq-card:has-text("self_test_{sid} answered {role}")'},
+         {"type": "self_test_{sid} the answer", "into": ".kq-answer-form .rich-edit", "then": ""},
+         {"click": "+ a link", "within": ".kq-answer-form"},
+         {"fill": "Link 1", "value": "#/projects/{p}", "within": ".kq-answer-form"},
+         {"click": "Answer it", "exact": True, "within": ".kq-answer-form"},
+         {"click": "Record the stakeholder's decision…", "within": '.kq-card:has-text("self_test_{sid} answered {role}")'},
+         {"fill": "Who decided", "value": "self_test_{sid} sponsor"},
+         {"click": "Record it", "exact": True},
+         {"click": "Remove", "within": '.kq-card:has-text("self_test_{sid} answered {role}")'},
+         {"expect": "Key question removed"},
+     ]},
+    # ProjectTasks.jsx (Statuses…, Task statuses: New status, ＋ Add, Remove <status>, Done)
+    {"name": "task statuses: one of the run's own added to its project and removed", "smoke": False, "roles": ["super-admin"],
+     "refused": {"role": _RV, "open": "#/projects/{p}/tasks", "disabled_or_absent": "Statuses…"},
+     "steps": [
+         {"open": "#/projects/{p}/tasks", "expect": "a scratchpad, not a plan"},
+         {"click": "Statuses…", "opens": DIALOG},
+         {"fill": "New status", "value": "st{sid}", "within": DIALOG},
+         {"click": "＋ Add", "exact": True, "within": DIALOG},
+         {"expect": "st{sid}", "within": DIALOG, "timeout": 15000},
+         {"click_re": "^✕$", "row": "st{sid}"},
+         {"expect_not": "st{sid}", "timeout": 15000},
+         {"click": "Done", "exact": True, "within": DIALOG},
+     ]},
+    # Principles.jsx (＋ Add a principle, ＋ Refine it, the form "A new principle": Name, Save; Take out asks window.confirm)
+    {"name": "principle refined: one of the run's own refined by another, both taken out", "smoke": False,
+     "roles": ["super-admin"],
+     "headless_only": True, "why_headless": "taking a principle out asks window.confirm, which the watched browser leaves to a person",
+     "refused": {"role": _RV, "open": "#/projects/{p}/principles", "disabled_or_absent": "＋ Add a principle"},
+     "steps": [
+         {"open": "#/projects/{p}/principles", "expect": "Add a principle"},
+         {"click": "＋ Add a principle"},
+         {"fill": "Name", "value": "self_test_{sid} broad {role}", "within": 'article[aria-label="A new principle"]'},
+         {"click": "Save", "exact": True, "within": 'article[aria-label="A new principle"]'},
+         {"click": "＋ Refine it", "within": 'article[aria-label="Principle self_test_{sid} broad {role}"]'},
+         {"fill": "Name", "value": "self_test_{sid} narrow {role}", "within": 'article[aria-label="A new principle"]'},
+         {"click": "Save", "exact": True, "within": 'article[aria-label="A new principle"]'},
+         {"expect": "self_test_{sid} narrow {role}"},
+         {"expect": "Refined by"},
+         {"click": "Take out", "within": 'article[aria-label="Principle self_test_{sid} narrow {role}"]'},
+         {"click": "Take out", "within": 'article[aria-label="Principle self_test_{sid} broad {role}"]'},
+         {"expect": "Principle self_test_{sid} broad {role} taken out of the project."},
+     ]},
+    # Calendar.jsx (🔗 Subscribe…, SubscribeDialog: Subscription link, Copy, Copied., Done)
+    {"name": "calendar subscription: the run's project's private link made and copied", "smoke": False, "roles": ["super-admin"],
+     "why_no_refusal": "everyone on the project may subscribe to its calendar; the link is their own",
+     "steps": [
+         {"open": "#/projects/{p}/calendar", "expect": "Today"},
+         {"click_re": "Subscribe…", "opens": DIALOG},
+         {"expect_sel": 'input[aria-label="Subscription link"]', "timeout": 15000},
+         {"click": "Copy", "exact": True, "within": DIALOG},
+         {"expect": "Copied.", "within": DIALOG},
+         {"click": "Done", "exact": True, "within": DIALOG},
+     ]},
+    # ContentFramework.jsx (▦ Map, 🏷 Tag items, Area, Find) and ProjectGovernance.jsx (GovernanceTab: ＋ New kind, "A new kind of
+    # record": Name, Reference prefix, Add; Remove the kind)
+    {"name": "content framework and a kind of record: the framework read, a kind of the run's own added and removed",
+     "smoke": False, "roles": ["super-admin"],
+     "refused": {"role": _RV, "open": "#/projects/{p}/governance", "disabled_or_absent": "＋ New kind"},
+     "steps": [
+         {"open": "#/projects/{p}/content", "expect": "Map"},
+         {"click_re": "Tag items"},
+         {"select": "Area", "option": "*"},
+         {"click": "Map", "exact": True},
+         {"open": "#/projects/{p}/governance", "expect": "governance log"},
+         {"click": "＋ New kind", "opens": DIALOG},
+         {"fill": "Name", "value": "Kind{sid}", "within": DIALOG},
+         {"fill": "Reference prefix", "value": "KS", "within": DIALOG},
+         {"click": "Add", "exact": True, "within": DIALOG},
+         {"click_re": "^Remove the kind Kind{sid}", "timeout": 15000},
+         {"expect_not": "Remove the kind Kind{sid}", "timeout": 15000},
+     ]},
+    # GovernanceRecords.jsx (the organisation's log: Kind), ArchitectureRepository.jsx (Board), Areas.jsx and ModelMarks.jsx
+    # (Architecture work's projects, Show self-test runs), GridPages.jsx (SearchPage: Name, ID, description, tag or any value,
+    # Entity type, Search), Notifications.jsx (the inbox, Waiting for me, Tasks)
+    {"name": "finding things: the governance log, the board, the run's project in the portfolio, a search, the notifications",
+     "smoke": False, "roles": ["super-admin"],
+     "why_no_refusal": "everyone reads these, each what they may see; nothing is changed",
+     "steps": [
+         {"open": "#/governance", "expect_sel": "main h1, main h2", "timeout": 30000},
+         {"select": "Kind", "option": "ADRs"},
+         {"select": "Kind", "option": "Every kind"},
+         {"open": "#/repository/board", "expect_sel": "main h1, main h2, main h3", "timeout": 30000},
+         {"open": "#/work?tab=projects", "expect_sel": "main h1, main h2", "timeout": 30000},
+         _SHOW_SELF_TEST,
+         {"expect": "{project_name}", "timeout": 30000},
+         {"open": "#/search", "expect": "Search"},
+         {"fill": "Name, ID, description, tag or any value", "value": "Self-test application 1"},
+         {"fill": "Entity type", "value": "Application Component"},
+         {"click": "Search", "exact": True},
+         {"expect": "Self-test application 1", "timeout": 30000},
+         {"open": "#/notifications", "expect_sel": "main h1, main h2", "timeout": 30000},
+         {"open": "#/notifications/received", "expect_sel": "main h1, main h2", "timeout": 30000},
+         {"open": "#/notifications/tasks", "expect_sel": "main h1, main h2", "timeout": 30000},
+     ]},
+]
+JOURNEYS += BATCH_3_JOURNEYS
+
+# their How do I pages, moved from "opened" to these once the owner has seen them pass (D1207)
+BATCH_3 = {
+    "follow-the-adm-phases": "phase documents", "open-a-deliverable": "phase documents", "check-a-document-out": "phase documents",
+    "check-a-document-in": "phase documents", "see-earlier-versions-of-a-document": "phase documents",
+    "mark-a-template-not-needed": "phase documents",
+    "tailor-the-adm-steps": "project steps", "repeat-a-step": "project steps",
+    "write-the-project-charter": "project charter", "set-the-projects-scope": "project charter",
+    "approve-a-project-charter": "project charter",
+    "answer-a-key-question": "key question answered", "accept-an-answer": "key question answered",
+    "set-task-statuses": "task statuses", "refine-a-principle": "principle refined",
+    "subscribe-to-a-project-calendar": "calendar subscription",
+    "see-the-content-framework": "content framework and a kind of record",
+    "add-a-kind-of-governance-record": "content framework and a kind of record",
+    "read-the-governance-log": "finding things", "see-the-architecture-board": "finding things",
+    "see-the-project-portfolio": "finding things", "search-everything": "finding things",
+    "see-your-requests-and-notifications": "finding things", "see-what-waits-for-your-approval": "finding things",
+    "see-background-tasks": "finding things",
+}
+
+
+# ---------------------------------------------------------------- 19.6, batch 4: running the installation, data out (D1208)
+# Owner, 16 Dec 2026, 09:35: "buuild batch 4". System admin's pages whose task is to look are done by the journeys that
+# already look at them (running the installation, settings and tools, people and access: each filters, measures or
+# downloads on the page); three pages whose task is a command on the machine are the commands suite's (eax test commands
+# runs eax status, eax status problems, eax errors <code> and eax access admins); the rest are journeys below. Not here,
+# and why: run SQL signs in to the database with its own login; tune the installation, set up alerts, choose update
+# channels, the branding, the security and secrets pages, application settings, what survives a reset and switching a
+# service change the installation for everyone (the risky suite's, or by hand); follow a setup guide shows the deploy
+# page in a frame, another site's page.
+BATCH_4_JOURNEYS: list[dict] = [
+    # Databases.jsx (What it holds, Where it lives, Answers), Admin.jsx (Licences: Product or library, Licence)
+    {"name": "databases and licences: each database and what it holds, each product and its licence", "smoke": False,
+     "roles": ["super-admin"], "why_no_refusal": _READS,
+     "steps": [
+         {"open": "#/admin/databases", "expect": "What it holds", "timeout": 30000},
+         {"expect": "Answers"},
+         {"open": "#/admin/licences", "expect": "Product or library", "timeout": 30000},
+         {"expect": "How it is used"},
+     ]},
+    # TestRuns.jsx (the run going on: Watch, Results so far), TestWatch.jsx ("Watching self-test n"): the run this journey is in
+    {"name": "self-test watched: this run's own live view opened and closed, nothing stopped", "smoke": False,
+     "roles": ["super-admin"], "why_no_refusal": "the Self-test page is the Super Admin's and IT Admin's; Stop is never pressed",
+     "steps": [
+         {"open": "#/admin/self-test", "expect": "Results so far", "timeout": 30000},
+         {"click": "Watch", "exact": True, "opens": DIALOG},
+         {"expect": "Watching self-test", "within": DIALOG},
+         {"press": "Escape", "wait": 600},
+         {"click": "History", "exact": True},
+         {"expect": "Skipped, warnings"},
+     ]},
+    # Mcp.jsx (AI activity: Kind, Last, the calls or "No AI activity in this period."), Documentation.jsx (?group=)
+    {"name": "my AI activity and the release notes: read", "smoke": False, "roles": ["super-admin"], "why_no_refusal": _READS,
+     "steps": [
+         {"open": "#/mcp/activity?who=me", "expect_sel": ".mcp-activity", "timeout": 30000},
+         {"select": "Last", "option": "30 days"},
+         {"select": "Last", "option": "7 days"},
+         {"open": "#/documentation?group=Release%20notes", "expect": "Release notes", "timeout": 30000},
+         {"click_re": "^Release ", "within": "main"},
+         {"expect": "Print or save as PDF", "timeout": 30000},
+     ]},
+    # branding.jsx (useLookFromRoute: #/my-profile?look=standard puts the standard look on in this browser, then the address
+    # becomes #/my-profile)
+    {"name": "standard look: put on in this browser from its link", "smoke": False, "roles": ["super-admin"],
+     "why_no_refusal": "everyone may use the standard look; it is this browser's own",
+     "steps": [
+         {"open": "#/my-profile?look=standard"},
+         {"remember": "profile", "url": r"#/(my-profile)$", "timeout": 15000},
+     ]},
+    # ModelOps.jsx (DownloadDialog: Format, Zip (JSON and CSV), What to include, Where, This computer, Download)
+    {"name": "model package: the run's model downloaded as a zip", "smoke": False, "roles": ["super-admin"],
+     "why_no_refusal": "anyone who reads a model may download it",
+     "steps": [
+         {"open": "#/model-admin/wizards?wizard=download", "expect": "Run it on"},
+         {"select": "Run it on", "option": "{model_name}", "within": DIALOG},
+         {"click": "Next", "exact": True, "within": DIALOG},
+         {"click": "Zip (JSON and CSV)", "within": DIALOG, "timeout": 30000},
+         {"click": "This computer", "exact": True, "within": DIALOG},
+         {"download": "Download", "exact": True, "within": DIALOG, "timeout": 180000},
+     ]},
+    # Sheets.jsx (⬆ Take data out), ImportWizards.jsx (TakeOutWizard: A file for another system, Next; its Download: the
+    # types, Empty template, Build and download), importWizardLists.js
+    {"name": "data out: the take-out guide, an empty template of the run's model built and downloaded", "smoke": False,
+     "roles": ["super-admin"], "why_no_refusal": "anyone who reads a model may take its data out",
+     "steps": [
+         {"open": "#/metamodel/{m}/import", "expect": "Take data out"},
+         {"click": "Take data out", "opens": DIALOG},
+         {"choose": "A file for another system", "within": DIALOG},
+         {"click": "Next", "exact": True, "within": DIALOG},
+         {"choose": "Application Component", "within": DIALOG},
+         {"choose": "Empty template", "checked": True, "within": DIALOG},
+         {"click_re": "Build and download", "within": DIALOG},
+         {"expect_sel": ".ed-dialog .status.ok", "timeout": 180000},
+         {"click": "Next", "exact": True, "within": DIALOG},
+         {"click": "Done", "exact": True, "within": DIALOG},
+     ]},
+    # Deliveries.jsx (+ Add a source and its dialog; a delivery's DeliveryActions: Decline, "Decline this delivery", Why;
+    # Change, On), the delivery file the import journey uploads (deliveries/good.xlsx)
+    {"name": "delivery declined: a source of the run's own, a delivery to it declined, the source switched off", "smoke": False,
+     "roles": ["super-admin"],
+     "refused": {"role": "report-viewer", "open": "#/metamodel/{m}/import/deliveries", "disabled_or_absent": "+ Add a source"},
+     "steps": [
+         {"open": "#/metamodel/{m}/import/deliveries", "expect": "Sources"},
+         {"click": "+ Add a source", "opens": DIALOG},
+         {"fill": "Name", "value": "self_test_{sid} declined {role}", "within": DIALOG},
+         {"click": "Save", "exact": True, "within": DIALOG, "wait": 1500},
+         {"expect": "self_test_{sid} declined {role}"},
+         {"upload": "input[type=file]", "row": "self_test_{sid} declined {role}", "data": "deliveries/good.xlsx",
+          "name": "good.xlsx", "wait": 3000},
+         {"expect": "Decline", "timeout": 240000},                      # previewed in the background
+         {"click": "Decline", "exact": True, "opens": DIALOG},
+         {"fill": "Why", "value": "self_test_{sid} not this one", "within": DIALOG},
+         {"click": "Decline", "exact": True, "within": DIALOG},
+         {"open": "#/metamodel/{m}/import/deliveries", "expect": "self_test_{sid} declined {role}"},
+         {"click": "Change", "exact": True, "row": "self_test_{sid} declined {role}", "opens": DIALOG},
+         {"choose": "On (when off", "checked": False, "within": DIALOG},
+         {"click": "Save", "exact": True, "within": DIALOG},
+     ]},
+]
+JOURNEYS += BATCH_4_JOURNEYS
+
+# their How do I pages, moved from "opened" to these once the owner has seen them pass (D1208); the first nine are journeys
+# that were already there and do the page's task
+BATCH_4 = {
+    "see-the-containers": "system admin, running the installation (part 1 of 5)",
+    "see-the-job-queue": "system admin, running the installation (part 2 of 5)",
+    "see-the-health-of-every-part": "system admin, running the installation (part 2 of 5)",
+    "read-the-logs": "system admin, running the installation (part 2 of 5)",
+    "see-what-ea-explorer-uses": "system admin, running the installation (part 3 of 5)",
+    "see-the-estate": "system admin, running the installation (part 4 of 5)",
+    "use-the-command-centre": "system admin, settings and tools (part 1 of 4)",
+    "see-who-has-a-role": "system admin, people and access (part 1 of 3)",
+    "set-up-a-delivery-source": "import",
+    "see-the-databases": "databases and licences", "see-the-licences": "databases and licences",
+    "watch-a-self-test": "self-test watched", "see-your-ai-activity": "my AI activity and the release notes",
+    "see-whats-new": "my AI activity and the release notes", "use-the-standard-look": "standard look",
+    "download-a-model-package": "model package", "take-data-out-with-the-guide": "data out",
+    "download-an-empty-template": "data out", "decline-a-delivery": "delivery declined",
+}
+# the pages whose task is a command on the machine: the commands suite does them (eax test commands, eaxcli/command_tests.py)
+BATCH_4_COMMANDS = ["see-every-problem-from-the-machine", "find-what-an-error-code-means", "list-the-administrators"]
+
+
+# ---------------------------------------------------------------- 19.6, batch 5: models made, moved and drawn (D1211)
+# Owner, 16 Dec 2026, 09:54: "do batch 5". What a journey makes is named self_test_<the run's id> ..., so the run records it
+# as its test data and removes it at its end (fixtures.adopt_named), and each journey deletes what it can itself. The
+# run's own models are hidden from the model pickers until "Show self-test runs" is ticked in that browser (ModelMarks.jsx),
+# so the journeys that pick them tick it first. A drop-down with no label (the side pickers of Versions.jsx) is found by
+# "sel", a CSS selector. Three pages are journeys already there: the stakeholders map, a request about an entity (its page
+# put right in D1207) and the project's uploads (where a model's documents are kept, D1207). Not here, and why (batch 6):
+# extend from another model needs a metamodel part one of the run's models has and the other not; a model package to
+# upload has to be a file from a download, which a journey cannot pass on; editing a project, a model's level and the
+# project wizards save the whole project wizard, which a project made through MCP may not pass.
+def _show_self_test() -> list[dict]:
+    return [{"open": "#/model-admin/list", "expect": "Model admin"}, _SHOW_SELF_TEST]
+
+
+def _wizard_on(wizard: str, model: str) -> list[dict]:
+    return [{"open": f"#/model-admin/wizards?wizard={wizard}", "expect": "Run it on"},
+            {"select": "Run it on", "option": model, "within": DIALOG},
+            {"click": "Next", "exact": True, "within": DIALOG}]
+
+
+_COPY = "self_test_{sid} copy {role}"
+_SIDE = ".merge-step > div.row-gap:nth-of-type({n}) .side-picker select:nth-of-type(1)"
+
+BATCH_5_JOURNEYS: list[dict] = [
+    # ModelAdmin.jsx (the copy card: NewModelDialog, Name, Create; the archive-db card: MoveToArchiveDialog, Why, Type the
+    # model's name, Move to the archive; SplitWizard: Name, A separate model, Next, the types, Split, Close; the delete card),
+    # Archive.jsx (Bring back), ModelOps.jsx (DeleteDialog: Type the model's name, Delete the model)
+    {"name": "model copies: a separate copy made, moved to the archive and back, split, both deleted", "smoke": False,
+     "roles": ["super-admin"],
+     "refused": {"role": "report-viewer", "open": "#/model-admin/wizards", "disabled_or_absent": "Start…"},
+     "steps": [
+         *_show_self_test(),
+         *_wizard_on("copy", "{model_name}"),
+         {"fill": "Name", "value": _COPY, "within": DIALOG},
+         {"click": "Create", "exact": True, "within": DIALOG, "wait": 2000},
+         {"expect": _COPY, "timeout": 120000},
+         *_wizard_on("archive-db", _COPY),
+         {"fill": "Why", "value": "self_test_{sid} archived", "within": DIALOG},
+         {"fill": "Type the model's name", "value": _COPY, "within": DIALOG},
+         {"click": "Move to the archive", "exact": True, "within": DIALOG},
+         {"open": "#/archive", "expect": _COPY, "reload": True, "timeout": 180000},
+         {"click": "Bring back", "exact": True, "row": _COPY},
+         {"open": "#/model-admin/list", "expect": "Model admin"},
+         {"fill": "Search name, description, owner, industry", "value": _COPY},
+         {"expect": _COPY, "timeout": 180000},
+         *_wizard_on("split", _COPY),
+         {"fill": "Name", "value": "self_test_{sid} split {role}", "within": DIALOG},
+         {"choose": "A separate model", "within": DIALOG},
+         {"click": "Next", "exact": True, "within": DIALOG},
+         {"choose": "Application", "within": DIALOG},           # the fixture's applications (fixtures.py), copied with it
+         {"click": "Next", "exact": True, "within": DIALOG},
+         {"click": "Split", "exact": True, "within": DIALOG},
+         {"click": "Close", "exact": True, "within": DIALOG, "timeout": 180000},
+         *_wizard_on("delete", "self_test_{sid} split {role}"),
+         {"fill": "Type the model's name", "value": "self_test_{sid} split {role}", "within": DIALOG},
+         {"click": "Delete the model", "within": DIALOG},
+         *_wizard_on("delete", _COPY),
+         {"fill": "Type the model's name", "value": _COPY, "within": DIALOG},
+         {"click": "Delete the model", "within": DIALOG},
+         {"open": "#/model-admin/list", "expect": "Model admin"},
+         {"fill": "Search name, description, owner, industry", "value": _COPY},
+         {"expect_not": _COPY, "timeout": 120000},
+     ]},
+    # ModelAdmin.jsx (ReparentWizard: Detach, Derive from, Save), on the run's second model: detached, then its parent again
+    {"name": "model family: the run's child detached, then given its parent again", "smoke": False, "roles": ["super-admin"],
+     "why_no_refusal": "detaching and reparenting are the Model Admin's (the API suite refuses them to others)",
+     "steps": [
+         *_show_self_test(),
+         *_wizard_on("family", "{other_name}"),
+         {"choose": "Detach", "within": DIALOG},
+         {"click": "Save", "exact": True, "within": DIALOG},
+         {"open": "#/model-admin/{other}/family", "expect": "Has no parent model.", "reload": True, "timeout": 30000},
+         *_wizard_on("family", "{other_name}"),
+         {"select": "Derive from", "sel": "[role=dialog] select", "option": "{model_name}", "within": DIALOG},
+         {"click": "Save", "exact": True, "within": DIALOG},
+         {"open": "#/model-admin/{other}/family", "expect": "Merges into", "reload": True, "timeout": 30000},
+     ]},
+    # ModelOps.jsx (FrameworkMoveDialog: 1. The root metamodel to move to, the moved copy's name, Create the moved copy)
+    {"name": "framework move: a moved copy of the run's model on another root metamodel", "smoke": False, "roles": ["super-admin"],
+     "why_no_refusal": "moving to another framework is the Model Admin's (the API suite refuses it to others)",
+     "steps": [
+         *_wizard_on("upgrade", "{model_name}"),
+         {"select": "1. The root metamodel to move to", "option": "*", "within": DIALOG},
+         {"expect": "Where each entity type goes", "within": DIALOG, "timeout": 60000},
+         {"fill": "The new model's name", "value": "self_test_{sid} moved {role}", "within": DIALOG},
+         {"click": "Create the moved copy", "within": DIALOG},
+         {"expect": "self_test_{sid} moved {role}", "timeout": 180000},
+     ]},
+    # Commons.jsx (NewCommon: the side pickers, Next: choose what counts, Name, Stored in, Find what is common; the analysis:
+    # Make a model of the common elements…, MakeModelDialog, Make the model)
+    {"name": "common elements: the run's two models matched, a model of what they share made", "smoke": False,
+     "roles": ["super-admin"],
+     "why_no_refusal": "anyone who reads both models may match them; the analysis is kept in a model they may change",
+     "headless_only": True, "why_headless": "the stored-in and side lists show the run's models once Show self-test runs is ticked in that browser",
+     "steps": [
+         *_show_self_test(),
+         {"open": "#/compare/common/new", "expect": "1. The models"},
+         {"select": "Model 1", "sel": _SIDE.replace("{n}", "1"), "option": "{model_name}"},
+         {"select": "Model 2", "sel": _SIDE.replace("{n}", "2"), "option": "{other_name}"},
+         {"click": "Next: choose what counts"},
+         {"expect": "3. Name it and where it is stored", "timeout": 120000},
+         {"fill": "Name", "value": "self_test_{sid} common {role}"},
+         {"select": "Stored in", "option": "{model_name}"},
+         {"click": "Find what is common"},
+         {"expect": "Make a model of the", "timeout": 180000},
+         {"click_re": "^Make a model of the", "opens": DIALOG},
+         {"fill": "Name", "value": "self_test_{sid} common model {role}", "within": DIALOG},
+         {"click": "Make the model", "within": DIALOG},
+         {"expect": "self_test_{sid} common model {role}", "timeout": 180000},
+     ]},
+    # DrawnView.jsx (the custom views: + New drawn view, Name, Create and open; the drawn view: Stencil, "The stencil", Find a
+    # stencil group or type, Close, Stencil size; the list: Delete, Delete the view)
+    {"name": "drawn view of the run's own: made, its stencil chosen, deleted", "smoke": False, "roles": ["super-admin"],
+     "refused": {"role": "report-viewer", "open": "#/metamodel/{m}/views/custom", "disabled_or_absent": "+ New drawn view"},
+     "headless_only": True, "why_headless": "the draw.io canvas is a separate site: a page in the admin's browser cannot reach into it",
+     "steps": [
+         {"open": "#/metamodel/{m}/views/custom", "expect": "+ New drawn view"},
+         {"click": "+ New drawn view", "opens": DIALOG},
+         {"fill": "Name", "value": "self_test_{sid} drawn {role}", "within": DIALOG},
+         {"click": "Create and open", "within": DIALOG},
+         {"drawio_ready": 90000},
+         {"click": "Stencil", "exact": True, "opens": DIALOG},
+         {"fill": "Find a stencil group or type", "value": "Application", "within": DIALOG},
+         {"click": "Close", "exact": True, "within": DIALOG},
+         {"select": "Stencil size", "option": "*", "optional": True},
+         {"open": "#/metamodel/{m}/views/custom", "expect": "self_test_{sid} drawn {role}"},
+         {"click": "Delete", "exact": True, "row": "self_test_{sid} drawn {role}", "opens": DIALOG},
+         {"click": "Delete the view", "within": DIALOG},
+         {"expect_not": "self_test_{sid} drawn {role}", "timeout": 15000},
+     ]},
+    # Sheets.jsx (⬇ Bring data in; Upload: the file, ⬆ Upload and preview; the load's page: to look at, Forget it),
+    # ImportWizards.jsx (BringInWizard: A file I have (Excel or CSV), Next), the delivery file the import journey uses
+    {"name": "data in: the bring-in guide, a workbook uploaded and previewed, then forgotten", "smoke": False,
+     "roles": ["super-admin"],
+     "refused": {"role": "report-viewer", "open": "#/metamodel/{m}/import", "disabled_or_absent": "⬆ Upload and preview"},
+     "steps": [
+         {"open": "#/metamodel/{m}/import", "expect": "Bring data in"},
+         {"click": "Bring data in", "opens": DIALOG},
+         {"choose": "A file I have (Excel or CSV)", "within": DIALOG},
+         {"click": "Next", "exact": True, "within": DIALOG},
+         {"upload": "input[type=file]", "within": DIALOG, "data": "deliveries/good.xlsx", "name": "good.xlsx", "wait": 1000},
+         {"click": "Upload and preview", "within": DIALOG},
+         {"expect": "to look at", "timeout": 240000},                    # previewed in the background
+         {"click": "Forget it", "exact": True},
+         {"expect": "Loads", "timeout": 30000, "optional": True},
+     ]},
+    # DataEntry.jsx (EntityFormDialog: Tags, "for example cloud, critical"), GridPages.jsx (the grid's Tags column, Filter)
+    {"name": "entity tags: labels typed on the journey's own entity, found in the grid", "smoke": False, "roles": ["super-admin"],
+     "refused": {"role": "report-viewer", "open": "#/metamodel/{m}/entry", "select": ("Entity type", "Application Component"),
+                 "disabled_or_absent": "+ In a form"},
+     "steps": [
+         *_ENTRY,
+         {"click": "+ In a form", "opens": DIALOG},
+         {"fill": "Name", "value": "Tagged {sid} {role}", "within": DIALOG},
+         {"fill": "for example cloud, critical", "value": "st{sid}, critical", "within": DIALOG},
+         {"click": "Save", "exact": True, "within": DIALOG},
+         {"open": "#/metamodel/{m}/grid", "expect": "Grid of"},
+         {"select": "Grid of", "option": "Application Component"},
+         {"fill": "Filter", "value": "st{sid}", "wait": 800},
+         {"expect": "Tagged {sid} {role}", "timeout": 30000},
+     ]},
+]
+JOURNEYS += BATCH_5_JOURNEYS
+
+# their How do I pages, moved from "opened" to these once the owner has seen them pass (D1211); three are journeys that
+# were already there and do the page's task
+BATCH_5 = {
+    "make-a-separate-copy": "model copies", "move-a-model-to-the-archive-database": "model copies",
+    "bring-a-model-back-from-the-archive": "model copies", "split-part-of-a-model": "model copies", "delete-a-model": "model copies",
+    "detach-a-model-from-its-parent": "model family", "give-a-model-a-new-parent": "model family",
+    "upgrade-to-another-framework": "framework move", "make-a-model-of-common-elements": "common elements",
+    "make-a-view": "drawn view of the run's own", "choose-the-stencil": "drawn view of the run's own",
+    "bring-data-in-with-the-guide": "data in", "tag-entities-with-labels": "entity tags",
+    "map-stakeholders": "project stakeholders", "comment-on-an-entity": "requests", "add-documents-to-a-model": "project uploads",
+}
+
 
 # every wizard of Model admin and Project admin offers the run's model or project in its "Run it on" list (owner, 4 Dec
 # 2026, 15:42: "are there tests for every project and model wizard like imprive data quality, right now model list is
@@ -1795,7 +2879,9 @@ def step(page, s: dict, open_route: Callable[..., None], state: dict | None = No
         # metamodel), later on a slower machine (R2.0.1, the laptop's smoke run)
         end = time.time() + timeout / 1000
         while True:
-            el = _field(root, s["select"], bool(s.get("last")))
+            # "sel": a drop-down with no label to find it by (Versions.jsx SidePicker), by a CSS selector (D1211)
+            el = _field(root, s["select"], bool(s.get("last"))) if not s.get("sel") else (
+                root.locator(f"{s['sel']} >> visible=true").first if root.locator(f"{s['sel']} >> visible=true").count() else None)
             pick = None
             if el is not None:
                 opts = el.locator("option").all_inner_texts()
@@ -1882,6 +2968,23 @@ def step(page, s: dict, open_route: Callable[..., None], state: dict | None = No
             if time.time() >= end:
                 return f"the address never matched {s['url']} (it is {page.url})"
             page.wait_for_timeout(300)
+    elif "type" in s:                                 # typed as a person types (19.6, D1206): into a grid's cell, or what has focus
+        if s.get("cell"):                             # the cell under that column's header, in the row (Grid.jsx: a double
+            heads = root.locator("xpath=ancestor::table[1]").locator("thead th")   # click edits it, Enter keeps it)
+            at = next((i for i in range(heads.count()) if heads.nth(i).inner_text().strip().startswith(s["cell"])), -1)
+            if at < 0:
+                return f"no column \"{s['cell']}\""
+            root.locator(":scope > td").nth(at).dblclick()
+            page.wait_for_timeout(400)
+        elif s.get("into"):                           # a rich-text box (RichText.jsx, contentEditable): clicked into first
+            box = root.locator(f"{s['into']} >> visible=true")
+            if not box.count():
+                return f"nothing to type into: {s['into']}"
+            box.first.click()
+        page.keyboard.press("Control+A")
+        page.keyboard.type(str(s["type"]))
+        if s.get("then", "Enter"):                   # "then": "" leaves a rich-text box as typed
+            page.keyboard.press(s.get("then", "Enter"))
     elif "drawio_ready" in s:
         why = _drawio(page, "return !!(ui.eax && cells().some(c => a(c, 'ea_id'))) || 'not set up yet';", True,
                       int(s["drawio_ready"]) or 60000)

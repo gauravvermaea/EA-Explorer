@@ -3,12 +3,12 @@ title: Label entities with tags
 summary: Free labels on entities, to group and filter them.
 group: Working with content
 roles: user
-screen: #/metamodel/{m}/tags
+screen: #/metamodel/{m}/entry
 ---
 
 ## Why do this
 
-Labels group entities in ways the metamodel does not: a programme, a risk theme, a workshop. They let you filter views and the grid by what matters this week.
+Labels group entities in ways the metamodel does not: a programme, a risk theme, a workshop. They let you find and filter entities by what matters this week.
 
 Content work is the everyday heart of architecture: recording what exists and what should, and how it all connects. EA Explorer checks it against the metamodel as you go and keeps it as your change until it is reviewed.
 
@@ -20,15 +20,17 @@ Content work is the everyday heart of architecture: recording what exists and wh
 
 ## Steps
 
-1. Open the model, **Tags**.
-2. Make a tag; add entities to it.
-3. Filter the grid and views by it.
+1. Open the model, **Content › Data entry**, choose the entity type and open an entity's form (**+ In a form** for a new one, **✎ Edit** on an entity's page).
+2. Type the labels in **Tags**, separated by commas (for example cloud, critical); **Save**.
+3. For many entities at once, fill the **Tags** column of the **Grid**; then filter the grid by it.
+
+A model's **Tags** tab is something else: named copies of the whole model (for example Baseline 2026). See [[tag-a-model]].
 
 ## On this screen
 
 **Models**: Every model you can see, and each model's page with its content, views, quality, reports and metamodel. Pick a model from the list or the Model box in the top bar. On a model, the tabs are grouped (Content, Views, Quality, Reports, Metamodel, Manage); ▦ beside your name changes how tabs are shown. Right-click an entity row for Open, Edit, History, Add to a view and more.
 
-- **Tags** (a tab): Tags: named moments of the model you can go back to, compare and restore. 🏷 Tag the model now; compare or download as at a tag.
+- **Data entry** (a tab): Add and change entities one at a time in a form. Choose a type, then + New or open an entity; Save keeps it as your uncommitted change.
+- **Tags** (a field): Words to group and find entities by, separated by commas.
 
-**For example:** Tag 'Baseline 2026' before the transformation starts.
-
+**For example:** Tags 'cloud, critical' on every application moving to the cloud.

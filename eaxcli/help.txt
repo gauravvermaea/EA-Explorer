@@ -67,13 +67,15 @@ $ {eax} clean-restart
 $ {eax} clean-restart laptop --certificate
 $ {eax} clean-restart --wait-all
 
-### clean-restart-full-test [laptop|server] [--certificate|--password] [--no-dev-check] [--risky]
+### clean-restart-full-test [laptop|server] [--certificate|--password] [--no-dev-check] [--risky] [--failed|--new]
 > clean-restart, waits until everything has loaded, then test full. DELETES everything. Does not ask.
 For a test night in one command: clean-restart --wait-all, then up to an hour more for the sample data and the rest
 to load, then test full with the options given (--no-dev-check, --risky and the other test full options). The full
-test runs whatever the wait ended with: a part that did not load shows in its results.
+test runs whatever the wait ended with: a part that did not load shows in its results. With --failed or --new only
+what failed in the last full test, or only what is new since it, runs after the clean restart (test full below).
 $ {eax} clean-restart-full-test
 $ {eax} clean-restart-full-test --no-dev-check
+$ {eax} clean-restart-full-test --failed
 
 ### clean-run [laptop|server] [--certificate|--password] [--wait-all]
 > DELETES everything (databases included), then starts fresh: cleanup --all, init, up. Does not ask.
@@ -574,6 +576,11 @@ and IT Admins.
           Each step runs whatever the one before found; a list of every
           step ends it, and one summary page with a card a step (D825): work/tests/full-<time>/index.html, kept in
           the database too (eax test summary; System Admin > Self-test > Summary). With --ci only the self-test runs.
+          --failed (D1209): only the steps that failed in the last full test (work/tests/full-<time>/summary.json) run
+          again, the self-test as test failed (its failed checks only); each step that passed is listed as passed then,
+          not run. --new: only what is new since the last full test: the dev check, then the self-test's journeys that
+          were not there then (each full test keeps the list in journeys.json beside its summary). Both are for fixing
+          and checking again: a release still needs one whole full test.
           With --suite (other than all), --role, --area, --journey or --pages-only only the dev check and that part of
           the self-test run: no backup and restore test, SonarQube or DR drill.
           --risky adds the risky suite (D927), only on a laptop or an installation marked as a test one: the API and
@@ -825,6 +832,8 @@ $ {eax} test api GET /api/v1/models --as architect
 $ {eax} test watch
 $ {eax} test watch --browser
 $ {eax} test stop 12
+$ {eax} test full --failed
+$ {eax} test full --new
 $ {eax} test failed
 $ {eax} test failed 12 --warnings
 $ {eax} test delete --older-than 30
@@ -1179,6 +1188,9 @@ installation with the demo data, then make the website again (shots does that it
             and project, 5 unless given). When one a picture needs is not loaded it says so and takes none; a page
             still loading is not kept (its old picture stays); it ends with how many were taken, skipped and failed,
             and fails unless every one was taken.
+            --website: the marketing website's pictures instead (D1205): each screen scrolled to what it is for
+            (the ADM cycle on a project's Overview, the heat map, the canvas), without the menus, as JPEGs in
+            docs/site/shots/website/; work/publish-web.ps1 copies them to the website.
   pdfs      the printed guides as PDFs in documents/ (in git), then the website again with them under
             Printed guides (--only: those guides, by id, e.g. 01-overview). Run shots first: the PDFs use its pictures.
             Each guide has its own version: only a guide whose content changed is printed, one version up, as
@@ -1190,6 +1202,7 @@ $ {eax} site build
 $ {eax} site shots --missing
 $ {eax} site shots --wait-samples 30
 $ {eax} site shots --only back-up-now,add-an-entity
+$ {eax} site shots --website
 $ {eax} site pdfs
 $ {eax} site pdfs --only 14-emergency
 $ {eax} site pdfs --all

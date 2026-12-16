@@ -27,6 +27,8 @@ first (sign in, connect your AI); then any area, in any order.
 | [09-deploy-page/](09-deploy-page), [10-website-and-search/](10-website-and-search) | none |
 | [11-other-manual-checks/](11-other-manual-checks) | the test model; `protea-claims-handbook.pdf` with the word KESTREL to search for |
 | [12-workflows/](12-workflows) | the test model: a child merged back, changes flowing down with a clash, two people on one entity, a gap analysis, a document's versions, governance with two people |
+| [13-how-do-i-by-hand/](13-how-do-i-by-hand) | the test model: the How do I pages that need a second person, sign-off by others, a command on the machine, the reporting tool, a database login, a dropped file or an Excel workbook (D1210) |
+| [14-changes-for-everyone/](14-changes-for-everyone) | the test model: the How do I pages that change the installation, or what every project or model starts from, for everyone; each setting put back (D1210) |
 
 The test model, `protea-claims-model.zip` (32 entities, 34 relationships, ArchiMate 4, in EA Explorer's CSV import
 format), is uploaded on a model's Import and export tab. Each folder that needs it has its own copy; the copies are

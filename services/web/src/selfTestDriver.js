@@ -7,7 +7,7 @@
 // checks both sides know the same step kinds.
 
 export const STEP_KINDS = ["open", "click", "click_re", "choose", "fill", "select", "press", "expect", "expect_not", "expect_sel",
-  "upload", "download", "as", "remember", "drawio_ready", "drawio_drop", "drawio", "popup"];
+  "upload", "download", "as", "remember", "drawio_ready", "drawio_drop", "drawio", "popup", "type"];
 const ROWS = "tr, li, fieldset, .chip";
 const UUID = /[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}/gi;
 const LEAVE = /(?:^#\/(break-glass|heartbeat|sql)\b)|logout|sign-?out/i;
@@ -199,7 +199,8 @@ export async function step(f, s0, role, state = {}) {
     el.focus();
     setValue(el, s.value);
   } else if ("select" in s) {
-    const el = field(root, s.select);
+    // "sel": a drop-down with no label to find it by, by a CSS selector (D1211)
+    const el = s.sel ? [...root.querySelectorAll(s.sel)].find(visible) : field(root, s.select);
     if (!el) return `no drop-down "${s.select}"`;
     const o = s.option === "*" ? [...el.options].find((x) => x.value && !x.text.trim().startsWith("("))
       : [...el.options].find((x) => x.text.trim().toLowerCase().startsWith(s.option.toLowerCase()));
@@ -235,6 +236,28 @@ export async function step(f, s0, role, state = {}) {
     const re = new RegExp(s.url);
     if (!(await f.waitFor(() => re.test(f.win().location.href), ms))) return `the address never matched ${s.url}`;
     state.vars[s.remember] = f.win().location.href.match(re)[1];
+  } else if ("type" in s) {
+    // typed as a person types (D1206): into a grid's cell (a double click edits it, Enter keeps it), or what has focus
+    if (s.cell) {
+      const heads = [...(root.closest ? root.closest("table") : root).querySelectorAll("thead th")];
+      const at = heads.findIndex((th) => (th.innerText || "").trim().startsWith(s.cell));
+      if (at < 0) return `no column "${s.cell}"`;
+      root.children[at].dispatchEvent(new (f.win().MouseEvent)("dblclick", { bubbles: true }));
+      await pause(400);
+    }
+    if (s.into) {                       // a rich-text box (RichText.jsx, contentEditable): focused first
+      const box = [...root.querySelectorAll(s.into)].find(visible);
+      if (!box) return `nothing to type into: ${s.into}`;
+      box.focus();
+      box.innerText = String(s.type);
+      box.dispatchEvent(new Event("input", { bubbles: true }));
+      await pause(s.wait || 400);
+      return "";
+    }
+    const el = f.doc().activeElement;
+    if (!el || !/^(INPUT|TEXTAREA)$/.test(el.tagName)) return "nothing to type into";
+    setValue(el, String(s.type));
+    press(f, s.then || "Enter");
   } else if ("drawio_ready" in s || "drawio_drop" in s || "drawio" in s) {
     return "a draw.io step runs headless only (the canvas is another site)";
   } else if ("popup" in s) {

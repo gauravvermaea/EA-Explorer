@@ -122,7 +122,7 @@
  {
   "page": "add-documents-to-a-model",
   "title": "Add documents to a model",
-  "screen": "#/metamodel/{m}/documents",
+  "screen": "#/projects/{p}/otherdocs",
   "file": "add-documents-to-a-model.png"
  },
  {
@@ -350,7 +350,7 @@
  {
   "page": "comment-on-an-entity",
   "title": "Comment on an entity",
-  "screen": "#/search?q=Claims%20Platform",
+  "screen": "#/notifications/new",
   "file": "comment-on-an-entity.png"
  },
  {
@@ -977,7 +977,8 @@
   "page": "relate-an-entity-to-many",
   "title": "Relate an entity to several others at once",
   "screen": "#/search?q=Claims%20Platform",
-  "file": "relate-an-entity-to-many.png"
+  "file": "relate-an-entity-to-many.png",
+  "do": "follow \"Claims Platform\"; tab \"Relations\""
  },
  {
   "page": "remove-a-lost-authenticator",
@@ -1412,7 +1413,7 @@
  {
   "page": "set-a-models-architecture-level",
   "title": "Set a model's architecture level",
-  "screen": "#/metamodel/{m}",
+  "screen": "#/projects/{p}/edit",
   "file": "set-a-models-architecture-level.png"
  },
  {
@@ -1562,7 +1563,7 @@
  {
   "page": "tag-entities-with-labels",
   "title": "Label entities with tags",
-  "screen": "#/metamodel/{m}/tags",
+  "screen": "#/metamodel/{m}/entry",
   "file": "tag-entities-with-labels.png"
  },
  {

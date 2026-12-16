@@ -227,6 +227,7 @@ OVERRIDES = {
              {"key": "--no-sonar", "type": "flag", "required": False},      # full without the SonarQube scan (D823)
              {"key": "--no-dr", "type": "flag", "required": False},         # full without the DR drill (R9.10)
              {"key": "--risky", "type": "flag", "required": False},         # full with the risky suite (D927)
+             {"key": "--failed/--new", "type": "flags", "choices": ["--failed", "--new"], "required": False},   # full: only what failed or is new (D1209)
              {"key": "--film", "type": "flag", "required": False},          # the tutorials filmed, only when asked (D1133)
              {"key": "--keep/--open/--reset", "type": "flags", "choices": ["--keep", "--open", "--reset"], "required": False},   # sonar (R8, D805)
              {"key": "--confirm", "type": "flag-value", "flags": ["--confirm"], "required": False, "placeholder": "installation name"}],

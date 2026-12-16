@@ -147,11 +147,16 @@ def narrowed(rest: list[str]) -> bool:
 
 
 STEP_TIMES: dict[str, tuple[float, float]] = {}   # each step's start and end (owner, 1 Dec 2026, 14:28, D1045)
+AGAIN: dict = {"redo": None, "before": None}       # eax test full --failed: the steps to run again, and that full test (D1209)
 
 
 def full_step(title: str, run) -> tuple[str, bool, str]:
     """One step of the full test: (title, passed, why not); a step that breaks never stops the next one. Its start and
     end are kept in STEP_TIMES for the summary."""
+    if AGAIN["redo"] is not None and title not in AGAIN["redo"]:   # --failed: it passed last time (D1209)
+        from . import full_again
+        say(f"\n=== the full test: {title}: passed last time, not run again")
+        return full_again.not_again(title, AGAIN["before"])
     say(f"\n=== the full test: {title}")
     t0 = time.time()
     try:
@@ -201,6 +206,11 @@ def full_summary(steps: list[tuple[str, bool, str]], began: float | None = None,
             who = os.environ.get("USERNAME") or os.environ.get("USER") or ""
             summary = fullreport.gather(WORK / "tests", began, steps, version=version(), by=who, times=STEP_TIMES)
             folder = fullreport.write(WORK / "tests", summary)
+            try:                                       # the journeys it had: what eax test full --new compares with (D1209)
+                from . import full_again
+                full_again.keep_journeys(folder, ROOT)
+            except Exception as exc:  # noqa: BLE001 - the summary stands without it; --new then asks for a whole run
+                say(f"The list of journeys could not be kept: {exc}", "yellow")
             for line in fullreport.console(summary, str(folder / "failures.md")):    # the two tables (D1158)
                 say(line)
             say(f"The summary page: {folder / 'index.html'} (System admin > Self-test > Summary)")
@@ -751,7 +761,26 @@ def dispatch(command: str, rest: list[str], wait_all: bool) -> None:
                 stack.mark_full_test(True)             # a scheduled backup waits until it has finished (D1014)
                 atexit.register(stack.mark_full_test, False)
             no_sonar, no_dr, no_release = "--no-sonar" in rest, "--no-dr" in rest, "--no-release" in rest
-            part = last and narrowed(rest)            # only part of the self-test: no backup and restore, Sonar or DR
+            # only what failed, or only what is new, since the last full test (D1209)
+            from . import full_again
+            again = "--failed" if "--failed" in rest else "--new" if "--new" in rest else ""
+            rest = [a for a in rest if a not in full_again.FLAGS]
+            before = full_again.last_full(WORK / "tests") if last and again else None
+            if last and again and before is None:
+                raise Failure(f"No full test to go on from in {WORK / 'tests'}: run {EAX} test full once, then {again}.")
+            redo = full_again.failed_steps(before) if again == "--failed" else None
+            if again == "--new":
+                try:
+                    fresh = full_again.new_journeys(before, ROOT)
+                except ValueError as exc:
+                    raise Failure(str(exc)) from exc
+                say(f"Only what is new since {before['_folder'].name}: the dev check, then "
+                    + (f"{len(fresh)} new journey(s): {', '.join(fresh)}." if fresh else "no new journey (the self-test is left out)."))
+                rest += full_again.self_test_args(fresh)
+            if redo is not None:
+                say(f"Only what failed in {before['_folder'].name}: " + (", ".join(sorted(redo)) or "nothing failed") + ".")
+            AGAIN["redo"], AGAIN["before"] = redo, before   # full_step: with --failed, a step that passed is not run again
+            part = last and (narrowed(rest) or again == "--new")   # only part of the self-test: no backup and restore, Sonar or DR
             if part:
                 say("Only part of the self-test was asked for (--suite, --role, --area, --journey or --pages-only): "
                     "the dev check and that part run; the backup and restore test, SonarQube and the DR drill are left out.")
@@ -781,13 +810,20 @@ def dispatch(command: str, rest: list[str], wait_all: bool) -> None:
             stack.backup_helpers()
             failed = None
             t_self = time.time()
+            self_args = [*rest, "--version", version()]
+            if redo is not None:                    # --failed: the self-test's failed checks only (eax test failed)
+                self_args = ["failed", "--version", version()]
+            skip_self = (redo is not None and "self-test" not in redo) or (again == "--new" and "--journey" not in rest)
             try:
-                stack.interactive([*ops, "test"], [*rest, "--version", version()])
+                if not skip_self:
+                    stack.interactive([*ops, "test"], self_args)
             except Failure as exc:
                 failed = exc
             STEP_TIMES["self-test"] = (t_self, time.time())
             if last:
-                steps.append(("self-test", failed is None, str(failed or "")))
+                steps.append(full_again.not_again("self-test", before) if redo is not None and skip_self
+                             else ("self-test", True, "no new journey: not run (--new)") if skip_self
+                             else ("self-test", failed is None, str(failed or "")))
                 # first what tests the site as it runs, then what stops, copies or installs it (owner, 1 Dec 2026, 13:31:
                 # "the tests on the site are done first including mirroring and stuff and we do the backup restore,
                 # deployment new site etc later", D1041)

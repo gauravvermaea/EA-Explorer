@@ -75,15 +75,76 @@ def without_last_brackets(name: str) -> str:
         i -= 1
     return name[:i]
 
+# The marketing website's pictures (D1205; the owner, 16 Dec 2026, 08:57: "The website screenshots are still shwoing
+# tabs for example the ADM project is still showing tabs and not showing ADM wheel"). The How do I pictures above are
+# the top of each screen, which is right for a guide (where to click) and wrong for the website (what it does): there
+# the menus and tabs filled the picture. With --website these are taken instead, each scrolled to what the screen is
+# for (`show`, else the biggest drawing, board or table in the main panel) and cut to the panel, without the app's
+# header: JPEGs in docs/site/shots/website/, which work/publish-web.ps1 copies to the website. Same rules as above:
+# only tabs, links and dialogs ending in ... are opened, nothing is saved.
+WEBSITE_SIZE = (1440, 1000)         # the window: tall enough to leave the header out of a short screen
+WEBSITE_FRAME = (1440, 776)         # the picture: the website's 1100 x 593 frame, larger
+WEBSITE_SHOTS = [
+    {"page": "follow-the-adm-phases", "screen": "#/projects/{p}/home", "show": ".landing"},
+    {"page": "colour-a-view-as-a-heat-map", "screen": "#/metamodel/{m}/views/VP-01/heat"},
+    {"page": "see-the-project-portfolio", "screen": "#/work?tab=projects"},
+    {"page": "fill-in-the-business-model-canvas", "screen": "#/projects/{p}/canvas"},
+    {"page": "design-an-operating-model", "screen": "#/projects/{p}/opmodels", "do": 'compare "Today"'},
+    {"page": "make-a-gap-analysis", "screen": "#/projects/{p}/gaps"},
+    {"page": "map-a-customer-journey", "screen": "#/projects/{p}/journeys"},
+    {"page": "map-stakeholders", "screen": "#/projects/{p}/stakeholders"},
+    {"page": "use-an-industry-pack", "screen": "#/library?kind=reference"},
+    {"page": "set-a-backup-schedule", "screen": "#/admin/backups"},
+    {"page": "see-the-health-of-every-part", "screen": "#/admin/health"},
+]
+for _w in WEBSITE_SHOTS:
+    _w["file"] = _w["page"] + ".jpg"
+
+# what a screen is for, when its row names nothing: the first big drawing, board or table in the main panel
+CONTENT = ("main svg, main canvas, main table, main [class*='canvas'], main [class*='board'], main [class*='grid'], "
+           "main [class*='matrix'], main [class*='journey'], main [class*='heat'], main [class*='wheel'], main .cards")
+
+# scrolls the main panel's content into view and gives the picture's top (CSS pixels): the content a little below the
+# top, never above the main panel (the app's header and menus are left out)
+FRAME_JS = """([show, sel, room]) => {
+  const main = document.querySelector('main') || document.body;
+  const big = (e) => { const r = e.getBoundingClientRect(); return r.width >= 500 && r.height >= 220 && e.offsetParent !== null; };
+  let el = show ? document.querySelector(show) : null;
+  if (!el) el = [...document.querySelectorAll(sel)].find(big) || null;
+  const target = el || main;
+  const top = target.getBoundingClientRect().top + window.scrollY - (el ? room : 0);
+  window.scrollTo(0, Math.max(0, top));
+  const mainTop = main.getBoundingClientRect().top;
+  return { found: !!el, y: Math.max(0, mainTop) };
+}"""
+
+
+def website_rows() -> list[dict]:
+    """The website's pictures, as rows like screens.json's (page, screen, file, do), with `show`."""
+    return [dict(w) for w in WEBSITE_SHOTS]
+
+
+def frame(page, row: dict) -> tuple[dict, bool]:
+    """Scrolls to what the screen is for and gives the clip for the picture, and whether it was found."""
+    got = page.evaluate(FRAME_JS, [row.get("show") or "", CONTENT, 70])
+    page.wait_for_timeout(500)
+    w, h = WEBSITE_FRAME
+    y = min(float(got.get("y") or 0), WEBSITE_SIZE[1] - h)
+    return {"x": 0, "y": max(0.0, y), "width": w, "height": h}, bool(got.get("found"))
+
+
 def args(argv: list[str]) -> dict:
     """--only a,b (those pages), --missing (only pictures not taken yet), --width and --height (the window),
-    --wait-samples N (minutes to wait for the demo model and project, R16.1)."""
-    out = {"only": set(), "missing": False, "width": 1280, "height": 800, "wait_samples": 5}
+    --wait-samples N (minutes to wait for the demo model and project, R16.1), --website (the marketing website's
+    pictures, D1205)."""
+    out = {"only": set(), "missing": False, "width": 1280, "height": 800, "wait_samples": 5, "website": False}
     i = 0
     while i < len(argv):
         a = argv[i]
         if a == "--missing":
             out["missing"] = True
+        elif a == "--website":
+            out["website"] = True
         elif a in ("--only", "--width", "--height", "--wait-samples") and i + 1 < len(argv):
             i += 1
             # names by commas or spaces: PowerShell passes an unquoted a,b as "a b" (2 Dec 2026)
@@ -91,7 +152,7 @@ def args(argv: list[str]) -> dict:
                                             else int(argv[i]))
         else:
             raise SystemExit(f"Not understood: {a}. Usage: site_shots [--only PAGE,PAGE] [--missing] [--width N] "
-                             "[--height N] [--wait-samples MINUTES]")
+                             "[--height N] [--wait-samples MINUTES] [--website]")
         i += 1
     return out
 
@@ -330,10 +391,16 @@ def main(argv: list[str]) -> int:
     opts = args(argv)
     folder = SRC / "shots"
     listed = folder / "screens.json"
-    if not listed.is_file():
+    if opts["website"]:   # the marketing website's pictures (D1205): their own list, folder and window
+        every = website_rows()
+        folder = folder / "website"
+        folder.mkdir(parents=True, exist_ok=True)
+        opts["width"], opts["height"] = WEBSITE_SIZE
+    elif not listed.is_file():
         print(f"No {listed}: run python tools/build_website.py first (eax site build).")
         return 1
-    every = json.loads(listed.read_text(encoding="utf-8"))
+    else:
+        every = json.loads(listed.read_text(encoding="utf-8"))
     unknown = unknown_pages(every, opts["only"])
     if unknown:
         print(f"No How do I page called {', '.join(sorted(unknown))}: nothing taken. The names are the pages' file names, "
@@ -441,7 +508,13 @@ def main(argv: list[str]) -> int:
                 say(f"  failed {r['file']}: still loading after what it opened; the picture is not kept (R16.1)")
             else:
                 try:
-                    page.screenshot(path=str(folder / r["file"]), full_page=False)
+                    if opts["website"]:   # scrolled to what the screen is for, cut to the main panel (D1205)
+                        clip, found = frame(page, r)
+                        if not found:
+                            say(f"    {r['file']}: nothing big to show found; the top of the main panel is shown")
+                        page.screenshot(path=str(folder / r["file"]), clip=clip, type="jpeg", quality=88)
+                    else:
+                        page.screenshot(path=str(folder / r["file"]), full_page=False)
                     taken += 1
                     say(f"  {r['file']}  {address}{'  ' + r['do'] if r.get('do') else ''}  ({time.time() - t0:.1f}s)")
                 except Exception as exc:  # noqa: BLE001

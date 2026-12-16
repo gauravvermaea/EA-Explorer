@@ -68,6 +68,17 @@ def _manual(why: str) -> dict:
     return {"how": "manual", "why": why}
 
 
+def _by_hand(step: str) -> dict:
+    """Done by hand, in the manual test pack (D1210; owner, 16 Dec 2026, 09:46 and 09:47: what needs a person or cannot be
+    done unattended, and what changes the installation for everyone, is a manual test, never an automated one)."""
+    why = (PEOPLE if step.startswith(("12-", "13-")) else EVERYONE)
+    return _manual(f"manual test {step} (manual-tests/cases.py, System admin > Self-test > Manual tests): {why}")
+
+
+PEOPLE = "it needs a second person, a command on the machine, another site or a file written by hand"
+EVERYONE = "it changes the installation, or what every project or model starts from, for everyone"
+
+
 def _j(name: str) -> dict:
     return {"how": "journey", "journey": name}
 
@@ -78,6 +89,7 @@ UPDATES = "eax test upgrade, eax test release-pack and eax test lifecycle (D1194
 MIRROR = "eax test site-mirror (the site pairing both ways, with the simulator)"
 MCP = "the MCP suite: every tool an AI assistant calls, called over HTTP with the run's data"
 API = "the API suite: every endpoint as every role, allowed and refused"
+COMMANDS = "the commands suite (eax test commands, D1208): eax status, eax status problems, eax errors <code> and eax access admins run for real, their words checked"
 SELF = "the self-test itself: this run"
 
 PAGES: dict[str, dict] = {
@@ -88,8 +100,8 @@ PAGES: dict[str, dict] = {
     "delete-an-entity": _j("entity: made, retired, restored, deleted"),
     "add-a-relationship": _screen("#/search?q=Claims%20Platform", "architect"),
     "relate-an-entity-to-many": _screen("#/search?q=Claims%20Platform", "architect"),
-    "comment-on-an-entity": _screen("#/search?q=Claims%20Platform", "architect"),
-    "tag-entities-with-labels": _screen("#/metamodel/{m}/tags", "architect"),
+    "comment-on-an-entity": _screen("#/notifications/new", "architect"),   # no comments on entities: a request (D1207)
+    "tag-entities-with-labels": _screen("#/metamodel/{m}/entry", "architect"),   # the Tags field, not the Tags tab (D1207)
     "roll-an-entity-back": _screen("#/search?q=Claims%20Platform", "architect"),
     "see-an-entitys-network": _view("#/metamodel/{m}/graph"),
     "find-and-merge-duplicates": _j("quality and duplicates: find and merge"),
@@ -109,16 +121,16 @@ PAGES: dict[str, dict] = {
     "set-up-a-grid-column": _screen("#/metamodel/{m}/grid", "architect"),
     "start-a-metamodel-draft": _screen("#/model-admin/drafts", "model-admin"),
     "review-a-metamodel-draft": _screen("#/model-admin/drafts", "model-admin"),
-    "build-a-metamodel-in-excel": _screen("#/model-admin/wizards?wizard=new", "library-admin"),
+    "build-a-metamodel-in-excel": _by_hand("13-20"),
     "download-a-metamodel": _screen("#/model-admin/wizards?wizard=spec", "model-admin"),
-    "make-a-model-from-a-metamodel-workbook": _screen("#/model-admin/wizards?wizard=new", "library-admin"),
+    "make-a-model-from-a-metamodel-workbook": _by_hand("13-20"),
     "upgrade-to-another-framework": _screen("#/model-admin/wizards?wizard=upgrade", "model-admin"),
     "add-a-quality-rule": _screen("#/metamodel/{m}/quality", "model-admin"),
     "set-how-quality-is-measured": _screen("#/metamodel/{m}/quality", "model-admin"),
     "run-the-data-quality-wizard": _screen("#/model-admin/wizards?wizard=quality", "model-admin"),
     "see-a-models-quality-score": _view("#/metamodel/{m}/quality", "model-admin"),
     "see-failing-checks": _view("#/metamodel/{m}/checks", "model-admin"),
-    "silence-a-check": _screen("#/admin/alerts", "super-admin"),
+    "silence-a-check": _by_hand("14-05"),
     "see-quality-across-models": _view("#/admin/quality", "super-admin"),
     "add-your-own-kpi": _screen("#/metamodel/{m}/kpis", "model-admin"),
     "see-the-model-kpis": _view("#/metamodel/{m}/kpis"),
@@ -150,14 +162,14 @@ PAGES: dict[str, dict] = {
     "move-a-model-to-the-archive-database": _screen("#/archive", "model-admin"),
     "reactivate-a-model": _screen("#/model-admin/wizards?wizard=archive", "model-admin"),
     "delete-a-model": _screen("#/model-admin/wizards?wizard=delete", "model-admin"),
-    "hand-over-a-model": _screen("#/model-admin/wizards?wizard=hand", "model-admin"),
-    "give-people-roles-on-a-model": _screen("#/metamodel/{m}/people", "model-admin"),
-    "set-a-models-architecture-level": _screen("#/metamodel/{m}", "model-admin"),
+    "hand-over-a-model": _by_hand("13-06"),
+    "give-people-roles-on-a-model": _by_hand("13-04"),
+    "set-a-models-architecture-level": _screen("#/projects/{p}/edit", "super-admin"),   # the project's Depth (D1207)
     "set-a-models-icon": _screen("#/metamodel/{m}", "model-admin"),
     "pin-a-model-or-project": _screen("#/work?tab=models", "architect"),
     "download-a-model-package": _screen("#/model-admin/wizards?wizard=download", "model-admin"),
     "upload-a-model-package": _screen("#/model-admin/wizards?wizard=upload", "model-admin"),
-    "add-documents-to-a-model": _screen("#/metamodel/{m}/documents", "architect"),
+    "add-documents-to-a-model": _screen("#/projects/{p}/otherdocs", "super-admin"),   # kept in the project (D1207)
     # ---------------------------------------------------------------- views, drawing and reports
     "make-a-view": _screen("#/metamodel/{m}/views/custom", "architect"),
     "open-a-standard-view": _view("#/metamodel/{m}/views/standard"),
@@ -170,8 +182,8 @@ PAGES: dict[str, dict] = {
     "choose-the-stencil": _screen("#/metamodel/{m}/views/custom", "architect"),
     "save-a-picture-as-a-drawn-view": _j("open in draw.io: a picture read only, exported, saved as a drawn view"),
     "export-a-drawn-view": _j("open in draw.io: a picture read only, exported, saved as a drawn view"),
-    "open-a-standard-report": _view("#/metamodel/{m}/reports", "report-viewer"),
-    "read-a-dashboard": _view("#/metamodel/{m}/reports", "report-viewer"),
+    "open-a-standard-report": _by_hand("13-16"),
+    "read-a-dashboard": _by_hand("13-16"),
     "build-your-own-report": _screen("#/metamodel/{m}/designer", "architect"),
     "use-a-view-as-project-evidence": _screen("#/metamodel/{m}/views/VP-01", "architect"),
     # ---------------------------------------------------------------- loading and taking data out
@@ -183,9 +195,9 @@ PAGES: dict[str, dict] = {
     "accept-a-delivery": _j("import: upload a delivery, accept, undo"),
     "undo-a-load": _j("import: upload a delivery, accept, undo"),
     "decline-a-delivery": _screen("#/metamodel/{m}/import/deliveries", "model-admin"),
-    "fill-in-a-delivery-template": _screen("#/metamodel/{m}/import", "super-admin"),
+    "fill-in-a-delivery-template": _by_hand("13-18"),
     "set-up-a-delivery-source": _screen("#/metamodel/{m}/import/deliveries", "model-admin"),
-    "drop-a-file-in-the-import-folder": _screen("#/metamodel/{m}/import/deliveries", "super-admin"),
+    "drop-a-file-in-the-import-folder": _by_hand("13-19"),
     "read-a-model-in-excel": _suite("the OData check: the feed read as Excel and Power BI read it (D972)"),
     "read-a-model-in-power-bi": _suite("the OData check: the feed read as Excel and Power BI read it (D972)"),
     "read-an-odata-feed-from-another-system": _suite("the OData check (D972) and the API's discovery checks"),
@@ -209,7 +221,7 @@ PAGES: dict[str, dict] = {
     "repeat-a-step": _screen("#/projects/{p}/steps", "super-admin"),
     "set-the-projects-scope": _screen("#/projects/{p}/charter", "super-admin"),
     "add-models-to-a-project": _j("new project's model from scratch: Create empty"),
-    "give-people-roles-on-a-project": _screen("#/projects/{p}/edit", "super-admin"),
+    "give-people-roles-on-a-project": _by_hand("13-05"),
     "add-a-task": _j("project tasks: add one, change its status, delete it"),
     "set-task-statuses": _screen("#/projects/{p}/tasks", "super-admin"),
     "add-key-questions": _j("project key questions: ask one, take it out"),
@@ -217,7 +229,7 @@ PAGES: dict[str, dict] = {
     "add-a-standard": _j("project standards: add one, find it, take it out"),
     "add-a-principle-to-a-project": _j("project principles: add one, take it out"),
     "refine-a-principle": _screen("#/projects/{p}/principles", "super-admin"),
-    "principles-library": _screen("#/project-admin/principles", "super-admin"),
+    "principles-library": _by_hand("14-15"),
     "add-a-stakeholder": _j("project stakeholders: add one, open it, take it out"),
     "map-stakeholders": _screen("#/projects/{p}/stakeholders", "super-admin"),
     "see-the-projects-organisation": _j("project organisation: add a person, find them, take them out"),
@@ -239,9 +251,9 @@ PAGES: dict[str, dict] = {
     "approve-a-project-charter": _screen("#/projects/{p}/charter", "super-admin"),
     "see-the-project-report": _j("project tabs that show: the report's CSV, the library's search, a phase opened"),
     "see-the-project-portfolio": _view("#/work?tab=projects", "super-admin"),
-    "save-a-project-as-a-template": _screen("#/project-admin?wizard=as-template", "super-admin"),
-    "change-a-project-template": _screen("#/project-admin/templates", "super-admin"),
-    "make-a-library-project": _screen("#/project-admin/libprojects", "super-admin"),
+    "save-a-project-as-a-template": _by_hand("14-18"),
+    "change-a-project-template": _by_hand("14-17"),
+    "make-a-library-project": _by_hand("14-18"),
     "build-a-projects-repository": _screen("#/project-admin?wizard=repo", "super-admin"),
     # ---------------------------------------------------------------- documents and deliverables
     "add-a-document-from-a-template": _screen("#/projects/{p}/library", "super-admin"),
@@ -251,35 +263,35 @@ PAGES: dict[str, dict] = {
     "see-earlier-versions-of-a-document": _screen("#/projects/{p}/content", "super-admin"),
     "organise-project-documents-in-folders": _screen("#/projects/{p}/otherdocs", "super-admin"),
     "upload-project-files": _j("project uploads: upload a file, replace it, read its versions, delete it"),
-    "upload-a-document-template": _screen("#/project-admin/library", "super-admin"),
+    "upload-a-document-template": _by_hand("14-16"),
     "mark-a-template-not-needed": _screen("#/projects/{p}/library", "super-admin"),
     "see-the-content-framework": _view("#/projects/{p}/content", "super-admin"),
     "open-a-deliverable": _view("#/projects/{p}/phases", "super-admin"),
-    "approve-a-deliverable": _screen("#/projects/{p}/signoff", "super-admin"),
-    "record-a-sign-off": _screen("#/projects/{p}/signoff", "super-admin"),
-    "send-a-sign-off-link": _screen("#/projects/{p}/signoff", "super-admin"),
-    "request-publishing": _screen("#/model-admin/wizards?wizard=request-publish", "library-admin"),
-    "approve-and-publish": _screen("#/model-admin/wizards?wizard=publish", "library-admin"),
+    "approve-a-deliverable": _by_hand("13-09"),
+    "record-a-sign-off": _by_hand("13-10"),
+    "send-a-sign-off-link": _by_hand("13-08"),
+    "request-publishing": _by_hand("14-20"),
+    "approve-and-publish": _by_hand("14-20"),
     # ---------------------------------------------------------------- governance, the repository and the board
     "log-a-governance-record": _j("project governance: log a decision, open it, take it out"),
     "add-a-kind-of-governance-record": _screen("#/projects/{p}/governance", "super-admin"),
     "read-the-governance-log": _view("#/governance", "report-viewer"),
-    "accept-a-record-as-the-board": _screen("#/repository/board", "report-viewer"),
+    "accept-a-record-as-the-board": _by_hand("12-13"),
     "run-a-compliance-review": _screen("#/project-admin?wizard=compliance", "super-admin"),
     "see-the-architecture-board": _view("#/repository/board", "report-viewer"),
     "use-the-architecture-repository": _view("#/repository"),
     "see-the-skills-repository": _j("TOGAF skills: on my profile, then by role"),
     "change-your-profile-and-skills": _j("TOGAF skills: on my profile, then by role"),
-    "add-to-the-reference-library": _screen("#/reference-library", "library-admin"),
-    "promote-a-model-to-the-library": _screen("#/model-admin/wizards?wizard=promote", "library-admin"),
-    "withdraw-a-library-model": _screen("#/model-admin/wizards?wizard=withdraw", "library-admin"),
+    "add-to-the-reference-library": _by_hand("14-19"),
+    "promote-a-model-to-the-library": _by_hand("14-20"),
+    "withdraw-a-library-model": _by_hand("14-20"),
     "use-an-industry-pack": _j("industry packs from GitHub: every source checked, each pack's state listed"),
     # ---------------------------------------------------------------- surveys, requests and notifications
     "design-a-survey": _j("survey: make, send, answer, Excel"),
     "send-a-survey": _j("survey: make, send, answer, Excel"),
     "answer-a-survey": _j("survey: make, send, answer, Excel"),
     "read-survey-results": _j("survey: make, send, answer, Excel"),
-    "collect-data-from-people": _screen("#/model-admin/wizards?wizard=collect", "model-admin"),
+    "collect-data-from-people": _by_hand("13-11"),
     "send-a-request-to-someone": _j("requests: a note to yourself, started, commented"),
     "see-your-requests-and-notifications": _view("#/notifications"),
     "see-what-waits-for-your-approval": _view("#/notifications/received", "report-viewer"),
@@ -313,10 +325,10 @@ PAGES: dict[str, dict] = {
     "schedule-a-command": _j("admin: banner and a schedule, put back"),
     "use-the-command-centre": _view("#/admin/commands", "super-admin"),
     "see-the-health-of-every-part": _view("#/admin/health", "super-admin"),
-    "see-every-problem-from-the-machine": _view("#/admin/health", "super-admin"),
-    "find-what-an-error-code-means": _view("#/admin/health", "super-admin"),
-    "acknowledge-an-alert": _screen("#/admin/alerts", "super-admin"),
-    "set-up-alerts": _screen("#/admin/alerts", "super-admin"),
+    "see-every-problem-from-the-machine": _suite(COMMANDS),   # a command on the machine (D1208)
+    "find-what-an-error-code-means": _suite(COMMANDS),   # a command on the machine (D1208)
+    "acknowledge-an-alert": _by_hand("13-21"),
+    "set-up-alerts": _by_hand("14-05"),
     "see-the-containers": _view("#/admin/containers", "super-admin"),
     "see-the-databases": _view("#/admin/databases", "super-admin"),
     "see-the-estate": _view("#/admin/estate", "super-admin"),
@@ -325,38 +337,38 @@ PAGES: dict[str, dict] = {
     "see-what-ea-explorer-uses": _view("#/admin/footprint", "super-admin"),
     "read-the-logs": _view("#/admin/logs", "super-admin"),
     "check-database-integrity": _j("database integrity: checked now, nothing fixed"),
-    "run-sql": _screen("#/admin/sql", "super-admin"),
+    "run-sql": _by_hand("13-15"),
     "size-the-installation": _j("sizing: an estimate made, not saved"),
-    "tune-the-installation": _screen("#/admin/optimisation", "super-admin"),
-    "switch-a-service-on-or-off": _screen("#/admin/system", "super-admin"),
+    "tune-the-installation": _by_hand("14-07"),
+    "switch-a-service-on-or-off": _by_hand("14-11"),
     "restart-everything": _suite("eax test commands (every safe eax command) and the full test's clean restart"),
-    "set-application-settings": _screen("#/admin/application", "super-admin"),
+    "set-application-settings": _by_hand("14-04"),
     "export-settings": _j("settings export: every part exported to a file"),
-    "import-settings": _screen("#/admin/settings-transfer", "super-admin"),
-    "set-what-survives-a-reset": _screen("#/admin/persist", "super-admin"),
-    "set-the-branding": _screen("#/admin/branding", "super-admin"),
-    "follow-a-setup-guide": _view("#/admin/setup", "super-admin"),
-    "list-the-administrators": _view("#/admin/setup", "super-admin"),
+    "import-settings": _by_hand("14-09"),
+    "set-what-survives-a-reset": _by_hand("14-08"),
+    "set-the-branding": _by_hand("14-03"),
+    "follow-a-setup-guide": _by_hand("13-17"),
+    "list-the-administrators": _suite(COMMANDS),   # a command on the machine (D1208)
     "finish-the-first-run-setup": _manual("only on a new installation's first start; the release test's basic install "
                                           "goes through it"),
     # ---------------------------------------------------------------- people, access and security
     "see-who-has-a-role": _view("#/admin/users", "super-admin"),
-    "give-someone-an-installation-role": _screen("#/admin/users", "super-admin"),
-    "add-a-person-in-keycloak": _screen("#/admin/users", "super-admin"),
-    "map-a-keycloak-role": _screen("#/admin/users/mapping", "super-admin"),
+    "give-someone-an-installation-role": _by_hand("13-03"),
+    "add-a-person-in-keycloak": _by_hand("13-02"),
+    "map-a-keycloak-role": _by_hand("13-07"),
     "map-directory-groups-to-roles": _manual("needs a directory (Entra ID, LDAP) to map from"),
-    "unlock-an-administrator": _screen("#/admin/setup", "super-admin"),
-    "reset-an-administrators-password": _screen("#/admin/setup", "super-admin"),
-    "remove-a-lost-authenticator": _screen("#/admin/setup", "super-admin"),
+    "unlock-an-administrator": _by_hand("13-12"),
+    "reset-an-administrators-password": _by_hand("13-13"),
+    "remove-a-lost-authenticator": _by_hand("13-14"),
     "turn-on-multi-factor-sign-in": _manual("needs an authenticator app on a phone"),
     "sign-in-with-break-glass": _suite("the browser suite's break-glass page, in a browser of its own (R3.13)"),
-    "set-the-ip-allow-list": _screen("#/admin/security", "super-admin"),
-    "limit-who-can-reach-ea-explorer": _screen("#/admin/security", "super-admin"),
+    "set-the-ip-allow-list": _by_hand("14-10"),
+    "limit-who-can-reach-ea-explorer": _by_hand("14-10"),
     "put-in-your-certificate": _manual("needs a certificate from a real authority"),
     "upload-your-certificate": _manual("needs a certificate from a real authority"),
-    "rotate-everything": _screen("#/admin/secrets", "super-admin"),
-    "rotate-one-secret": _screen("#/admin/secrets", "super-admin"),
-    "schedule-rotation": _screen("#/admin/secrets", "super-admin"),
+    "rotate-everything": _by_hand("14-14"),
+    "rotate-one-secret": _by_hand("14-13"),
+    "schedule-rotation": _by_hand("14-12"),
     # ---------------------------------------------------------------- backups, DR, sites and updates
     "back-up-now": _suite(BACKUPS),
     "back-up-a-project": _suite(BACKUPS),
@@ -377,7 +389,7 @@ PAGES: dict[str, dict] = {
     "connect-to-another-site": _suite(MIRROR),
     "update-to-a-new-release": _suite(UPDATES),
     "roll-back-an-update": _suite("eax test lifecycle: the way back from a DR pack (D1198)"),
-    "choose-update-channels": _screen("#/admin/updates", "super-admin"),
+    "choose-update-channels": _by_hand("14-06"),
     "update-on-windows": _suite(UPDATES + " (on Windows)"),
     "make-a-release-pack": _suite("eax test release-pack (D1196)"),
     "install-from-a-release-pack": _suite("eax test release-pack (D1196)"),

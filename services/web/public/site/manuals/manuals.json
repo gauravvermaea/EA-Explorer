@@ -66,30 +66,30 @@
    "title": "Administrator guide for models",
    "audience": "Model Admins",
    "purpose": "Looking after models: creating them, their metamodels, who may work on them, versions, tags and merging, data quality, and the model wizards, with a step-by-step How do I for each task.",
-   "file": "EA-Explorer-07-model-admin-v3.pdf",
-   "bytes": 6821936,
-   "version": 3,
-   "date": "8 Dec 2026"
+   "file": "EA-Explorer-07-model-admin-v4.pdf",
+   "bytes": 6827382,
+   "version": 4,
+   "date": "16 Dec 2026"
   },
   {
    "id": "08-project-admin",
    "title": "Administrator guide for projects",
    "audience": "Project Admins",
    "purpose": "Setting up and running architecture projects: kinds of projects, templates and bases, the ADM cycle, charters, people, governance, deliverables and sign-off, surveys and maturity, with a step-by-step How do I for each task.",
-   "file": "EA-Explorer-08-project-admin-v4.pdf",
-   "bytes": 10520625,
-   "version": 4,
-   "date": "8 Dec 2026"
+   "file": "EA-Explorer-08-project-admin-v5.pdf",
+   "bytes": 10522851,
+   "version": 5,
+   "date": "16 Dec 2026"
   },
   {
    "id": "09-architects",
    "title": "Architects' guide",
    "audience": "Practising architects",
    "purpose": "The everyday work of an architect in EA Explorer: finding and changing content, committing it, views and reports, bringing data in and taking it out, stakeholders and key questions, and working in projects, with a step-by-step How do I for each task.",
-   "file": "EA-Explorer-09-architects-v4.pdf",
-   "bytes": 13287608,
-   "version": 4,
-   "date": "8 Dec 2026"
+   "file": "EA-Explorer-09-architects-v5.pdf",
+   "bytes": 13294735,
+   "version": 5,
+   "date": "16 Dec 2026"
   },
   {
    "id": "10-industry-expert",
@@ -146,10 +146,10 @@
    "title": "EAX command guide",
    "audience": "Anyone who runs EA Explorer from the machine",
    "purpose": "The eax command, in full: how it is used, what each group of commands does, and every command with its options and examples, as `eax help` gives them.",
-   "file": "EA-Explorer-15-eax-commands-v5.pdf",
-   "bytes": 644617,
-   "version": 5,
-   "date": "15 Dec 2026"
+   "file": "EA-Explorer-15-eax-commands-v6.pdf",
+   "bytes": 648130,
+   "version": 6,
+   "date": "16 Dec 2026"
   },
   {
    "id": "16-jenkins",
@@ -256,10 +256,10 @@
    "title": "Security and performance testing guide",
    "audience": "Super Admins and IT Admins who test that EA Explorer is safe and quick, and developers who fix what they find",
    "purpose": "The four tests that check EA Explorer is safe and quick: the security suite, the attack test that tries to break it with tools kept up to date, the SonarQube scan of the code, and the benchmark under load; how to run each, read its results, fix or accept a finding in writing, and run it again.",
-   "file": "EA-Explorer-26-security-and-performance-testing-v5.pdf",
-   "bytes": 555323,
-   "version": 5,
-   "date": "15 Dec 2026"
+   "file": "EA-Explorer-26-security-and-performance-testing-v6.pdf",
+   "bytes": 558210,
+   "version": 6,
+   "date": "16 Dec 2026"
   },
   {
    "id": "27-project-types",
@@ -296,20 +296,20 @@
    "title": "The Architect's Bible, Part 1: In a project",
    "audience": "Practising architects and Lead Architects, and the Project Admins who support them",
    "purpose": "The practising architect's work in a project, in the order it is done: setting the project up, then each phase of the TOGAF ADM taught in our own words and done on screen, with every screen an architect uses in a project.",
-   "file": "EA-Explorer-30-architects-bible-1-project-v3.pdf",
-   "bytes": 12871743,
-   "version": 3,
-   "date": "8 Dec 2026"
+   "file": "EA-Explorer-30-architects-bible-1-project-v4.pdf",
+   "bytes": 12872462,
+   "version": 4,
+   "date": "16 Dec 2026"
   },
   {
    "id": "31-architects-bible-2-model",
    "title": "The Architect's Bible, Part 2: In a model",
    "audience": "Practising architects, Committers and the Model Admins who support them",
    "purpose": "The architect's work on the architecture content itself: finding, changing and committing it, the metamodel, views and drawing, versions and tags, data quality, reports, and bringing data in and out, with every screen an architect uses in a model.",
-   "file": "EA-Explorer-31-architects-bible-2-model-v2.pdf",
-   "bytes": 12350116,
-   "version": 2,
-   "date": "8 Dec 2026"
+   "file": "EA-Explorer-31-architects-bible-2-model-v3.pdf",
+   "bytes": 12356720,
+   "version": 3,
+   "date": "16 Dec 2026"
   },
   {
    "id": "32-architects-bible-3-library-and-ai",

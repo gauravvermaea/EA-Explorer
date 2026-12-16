@@ -1,9 +1,9 @@
 ---
 title: Set a model's architecture level
-summary: Strategic, segment, capability or transition: where it sits in the repository.
+summary: Strategic, segment, capability or transition: set by the projects the model is in.
 group: Models
 roles: model-admin
-screen: #/metamodel/{m}
+screen: #/projects/{p}/edit
 ---
 
 ## Why do this
@@ -16,15 +16,18 @@ A model's life has stages: started, worked on, copied or split, handed over, loc
 
 **The goal:** A model sits at the right level of the Architecture Landscape.
 
-> **Before you start** You need the Model Admin role on the model.
+> **Before you start** You need to be able to edit the project the model is in.
 
 ## Steps
 
-1. Open the model and its properties.
-2. Choose the level.
-3. **Save**; it is listed under that level in the Architecture Repository.
+1. A model has no level of its own: it takes the level of each project it is in. Open the project, **✎ Edit**, its **Scope**.
+2. Choose the **Depth**: Strategic, Segment or Capability; **Save**. Every model in the project is listed under that level in the Architecture Repository (a model in several projects shows under each).
+3. For **Transition**, give the model the transition role in the project's **Models**.
 
 ## On this screen
 
-**Models**: Every model you can see, and each model's page with its content, views, quality, reports and metamodel. Pick a model from the list or the Model box in the top bar. On a model, the tabs are grouped (Content, Views, Quality, Reports, Metamodel, Manage); ▦ beside your name changes how tabs are shown. Right-click an entity row for Open, Edit, History, Add to a view and more.
+**Projects**: Architecture projects: each runs one ADM cycle or a piece of architecture work with its models, people, deliverables and sign-off. Open a project; its tabs are grouped as Overview, Plan, Business, Architecture, Governance and Documents. + New project starts the guided wizard.
 
+- **Depth** (a field): The level of detail of the project's architecture: Strategic, Segment or Capability. Its models are listed under that level.
+
+**For example:** A Claims segment project: its models show under Segment architectures.

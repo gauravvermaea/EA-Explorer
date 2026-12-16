@@ -24,7 +24,7 @@ RESULTS = ("Pass", "Fail", "Blocked", "Not run")
 FOLDERS = {"00": "00-setup", "01": "01-discovery", "02": "02-site-mirror", "03": "03-dr", "04": "04-monte-carlo",
            "05": "05-ai-mcp", "06": "06-scenario-planning", "07": "07-upgrade", "08": "08-cloud", "09": "09-deploy-page",
            "10": "10-website-and-search", "11": "11-other-manual-checks",
-           "12": "12-workflows"}
+           "12": "12-workflows", "13": "13-how-do-i-by-hand", "14": "14-changes-for-everyone"}
 
 
 def cases() -> dict:

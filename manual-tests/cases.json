@@ -1104,6 +1104,276 @@
      "expect": "No '(12 ...)' model or project is left; tester-two is gone; Model Admin and Projects are as you noted in 00 Setup."
     }
    ]
+  },
+  {
+   "area": "13 How do I by hand",
+   "about": "The How do I pages no automated test can do unattended (19.6, D1210; owner, 16 Dec 2026, 09:46: \"anything that has to be done manually or needs a person or cant be done unattened, remove them from batch and add them to manual test\"): a second person in Keycloak, sign-off by other people, a command on the machine that shows a password, the reporting tool, a database login, a file written into a folder on the machine, and workbooks filled in Excel. Each step names the How do I page it follows. You need a second person (two browsers, or a normal and an InPrivate window) and a phone with an authenticator app. Folder 13-how-do-i-by-hand: the test model.",
+   "steps": [
+    {
+     "id": "13-01",
+     "do": "Set up: Model Admin › New model 'Protea Claims (13 by hand)', ArchiMate 4 metamodel. Open it › Import and export › Upload 13-how-do-i-by-hand\\protea-claims-model.zip; accept the upload and commit it with the note 'test data'.",
+     "data": "13-how-do-i-by-hand\\protea-claims-model.zip",
+     "expect": "The preview shows 32 entities (7 applications, 3 nodes, 4 capabilities, 4 processes, 3 roles, 4 data objects, 6 work packages, 1 plateau) and 34 relationships, no problem rows; after the commit the model holds them and its change log has the commit."
+    },
+    {
+     "id": "13-02",
+     "do": "Set up: Project Admin › Start a blank project 'Protea (13 by hand)' with the model 'Protea Claims (13 by hand)'. In Keycloak (System Admin › Users and roles › Keycloak) add a person 'tester-three' with a temporary password (How do I: Add a person in Keycloak).",
+     "data": "",
+     "expect": "The project opens with the model; tester-three appears in System Admin › Users and roles."
+    },
+    {
+     "id": "13-03",
+     "do": "In Keycloak open tester-three › Role mapping › Assign role: user (How do I: Give someone a role on the installation). tester-three signs in, in the second browser.",
+     "data": "",
+     "expect": "tester-three is asked for a new password, then sees the start page; System Admin › Users and roles shows the role, from Keycloak."
+    },
+    {
+     "id": "13-04",
+     "do": "Model 'Protea Claims (13 by hand)' › People: search tester-three; Make Architect; then Remove all, then Make Architect again (How do I: Give people roles on a model).",
+     "data": "",
+     "expect": "tester-three can change content in the model after a refresh; with the role taken away the model's content is read only for them."
+    },
+    {
+     "id": "13-05",
+     "do": "Project 'Protea (13 by hand)' › ✎ Edit › People and sign-off: give tester-three access as Architect, and make tester-three a sign-off person for phase A; Save the changes (How do I: Give people roles on a project).",
+     "data": "",
+     "expect": "tester-three sees the project; phase A lists tester-three as its sign-off person."
+    },
+    {
+     "id": "13-06",
+     "do": "Model Admin › Wizards › Hand over, on 'Protea Claims (13 by hand)': tester-three in as a Model Admin, keep yourself; Confirm. Then hand it back: tester-three out (How do I: Hand a model over).",
+     "data": "",
+     "expect": "The model's People tab shows tester-three as Model Admin, then not; the model always keeps at least one Model Admin; the change log has both."
+    },
+    {
+     "id": "13-07",
+     "do": "In Keycloak make a group 'ea-13' and put tester-three in it. System Admin › Users and roles › Map a Keycloak role: the group 'ea-13' gives Report Viewer; Save (How do I: Map a Keycloak role). tester-three signs out and in again. Then remove the mapping.",
+     "data": "",
+     "expect": "After signing in again tester-three has Report Viewer (from the group); after the mapping is removed and another sign-in, not."
+    },
+    {
+     "id": "13-08",
+     "do": "Sign-off: project 'Protea (13 by hand)' › Phases › A › ⬆ Add a document 'Vision (13)' as a Deliverable with any small file; Send for approval; in the pop-up copy the link (How do I: Send someone a sign-off link). Give the link to tester-three.",
+     "data": "",
+     "expect": "The pop-up says the signers are told and shows the link; tester-three's notifications list the request."
+    },
+    {
+     "id": "13-09",
+     "do": "As tester-three: open the link (signing in first); read the document; Approve, with a comment (How do I: Approve or reject a deliverable).",
+     "data": "",
+     "expect": "The request shows approved by tester-three, with the comment; the document's state is approved."
+    },
+    {
+     "id": "13-10",
+     "do": "Add a second document 'Vision (13) v2' to phase A, Send for approval; then as yourself on Sign-off › Record a decision with evidence…: signer tester-three, Approved, a comment, the evidence file (any PDF or email file); Record it (How do I: Record a sign-off decision).",
+     "data": "",
+     "expect": "The decision shows 'recorded by' you with the evidence's name; the evidence opens."
+    },
+    {
+     "id": "13-11",
+     "do": "Model Admin › Wizards › Collect data from people, on 'Protea Claims (13 by hand)': Application Component, its description, from tester-three, due next week; Send (How do I: Collect data from people). As tester-three: open the request, download the workbook, fill two descriptions, upload it.",
+     "data": "",
+     "expect": "Your review lists tester-three's two changes as a commit request; committing them puts the descriptions in the model."
+    },
+    {
+     "id": "13-12",
+     "do": "On the machine: sign in as tester-three with a wrong password six times, so Keycloak locks the account; then run .\\eax access unlock tester-three (How do I: Unlock an administrator).",
+     "data": "",
+     "expect": "Before: tester-three is told the account is locked. After the command: tester-three signs in at once with the right password."
+    },
+    {
+     "id": "13-13",
+     "do": "On the machine: .\\eax access reset-password tester-three (How do I: Reset an administrator's password). Read the temporary password on the screen only; give it to tester-three by hand.",
+     "data": "",
+     "expect": "The password shows on the screen and in no log or file; tester-three signs in with it and must choose a new one."
+    },
+    {
+     "id": "13-14",
+     "do": "tester-three sets up an authenticator (the phone's app) at sign-in. Then on the machine: .\\eax access mfa-off tester-three (How do I: Remove a lost authenticator).",
+     "data": "",
+     "expect": "At the next sign-in tester-three is asked to set up an authenticator again; the old code is refused."
+    },
+    {
+     "id": "13-15",
+     "do": "System Admin › SQL: sign in with the read-only database login (.\\eax logins shows it, on the screen only); pick the database 'ea'; SELECT name FROM core.models ORDER BY name; Run; Export CSV (How do I: Run a SQL query).",
+     "data": "",
+     "expect": "The rows list the models, 'Protea Claims (13 by hand)' among them; the CSV downloads; a change statement is refused for the read-only login."
+    },
+    {
+     "id": "13-16",
+     "do": "Model 'Protea Claims (13 by hand)' › Reports › Reports: open a standard report, for example the application portfolio (How do I: Open a standard report); in the reporting tool filter it and click a chart (How do I: Read a dashboard).",
+     "data": "",
+     "expect": "The reporting tool opens signed in, on this model's data; the filter and the click narrow what is shown."
+    },
+    {
+     "id": "13-17",
+     "do": "System Admin › Setup: pick a guide (for example a server install); Give your values: the server's name and folders; copy a command; download the guide (How do I: Follow a setup guide).",
+     "data": "",
+     "expect": "Every command shows your values; the downloaded guide holds them."
+    },
+    {
+     "id": "13-18",
+     "do": "Model › Import and export › Download sheets: tick Application Component, Empty template; build and download (How do I: Fill in a delivery template). In Excel add two rows 'Folder app 13 A' and 'Folder app 13 B', keeping the columns and drop-downs as they are; save.",
+     "data": "",
+     "expect": "The template has the columns and drop-downs but no rows; Excel keeps the drop-downs."
+    },
+    {
+     "id": "13-19",
+     "do": "Import and export › Deliveries › + Add a source 'Folder (13)'; on the machine copy the filled workbook into its folder (deliveries\\<model>\\folder-13\\incoming, shown on its panel); Take dropped files (How do I: Drop a file in the import folder).",
+     "data": "",
+     "expect": "The file becomes a delivery waiting for review with the two rows; accepting it adds them (or Decline, saying why)."
+    },
+    {
+     "id": "13-20",
+     "do": "Model Admin › Wizards › Model from a metamodel workbook: download the empty template (How do I: Build a metamodel in Excel); fill Model, Domains (one), Types (two), Allowed relationships (one); upload it; read the checks; New model, blank, 'Model (13) from a workbook' (How do I: Make a model from a metamodel workbook).",
+     "data": "",
+     "expect": "The checks list what it will make with no errors; the new model's metamodel has exactly the two types and the relationship."
+    },
+    {
+     "id": "13-21",
+     "do": "System Admin › Running › Alerts: add a check of your own: Key 'test-13', Kind An address answers (ms), Address https://localhost (or this site), Warning at 1, Critical at 100000; Add the check. Wait two minutes; open the alert; Acknowledge (How do I: Acknowledge an alert). Then Remove the check.",
+     "data": "",
+     "expect": "The check goes to WARNING and alerts; acknowledged, it shows who and when; removed, it is gone from the list."
+    },
+    {
+     "id": "13-22",
+     "do": "Clean up: Model Admin › 'Model (13) from a workbook' › Delete... (type its name; a package of it is saved first); Model Admin › 'Protea Claims (13 by hand)' › Delete... (type its name; a package of it is saved first); the project 'Protea (13 by hand)' › About › Back up and restore › Move to the archive; in Keycloak delete tester-three and the group 'ea-13'; delete the downloaded and filled workbooks and the CSV.",
+     "data": "",
+     "expect": "No '(13 ...)' model, project, person or group is left; Model Admin and Projects are as you noted in 00 Setup."
+    }
+   ]
+  },
+  {
+   "area": "14 Changes for everyone",
+   "about": "The How do I pages whose task changes the installation, or what every project or model starts from, for everyone: never done by an automated test (owner, 16 Dec 2026, 09:47: \"Dont test the things that are going to change for everyone remove them from testing in automated manner. Put them also in manual test suite\"; D1210). Do them on a test installation, or when nobody else is working, and note each setting before you change it: each step puts it back. Folder 14-changes-for-everyone: the test model.",
+   "steps": [
+    {
+     "id": "14-01",
+     "do": "Set up: Model Admin › New model 'Protea Claims (14 everyone)', ArchiMate 4 metamodel. Open it › Import and export › Upload 14-changes-for-everyone\\protea-claims-model.zip; accept the upload and commit it with the note 'test data'.",
+     "data": "14-changes-for-everyone\\protea-claims-model.zip",
+     "expect": "The preview shows 32 entities (7 applications, 3 nodes, 4 capabilities, 4 processes, 3 roles, 4 data objects, 6 work packages, 1 plateau) and 34 relationships, no problem rows; after the commit the model holds them and its change log has the commit."
+    },
+    {
+     "id": "14-02",
+     "do": "Set up: note the branding, the application settings, the alert levels and who is told, the update channels, the persisted settings, the allowed addresses and the secrets schedule as they are now (a screenshot of each page will do). System Admin › Settings import and export › Export everything (keep the file).",
+     "data": "",
+     "expect": "You have the file and the notes; nothing is changed yet."
+    },
+    {
+     "id": "14-03",
+     "do": "System Admin › Settings › Branding: upload a logo, pick a theme; Save (How do I: Set the logo and themes). Check the standard look link still gives the standard look. Put the logo and theme back as noted.",
+     "data": "",
+     "expect": "Every page shows the logo and theme; the standard look still works; afterwards the branding is as it was."
+    },
+    {
+     "id": "14-04",
+     "do": "System Admin › Settings › Application settings: change one setting (for example the session timeout); Save (How do I: Set the application settings); then put it back.",
+     "data": "",
+     "expect": "The new value applies (said on the page); afterwards it is as noted."
+    },
+    {
+     "id": "14-05",
+     "do": "System Admin › Running › Alerts: change a check's warning level and who is told; Save (How do I: Set up alerts). Silence the same check for 30 minutes (How do I: Silence a check during planned work). Put the levels back.",
+     "data": "",
+     "expect": "The levels show changed; the check shows silenced until the time and alerts again after it; afterwards the levels are as noted."
+    },
+    {
+     "id": "14-06",
+     "do": "System Admin › Updates › Repository and channels: paste the public git link, tick rc as well as prod; Save (How do I: Choose where releases come from). Put the channels back.",
+     "data": "",
+     "expect": "Check for updates lists the release candidates too; afterwards the channels are as noted."
+    },
+    {
+     "id": "14-07",
+     "do": "System Admin › Running › Optimisation: read each suggestion; apply one you agree with (How do I: Tune the installation). Note what it changed; undo it if it is not wanted.",
+     "data": "",
+     "expect": "The suggestion is marked applied; the installation runs on; the measurement after shows the effect."
+    },
+    {
+     "id": "14-08",
+     "do": "System Admin › Running › Persist: read what is kept over a reset; untick one item; Save (How do I: Set what survives a reset). Tick it again.",
+     "data": "",
+     "expect": "The page shows the item as not kept, then kept again."
+    },
+    {
+     "id": "14-09",
+     "do": "System Admin › Settings import and export › Import: choose the file exported at the start; read every difference; tick one; Import; then Undo (How do I: Import settings from a file).",
+     "data": "",
+     "expect": "The differences are those you changed and put back (or none); the import keeps a safety copy; Undo puts it back."
+    },
+    {
+     "id": "14-10",
+     "do": "System Admin › Security › Allowed addresses: on the admin list add your own address with a name and why; Save (How do I: Set who may reach EA Explorer by address; Limit who can reach EA Explorer). From another machine or a phone open System Admin. Then empty the admin list again.",
+     "data": "",
+     "expect": "Your machine still opens System Admin; the other one is refused at once, without a restart; with the list empty again both open it."
+    },
+    {
+     "id": "14-11",
+     "do": "System Admin › System settings: switch a service you can spare off (for example OCR, if on), then on again (How do I: Switch a service on or off).",
+     "data": "",
+     "expect": "When a restart is needed you are asked first; the service shows off, then on and healthy."
+    },
+    {
+     "id": "14-12",
+     "do": "System Admin › Secrets › Schedule: one time, in an hour; Save (How do I: Rotate passwords and keys on a schedule); then take the schedule away before it runs.",
+     "data": "",
+     "expect": "The schedule shows the time and the maintenance warning to come; afterwards no schedule."
+    },
+    {
+     "id": "14-13",
+     "do": "Take a backup first (Back up now). System Admin › Secrets: find the reporting tool's password; Rotate; confirm (How do I: Rotate one password or key).",
+     "data": "",
+     "expect": "What uses it restarts; Reports opens and signs in afterwards; no password is shown or logged."
+    },
+    {
+     "id": "14-14",
+     "do": "System Admin › Secrets › Rotate all; read and accept the maintenance warning; restart when asked (on Windows: .\\eax secrets rotate --all --restart) (How do I: Rotate every password and key).",
+     "data": "",
+     "expect": "Everything comes back; every part signs in (eax status is all up); the break-glass sign-in and the MCP connector work with their new secrets."
+    },
+    {
+     "id": "14-15",
+     "do": "Project Admin › Principles: add a principle 'Principle (14)' with a statement, rationale and implications; Save (How do I: Look after the principles library). Take it out again.",
+     "data": "",
+     "expect": "It is in the library and a project can add it; afterwards it is gone."
+    },
+    {
+     "id": "14-16",
+     "do": "Project Admin › Project content template library › Upload a template: any small file, for a deliverable of phase A (How do I: Upload your own document template). Then delete it.",
+     "data": "",
+     "expect": "A project's Template library offers it for phase A; afterwards it is gone."
+    },
+    {
+     "id": "14-17",
+     "do": "Project Admin › Project templates › Change a project template: change one decision of a copy you make of a template, 'Template (14)'; Save (How do I: Change a project template). Then delete the copy.",
+     "data": "",
+     "expect": "New projects from 'Template (14)' have the change; projects made before do not; afterwards it is gone."
+    },
+    {
+     "id": "14-18",
+     "do": "Set up a project to work with: Project Admin › Start a blank project 'Protea (14 everyone)' with the model 'Protea Claims (14 everyone)'. Project Admin › Wizards › Save a project as a template: the project, 'Template (14) saved' (How do I: Save a project as a template); then Project library › Make a project a library project: the project, 'Library (14)' (How do I: Make a library project); then no longer a library project, with a reason.",
+     "data": "",
+     "expect": "The template is offered for new projects; the library project is listed in the project library, then not."
+    },
+    {
+     "id": "14-19",
+     "do": "Enterprise Repository › Reference library: A new page 'Reference (14)' with a short text; Save (How do I: Add to the enterprise reference library). Then delete it.",
+     "data": "",
+     "expect": "Projects can link it; afterwards it is gone."
+    },
+    {
+     "id": "14-20",
+     "do": "Model Admin › Wizards › Promote to the library: 'Protea Claims (14 everyone)', library name 'Library model (14)', reference (How do I: Promote a model to the library). Request publishing, saying what changed (How do I: Ask for a library model to be published); as a Library Admin › Approve and publish › Publish (How do I: Approve and publish a library model). Then Withdraw from the library, with a reason (How do I: Withdraw a library model).",
+     "data": "",
+     "expect": "The draft becomes a published library model others can start from; withdrawn, nobody can start a new model from it and models made from it keep working."
+    },
+    {
+     "id": "14-21",
+     "do": "Clean up: Model Admin › 'Library model (14)' › Delete... (type its name; a package of it is saved first); Model Admin › 'Protea Claims (14 everyone)' › Delete... (type its name; a package of it is saved first); the project 'Protea (14 everyone)' › About › Back up and restore › Move to the archive; delete 'Template (14) saved'; check every setting noted at the start is as it was (Settings import and export › Import of the starting file shows no differences); delete the exported file.",
+     "data": "",
+     "expect": "No '(14 ...)' model, project, template or page is left and every setting is as it was before."
+    }
+   ]
   }
  ]
 }

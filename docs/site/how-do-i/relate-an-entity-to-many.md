@@ -4,6 +4,7 @@ summary: Many relationships of one type in one go.
 group: Working with content
 roles: user
 screen: #/search?q=Claims%20Platform
+do: follow "Claims Platform"; tab "Relations"
 ---
 
 ## Why do this
@@ -20,13 +21,15 @@ Content work is the everyday heart of architecture: recording what exists and wh
 
 ## Steps
 
-1. Open the entity; **Relate to**.
-2. Pick the type, then tick the other entities.
-3. **Save**.
+1. Open the entity, its **Relations** tab; **+ Relationship**.
+2. Choose the relationship and the type at the other end; search for an entity by name or ID, click it and **Add**. The dialog stays open, listing what was added: choose the next one and **Add** again.
+3. **Done** when you have them all; each is your change until committed.
 
 ## On this screen
 
 **Search**: Find anything: entities in every model you can read, by name, ID, description, tag or value. Type at least two letters; narrow by model or type; open a result to go to it.
 
 - **Relations** (a tab): The entity's relationships. Add a relationship; open the related entity.
+- **+ Relationship** (a pop-up): Choose the relationship and the type at the other end, find an entity and Add; it stays open for the next one; Done.
 
+**For example:** Claims Platform serves ten business processes, added one after another in one dialog.
