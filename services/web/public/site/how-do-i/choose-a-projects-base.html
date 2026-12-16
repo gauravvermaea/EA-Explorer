@@ -4,12 +4,12 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Choose a project&#x27;s base · EA Explorer</title>
-<meta name="description" content="The models a project starts from, and the tag each is taken at.">
+<meta name="description" content="The base project it derives from, and taking or skipping what the base offers.">
 <link rel="canonical" href="https://gauravvermaea.github.io/EA-Explorer/how-do-i/choose-a-projects-base.html">
 <meta property="og:type" content="website">
 <meta property="og:site_name" content="EA Explorer">
 <meta property="og:title" content="Choose a project&#x27;s base · EA Explorer">
-<meta property="og:description" content="The models a project starts from, and the tag each is taken at.">
+<meta property="og:description" content="The base project it derives from, and taking or skipping what the base offers.">
 <meta property="og:url" content="https://gauravvermaea.github.io/EA-Explorer/how-do-i/choose-a-projects-base.html">
 <link rel="stylesheet" href="../assets/site.css">
 <link rel="stylesheet" href="../assets/themes.css">
@@ -33,22 +33,24 @@
   <article>
     <h1>Choose a project&#x27;s base</h1>
     <p class="who">For: Project Admin</p><p class="page-tools"><button type="button" class="print">Print or save as PDF</button></p>
-    <p class="summary">The models a project starts from, and the tag each is taken at.</p>
+    <p class="summary">The base project it derives from, and taking or skipping what the base offers.</p>
     
     <figure class="shot"><img src="../shots/choose-a-projects-base.png" alt="The screen: Choose a project&#x27;s base" loading="lazy"><figcaption>The screen: <code>#/projects/{p}/base</code></figcaption></figure>
     <nav class="toc" aria-label="On this page"><strong>On this page</strong><ul><li><a href="#why-do-this">Why do this</a></li><li><a href="#steps">Steps</a></li><li><a href="#on-this-screen">On this screen</a></li></ul></nav>
     
     <h2 id="why-do-this">Why do this</h2>
-<p>The base is what the project builds on: the models and the tag each is taken at. Starting from a tagged moment means the baseline does not shift under the project while others keep changing the live model. See <a href="../concepts/versions-tags-and-merging.html">Versions, tags and merging</a>.</p>
+<p>The base is what the project derives from: the Organisation base, another base or a library project. A base's principles and standards bind the projects below it, and its steps and charter are where a project starts. When the base changes, what is new or changed is offered to the project to take or skip, so projects keep up without being overwritten.</p>
 <p>A project carries one pass of the ADM from vision to sign-off. Each task here is one of the steps along that route, and the project keeps them together so the whole story can be read later.</p>
-<p><strong>In TOGAF terms:</strong> The baseline the ADM phases start from, taken at a fixed point. See <a href="../concepts/ea-explorer-and-togaf.html">EA Explorer and the TOGAF Standard</a>.</p>
-<p><strong>The goal:</strong> The project starts from the right models at the right moment.</p>
-<blockquote class="before"><p><strong>Before you start</strong> You need the Project Admin or Lead Architect role.</p></blockquote>
+<p><strong>In TOGAF terms:</strong> The Architecture Capability and its framework, tailored once and inherited by each project. See <a href="../concepts/ea-explorer-and-togaf.html">EA Explorer and the TOGAF Standard</a>.</p>
+<p><strong>The goal:</strong> The project derives from the right base and has what the base holds.</p>
+<blockquote class="before"><p><strong>Before you start</strong> You need the Project Admin or Lead Architect role; changing the base itself is a Super Admin's.</p></blockquote>
 <h2 id="steps">Steps</h2>
-<ol><li>Open the project, <strong>Plan › Base</strong>.</li><li>Pick each model and the tag it is taken at.</li><li><strong>Save</strong>.</li></ol>
+<ol><li>Open the project, <strong>Plan › Base</strong>: the chain of bases above the project.</li><li>Under <strong>Offered from</strong> the base, <strong>Take</strong> or <strong>Skip</strong> each new or changed principle, standard and step (mandatory ones cannot be skipped), or <strong>Take everything</strong>.</li><li>To derive from another base, a Super Admin chooses it in <strong>Derive from</strong>; <strong>Change (Super Admin)</strong>.</li></ol>
+<p>The models the project works on, and the tag a model is taken at, are on its <strong>Models</strong> tab. See <a href="../how-do-i/add-models-to-a-project.html">Add models to a project</a>.</p>
 <h2 id="on-this-screen">On this screen</h2>
 <p><strong>Projects</strong>: Architecture projects: each runs one ADM cycle or a piece of architecture work with its models, people, deliverables and sign-off. Open a project; its tabs are grouped as Overview, Plan, Business, Architecture, Governance and Documents. + New project starts the guided wizard.</p>
-<ul><li><strong>Base</strong> (a tab): What the project starts from: the baseline models and their tags. Choose the models the project builds on and the moment (tag) they are taken from.</li></ul>
+<ul><li><strong>Base</strong> (a tab): What the project derives from: the chain of bases, and what the base offers to take or skip.</li></ul>
+<p><strong>For example:</strong> The Organisation base adds a mandatory security standard: it is offered to every project below it, to take.</p>
     
     
   </article>
