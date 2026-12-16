@@ -44,3 +44,5 @@ documentation/
 lite/dist/
 lite/build/
 lite/.venv-tray/
+# the marketing website's pictures (eax site shots --website, D1205): copied to EA-Explorer-Web, not kept here
+docs/site/shots/website/
