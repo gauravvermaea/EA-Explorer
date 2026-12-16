@@ -4,12 +4,12 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Set a model&#x27;s architecture level · EA Explorer</title>
-<meta name="description" content="Strategic, segment, capability or transition: where it sits in the repository.">
+<meta name="description" content="Strategic, segment, capability or transition: set by the projects the model is in.">
 <link rel="canonical" href="https://gauravvermaea.github.io/EA-Explorer/how-do-i/set-a-models-architecture-level.html">
 <meta property="og:type" content="website">
 <meta property="og:site_name" content="EA Explorer">
 <meta property="og:title" content="Set a model&#x27;s architecture level · EA Explorer">
-<meta property="og:description" content="Strategic, segment, capability or transition: where it sits in the repository.">
+<meta property="og:description" content="Strategic, segment, capability or transition: set by the projects the model is in.">
 <meta property="og:url" content="https://gauravvermaea.github.io/EA-Explorer/how-do-i/set-a-models-architecture-level.html">
 <link rel="stylesheet" href="../assets/site.css">
 <link rel="stylesheet" href="../assets/themes.css">
@@ -33,9 +33,9 @@
   <article>
     <h1>Set a model&#x27;s architecture level</h1>
     <p class="who">For: Model Admin</p><p class="page-tools"><button type="button" class="print">Print or save as PDF</button></p>
-    <p class="summary">Strategic, segment, capability or transition: where it sits in the repository.</p>
+    <p class="summary">Strategic, segment, capability or transition: set by the projects the model is in.</p>
     
-    <figure class="shot"><img src="../shots/set-a-models-architecture-level.png" alt="The screen: Set a model&#x27;s architecture level" loading="lazy"><figcaption>The screen: <code>#/metamodel/{m}</code></figcaption></figure>
+    <figure class="shot"><img src="../shots/set-a-models-architecture-level.png" alt="The screen: Set a model&#x27;s architecture level" loading="lazy"><figcaption>The screen: <code>#/projects/{p}/edit</code></figcaption></figure>
     <nav class="toc" aria-label="On this page"><strong>On this page</strong><ul><li><a href="#why-do-this">Why do this</a></li><li><a href="#steps">Steps</a></li><li><a href="#on-this-screen">On this screen</a></li></ul></nav>
     
     <h2 id="why-do-this">Why do this</h2>
@@ -43,11 +43,13 @@
 <p>A model's life has stages: started, worked on, copied or split, handed over, locked or frozen at key moments, archived when done. Each stage has its wizard, and each asks before it changes anything.</p>
 <p><strong>In TOGAF terms:</strong> The Architecture Landscape in the Architecture Repository: the models at strategic, segment, capability and transition levels. See <a href="../concepts/ea-explorer-and-togaf.html">EA Explorer and the TOGAF Standard</a>.</p>
 <p><strong>The goal:</strong> A model sits at the right level of the Architecture Landscape.</p>
-<blockquote class="before"><p><strong>Before you start</strong> You need the Model Admin role on the model.</p></blockquote>
+<blockquote class="before"><p><strong>Before you start</strong> You need to be able to edit the project the model is in.</p></blockquote>
 <h2 id="steps">Steps</h2>
-<ol><li>Open the model and its properties.</li><li>Choose the level.</li><li><strong>Save</strong>; it is listed under that level in the Architecture Repository.</li></ol>
+<ol><li>A model has no level of its own: it takes the level of each project it is in. Open the project, <strong>✎ Edit</strong>, its <strong>Scope</strong>.</li><li>Choose the <strong>Depth</strong>: Strategic, Segment or Capability; <strong>Save</strong>. Every model in the project is listed under that level in the Architecture Repository (a model in several projects shows under each).</li><li>For <strong>Transition</strong>, give the model the transition role in the project's <strong>Models</strong>.</li></ol>
 <h2 id="on-this-screen">On this screen</h2>
-<p><strong>Models</strong>: Every model you can see, and each model's page with its content, views, quality, reports and metamodel. Pick a model from the list or the Model box in the top bar. On a model, the tabs are grouped (Content, Views, Quality, Reports, Metamodel, Manage); ▦ beside your name changes how tabs are shown. Right-click an entity row for Open, Edit, History, Add to a view and more.</p>
+<p><strong>Projects</strong>: Architecture projects: each runs one ADM cycle or a piece of architecture work with its models, people, deliverables and sign-off. Open a project; its tabs are grouped as Overview, Plan, Business, Architecture, Governance and Documents. + New project starts the guided wizard.</p>
+<ul><li><strong>Depth</strong> (a field): The level of detail of the project's architecture: Strategic, Segment or Capability. Its models are listed under that level.</li></ul>
+<p><strong>For example:</strong> A Claims segment project: its models show under Segment architectures.</p>
     
     
   </article>
