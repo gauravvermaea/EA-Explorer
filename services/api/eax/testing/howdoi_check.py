@@ -36,10 +36,11 @@ ROLE = {"user": "architect", "executive": "report-viewer", "project-admin": "sup
 
 def _view(route: str, role: str = "architect") -> dict:   # noqa: ARG001 - the page's role, kept to read; run as the Super Admin
     """A page whose task is to look: its screen opens as the role, with its heading; outside System admin (whose screens
-    show the installation's own problems in red, which are not the screen's) no error box either."""
+    show the installation's own problems in red, which are not the screen's) no read refused and said in red (a red
+    box alone is often the screen's advice: full test of 15 Dec 2026)."""
     steps = [{"open": route}, {"expect_sel": "main h1, main h2, main [role=tablist]"}]
     if not route.startswith("#/admin/"):
-        steps.append({"absent_sel": "main .status.bad"})
+        steps.append({"no_load_error": True})
     return {"how": "view", "role": "super-admin", "steps": steps}
 
 
@@ -47,11 +48,11 @@ def _screen(route: str, role: str) -> dict:   # noqa: ARG001 - the page's role, 
     """The page's task screen (its "screen:" line, the route its pictures are taken on), opened as its role (the first
     of its roles as a test role; since 15 Dec 2026, 11:34, every page runs as the Super Admin: "Do all the tests as
     super admin. If tested elsewhere skip them"): the screen shows something (a heading, tabs, a form or a table) and, outside System
-    admin, no error box (D1200; owner, 15 Dec 2026, 10:57: "There should be nothing left in how do i tests"). Reported as
+    admin, no read refused and said in red (D1200; owner, 15 Dec 2026, 10:57: "There should be nothing left in how do i tests"). Reported as
     opened: the task itself is done on the screens only by the pages marked journey or steps."""
     steps = [{"open": route}, {"expect_sel": "main h1, main h2, main h3, main [role=tablist], main form, main table"}]
     if not route.startswith("#/admin/"):
-        steps.append({"absent_sel": "main .status.bad"})
+        steps.append({"no_load_error": True})
     return {"how": "view", "role": "super-admin", "steps": steps}
 
 

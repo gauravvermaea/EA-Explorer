@@ -42,6 +42,10 @@ filled from the run's ids, and {$name}, filled from a "remember" step of the sam
                                              click's): what a role may not do is not offered to it (D1026)
   {"absent_sel": "css"}                      nothing visible matches (an error box on a screen opened by a How do I
                                              page, D1199); headless only
+  {"no_load_error": true}                    the screen read without a refusal: opened again and watched, it fails only
+                                             when an API read is answered 400 or more AND a red box shows (a red
+                                             box alone is often the screen's own advice, "Target state: at least 1
+                                             model", "10 overdue for contact"; full test of 15 Dec 2026); headless only
   "last": true on a fill or select           the last visible field with that label, not the first: a row just added
                                              under others (the project's people, D1026)
 A refused check (the role that may not): {"open": route, "disabled_or_absent": "button text"}: the button is missing or
@@ -61,7 +65,7 @@ Record = Callable[..., None]
 
 STEP_KINDS = ["open", "click", "click_re", "choose", "fill", "select", "press", "expect", "expect_not", "expect_sel",
               "upload", "download", "as", "remember", "drawio_ready", "drawio_drop", "drawio", "popup", "answer", "absent",
-              "absent_sel"]
+              "absent_sel", "no_load_error"]
 DIALOG = "[role=dialog]"
 
 # the drawn-view journey's checks inside draw.io (D583): a shape bound to an entity, found by the name it shows
@@ -89,6 +93,7 @@ JOURNEYS: list[dict] = [
          {"open": "#/service-desk/ask", "expect": "What is it about?"},
          {"click": "Something else"},
          {"fill": "A short title", "value": "self_test_{sid} desk {role}"},
+         {"fill": "What you need", "value": "self_test_{sid} what is needed"},   # the "other" type's required field (0082)
          {"click": "Send to the Super Admins"},
          {"expect": "asked for this", "timeout": 30000},
          {"expect": "self_test_{sid} desk {role}"},
@@ -259,20 +264,22 @@ JOURNEYS: list[dict] = [
     # 19.5 (D1199; owner, 14 Dec 2026: "opening existing viewpoints and creating new viewpoints ... name collision ...
     # Making a copy of the viewpoint and then updating it"): a built-in viewpoint opened in each of its shapes, copied,
     # a taken code refused in the dialog, the copy changed, then deleted
+    # written from Views.jsx, the Views tab's Standard views (the full test of 15 Dec 2026: the first version was written
+    # from Viewpoints.jsx, which no screen shows; #/metamodel/<m>/viewpoints opens the model with no tab)
     {"name": "viewpoints: open one, copy it, a taken code refused, change the copy, delete it", "smoke": False,
      "roles": ["super-admin"],
-     "refused": {"role": "architect", "open": "#/metamodel/{m}/viewpoints", "disabled_or_absent": "+ New viewpoint"},
+     "refused": {"role": "architect", "open": "#/metamodel/{m}/views/standard", "disabled_or_absent": "+ New standard view"},
      "steps": [
-         {"open": "#/metamodel/{m}/viewpoints", "expect": "VP-01"},
+         {"open": "#/metamodel/{m}/views/standard", "expect": "VP-01", "timeout": 60000},
          {"click": "VP-01"},
-         {"expect": "Copy"},
+         {"expect": "Copy for everyone"},
          {"click": "Catalog"}, {"click": "Heat map"}, {"click": "Matrix"}, {"click": "Relationships"}, {"click": "Diagram"},
-         {"click": "Copy", "exact": True, "opens": DIALOG},
+         {"click": "Copy for everyone", "opens": DIALOG},
          {"fill": "Code", "value": "OVP-T{sid}", "within": DIALOG},
          {"fill": "Name", "value": "Self-test viewpoint {sid}", "within": DIALOG},
          {"click": "Save", "exact": True, "within": DIALOG},
          {"expect": "Self-test viewpoint {sid}", "timeout": 30000},
-         {"click": "Copy", "exact": True, "opens": DIALOG},                     # the same code again: refused, said
+         {"click": "Copy for everyone", "opens": DIALOG},                       # the same code again: refused, said
          {"fill": "Code", "value": "OVP-T{sid}", "within": DIALOG},
          {"click": "Save", "exact": True, "within": DIALOG},
          {"expect_sel": "[role=dialog] .status.bad", "timeout": 30000},
@@ -283,7 +290,7 @@ JOURNEYS: list[dict] = [
          {"expect": "Self-test viewpoint {sid} changed", "timeout": 30000},
          {"click": "Edit", "exact": True, "opens": DIALOG},
          {"click": "Delete", "exact": True, "within": DIALOG},
-         {"expect": "VP-01", "timeout": 30000},
+         {"expect": "Standard views", "timeout": 30000},
          {"expect_not": "Self-test viewpoint {sid}", "timeout": 5000},
      ]},
     # 19.5 (D1199; owner, 15 Dec 2026, 09:52: "In your UI testing also add ability to fetch external industry packs"): the
@@ -797,7 +804,7 @@ PROJECT_JOURNEYS: list[dict] = [
     # ReplaceDialog, VersionsDialog): uploaded, replaced (version 2, the first kept), its versions read, deleted
     {"name": "project uploads: upload a file, replace it, read its versions, delete it", "smoke": False,
      "roles": ["super-admin"],
-     "refused": {"role": _RV, "open": "#/projects/{p}/otherdocs", "disabled_or_absent": "⬆ Upload files"},
+     "why_no_refusal": "anyone on the project uploads, Stakeholders too (D461, other_uploads.py); replacing and deleting are the uploader's, the Project Admin's, the Lead Architect's or a Super Admin's (the API suite)",
      "steps": [
          {"open": "#/projects/{p}/otherdocs", "expect": "Uploaded by the project"},
          {"click": "⬆ Upload files"},
@@ -816,7 +823,7 @@ PROJECT_JOURNEYS: list[dict] = [
          {"click": "Close", "exact": True, "within": ".ed-dialog"},
          {"click": "Delete", "exact": True, "row": "self_test_{sid} upload {role}"},
          {"click": "Delete", "exact": True, "within": ".ed-dialog"},
-         {"expect_not": "self_test_{sid} upload {role}", "timeout": 15000},
+         {"expect": "self_test_{sid} upload {role} deleted.", "timeout": 15000},   # the screen's own message (it names it)
      ]},
     {"name": "project tasks: add one, change its status, delete it", "smoke": False, "roles": ["architect"],
      "refused": {"role": _RV, "open": "#/projects/{p}/tasks", "disabled_or_absent": "＋ Add", "exact": True},
@@ -1822,6 +1829,21 @@ def step(page, s: dict, open_route: Callable[..., None], state: dict | None = No
         loc = root.locator(f"{s['absent_sel']} >> visible=true")
         if loc.count():
             return f"{s['absent_sel']} shows: {loc.first.inner_text()[:200]}"
+    elif "no_load_error" in s:                        # a read refused and said in red (not the screen's own advice)
+        bad: list[str] = []
+
+        def _bad(r, out=bad):
+            if "/api/" in r.url and r.status >= 400:
+                out.append(f"{r.request.method} {r.url.split('?')[0]}: {r.status}")
+        page.on("response", _bad)
+        try:
+            page.reload()
+            page.wait_for_timeout(int(s.get("wait", 3000)))
+        finally:
+            page.remove_listener("response", _bad)
+        loc = root.locator("main .status.bad >> visible=true")
+        if bad and loc.count():
+            return f"{'; '.join(bad[:3])}, and the screen says: {loc.first.inner_text()[:200]}"
     elif "expect" in s:
         _shows(root, s["expect"], timeout)
     elif "expect_not" in s:

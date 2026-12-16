@@ -57,9 +57,9 @@ def test_the_pages_run_as_journeys_with_the_runs_ids():
     assert js and all(j["name"].startswith("how do i: ") for j in js)
     kpis = next(j for j in js if j["name"] == "how do i: see-the-model-kpis")
     assert kpis["steps"][0] == {"open": "#/metamodel/m1/kpis"} and kpis["role"] == "super-admin"   # every page as the Super Admin (owner, 15 Dec 2026, 11:34)
-    assert {"absent_sel": "main .status.bad"} in kpis["steps"]                # no error box on the screen
+    assert {"no_load_error": True} in kpis["steps"]                         # no read refused and said in red
     health = next(j for j in js if j["name"] == "how do i: see-the-health-of-every-part")
-    assert not any("absent_sel" in s for s in health["steps"])                 # System admin shows the installation's own reds
+    assert not any("no_load_error" in s for s in health["steps"])             # System admin shows the installation's own reds
     assert len(H.journeys({**IDS, "project": ""}, F.fill_text)) < len(js)      # no project: those pages left out
 
 
@@ -105,15 +105,20 @@ def test_the_19_6_journeys_viewpoints_and_industry_packs():
     vp = names["viewpoints: open one, copy it, a taken code refused, change the copy, delete it"]
     words = " ".join(str(s) for s in vp["steps"])
     assert "OVP-T{sid}" in words and "[role=dialog] .status.bad" in words and "Delete" in words   # collision, then cleaned up
-    assert vp["refused"]["disabled_or_absent"] == "+ New viewpoint"
+    # written from Views.jsx (the Views tab's Standard views), not Viewpoints.jsx, which no screen shows (full test, 15 Dec)
+    assert vp["steps"][0]["open"] == "#/metamodel/{m}/views/standard"
+    assert vp["refused"] == {"role": "architect", "open": "#/metamodel/{m}/views/standard", "disabled_or_absent": "+ New standard view"}
     packs = names["industry packs from GitHub: every source checked, each pack's state listed"]
     assert any(s.get("click") == "Check for packs" for s in packs["steps"])
     assert not any(s.get("click") in ("Install", "Remove pack") for s in packs["steps"])   # nothing changed that is not the run's
     assert H.PAGES["use-an-industry-pack"]["journey"] == packs["name"]
     jsx = (REPO / "services" / "web" / "src" / "IndustryPack.jsx").read_text(encoding="utf-8")
     assert 'onClick={check}' in jsx and "Check for packs" in jsx and 'className="packs-github"' in jsx
-    vjsx = (REPO / "services" / "web" / "src" / "Viewpoints.jsx").read_text(encoding="utf-8")
-    assert "+ New viewpoint" in vjsx and re.search(r">Copy</button>", vjsx) and 'className="danger"' in vjsx
+    vjsx = (REPO / "services" / "web" / "src" / "Views.jsx").read_text(encoding="utf-8")
+    assert "+ New standard view" in vjsx and "Copy for everyone</button>" in vjsx and 'className="danger"' in vjsx
+    assert '["standard", "Standard views"]' in vjsx and ">Edit</button>" in vjsx
+    meta = (REPO / "services" / "web" / "src" / "Metamodel.jsx").read_text(encoding="utf-8")
+    assert 'import ViewsTab from "./Views"' in meta and '"./Viewpoints"' not in meta    # the screen the journey uses
 
 
 def test_every_page_with_a_screen_is_at_least_opened_on_it():
@@ -130,3 +135,19 @@ def test_every_page_with_a_screen_is_at_least_opened_on_it():
                 assert e["steps"][0]["open"] == screen.group(1).strip(), page
         if e["how"] == "view":
             assert e["role"] in TEST_ROLES, (page, e["role"])
+
+
+def test_the_full_test_of_15_december_put_right():
+    """The full test of 15 Dec 2026 (14 failed, all the tests' own mistakes): each step now as the screens have it."""
+    names = {j["name"]: j for j in F.JOURNEYS}
+    desk = names["service desk: ask for something, take it, answer it, mark it done"]["steps"]
+    assert {"fill": "What you need", "value": "self_test_{sid} what is needed"} in desk      # "Something else"'s required field
+    sql = (REPO / "services" / "api" / "migrations" / "sql" / "0082_r5_service_desk.sql").read_text(encoding="utf-8")
+    assert '"label": "What you need", "kind": "textarea", "required": true' in sql
+    up = names["project uploads: upload a file, replace it, read its versions, delete it"]
+    assert "refused" not in up and "D461" in up["why_no_refusal"]                          # anyone on the project uploads
+    assert up["steps"][-1] == {"expect": "self_test_{sid} upload {role} deleted.", "timeout": 15000}
+    assert '"may_upload": p.get("status") not in READ_ONLY' in (REPO / "services" / "api" / "eax" / "other_uploads.py").read_text(encoding="utf-8")
+    assert "no_load_error" in F.STEP_KINDS
+    src = (REPO / "services" / "api" / "eax" / "testing" / "ui_flows.py").read_text(encoding="utf-8")
+    assert 'if bad and loc.count():' in src and "page.reload()" in src                     # red alone is the screen's advice
