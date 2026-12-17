@@ -22,6 +22,16 @@
   "add-an-attribute": "https://www.youtube.com/watch?v=EIXn-EVyb_8",
   "add-an-entity": "https://www.youtube.com/watch?v=r0QwtYFJKx0",
   "add-an-entity-type": "https://www.youtube.com/watch?v=IxSQYD0OB1Y",
+  "add-documents-to-a-model": "https://www.youtube.com/watch?v=0RZcAzp2ACM",
+  "add-key-questions": "https://www.youtube.com/watch?v=FDTUxnWvkqM",
+  "add-models-to-a-project": "https://www.youtube.com/watch?v=zmZETnToiaI",
+  "add-to-the-reference-library": "https://www.youtube.com/watch?v=G3VBOtLIZoM",
+  "add-your-own-kpi": "https://www.youtube.com/watch?v=z3UMxK70qbQ",
+  "allow-a-relationship": "https://www.youtube.com/watch?v=nCYYWgMxpdk",
+  "answer-a-key-question": "https://www.youtube.com/watch?v=dK4kZUM8GAA",
+  "answer-a-survey": "https://www.youtube.com/watch?v=-_SA5j8VC6E",
+  "approve-a-deliverable": "https://www.youtube.com/watch?v=VYUuFPAtX54",
+  "approve-a-project-charter": "https://www.youtube.com/watch?v=AR7O66YPxDk",
   "try-ea-explorer-in-the-lab": "https://www.youtube.com/watch?v=lZHBs1GXwKI"
  },
  "guides": {
@@ -532,6 +542,56 @@
    "title": "How do I add an entity",
    "url": "https://www.youtube.com/watch?v=r0QwtYFJKx0",
    "id": "r0QwtYFJKx0"
+  },
+  "add-documents-to-a-model": {
+   "title": "How do I add documents to a model",
+   "url": "https://www.youtube.com/watch?v=0RZcAzp2ACM",
+   "id": "0RZcAzp2ACM"
+  },
+  "add-key-questions": {
+   "title": "How do I add a project's key questions",
+   "url": "https://www.youtube.com/watch?v=FDTUxnWvkqM",
+   "id": "FDTUxnWvkqM"
+  },
+  "add-models-to-a-project": {
+   "title": "How do I add models to a project",
+   "url": "https://www.youtube.com/watch?v=zmZETnToiaI",
+   "id": "zmZETnToiaI"
+  },
+  "add-to-the-reference-library": {
+   "title": "How do I add to the enterprise reference library",
+   "url": "https://www.youtube.com/watch?v=G3VBOtLIZoM",
+   "id": "G3VBOtLIZoM"
+  },
+  "add-your-own-kpi": {
+   "title": "How do I add your own KPI",
+   "url": "https://www.youtube.com/watch?v=z3UMxK70qbQ",
+   "id": "z3UMxK70qbQ"
+  },
+  "allow-a-relationship": {
+   "title": "How do I allow a relationship between two types",
+   "url": "https://www.youtube.com/watch?v=nCYYWgMxpdk",
+   "id": "nCYYWgMxpdk"
+  },
+  "answer-a-key-question": {
+   "title": "How do I answer a key question",
+   "url": "https://www.youtube.com/watch?v=dK4kZUM8GAA",
+   "id": "dK4kZUM8GAA"
+  },
+  "answer-a-survey": {
+   "title": "How do I answer a survey",
+   "url": "https://www.youtube.com/watch?v=-_SA5j8VC6E",
+   "id": "-_SA5j8VC6E"
+  },
+  "approve-a-deliverable": {
+   "title": "How do I approve or reject a deliverable",
+   "url": "https://www.youtube.com/watch?v=VYUuFPAtX54",
+   "id": "VYUuFPAtX54"
+  },
+  "approve-a-project-charter": {
+   "title": "How do I approve a project charter",
+   "url": "https://www.youtube.com/watch?v=AR7O66YPxDk",
+   "id": "AR7O66YPxDk"
   },
   "try-ea-explorer-in-the-lab": {
    "title": "How do I try EA Explorer in the Lab",
