@@ -780,7 +780,8 @@ def dispatch(command: str, rest: list[str], wait_all: bool) -> None:
             if redo is not None:
                 say(f"Only what failed in {before['_folder'].name}: " + (", ".join(sorted(redo)) or "nothing failed") + ".")
             AGAIN["redo"], AGAIN["before"] = redo, before   # full_step: with --failed, a step that passed is not run again
-            part = last and (narrowed(rest) or again == "--new")   # only part of the self-test: no backup and restore, Sonar or DR
+            part = last and narrowed(rest)   # only part of the self-test: no backup and restore, Sonar or DR
+            part = part or (last and again == "--new")   # --new: only the new journeys (D1209)
             if part:
                 say("Only part of the self-test was asked for (--suite, --role, --area, --journey or --pages-only): "
                     "the dev check and that part run; the backup and restore test, SonarQube and the DR drill are left out.")

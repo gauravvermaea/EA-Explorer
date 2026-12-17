@@ -4,7 +4,7 @@ What each screen or workflow does, as the API calls it makes in order, run by th
 without a browser (`eax test api-scenario`, and part of the full test; D1019). Made from
 `services/api/eax/testing/api_scenarios.py` by `python -m eax.testing.api_scenarios`; a test keeps the two in step.
 
-112 scenarios: 54 positive, 58 negative. Each makes its own data, named
+139 scenarios: 77 positive, 62 negative. Each makes its own data, named
 `self_test_<run>_<scenario>`, and removes it in its clean-up, which runs even when a step fails. Positive scenarios
 read back what they saved and check it field by field, and after a removal check it is gone. Negative scenarios
 check the status, the words of the message, and that nothing was saved.
@@ -126,6 +126,33 @@ Placeholders: `{model}`, `{other_model}` and `{project}` are the run's own test 
 | AS-110 | Project › Operating models | operating models with missing data, a clash, a cadence or a count that is wrong, and a second target | negative |
 | AS-111 | Model library › Industry packs from GitHub | the sample pack checked for, installed with its model, shown in the library, removed | positive |
 | AS-112 | Model library › Industry packs from GitHub | a source that is not GitHub, EA Explorer's own removed, a pack or source that is not there, and an Architect at it | negative |
+| AS-113 | Model › Commits | two people change the same field: the second commit clashes, theirs kept | positive |
+| AS-114 | Model › Commits | two people change the same field: the second commit clashes, mine kept | positive |
+| AS-115 | Model › Commits | two people change the same field: the second commit clashes, a value agreed | positive |
+| AS-116 | Model › Commits | a clash skipped: the admin's change is dropped, the other person's stands | positive |
+| AS-117 | Model › Commits | edit against delete: the application was deleted meanwhile, the edit is skipped | positive |
+| AS-118 | Model › Commits | delete against edit: changed meanwhile, the delete is kept on purpose | positive |
+| AS-119 | Model › Commits | a relationship to an application deleted meanwhile cannot be added | positive |
+| AS-120 | Model › Commits | both make the same application: two are committed, found as duplicates, merged into one | positive |
+| AS-121 | Model › Commits | an Architect asks for a commit, the committer rejects it with a reason | positive |
+| AS-122 | Model › Commits | a clash is not committed until resolved; an Architect cannot commit; nothing to ask for | negative |
+| AS-123 | Model › Merge requests | a field changed only in the child is merged into the parent, the child refreshed | positive |
+| AS-124 | Model › Merge requests | a field changed in both is a conflict: decided for the child, merged, child frozen | positive |
+| AS-125 | Model › Merge requests | a conflict rejected with a reason: the parent keeps its value | positive |
+| AS-126 | Model › Merge requests | what the child adds and removes reaches the parent | positive |
+| AS-127 | Model › Merge requests | nothing to merge, sent twice, reviewed by someone with no role, withdrawn | negative |
+| AS-128 | Model › Push down | a metamodel change forced down to the child, then passed on to the grandchild | positive |
+| AS-129 | Model › Push down | an offered change accepted by the child's admin | positive |
+| AS-130 | Model › Push down | an offered change rejected: a reason is needed, and the child differs from its parent | negative |
+| AS-131 | Model › Push down | a frozen child is skipped by a forced push | positive |
+| AS-132 | Gap analysis | the parent against a child that added, changed and removed: each gap found as TOGAF names it | positive |
+| AS-133 | Imports | a second delivery with changed values, the source's values not winning | positive |
+| AS-134 | Imports | a second delivery with changed values, the source's values winning | positive |
+| AS-135 | Imports | a delivery committed while someone has an uncommitted change: their commit clashes | positive |
+| AS-136 | Project › Governance | a risk approved by both sign-off people in turn, the sender told | positive |
+| AS-137 | Project › Governance | a risk rejected with a reason, changed and sent again, then approved | positive |
+| AS-138 | Project › Governance | a dispensation accepted through the project's sign-off | positive |
+| AS-139 | Project › Governance | who may do what: the Stakeholder only reads, someone with no role sees nothing, nothing is decided before it is asked | negative |
 
 ## AS-01 Models: make a model from scratch, find it in the list, delete it (positive)
 
@@ -1754,3 +1781,697 @@ A source at another site, EA Explorer's own repository removed, a pack with a na
 | 5 | a pack with a name no pack has | `POST /api/v1/industry-packs/install` `{"source": "ea-explorer", "pack": "Not A Pack"}` | super-admin | 404 | says "No such pack" |
 | 6 | a pack from a source that is not there | `POST /api/v1/industry-packs/install` `{"source": "nowhere", "pack": "sample-dummy-industry-pack"}` | super-admin | 404 | says "No such source" |
 | 7 | no source was added | `GET /api/v1/industry-packs/sources` | super-admin | 200 | does not hold "self_test_<run>_as112" |
+
+## AS-113 Model › Commits: two people change the same field: the second commit clashes, theirs kept (positive)
+
+The Changes tab, two people at once: the model's admin and its Committer both change an application's description; the Committer commits first; the admin's commit comes back as a clash naming the field, both values and the starting one; resolved (theirs kept) and committed; the application then holds the committer's words.
+
+| # | Step | Call | As | Passes on | Checks |
+|---|---|---|---|---|---|
+| 1 | the New model dialog lists the root metamodels: the ArchiMate 4 one | `GET /api/v1/models` | super-admin | 200 | keeps {root} |
+| 2 | make a model from it, its metamodel only | `POST /api/v1/models` `{"kind": "project", "name": "self_test_<run>_as113_model", "source": "{root}", "copy": "metamodel", "icon": "building", "wait": true, "description": "made by an API scenario"}` | super-admin | 200, 201 | keeps {own} (recorded as the run's test data) |
+| 3 | open it: the model page reads it | `GET /api/v1/models/{own}` | super-admin | 200 | holds "self_test_<run>_as113_model" |
+| 4 | give the run's committer a role on the model | `POST /api/v1/models/{own}/people` `{"username": "svc-self-test-<run>-committer", "role": "committer"}` | super-admin | 200, 201 |  |
+| 5 | an application, app | `POST /api/v1/models/{own}/content/entities` `{"entity_type": "ApplicationComponent", "name": "self_test_<run>_as113 app", "description": "first words"}` | super-admin | 200, 201 | keeps {ent} |
+| 6 | commit it | `POST /api/v1/models/{own}/changes/commit` `{"message": "self_test_<run>_as113 app"}` | super-admin | 200, 201 |  |
+| 7 | the admin changes the description (not committed) | `PATCH /api/v1/models/{own}/content/entities/{ent}` `{"description": "the admin's words"}` | super-admin | 200 |  |
+| 8 | the other person changes it differently | `PATCH /api/v1/models/{own}/content/entities/{ent}` `{"description": "the committer's words"}` | committer | 200 |  |
+| 9 | the other person commits first | `POST /api/v1/models/{own}/changes/commit` `{"message": "self_test_<run>_as113 first"}` | committer | 200, 201 |  |
+| 10 | the admin's commit clashes: each field, theirs and mine | `POST /api/v1/models/{own}/changes/commit` `{"message": "self_test_<run>_as113 second"}` | super-admin | 409 | holds "Someone else committed a different value"; holds "the committer's words"; holds "the admin's words"; keeps {chg} |
+| 11 | commit again, resolved: theirs kept | `POST /api/v1/models/{own}/changes/commit` `{"message": "self_test_<run>_as113 resolved", "resolutions": {"{chg}": {"fields": {"description": "theirs"}}}}` | super-admin | 200, 201 |  |
+| 12 | the application holds what was chosen | `GET /api/v1/models/{own}/entities/{ent}` | super-admin | 200 | description = "the committer's words" |
+| 13 | clean-up: commit what is pending (none may be left before a delete) | `POST /api/v1/models/{own}/changes/commit` `{"message": "self_test_<run>_as113 done"}` | super-admin | 200, 201, 409 |  |
+| 14 | clean-up: delete the model, its name typed to confirm | `DELETE /api/v1/models/{own}?confirm=self_test_<run>_as113_model` | super-admin | 200, 204 |  |
+| 15 | clean-up: the model is gone | `GET /api/v1/models/{own}` | super-admin | 404 |  |
+
+## AS-114 Model › Commits: two people change the same field: the second commit clashes, mine kept (positive)
+
+The Changes tab, two people at once: the model's admin and its Committer both change an application's description; the Committer commits first; the admin's commit comes back as a clash naming the field, both values and the starting one; resolved (mine kept) and committed; the application then holds the admin's words.
+
+| # | Step | Call | As | Passes on | Checks |
+|---|---|---|---|---|---|
+| 1 | the New model dialog lists the root metamodels: the ArchiMate 4 one | `GET /api/v1/models` | super-admin | 200 | keeps {root} |
+| 2 | make a model from it, its metamodel only | `POST /api/v1/models` `{"kind": "project", "name": "self_test_<run>_as114_model", "source": "{root}", "copy": "metamodel", "icon": "building", "wait": true, "description": "made by an API scenario"}` | super-admin | 200, 201 | keeps {own} (recorded as the run's test data) |
+| 3 | open it: the model page reads it | `GET /api/v1/models/{own}` | super-admin | 200 | holds "self_test_<run>_as114_model" |
+| 4 | give the run's committer a role on the model | `POST /api/v1/models/{own}/people` `{"username": "svc-self-test-<run>-committer", "role": "committer"}` | super-admin | 200, 201 |  |
+| 5 | an application, app | `POST /api/v1/models/{own}/content/entities` `{"entity_type": "ApplicationComponent", "name": "self_test_<run>_as114 app", "description": "first words"}` | super-admin | 200, 201 | keeps {ent} |
+| 6 | commit it | `POST /api/v1/models/{own}/changes/commit` `{"message": "self_test_<run>_as114 app"}` | super-admin | 200, 201 |  |
+| 7 | the admin changes the description (not committed) | `PATCH /api/v1/models/{own}/content/entities/{ent}` `{"description": "the admin's words"}` | super-admin | 200 |  |
+| 8 | the other person changes it differently | `PATCH /api/v1/models/{own}/content/entities/{ent}` `{"description": "the committer's words"}` | committer | 200 |  |
+| 9 | the other person commits first | `POST /api/v1/models/{own}/changes/commit` `{"message": "self_test_<run>_as114 first"}` | committer | 200, 201 |  |
+| 10 | the admin's commit clashes: each field, theirs and mine | `POST /api/v1/models/{own}/changes/commit` `{"message": "self_test_<run>_as114 second"}` | super-admin | 409 | holds "Someone else committed a different value"; holds "the committer's words"; holds "the admin's words"; keeps {chg} |
+| 11 | commit again, resolved: mine kept | `POST /api/v1/models/{own}/changes/commit` `{"message": "self_test_<run>_as114 resolved", "resolutions": {"{chg}": "mine"}}` | super-admin | 200, 201 |  |
+| 12 | the application holds what was chosen | `GET /api/v1/models/{own}/entities/{ent}` | super-admin | 200 | description = "the admin's words" |
+| 13 | clean-up: commit what is pending (none may be left before a delete) | `POST /api/v1/models/{own}/changes/commit` `{"message": "self_test_<run>_as114 done"}` | super-admin | 200, 201, 409 |  |
+| 14 | clean-up: delete the model, its name typed to confirm | `DELETE /api/v1/models/{own}?confirm=self_test_<run>_as114_model` | super-admin | 200, 204 |  |
+| 15 | clean-up: the model is gone | `GET /api/v1/models/{own}` | super-admin | 404 |  |
+
+## AS-115 Model › Commits: two people change the same field: the second commit clashes, a value agreed (positive)
+
+The Changes tab, two people at once: the model's admin and its Committer both change an application's description; the Committer commits first; the admin's commit comes back as a clash naming the field, both values and the starting one; resolved (a value agreed) and committed; the application then holds the agreed words.
+
+| # | Step | Call | As | Passes on | Checks |
+|---|---|---|---|---|---|
+| 1 | the New model dialog lists the root metamodels: the ArchiMate 4 one | `GET /api/v1/models` | super-admin | 200 | keeps {root} |
+| 2 | make a model from it, its metamodel only | `POST /api/v1/models` `{"kind": "project", "name": "self_test_<run>_as115_model", "source": "{root}", "copy": "metamodel", "icon": "building", "wait": true, "description": "made by an API scenario"}` | super-admin | 200, 201 | keeps {own} (recorded as the run's test data) |
+| 3 | open it: the model page reads it | `GET /api/v1/models/{own}` | super-admin | 200 | holds "self_test_<run>_as115_model" |
+| 4 | give the run's committer a role on the model | `POST /api/v1/models/{own}/people` `{"username": "svc-self-test-<run>-committer", "role": "committer"}` | super-admin | 200, 201 |  |
+| 5 | an application, app | `POST /api/v1/models/{own}/content/entities` `{"entity_type": "ApplicationComponent", "name": "self_test_<run>_as115 app", "description": "first words"}` | super-admin | 200, 201 | keeps {ent} |
+| 6 | commit it | `POST /api/v1/models/{own}/changes/commit` `{"message": "self_test_<run>_as115 app"}` | super-admin | 200, 201 |  |
+| 7 | the admin changes the description (not committed) | `PATCH /api/v1/models/{own}/content/entities/{ent}` `{"description": "the admin's words"}` | super-admin | 200 |  |
+| 8 | the other person changes it differently | `PATCH /api/v1/models/{own}/content/entities/{ent}` `{"description": "the committer's words"}` | committer | 200 |  |
+| 9 | the other person commits first | `POST /api/v1/models/{own}/changes/commit` `{"message": "self_test_<run>_as115 first"}` | committer | 200, 201 |  |
+| 10 | the admin's commit clashes: each field, theirs and mine | `POST /api/v1/models/{own}/changes/commit` `{"message": "self_test_<run>_as115 second"}` | super-admin | 409 | holds "Someone else committed a different value"; holds "the committer's words"; holds "the admin's words"; keeps {chg} |
+| 11 | commit again, resolved: a value agreed | `POST /api/v1/models/{own}/changes/commit` `{"message": "self_test_<run>_as115 resolved", "resolutions": {"{chg}": {"fields": {"description": {"value": "the agreed words"}}}}}` | super-admin | 200, 201 |  |
+| 12 | the application holds what was chosen | `GET /api/v1/models/{own}/entities/{ent}` | super-admin | 200 | description = "the agreed words" |
+| 13 | clean-up: commit what is pending (none may be left before a delete) | `POST /api/v1/models/{own}/changes/commit` `{"message": "self_test_<run>_as115 done"}` | super-admin | 200, 201, 409 |  |
+| 14 | clean-up: delete the model, its name typed to confirm | `DELETE /api/v1/models/{own}?confirm=self_test_<run>_as115_model` | super-admin | 200, 204 |  |
+| 15 | clean-up: the model is gone | `GET /api/v1/models/{own}` | super-admin | 404 |  |
+
+## AS-116 Model › Commits: a clash skipped: the admin's change is dropped, the other person's stands (positive)
+
+The same clash, resolved by skipping the admin's change: the commit goes through without it, the application keeps the Committer's words and nothing of the admin's is left uncommitted.
+
+| # | Step | Call | As | Passes on | Checks |
+|---|---|---|---|---|---|
+| 1 | the New model dialog lists the root metamodels: the ArchiMate 4 one | `GET /api/v1/models` | super-admin | 200 | keeps {root} |
+| 2 | make a model from it, its metamodel only | `POST /api/v1/models` `{"kind": "project", "name": "self_test_<run>_as116_model", "source": "{root}", "copy": "metamodel", "icon": "building", "wait": true, "description": "made by an API scenario"}` | super-admin | 200, 201 | keeps {own} (recorded as the run's test data) |
+| 3 | open it: the model page reads it | `GET /api/v1/models/{own}` | super-admin | 200 | holds "self_test_<run>_as116_model" |
+| 4 | give the run's committer a role on the model | `POST /api/v1/models/{own}/people` `{"username": "svc-self-test-<run>-committer", "role": "committer"}` | super-admin | 200, 201 |  |
+| 5 | an application, app | `POST /api/v1/models/{own}/content/entities` `{"entity_type": "ApplicationComponent", "name": "self_test_<run>_as116 app", "description": "first words"}` | super-admin | 200, 201 | keeps {ent} |
+| 6 | commit it | `POST /api/v1/models/{own}/changes/commit` `{"message": "self_test_<run>_as116 app"}` | super-admin | 200, 201 |  |
+| 7 | the admin changes the description (not committed) | `PATCH /api/v1/models/{own}/content/entities/{ent}` `{"description": "the admin's words"}` | super-admin | 200 |  |
+| 8 | the other person changes it differently | `PATCH /api/v1/models/{own}/content/entities/{ent}` `{"description": "the committer's words"}` | committer | 200 |  |
+| 9 | the other person commits first | `POST /api/v1/models/{own}/changes/commit` `{"message": "self_test_<run>_as116 first"}` | committer | 200, 201 |  |
+| 10 | the admin's commit clashes: each field, theirs and mine | `POST /api/v1/models/{own}/changes/commit` `{"message": "self_test_<run>_as116 second"}` | super-admin | 409 | holds "Someone else committed a different value"; holds "the committer's words"; holds "the admin's words"; keeps {chg} |
+| 11 | commit again, the clashing change skipped | `POST /api/v1/models/{own}/changes/commit` `{"message": "self_test_<run>_as116 skipped", "resolutions": {"{chg}": "skip"}}` | super-admin | 200, 201 |  |
+| 12 | the application keeps the committer's words | `GET /api/v1/models/{own}/entities/{ent}` | super-admin | 200 | description = "the committer's words" |
+| 13 | nothing of the admin's is left uncommitted | `GET /api/v1/models/{own}/changes` | super-admin | 200 | does not hold "the admin's words" |
+| 14 | clean-up: commit what is pending (none may be left before a delete) | `POST /api/v1/models/{own}/changes/commit` `{"message": "self_test_<run>_as116 done"}` | super-admin | 200, 201, 409 |  |
+| 15 | clean-up: delete the model, its name typed to confirm | `DELETE /api/v1/models/{own}?confirm=self_test_<run>_as116_model` | super-admin | 200, 204 |  |
+| 16 | clean-up: the model is gone | `GET /api/v1/models/{own}` | super-admin | 404 |  |
+
+## AS-117 Model › Commits: edit against delete: the application was deleted meanwhile, the edit is skipped (positive)
+
+The admin changes an application while the Committer deletes it and commits; the admin's commit comes back saying it was deleted since, with skip as the only choice; skipped, and the application stays deleted.
+
+| # | Step | Call | As | Passes on | Checks |
+|---|---|---|---|---|---|
+| 1 | the New model dialog lists the root metamodels: the ArchiMate 4 one | `GET /api/v1/models` | super-admin | 200 | keeps {root} |
+| 2 | make a model from it, its metamodel only | `POST /api/v1/models` `{"kind": "project", "name": "self_test_<run>_as117_model", "source": "{root}", "copy": "metamodel", "icon": "building", "wait": true, "description": "made by an API scenario"}` | super-admin | 200, 201 | keeps {own} (recorded as the run's test data) |
+| 3 | open it: the model page reads it | `GET /api/v1/models/{own}` | super-admin | 200 | holds "self_test_<run>_as117_model" |
+| 4 | give the run's committer a role on the model | `POST /api/v1/models/{own}/people` `{"username": "svc-self-test-<run>-committer", "role": "committer"}` | super-admin | 200, 201 |  |
+| 5 | an application, app | `POST /api/v1/models/{own}/content/entities` `{"entity_type": "ApplicationComponent", "name": "self_test_<run>_as117 app", "description": "first words"}` | super-admin | 200, 201 | keeps {ent} |
+| 6 | commit it | `POST /api/v1/models/{own}/changes/commit` `{"message": "self_test_<run>_as117 app"}` | super-admin | 200, 201 |  |
+| 7 | the admin changes it (not committed) | `PATCH /api/v1/models/{own}/content/entities/{ent}` `{"description": "the admin's words"}` | super-admin | 200 |  |
+| 8 | the Committer deletes it | `DELETE /api/v1/models/{own}/content/entities/{ent}` | committer | 200, 204 |  |
+| 9 | and commits | `POST /api/v1/models/{own}/changes/commit` `{"message": "self_test_<run>_as117 deleted"}` | committer | 200, 201 |  |
+| 10 | the admin's commit: it was deleted since | `POST /api/v1/models/{own}/changes/commit` `{"message": "self_test_<run>_as117 edit"}` | super-admin | 409 | holds "deleted since"; keeps {chg} |
+| 11 | commit again, the edit skipped | `POST /api/v1/models/{own}/changes/commit` `{"message": "self_test_<run>_as117 skipped", "resolutions": {"{chg}": "skip"}}` | super-admin | 200, 201 |  |
+| 12 | the application stays deleted | `GET /api/v1/models/{own}/entities/{ent}` | super-admin | 404 |  |
+| 13 | clean-up: commit what is pending (none may be left before a delete) | `POST /api/v1/models/{own}/changes/commit` `{"message": "self_test_<run>_as117 done"}` | super-admin | 200, 201, 409 |  |
+| 14 | clean-up: delete the model, its name typed to confirm | `DELETE /api/v1/models/{own}?confirm=self_test_<run>_as117_model` | super-admin | 200, 204 |  |
+| 15 | clean-up: the model is gone | `GET /api/v1/models/{own}` | super-admin | 404 |  |
+
+## AS-118 Model › Commits: delete against edit: changed meanwhile, the delete is kept on purpose (positive)
+
+The admin deletes an application while the Committer changes it and commits; the admin's delete comes back saying it was changed since, with the field changed; the admin keeps the delete (mine) and the application is gone.
+
+| # | Step | Call | As | Passes on | Checks |
+|---|---|---|---|---|---|
+| 1 | the New model dialog lists the root metamodels: the ArchiMate 4 one | `GET /api/v1/models` | super-admin | 200 | keeps {root} |
+| 2 | make a model from it, its metamodel only | `POST /api/v1/models` `{"kind": "project", "name": "self_test_<run>_as118_model", "source": "{root}", "copy": "metamodel", "icon": "building", "wait": true, "description": "made by an API scenario"}` | super-admin | 200, 201 | keeps {own} (recorded as the run's test data) |
+| 3 | open it: the model page reads it | `GET /api/v1/models/{own}` | super-admin | 200 | holds "self_test_<run>_as118_model" |
+| 4 | give the run's committer a role on the model | `POST /api/v1/models/{own}/people` `{"username": "svc-self-test-<run>-committer", "role": "committer"}` | super-admin | 200, 201 |  |
+| 5 | an application, app | `POST /api/v1/models/{own}/content/entities` `{"entity_type": "ApplicationComponent", "name": "self_test_<run>_as118 app", "description": "first words"}` | super-admin | 200, 201 | keeps {ent} |
+| 6 | commit it | `POST /api/v1/models/{own}/changes/commit` `{"message": "self_test_<run>_as118 app"}` | super-admin | 200, 201 |  |
+| 7 | the admin deletes it (not committed) | `DELETE /api/v1/models/{own}/content/entities/{ent}` | super-admin | 200, 204 |  |
+| 8 | the Committer changes it | `PATCH /api/v1/models/{own}/content/entities/{ent}` `{"description": "the committer's words"}` | committer | 200 |  |
+| 9 | and commits | `POST /api/v1/models/{own}/changes/commit` `{"message": "self_test_<run>_as118 changed"}` | committer | 200, 201 |  |
+| 10 | the admin's delete: changed by someone else since | `POST /api/v1/models/{own}/changes/commit` `{"message": "self_test_<run>_as118 delete"}` | super-admin | 409 | holds "changed by someone else"; holds "the committer's words"; keeps {chg} |
+| 11 | commit again, the delete kept | `POST /api/v1/models/{own}/changes/commit` `{"message": "self_test_<run>_as118 deleted", "resolutions": {"{chg}": "mine"}}` | super-admin | 200, 201 |  |
+| 12 | the application is gone | `GET /api/v1/models/{own}/entities/{ent}` | super-admin | 404 |  |
+| 13 | clean-up: commit what is pending (none may be left before a delete) | `POST /api/v1/models/{own}/changes/commit` `{"message": "self_test_<run>_as118 done"}` | super-admin | 200, 201, 409 |  |
+| 14 | clean-up: delete the model, its name typed to confirm | `DELETE /api/v1/models/{own}?confirm=self_test_<run>_as118_model` | super-admin | 200, 204 |  |
+| 15 | clean-up: the model is gone | `GET /api/v1/models/{own}` | super-admin | 404 |  |
+
+## AS-119 Model › Commits: a relationship to an application deleted meanwhile cannot be added (positive)
+
+The admin relates two applications while the Committer deletes the second and commits; the admin's commit says the relationship cannot be added; skipped, the first application has no relationship to it.
+
+| # | Step | Call | As | Passes on | Checks |
+|---|---|---|---|---|---|
+| 1 | the New model dialog lists the root metamodels: the ArchiMate 4 one | `GET /api/v1/models` | super-admin | 200 | keeps {root} |
+| 2 | make a model from it, its metamodel only | `POST /api/v1/models` `{"kind": "project", "name": "self_test_<run>_as119_model", "source": "{root}", "copy": "metamodel", "icon": "building", "wait": true, "description": "made by an API scenario"}` | super-admin | 200, 201 | keeps {own} (recorded as the run's test data) |
+| 3 | open it: the model page reads it | `GET /api/v1/models/{own}` | super-admin | 200 | holds "self_test_<run>_as119_model" |
+| 4 | give the run's committer a role on the model | `POST /api/v1/models/{own}/people` `{"username": "svc-self-test-<run>-committer", "role": "committer"}` | super-admin | 200, 201 |  |
+| 5 | an application, portal | `POST /api/v1/models/{own}/content/entities` `{"entity_type": "ApplicationComponent", "name": "self_test_<run>_as119 portal", "description": "one"}` | super-admin | 200, 201 | keeps {ent} |
+| 6 | commit it | `POST /api/v1/models/{own}/changes/commit` `{"message": "self_test_<run>_as119 portal"}` | super-admin | 200, 201 |  |
+| 7 | an application, ledger | `POST /api/v1/models/{own}/content/entities` `{"entity_type": "ApplicationComponent", "name": "self_test_<run>_as119 ledger", "description": "two"}` | super-admin | 200, 201 | keeps {b} |
+| 8 | commit it | `POST /api/v1/models/{own}/changes/commit` `{"message": "self_test_<run>_as119 ledger"}` | super-admin | 200, 201 |  |
+| 9 | the admin relates them (not committed) | `POST /api/v1/models/{own}/content/relationships` `{"relationship_type": "Association", "source": "{ent}", "target": "{b}"}` | super-admin | 200, 201 |  |
+| 10 | the Committer deletes the ledger | `DELETE /api/v1/models/{own}/content/entities/{b}` | committer | 200, 204 |  |
+| 11 | and commits | `POST /api/v1/models/{own}/changes/commit` `{"message": "self_test_<run>_as119 deleted"}` | committer | 200, 201 |  |
+| 12 | the admin's commit: the relationship cannot be added | `POST /api/v1/models/{own}/changes/commit` `{"message": "self_test_<run>_as119 relate"}` | super-admin | 409 | holds "cannot be added"; keeps {chg} |
+| 13 | commit again, the relationship skipped | `POST /api/v1/models/{own}/changes/commit` `{"message": "self_test_<run>_as119 skipped", "resolutions": {"{chg}": "skip"}}` | super-admin | 200, 201 |  |
+| 14 | the portal relates to nothing gone | `GET /api/v1/models/{own}/entities/{ent}` | super-admin | 200 | does not hold "self_test_<run>_as119 ledger" |
+| 15 | clean-up: commit what is pending (none may be left before a delete) | `POST /api/v1/models/{own}/changes/commit` `{"message": "self_test_<run>_as119 done"}` | super-admin | 200, 201, 409 |  |
+| 16 | clean-up: delete the model, its name typed to confirm | `DELETE /api/v1/models/{own}?confirm=self_test_<run>_as119_model` | super-admin | 200, 204 |  |
+| 17 | clean-up: the model is gone | `GET /api/v1/models/{own}` | super-admin | 404 |  |
+
+## AS-120 Model › Commits: both make the same application: two are committed, found as duplicates, merged into one (positive)
+
+The admin and the Committer each make an application with the same name, and each commits (making is never a clash); Improve data quality then finds the pair, and merging keeps one: the other's old id leads to it (D361) and the pair is no longer listed.
+
+| # | Step | Call | As | Passes on | Checks |
+|---|---|---|---|---|---|
+| 1 | the New model dialog lists the root metamodels: the ArchiMate 4 one | `GET /api/v1/models` | super-admin | 200 | keeps {root} |
+| 2 | make a model from it, its metamodel only | `POST /api/v1/models` `{"kind": "project", "name": "self_test_<run>_as120_model", "source": "{root}", "copy": "metamodel", "icon": "building", "wait": true, "description": "made by an API scenario"}` | super-admin | 200, 201 | keeps {own} (recorded as the run's test data) |
+| 3 | open it: the model page reads it | `GET /api/v1/models/{own}` | super-admin | 200 | holds "self_test_<run>_as120_model" |
+| 4 | give the run's committer a role on the model | `POST /api/v1/models/{own}/people` `{"username": "svc-self-test-<run>-committer", "role": "committer"}` | super-admin | 200, 201 |  |
+| 5 | the admin makes it | `POST /api/v1/models/{own}/content/entities` `{"entity_type": "ApplicationComponent", "name": "self_test_<run>_as120 same"}` | super-admin | 200, 201 | keeps {a} |
+| 6 | the Committer makes one with the same name | `POST /api/v1/models/{own}/content/entities` `{"entity_type": "ApplicationComponent", "name": "self_test_<run>_as120 same"}` | committer | 200, 201 | keeps {b} |
+| 7 | the Committer commits | `POST /api/v1/models/{own}/changes/commit` `{"message": "self_test_<run>_as120 theirs"}` | committer | 200, 201 |  |
+| 8 | the admin commits: no clash | `POST /api/v1/models/{own}/changes/commit` `{"message": "self_test_<run>_as120 mine"}` | super-admin | 200, 201 |  |
+| 9 | the likely duplicates hold the pair | `GET /api/v1/models/{own}/duplicates` | super-admin | 200 | holds "self_test_<run>_as120 same" |
+| 10 | merge them into the admin's | `POST /api/v1/models/{own}/duplicates/merge` `{"keep": "{a}", "others": ["{b}"]}` | super-admin | 200, 201 |  |
+| 11 | the one kept is there | `GET /api/v1/models/{own}/entities/{a}` | super-admin | 200 | name = "self_test_<run>_as120 same" |
+| 12 | the other's old id now leads to the one kept | `GET /api/v1/models/{own}/entities/{b}` | super-admin | 200 | id = "{a}" |
+| 13 | they are no longer listed as duplicates | `GET /api/v1/models/{own}/duplicates` | super-admin | 200 | does not hold "self_test_<run>_as120 same" |
+| 14 | clean-up: commit what is pending (none may be left before a delete) | `POST /api/v1/models/{own}/changes/commit` `{"message": "self_test_<run>_as120 done"}` | super-admin | 200, 201, 409 |  |
+| 15 | clean-up: delete the model, its name typed to confirm | `DELETE /api/v1/models/{own}?confirm=self_test_<run>_as120_model` | super-admin | 200, 204 |  |
+| 16 | clean-up: the model is gone | `GET /api/v1/models/{own}` | super-admin | 404 |  |
+
+## AS-121 Model › Commits: an Architect asks for a commit, the committer rejects it with a reason (positive)
+
+An Architect, who may change but not commit, changes an application and asks for a commit with a note; the admin reads the request and rejects it with a reason; the application keeps its first words.
+
+| # | Step | Call | As | Passes on | Checks |
+|---|---|---|---|---|---|
+| 1 | the New model dialog lists the root metamodels: the ArchiMate 4 one | `GET /api/v1/models` | super-admin | 200 | keeps {root} |
+| 2 | make a model from it, its metamodel only | `POST /api/v1/models` `{"kind": "project", "name": "self_test_<run>_as121_model", "source": "{root}", "copy": "metamodel", "icon": "building", "wait": true, "description": "made by an API scenario"}` | super-admin | 200, 201 | keeps {own} (recorded as the run's test data) |
+| 3 | open it: the model page reads it | `GET /api/v1/models/{own}` | super-admin | 200 | holds "self_test_<run>_as121_model" |
+| 4 | give the run's architect a role on the model | `POST /api/v1/models/{own}/people` `{"username": "svc-self-test-<run>-architect", "role": "architect"}` | super-admin | 200, 201 |  |
+| 5 | an application, app | `POST /api/v1/models/{own}/content/entities` `{"entity_type": "ApplicationComponent", "name": "self_test_<run>_as121 app", "description": "first words"}` | super-admin | 200, 201 | keeps {ent} |
+| 6 | commit it | `POST /api/v1/models/{own}/changes/commit` `{"message": "self_test_<run>_as121 app"}` | super-admin | 200, 201 |  |
+| 7 | the Architect changes it | `PATCH /api/v1/models/{own}/content/entities/{ent}` `{"description": "the architect's words"}` | architect | 200 |  |
+| 8 | and asks for a commit | `POST /api/v1/models/{own}/changes/request` `{"note": "self_test_<run>_as121 please"}` | architect | 200, 201 | keeps {set} |
+| 9 | the admin sees the request | `GET /api/v1/models/{own}/changes` | super-admin | 200 | holds "self_test_<run>_as121 please"; holds "self_test_<run>_as121 app" |
+| 10 | and rejects it, saying why | `POST /api/v1/models/{own}/changes/reject` `{"set": "{set}", "note": "self_test_<run>_as121 not now"}` | super-admin | 200, 201 | rejected = 1 |
+| 11 | the application keeps its first words | `GET /api/v1/models/{own}/entities/{ent}` | super-admin | 200 | description = "first words" |
+| 12 | clean-up: commit what is pending (none may be left before a delete) | `POST /api/v1/models/{own}/changes/commit` `{"message": "self_test_<run>_as121 done"}` | super-admin | 200, 201, 409 |  |
+| 13 | clean-up: delete the model, its name typed to confirm | `DELETE /api/v1/models/{own}?confirm=self_test_<run>_as121_model` | super-admin | 200, 204 |  |
+| 14 | clean-up: the model is gone | `GET /api/v1/models/{own}` | super-admin | 404 |  |
+
+## AS-122 Model › Commits: a clash is not committed until resolved; an Architect cannot commit; nothing to ask for (negative)
+
+The clash sent again with no resolution is refused again and nothing changes; an Architect committing is refused; asking for a commit with no changes says there are none.
+
+| # | Step | Call | As | Passes on | Checks |
+|---|---|---|---|---|---|
+| 1 | the New model dialog lists the root metamodels: the ArchiMate 4 one | `GET /api/v1/models` | super-admin | 200 | keeps {root} |
+| 2 | make a model from it, its metamodel only | `POST /api/v1/models` `{"kind": "project", "name": "self_test_<run>_as122_model", "source": "{root}", "copy": "metamodel", "icon": "building", "wait": true, "description": "made by an API scenario"}` | super-admin | 200, 201 | keeps {own} (recorded as the run's test data) |
+| 3 | open it: the model page reads it | `GET /api/v1/models/{own}` | super-admin | 200 | holds "self_test_<run>_as122_model" |
+| 4 | give the run's committer a role on the model | `POST /api/v1/models/{own}/people` `{"username": "svc-self-test-<run>-committer", "role": "committer"}` | super-admin | 200, 201 |  |
+| 5 | give the run's architect a role on the model | `POST /api/v1/models/{own}/people` `{"username": "svc-self-test-<run>-architect", "role": "architect"}` | super-admin | 200, 201 |  |
+| 6 | an application, app | `POST /api/v1/models/{own}/content/entities` `{"entity_type": "ApplicationComponent", "name": "self_test_<run>_as122 app", "description": "first words"}` | super-admin | 200, 201 | keeps {ent} |
+| 7 | commit it | `POST /api/v1/models/{own}/changes/commit` `{"message": "self_test_<run>_as122 app"}` | super-admin | 200, 201 |  |
+| 8 | the admin changes the description (not committed) | `PATCH /api/v1/models/{own}/content/entities/{ent}` `{"description": "the admin's words"}` | super-admin | 200 |  |
+| 9 | the other person changes it differently | `PATCH /api/v1/models/{own}/content/entities/{ent}` `{"description": "the committer's words"}` | committer | 200 |  |
+| 10 | the other person commits first | `POST /api/v1/models/{own}/changes/commit` `{"message": "self_test_<run>_as122 first"}` | committer | 200, 201 |  |
+| 11 | the admin's commit clashes: each field, theirs and mine | `POST /api/v1/models/{own}/changes/commit` `{"message": "self_test_<run>_as122 second"}` | super-admin | 409 | holds "Someone else committed a different value"; holds "the committer's words"; holds "the admin's words"; keeps {chg} |
+| 12 | the same commit, no resolution | `POST /api/v1/models/{own}/changes/commit` `{"message": "self_test_<run>_as122 again"}` | super-admin | 409 | says "clash with what was committed" |
+| 13 | what is committed is the committer's words still (read by the Committer: the admin sees their own pending words over it) | `GET /api/v1/models/{own}/entities/{ent}` | committer | 200 | description = "the committer's words" |
+| 14 | an Architect commits | `POST /api/v1/models/{own}/changes/commit` `{"message": "self_test_<run>_as122 never"}` | architect | refused (401, 403, 404) |  |
+| 15 | an Architect asks for a commit with nothing changed | `POST /api/v1/models/{own}/changes/request` `{"note": "self_test_<run>_as122 nothing"}` | architect | 404 | says "no uncommitted changes" |
+| 16 | clean-up: commit what is pending (none may be left before a delete) | `POST /api/v1/models/{own}/changes/commit` `{"message": "self_test_<run>_as122 done"}` | super-admin | 200, 201, 409 |  |
+| 17 | clean-up: delete the model, its name typed to confirm | `DELETE /api/v1/models/{own}?confirm=self_test_<run>_as122_model` | super-admin | 200, 204 |  |
+| 18 | clean-up: the model is gone | `GET /api/v1/models/{own}` | super-admin | 404 |  |
+
+## AS-123 Model › Merge requests: a field changed only in the child is merged into the parent, the child refreshed (positive)
+
+Merge to parent: an application in the parent, a child made from it; the child changes the description (the parent does not); the preview shows it, the request is sent, the change is pre-accepted and merged; the parent then holds the child's words, and the child is refreshed from the parent.
+
+| # | Step | Call | As | Passes on | Checks |
+|---|---|---|---|---|---|
+| 1 | the New model dialog lists the root metamodels: the ArchiMate 4 one | `GET /api/v1/models` | super-admin | 200 | keeps {root} |
+| 2 | make a model from it, its metamodel only | `POST /api/v1/models` `{"kind": "project", "name": "self_test_<run>_as123_model", "source": "{root}", "copy": "metamodel", "icon": "building", "wait": true, "description": "made by an API scenario"}` | super-admin | 200, 201 | keeps {own} (recorded as the run's test data) |
+| 3 | open it: the model page reads it | `GET /api/v1/models/{own}` | super-admin | 200 | holds "self_test_<run>_as123_model" |
+| 4 | an application, app | `POST /api/v1/models/{own}/content/entities` `{"entity_type": "ApplicationComponent", "name": "self_test_<run>_as123 app", "description": "first words"}` | super-admin | 200, 201 | keeps {ent} |
+| 5 | commit it | `POST /api/v1/models/{own}/changes/commit` `{"message": "self_test_<run>_as123 app"}` | super-admin | 200, 201 |  |
+| 6 | make a child of it, with its content (it merges back into it) | `POST /api/v1/models` `{"kind": "project", "name": "self_test_<run>_as123_child", "parent": "{own}", "copy": "content", "icon": "building", "wait": true, "description": "made by an API scenario"}` | super-admin | 200, 201 | keeps {kid} (recorded as the run's test data) |
+| 7 | the child names its parent | `GET /api/v1/models/{kid}` | super-admin | 200 | holds "self_test_<run>_as123_child" |
+| 8 | the child's copy of app | `GET /api/v1/models/{kid}/entity-list?type=ApplicationComponent&limit=500` | super-admin | 200 | keeps {kx} |
+| 9 | the child changes the description | `PATCH /api/v1/models/{kid}/content/entities/{kx}` `{"description": "the child's words"}` | super-admin | 200 |  |
+| 10 | and commits | `POST /api/v1/models/{kid}/changes/commit` `{"message": "self_test_<run>_as123 child"}` | super-admin | 200, 201 |  |
+| 11 | the preview shows the change, no conflict | `GET /api/v1/models/{kid}/merge-requests/preview` | super-admin | 200 | holds "the child's words"; counts.conflicts = 0 |
+| 12 | send the child for merge into its parent | `POST /api/v1/models/{kid}/merge-requests?wait=true` `{"note": "self_test_<run>_as123 please merge"}` | super-admin | 200, 201 | keeps {mr} |
+| 13 | merge what is accepted into the parent (one commit, tagged first) | `POST /api/v1/merge-requests/{mr}/merge?wait=true` `{}` | super-admin | 200, 201 |  |
+| 14 | the child's admin closes it: refresh | `POST /api/v1/merge-requests/{mr}/finish?wait=true` `{"choice": "refresh", "note": "self_test_<run>_as123 refresh"}` | super-admin | 200, 201 | after = "refreshed" |
+| 15 | the request is closed | `GET /api/v1/merge-requests/{mr}` | super-admin | 200 | status = "closed" |
+| 16 | the parent holds the child's words | `GET /api/v1/models/{own}/entities/{ent}` | super-admin | 200 | description = "the child's words" |
+| 17 | clean-up: unfreeze the child if a step froze it | `POST /api/v1/models/{kid}/unfreeze` | super-admin | 200, 409 |  |
+| 18 | clean-up: commit what is pending | `POST /api/v1/models/{kid}/changes/commit` `{"message": "self_test_<run>_as123 done"}` | super-admin | 200, 201, 409 |  |
+| 19 | clean-up: delete the child, its name typed | `DELETE /api/v1/models/{kid}?confirm=self_test_<run>_as123_child` | super-admin | 200, 204 |  |
+| 20 | clean-up: the child is gone | `GET /api/v1/models/{kid}` | super-admin | 404 |  |
+| 21 | clean-up: commit what is pending (none may be left before a delete) | `POST /api/v1/models/{own}/changes/commit` `{"message": "self_test_<run>_as123 done"}` | super-admin | 200, 201, 409 |  |
+| 22 | clean-up: delete the model, its name typed to confirm | `DELETE /api/v1/models/{own}?confirm=self_test_<run>_as123_model` | super-admin | 200, 204 |  |
+| 23 | clean-up: the model is gone | `GET /api/v1/models/{own}` | super-admin | 404 |  |
+
+## AS-124 Model › Merge requests: a field changed in both is a conflict: decided for the child, merged, child frozen (positive)
+
+The child and the parent both change the same description after the child was made; sent for merge it is a conflict; the merge is refused until it is decided; accepted, the parent takes the child's value; the child is then frozen.
+
+| # | Step | Call | As | Passes on | Checks |
+|---|---|---|---|---|---|
+| 1 | the New model dialog lists the root metamodels: the ArchiMate 4 one | `GET /api/v1/models` | super-admin | 200 | keeps {root} |
+| 2 | make a model from it, its metamodel only | `POST /api/v1/models` `{"kind": "project", "name": "self_test_<run>_as124_model", "source": "{root}", "copy": "metamodel", "icon": "building", "wait": true, "description": "made by an API scenario"}` | super-admin | 200, 201 | keeps {own} (recorded as the run's test data) |
+| 3 | open it: the model page reads it | `GET /api/v1/models/{own}` | super-admin | 200 | holds "self_test_<run>_as124_model" |
+| 4 | an application, app | `POST /api/v1/models/{own}/content/entities` `{"entity_type": "ApplicationComponent", "name": "self_test_<run>_as124 app", "description": "first words"}` | super-admin | 200, 201 | keeps {ent} |
+| 5 | commit it | `POST /api/v1/models/{own}/changes/commit` `{"message": "self_test_<run>_as124 app"}` | super-admin | 200, 201 |  |
+| 6 | make a child of it, with its content (it merges back into it) | `POST /api/v1/models` `{"kind": "project", "name": "self_test_<run>_as124_child", "parent": "{own}", "copy": "content", "icon": "building", "wait": true, "description": "made by an API scenario"}` | super-admin | 200, 201 | keeps {kid} (recorded as the run's test data) |
+| 7 | the child names its parent | `GET /api/v1/models/{kid}` | super-admin | 200 | holds "self_test_<run>_as124_child" |
+| 8 | the child's copy of app | `GET /api/v1/models/{kid}/entity-list?type=ApplicationComponent&limit=500` | super-admin | 200 | keeps {kx} |
+| 9 | the child changes it | `PATCH /api/v1/models/{kid}/content/entities/{kx}` `{"description": "the child's words"}` | super-admin | 200 |  |
+| 10 | commit in the child | `POST /api/v1/models/{kid}/changes/commit` `{"message": "self_test_<run>_as124 child"}` | super-admin | 200, 201 |  |
+| 11 | the parent changes it too | `PATCH /api/v1/models/{own}/content/entities/{ent}` `{"description": "the parent's words"}` | super-admin | 200 |  |
+| 12 | commit in the parent | `POST /api/v1/models/{own}/changes/commit` `{"message": "self_test_<run>_as124 parent"}` | super-admin | 200, 201 |  |
+| 13 | send the child for merge into its parent | `POST /api/v1/models/{kid}/merge-requests?wait=true` `{"note": "self_test_<run>_as124 please merge"}` | super-admin | 200, 201 | keeps {mr} |
+| 14 | the request holds the conflict, both values | `GET /api/v1/merge-requests/{mr}` | super-admin | 200 | holds "the child's words"; holds "the parent's words"; keeps {chg} |
+| 15 | merge before it is decided | `POST /api/v1/merge-requests/{mr}/merge?wait=true` `{}` | super-admin | 409 | says "Decide every conflict first" |
+| 16 | accept the child's value | `POST /api/v1/merge-requests/{mr}/decisions` `{"decisions": {"{chg}": {"accept": true}}}` | super-admin | 200, 201 | undecided = 0 |
+| 17 | merge what is accepted into the parent (one commit, tagged first) | `POST /api/v1/merge-requests/{mr}/merge?wait=true` `{}` | super-admin | 200, 201 |  |
+| 18 | the child's admin closes it: freeze | `POST /api/v1/merge-requests/{mr}/finish?wait=true` `{"choice": "freeze", "note": "self_test_<run>_as124 freeze"}` | super-admin | 200, 201 | holds "is frozen" |
+| 19 | the request is closed | `GET /api/v1/merge-requests/{mr}` | super-admin | 200 | status = "closed" |
+| 20 | the parent holds the child's words | `GET /api/v1/models/{own}/entities/{ent}` | super-admin | 200 | description = "the child's words" |
+| 21 | the frozen child cannot be changed | `PATCH /api/v1/models/{kid}/content/entities/{kx}` `{"description": "after the freeze"}` | super-admin | 403, 409, 423 |  |
+| 22 | clean-up: unfreeze the child if a step froze it | `POST /api/v1/models/{kid}/unfreeze` | super-admin | 200, 409 |  |
+| 23 | clean-up: commit what is pending | `POST /api/v1/models/{kid}/changes/commit` `{"message": "self_test_<run>_as124 done"}` | super-admin | 200, 201, 409 |  |
+| 24 | clean-up: delete the child, its name typed | `DELETE /api/v1/models/{kid}?confirm=self_test_<run>_as124_child` | super-admin | 200, 204 |  |
+| 25 | clean-up: the child is gone | `GET /api/v1/models/{kid}` | super-admin | 404 |  |
+| 26 | clean-up: commit what is pending (none may be left before a delete) | `POST /api/v1/models/{own}/changes/commit` `{"message": "self_test_<run>_as124 done"}` | super-admin | 200, 201, 409 |  |
+| 27 | clean-up: delete the model, its name typed to confirm | `DELETE /api/v1/models/{own}?confirm=self_test_<run>_as124_model` | super-admin | 200, 204 |  |
+| 28 | clean-up: the model is gone | `GET /api/v1/models/{own}` | super-admin | 404 |  |
+
+## AS-125 Model › Merge requests: a conflict rejected with a reason: the parent keeps its value (positive)
+
+The same conflict, rejected: a rejection without a reason is refused; with one it is kept in the request; merged, the parent keeps its own words.
+
+| # | Step | Call | As | Passes on | Checks |
+|---|---|---|---|---|---|
+| 1 | the New model dialog lists the root metamodels: the ArchiMate 4 one | `GET /api/v1/models` | super-admin | 200 | keeps {root} |
+| 2 | make a model from it, its metamodel only | `POST /api/v1/models` `{"kind": "project", "name": "self_test_<run>_as125_model", "source": "{root}", "copy": "metamodel", "icon": "building", "wait": true, "description": "made by an API scenario"}` | super-admin | 200, 201 | keeps {own} (recorded as the run's test data) |
+| 3 | open it: the model page reads it | `GET /api/v1/models/{own}` | super-admin | 200 | holds "self_test_<run>_as125_model" |
+| 4 | an application, app | `POST /api/v1/models/{own}/content/entities` `{"entity_type": "ApplicationComponent", "name": "self_test_<run>_as125 app", "description": "first words"}` | super-admin | 200, 201 | keeps {ent} |
+| 5 | commit it | `POST /api/v1/models/{own}/changes/commit` `{"message": "self_test_<run>_as125 app"}` | super-admin | 200, 201 |  |
+| 6 | make a child of it, with its content (it merges back into it) | `POST /api/v1/models` `{"kind": "project", "name": "self_test_<run>_as125_child", "parent": "{own}", "copy": "content", "icon": "building", "wait": true, "description": "made by an API scenario"}` | super-admin | 200, 201 | keeps {kid} (recorded as the run's test data) |
+| 7 | the child names its parent | `GET /api/v1/models/{kid}` | super-admin | 200 | holds "self_test_<run>_as125_child" |
+| 8 | the child's copy of app | `GET /api/v1/models/{kid}/entity-list?type=ApplicationComponent&limit=500` | super-admin | 200 | keeps {kx} |
+| 9 | the child changes it | `PATCH /api/v1/models/{kid}/content/entities/{kx}` `{"description": "the child's words"}` | super-admin | 200 |  |
+| 10 | commit in the child | `POST /api/v1/models/{kid}/changes/commit` `{"message": "self_test_<run>_as125 child"}` | super-admin | 200, 201 |  |
+| 11 | the parent changes it too | `PATCH /api/v1/models/{own}/content/entities/{ent}` `{"description": "the parent's words"}` | super-admin | 200 |  |
+| 12 | commit in the parent | `POST /api/v1/models/{own}/changes/commit` `{"message": "self_test_<run>_as125 parent"}` | super-admin | 200, 201 |  |
+| 13 | send the child for merge into its parent | `POST /api/v1/models/{kid}/merge-requests?wait=true` `{"note": "self_test_<run>_as125 please merge"}` | super-admin | 200, 201 | keeps {mr} |
+| 14 | the request holds the conflict | `GET /api/v1/merge-requests/{mr}` | super-admin | 200 | keeps {chg} |
+| 15 | reject it with no reason | `POST /api/v1/merge-requests/{mr}/decisions` `{"decisions": {"{chg}": {"accept": false}}}` | super-admin | 400 | says "Say why" |
+| 16 | reject it, saying why | `POST /api/v1/merge-requests/{mr}/decisions` `{"decisions": {"{chg}": {"accept": false, "reason": "self_test_<run>_as125 the parent is right"}}}` | super-admin | 200, 201 | rejected = 1 |
+| 17 | merge what is accepted into the parent (one commit, tagged first) | `POST /api/v1/merge-requests/{mr}/merge?wait=true` `{}` | super-admin | 200, 201 |  |
+| 18 | the child's admin closes it: refresh | `POST /api/v1/merge-requests/{mr}/finish?wait=true` `{"choice": "refresh", "note": "self_test_<run>_as125 refresh"}` | super-admin | 200, 201 | after = "refreshed" |
+| 19 | the request is closed | `GET /api/v1/merge-requests/{mr}` | super-admin | 200 | status = "closed" |
+| 20 | the parent keeps its words | `GET /api/v1/models/{own}/entities/{ent}` | super-admin | 200 | description = "the parent's words" |
+| 21 | the request keeps the reason | `GET /api/v1/merge-requests/{mr}` | super-admin | 200 | holds "self_test_<run>_as125 the parent is right" |
+| 22 | clean-up: unfreeze the child if a step froze it | `POST /api/v1/models/{kid}/unfreeze` | super-admin | 200, 409 |  |
+| 23 | clean-up: commit what is pending | `POST /api/v1/models/{kid}/changes/commit` `{"message": "self_test_<run>_as125 done"}` | super-admin | 200, 201, 409 |  |
+| 24 | clean-up: delete the child, its name typed | `DELETE /api/v1/models/{kid}?confirm=self_test_<run>_as125_child` | super-admin | 200, 204 |  |
+| 25 | clean-up: the child is gone | `GET /api/v1/models/{kid}` | super-admin | 404 |  |
+| 26 | clean-up: commit what is pending (none may be left before a delete) | `POST /api/v1/models/{own}/changes/commit` `{"message": "self_test_<run>_as125 done"}` | super-admin | 200, 201, 409 |  |
+| 27 | clean-up: delete the model, its name typed to confirm | `DELETE /api/v1/models/{own}?confirm=self_test_<run>_as125_model` | super-admin | 200, 204 |  |
+| 28 | clean-up: the model is gone | `GET /api/v1/models/{own}` | super-admin | 404 |  |
+
+## AS-126 Model › Merge requests: what the child adds and removes reaches the parent (positive)
+
+The child adds an application related to one it has, and removes another it was given; merged, the parent holds the new application and no longer holds the removed one.
+
+| # | Step | Call | As | Passes on | Checks |
+|---|---|---|---|---|---|
+| 1 | the New model dialog lists the root metamodels: the ArchiMate 4 one | `GET /api/v1/models` | super-admin | 200 | keeps {root} |
+| 2 | make a model from it, its metamodel only | `POST /api/v1/models` `{"kind": "project", "name": "self_test_<run>_as126_model", "source": "{root}", "copy": "metamodel", "icon": "building", "wait": true, "description": "made by an API scenario"}` | super-admin | 200, 201 | keeps {own} (recorded as the run's test data) |
+| 3 | open it: the model page reads it | `GET /api/v1/models/{own}` | super-admin | 200 | holds "self_test_<run>_as126_model" |
+| 4 | an application, app | `POST /api/v1/models/{own}/content/entities` `{"entity_type": "ApplicationComponent", "name": "self_test_<run>_as126 app", "description": "first words"}` | super-admin | 200, 201 | keeps {ent} |
+| 5 | commit it | `POST /api/v1/models/{own}/changes/commit` `{"message": "self_test_<run>_as126 app"}` | super-admin | 200, 201 |  |
+| 6 | an application, old | `POST /api/v1/models/{own}/content/entities` `{"entity_type": "ApplicationComponent", "name": "self_test_<run>_as126 old", "description": "to go"}` | super-admin | 200, 201 | keeps {old} |
+| 7 | commit it | `POST /api/v1/models/{own}/changes/commit` `{"message": "self_test_<run>_as126 old"}` | super-admin | 200, 201 |  |
+| 8 | make a child of it, with its content (it merges back into it) | `POST /api/v1/models` `{"kind": "project", "name": "self_test_<run>_as126_child", "parent": "{own}", "copy": "content", "icon": "building", "wait": true, "description": "made by an API scenario"}` | super-admin | 200, 201 | keeps {kid} (recorded as the run's test data) |
+| 9 | the child names its parent | `GET /api/v1/models/{kid}` | super-admin | 200 | holds "self_test_<run>_as126_child" |
+| 10 | the child's copy of app | `GET /api/v1/models/{kid}/entity-list?type=ApplicationComponent&limit=500` | super-admin | 200 | keeps {kx} |
+| 11 | the child's copy of old | `GET /api/v1/models/{kid}/entity-list?type=ApplicationComponent&limit=500` | super-admin | 200 | keeps {kold} |
+| 12 | the child adds an application | `POST /api/v1/models/{kid}/content/entities` `{"entity_type": "ApplicationComponent", "name": "self_test_<run>_as126 new"}` | super-admin | 200, 201 | keeps {knew} |
+| 13 | relates it to the one it has | `POST /api/v1/models/{kid}/content/relationships` `{"relationship_type": "Association", "source": "{knew}", "target": "{kx}"}` | super-admin | 200, 201 |  |
+| 14 | and removes the old one | `DELETE /api/v1/models/{kid}/content/entities/{kold}` | super-admin | 200, 204 |  |
+| 15 | commit in the child | `POST /api/v1/models/{kid}/changes/commit` `{"message": "self_test_<run>_as126 child"}` | super-admin | 200, 201 |  |
+| 16 | send the child for merge into its parent | `POST /api/v1/models/{kid}/merge-requests?wait=true` `{"note": "self_test_<run>_as126 please merge"}` | super-admin | 200, 201 | keeps {mr} |
+| 17 | merge what is accepted into the parent (one commit, tagged first) | `POST /api/v1/merge-requests/{mr}/merge?wait=true` `{}` | super-admin | 200, 201 |  |
+| 18 | the child's admin closes it: refresh | `POST /api/v1/merge-requests/{mr}/finish?wait=true` `{"choice": "refresh", "note": "self_test_<run>_as126 refresh"}` | super-admin | 200, 201 | after = "refreshed" |
+| 19 | the request is closed | `GET /api/v1/merge-requests/{mr}` | super-admin | 200 | status = "closed" |
+| 20 | the parent holds the new application | `GET /api/v1/models/{own}/entities?type=ApplicationComponent&limit=500` | super-admin | 200 | holds "self_test_<run>_as126 new" |
+| 21 | related to the application it had | `GET /api/v1/models/{own}/entities/{ent}` | super-admin | 200 | holds "self_test_<run>_as126 new" |
+| 22 | the old one is gone from the parent | `GET /api/v1/models/{own}/entities/{old}` | super-admin | 404 |  |
+| 23 | clean-up: unfreeze the child if a step froze it | `POST /api/v1/models/{kid}/unfreeze` | super-admin | 200, 409 |  |
+| 24 | clean-up: commit what is pending | `POST /api/v1/models/{kid}/changes/commit` `{"message": "self_test_<run>_as126 done"}` | super-admin | 200, 201, 409 |  |
+| 25 | clean-up: delete the child, its name typed | `DELETE /api/v1/models/{kid}?confirm=self_test_<run>_as126_child` | super-admin | 200, 204 |  |
+| 26 | clean-up: the child is gone | `GET /api/v1/models/{kid}` | super-admin | 404 |  |
+| 27 | clean-up: commit what is pending (none may be left before a delete) | `POST /api/v1/models/{own}/changes/commit` `{"message": "self_test_<run>_as126 done"}` | super-admin | 200, 201, 409 |  |
+| 28 | clean-up: delete the model, its name typed to confirm | `DELETE /api/v1/models/{own}?confirm=self_test_<run>_as126_model` | super-admin | 200, 204 |  |
+| 29 | clean-up: the model is gone | `GET /api/v1/models/{own}` | super-admin | 404 |  |
+
+## AS-127 Model › Merge requests: nothing to merge, sent twice, reviewed by someone with no role, withdrawn (negative)
+
+Sent with nothing changed: refused, saying so; sent once changed, then sent again: refused while the first is open; a decision by an Architect with no role on the parent: refused; then the request withdrawn.
+
+| # | Step | Call | As | Passes on | Checks |
+|---|---|---|---|---|---|
+| 1 | the New model dialog lists the root metamodels: the ArchiMate 4 one | `GET /api/v1/models` | super-admin | 200 | keeps {root} |
+| 2 | make a model from it, its metamodel only | `POST /api/v1/models` `{"kind": "project", "name": "self_test_<run>_as127_model", "source": "{root}", "copy": "metamodel", "icon": "building", "wait": true, "description": "made by an API scenario"}` | super-admin | 200, 201 | keeps {own} (recorded as the run's test data) |
+| 3 | open it: the model page reads it | `GET /api/v1/models/{own}` | super-admin | 200 | holds "self_test_<run>_as127_model" |
+| 4 | an application, app | `POST /api/v1/models/{own}/content/entities` `{"entity_type": "ApplicationComponent", "name": "self_test_<run>_as127 app", "description": "first words"}` | super-admin | 200, 201 | keeps {ent} |
+| 5 | commit it | `POST /api/v1/models/{own}/changes/commit` `{"message": "self_test_<run>_as127 app"}` | super-admin | 200, 201 |  |
+| 6 | make a child of it, with its content (it merges back into it) | `POST /api/v1/models` `{"kind": "project", "name": "self_test_<run>_as127_child", "parent": "{own}", "copy": "content", "icon": "building", "wait": true, "description": "made by an API scenario"}` | super-admin | 200, 201 | keeps {kid} (recorded as the run's test data) |
+| 7 | the child names its parent | `GET /api/v1/models/{kid}` | super-admin | 200 | holds "self_test_<run>_as127_child" |
+| 8 | send with nothing changed in the child | `POST /api/v1/models/{kid}/merge-requests?wait=true` `{"note": "self_test_<run>_as127 nothing"}` | super-admin | 409 | says "nothing to merge" |
+| 9 | the child's copy of app | `GET /api/v1/models/{kid}/entity-list?type=ApplicationComponent&limit=500` | super-admin | 200 | keeps {kx} |
+| 10 | the child changes it | `PATCH /api/v1/models/{kid}/content/entities/{kx}` `{"description": "the child's words"}` | super-admin | 200 |  |
+| 11 | commit in the child | `POST /api/v1/models/{kid}/changes/commit` `{"message": "self_test_<run>_as127 child"}` | super-admin | 200, 201 |  |
+| 12 | send the child for merge into its parent | `POST /api/v1/models/{kid}/merge-requests?wait=true` `{"note": "self_test_<run>_as127 please merge"}` | super-admin | 200, 201 | keeps {mr} |
+| 13 | send it again while it is open | `POST /api/v1/models/{kid}/merge-requests?wait=true` `{"note": "self_test_<run>_as127 again"}` | super-admin | 409 | says "open already" |
+| 14 | an Architect with no role on the parent merges it | `POST /api/v1/merge-requests/{mr}/merge?wait=true` `{}` | architect | refused (401, 403, 404) |  |
+| 15 | withdraw it | `POST /api/v1/merge-requests/{mr}/withdraw` `{"note": "self_test_<run>_as127 later"}` | super-admin | 200, 201 | status = "withdrawn" |
+| 16 | merge a withdrawn request | `POST /api/v1/merge-requests/{mr}/merge?wait=true` `{}` | super-admin | 409 | says "withdrawn" |
+| 17 | the parent keeps its first words | `GET /api/v1/models/{own}/entities/{ent}` | super-admin | 200 | description = "first words" |
+| 18 | clean-up: unfreeze the child if a step froze it | `POST /api/v1/models/{kid}/unfreeze` | super-admin | 200, 409 |  |
+| 19 | clean-up: commit what is pending | `POST /api/v1/models/{kid}/changes/commit` `{"message": "self_test_<run>_as127 done"}` | super-admin | 200, 201, 409 |  |
+| 20 | clean-up: delete the child, its name typed | `DELETE /api/v1/models/{kid}?confirm=self_test_<run>_as127_child` | super-admin | 200, 204 |  |
+| 21 | clean-up: the child is gone | `GET /api/v1/models/{kid}` | super-admin | 404 |  |
+| 22 | clean-up: commit what is pending (none may be left before a delete) | `POST /api/v1/models/{own}/changes/commit` `{"message": "self_test_<run>_as127 done"}` | super-admin | 200, 201, 409 |  |
+| 23 | clean-up: delete the model, its name typed to confirm | `DELETE /api/v1/models/{own}?confirm=self_test_<run>_as127_model` | super-admin | 200, 204 |  |
+| 24 | clean-up: the model is gone | `GET /api/v1/models/{own}` | super-admin | 404 |  |
+
+## AS-128 Model › Push down: a metamodel change forced down to the child, then passed on to the grandchild (positive)
+
+A parent, its child and the child's child: a pick list added to the parent and pushed down forced reaches the child at once but not the grandchild; the child passes it on, and the grandchild has it too.
+
+| # | Step | Call | As | Passes on | Checks |
+|---|---|---|---|---|---|
+| 1 | the New model dialog lists the root metamodels: the ArchiMate 4 one | `GET /api/v1/models` | super-admin | 200 | keeps {root} |
+| 2 | make a model from it, its metamodel only | `POST /api/v1/models` `{"kind": "project", "name": "self_test_<run>_as128_model", "source": "{root}", "copy": "metamodel", "icon": "building", "wait": true, "description": "made by an API scenario"}` | super-admin | 200, 201 | keeps {own} (recorded as the run's test data) |
+| 3 | open it: the model page reads it | `GET /api/v1/models/{own}` | super-admin | 200 | holds "self_test_<run>_as128_model" |
+| 4 | make a child of it, with its content (it merges back into it) | `POST /api/v1/models` `{"kind": "project", "name": "self_test_<run>_as128_child", "parent": "{own}", "copy": "content", "icon": "building", "wait": true, "description": "made by an API scenario"}` | super-admin | 200, 201 | keeps {kid} (recorded as the run's test data) |
+| 5 | the child names its parent | `GET /api/v1/models/{kid}` | super-admin | 200 | holds "self_test_<run>_as128_child" |
+| 6 | make a grandchild of it, with its content (it merges back into it) | `POST /api/v1/models` `{"kind": "project", "name": "self_test_<run>_as128_grandchild", "parent": "{kid}", "copy": "content", "icon": "building", "wait": true, "description": "made by an API scenario"}` | super-admin | 200, 201 | keeps {gkid} (recorded as the run's test data) |
+| 7 | the grandchild names its parent | `GET /api/v1/models/{gkid}` | super-admin | 200 | holds "self_test_<run>_as128_grandchild" |
+| 8 | a pick list added to the parent's metamodel | `POST /api/v1/models/{own}/metamodel/changes` `{"op": "pick_list.create", "name": "self_test_<run>_as128 list", "values": ["One", "Two"]}` | super-admin | 200, 201 |  |
+| 9 | push it down, forced | `POST /api/v1/models/{own}/pushdown?wait=true` `{"mode": "forced", "note": "self_test_<run>_as128 forced"}` | super-admin | 200, 201 | holds "Pushed versions" |
+| 10 | the child has the pick list | `GET /api/v1/models/{kid}/metamodel/pick-lists` | super-admin | 200 | holds "self_test_<run>_as128 list" |
+| 11 | the grandchild has not, yet | `GET /api/v1/models/{gkid}/metamodel/pick-lists` | super-admin | 200 | does not hold "self_test_<run>_as128 list" |
+| 12 | push it down, forced | `POST /api/v1/models/{kid}/pushdown?wait=true` `{"mode": "forced", "note": "self_test_<run>_as128 forced", "pass_on": true}` | super-admin | 200, 201 | holds "Pushed versions" |
+| 13 | the grandchild has it now | `GET /api/v1/models/{gkid}/metamodel/pick-lists` | super-admin | 200 | holds "self_test_<run>_as128 list" |
+| 14 | clean-up: unfreeze the grandchild if a step froze it | `POST /api/v1/models/{gkid}/unfreeze` | super-admin | 200, 409 |  |
+| 15 | clean-up: commit what is pending | `POST /api/v1/models/{gkid}/changes/commit` `{"message": "self_test_<run>_as128 done"}` | super-admin | 200, 201, 409 |  |
+| 16 | clean-up: delete the grandchild, its name typed | `DELETE /api/v1/models/{gkid}?confirm=self_test_<run>_as128_grandchild` | super-admin | 200, 204 |  |
+| 17 | clean-up: the grandchild is gone | `GET /api/v1/models/{gkid}` | super-admin | 404 |  |
+| 18 | clean-up: unfreeze the child if a step froze it | `POST /api/v1/models/{kid}/unfreeze` | super-admin | 200, 409 |  |
+| 19 | clean-up: commit what is pending | `POST /api/v1/models/{kid}/changes/commit` `{"message": "self_test_<run>_as128 done"}` | super-admin | 200, 201, 409 |  |
+| 20 | clean-up: delete the child, its name typed | `DELETE /api/v1/models/{kid}?confirm=self_test_<run>_as128_child` | super-admin | 200, 204 |  |
+| 21 | clean-up: the child is gone | `GET /api/v1/models/{kid}` | super-admin | 404 |  |
+| 22 | clean-up: commit what is pending (none may be left before a delete) | `POST /api/v1/models/{own}/changes/commit` `{"message": "self_test_<run>_as128 done"}` | super-admin | 200, 201, 409 |  |
+| 23 | clean-up: delete the model, its name typed to confirm | `DELETE /api/v1/models/{own}?confirm=self_test_<run>_as128_model` | super-admin | 200, 204 |  |
+| 24 | clean-up: the model is gone | `GET /api/v1/models/{own}` | super-admin | 404 |  |
+
+## AS-129 Model › Push down: an offered change accepted by the child's admin (positive)
+
+Pushed down offered: the child does not have it until its admin accepts the package; then it does.
+
+| # | Step | Call | As | Passes on | Checks |
+|---|---|---|---|---|---|
+| 1 | the New model dialog lists the root metamodels: the ArchiMate 4 one | `GET /api/v1/models` | super-admin | 200 | keeps {root} |
+| 2 | make a model from it, its metamodel only | `POST /api/v1/models` `{"kind": "project", "name": "self_test_<run>_as129_model", "source": "{root}", "copy": "metamodel", "icon": "building", "wait": true, "description": "made by an API scenario"}` | super-admin | 200, 201 | keeps {own} (recorded as the run's test data) |
+| 3 | open it: the model page reads it | `GET /api/v1/models/{own}` | super-admin | 200 | holds "self_test_<run>_as129_model" |
+| 4 | make a child of it, with its content (it merges back into it) | `POST /api/v1/models` `{"kind": "project", "name": "self_test_<run>_as129_child", "parent": "{own}", "copy": "content", "icon": "building", "wait": true, "description": "made by an API scenario"}` | super-admin | 200, 201 | keeps {kid} (recorded as the run's test data) |
+| 5 | the child names its parent | `GET /api/v1/models/{kid}` | super-admin | 200 | holds "self_test_<run>_as129_child" |
+| 6 | a pick list added to the parent's metamodel | `POST /api/v1/models/{own}/metamodel/changes` `{"op": "pick_list.create", "name": "self_test_<run>_as129 list", "values": ["One", "Two"]}` | super-admin | 200, 201 |  |
+| 7 | push it down, offered | `POST /api/v1/models/{own}/pushdown?wait=true` `{"mode": "offered", "note": "self_test_<run>_as129 offered"}` | super-admin | 200, 201 | holds "Pushed versions" |
+| 8 | the child has not, while it is offered | `GET /api/v1/models/{kid}/metamodel/pick-lists` | super-admin | 200 | does not hold "self_test_<run>_as129 list" |
+| 9 | the child's packages from above: one offered | `GET /api/v1/models/{kid}/pushdown` | super-admin | 200 | keeps {pkg} |
+| 10 | its admin accepts it | `POST /api/v1/models/{kid}/pushdown/{pkg}/decide?wait=true` `{"accept": true, "note": "self_test_<run>_as129 yes"}` | super-admin | 200, 201 | status = "applied" |
+| 11 | the child has it now | `GET /api/v1/models/{kid}/metamodel/pick-lists` | super-admin | 200 | holds "self_test_<run>_as129 list" |
+| 12 | clean-up: unfreeze the child if a step froze it | `POST /api/v1/models/{kid}/unfreeze` | super-admin | 200, 409 |  |
+| 13 | clean-up: commit what is pending | `POST /api/v1/models/{kid}/changes/commit` `{"message": "self_test_<run>_as129 done"}` | super-admin | 200, 201, 409 |  |
+| 14 | clean-up: delete the child, its name typed | `DELETE /api/v1/models/{kid}?confirm=self_test_<run>_as129_child` | super-admin | 200, 204 |  |
+| 15 | clean-up: the child is gone | `GET /api/v1/models/{kid}` | super-admin | 404 |  |
+| 16 | clean-up: commit what is pending (none may be left before a delete) | `POST /api/v1/models/{own}/changes/commit` `{"message": "self_test_<run>_as129 done"}` | super-admin | 200, 201, 409 |  |
+| 17 | clean-up: delete the model, its name typed to confirm | `DELETE /api/v1/models/{own}?confirm=self_test_<run>_as129_model` | super-admin | 200, 204 |  |
+| 18 | clean-up: the model is gone | `GET /api/v1/models/{own}` | super-admin | 404 |  |
+
+## AS-130 Model › Push down: an offered change rejected: a reason is needed, and the child differs from its parent (negative)
+
+Pushed down offered and rejected: a rejection with no reason is refused; with one the child stays without it and is listed as differing from its parent.
+
+| # | Step | Call | As | Passes on | Checks |
+|---|---|---|---|---|---|
+| 1 | the New model dialog lists the root metamodels: the ArchiMate 4 one | `GET /api/v1/models` | super-admin | 200 | keeps {root} |
+| 2 | make a model from it, its metamodel only | `POST /api/v1/models` `{"kind": "project", "name": "self_test_<run>_as130_model", "source": "{root}", "copy": "metamodel", "icon": "building", "wait": true, "description": "made by an API scenario"}` | super-admin | 200, 201 | keeps {own} (recorded as the run's test data) |
+| 3 | open it: the model page reads it | `GET /api/v1/models/{own}` | super-admin | 200 | holds "self_test_<run>_as130_model" |
+| 4 | make a child of it, with its content (it merges back into it) | `POST /api/v1/models` `{"kind": "project", "name": "self_test_<run>_as130_child", "parent": "{own}", "copy": "content", "icon": "building", "wait": true, "description": "made by an API scenario"}` | super-admin | 200, 201 | keeps {kid} (recorded as the run's test data) |
+| 5 | the child names its parent | `GET /api/v1/models/{kid}` | super-admin | 200 | holds "self_test_<run>_as130_child" |
+| 6 | a pick list added to the parent's metamodel | `POST /api/v1/models/{own}/metamodel/changes` `{"op": "pick_list.create", "name": "self_test_<run>_as130 list", "values": ["One", "Two"]}` | super-admin | 200, 201 |  |
+| 7 | push it down, offered | `POST /api/v1/models/{own}/pushdown?wait=true` `{"mode": "offered", "note": "self_test_<run>_as130 offered"}` | super-admin | 200, 201 | holds "Pushed versions" |
+| 8 | the child's packages from above: one offered | `GET /api/v1/models/{kid}/pushdown` | super-admin | 200 | keeps {pkg} |
+| 9 | reject it with no reason | `POST /api/v1/models/{kid}/pushdown/{pkg}/decide?wait=true` `{"accept": false}` | super-admin | 400 | says "Say why you reject it" |
+| 10 | reject it, saying why | `POST /api/v1/models/{kid}/pushdown/{pkg}/decide?wait=true` `{"accept": false, "note": "self_test_<run>_as130 not for us"}` | super-admin | 200, 201 | status = "rejected" |
+| 11 | the child stays without it | `GET /api/v1/models/{kid}/metamodel/pick-lists` | super-admin | 200 | does not hold "self_test_<run>_as130 list" |
+| 12 | the child is listed as differing from its parent | `GET /api/v1/models/{kid}/pushdown` | super-admin | 200 | holds "self_test_<run>_as130 not for us"; an item with status = "rejected" |
+| 13 | clean-up: unfreeze the child if a step froze it | `POST /api/v1/models/{kid}/unfreeze` | super-admin | 200, 409 |  |
+| 14 | clean-up: commit what is pending | `POST /api/v1/models/{kid}/changes/commit` `{"message": "self_test_<run>_as130 done"}` | super-admin | 200, 201, 409 |  |
+| 15 | clean-up: delete the child, its name typed | `DELETE /api/v1/models/{kid}?confirm=self_test_<run>_as130_child` | super-admin | 200, 204 |  |
+| 16 | clean-up: the child is gone | `GET /api/v1/models/{kid}` | super-admin | 404 |  |
+| 17 | clean-up: commit what is pending (none may be left before a delete) | `POST /api/v1/models/{own}/changes/commit` `{"message": "self_test_<run>_as130 done"}` | super-admin | 200, 201, 409 |  |
+| 18 | clean-up: delete the model, its name typed to confirm | `DELETE /api/v1/models/{own}?confirm=self_test_<run>_as130_model` | super-admin | 200, 204 |  |
+| 19 | clean-up: the model is gone | `GET /api/v1/models/{own}` | super-admin | 404 |  |
+
+## AS-131 Model › Push down: a frozen child is skipped by a forced push (positive)
+
+The child frozen, then a change pushed down forced: the push says the child was skipped (read only), and the child stays without it.
+
+| # | Step | Call | As | Passes on | Checks |
+|---|---|---|---|---|---|
+| 1 | the New model dialog lists the root metamodels: the ArchiMate 4 one | `GET /api/v1/models` | super-admin | 200 | keeps {root} |
+| 2 | make a model from it, its metamodel only | `POST /api/v1/models` `{"kind": "project", "name": "self_test_<run>_as131_model", "source": "{root}", "copy": "metamodel", "icon": "building", "wait": true, "description": "made by an API scenario"}` | super-admin | 200, 201 | keeps {own} (recorded as the run's test data) |
+| 3 | open it: the model page reads it | `GET /api/v1/models/{own}` | super-admin | 200 | holds "self_test_<run>_as131_model" |
+| 4 | make a child of it, with its content (it merges back into it) | `POST /api/v1/models` `{"kind": "project", "name": "self_test_<run>_as131_child", "parent": "{own}", "copy": "content", "icon": "building", "wait": true, "description": "made by an API scenario"}` | super-admin | 200, 201 | keeps {kid} (recorded as the run's test data) |
+| 5 | the child names its parent | `GET /api/v1/models/{kid}` | super-admin | 200 | holds "self_test_<run>_as131_child" |
+| 6 | freeze the child | `POST /api/v1/models/{kid}/freeze` `{"note": "self_test_<run>_as131 final"}` | super-admin | 200, 201 |  |
+| 7 | a pick list added to the parent's metamodel | `POST /api/v1/models/{own}/metamodel/changes` `{"op": "pick_list.create", "name": "self_test_<run>_as131 list", "values": ["One", "Two"]}` | super-admin | 200, 201 |  |
+| 8 | push it down, forced: the frozen child skipped | `POST /api/v1/models/{own}/pushdown?wait=true` `{"mode": "forced", "note": "self_test_<run>_as131 forced"}` | super-admin | 200, 201 | an item with status = "skipped" |
+| 9 | the frozen child stays without it | `GET /api/v1/models/{kid}/metamodel/pick-lists` | super-admin | 200 | does not hold "self_test_<run>_as131 list" |
+| 10 | clean-up: unfreeze the child if a step froze it | `POST /api/v1/models/{kid}/unfreeze` | super-admin | 200, 409 |  |
+| 11 | clean-up: commit what is pending | `POST /api/v1/models/{kid}/changes/commit` `{"message": "self_test_<run>_as131 done"}` | super-admin | 200, 201, 409 |  |
+| 12 | clean-up: delete the child, its name typed | `DELETE /api/v1/models/{kid}?confirm=self_test_<run>_as131_child` | super-admin | 200, 204 |  |
+| 13 | clean-up: the child is gone | `GET /api/v1/models/{kid}` | super-admin | 404 |  |
+| 14 | clean-up: commit what is pending (none may be left before a delete) | `POST /api/v1/models/{own}/changes/commit` `{"message": "self_test_<run>_as131 done"}` | super-admin | 200, 201, 409 |  |
+| 15 | clean-up: delete the model, its name typed to confirm | `DELETE /api/v1/models/{own}?confirm=self_test_<run>_as131_model` | super-admin | 200, 204 |  |
+| 16 | clean-up: the model is gone | `GET /api/v1/models/{own}` | super-admin | 404 |  |
+
+## AS-132 Gap analysis: the parent against a child that added, changed and removed: each gap found as TOGAF names it (positive)
+
+The child adds an application, changes one and removes another; the gap analysis of the parent (baseline) against the child (target) finds the new one New, the changed one Changed and the removed one Eliminated.
+
+| # | Step | Call | As | Passes on | Checks |
+|---|---|---|---|---|---|
+| 1 | the New model dialog lists the root metamodels: the ArchiMate 4 one | `GET /api/v1/models` | super-admin | 200 | keeps {root} |
+| 2 | make a model from it, its metamodel only | `POST /api/v1/models` `{"kind": "project", "name": "self_test_<run>_as132_model", "source": "{root}", "copy": "metamodel", "icon": "building", "wait": true, "description": "made by an API scenario"}` | super-admin | 200, 201 | keeps {own} (recorded as the run's test data) |
+| 3 | open it: the model page reads it | `GET /api/v1/models/{own}` | super-admin | 200 | holds "self_test_<run>_as132_model" |
+| 4 | an application, app | `POST /api/v1/models/{own}/content/entities` `{"entity_type": "ApplicationComponent", "name": "self_test_<run>_as132 app", "description": "first words"}` | super-admin | 200, 201 | keeps {ent} |
+| 5 | commit it | `POST /api/v1/models/{own}/changes/commit` `{"message": "self_test_<run>_as132 app"}` | super-admin | 200, 201 |  |
+| 6 | an application, old | `POST /api/v1/models/{own}/content/entities` `{"entity_type": "ApplicationComponent", "name": "self_test_<run>_as132 old", "description": "to go"}` | super-admin | 200, 201 | keeps {old} |
+| 7 | commit it | `POST /api/v1/models/{own}/changes/commit` `{"message": "self_test_<run>_as132 old"}` | super-admin | 200, 201 |  |
+| 8 | make a child of it, with its content (it merges back into it) | `POST /api/v1/models` `{"kind": "project", "name": "self_test_<run>_as132_child", "parent": "{own}", "copy": "content", "icon": "building", "wait": true, "description": "made by an API scenario"}` | super-admin | 200, 201 | keeps {kid} (recorded as the run's test data) |
+| 9 | the child names its parent | `GET /api/v1/models/{kid}` | super-admin | 200 | holds "self_test_<run>_as132_child" |
+| 10 | the child's copy of app | `GET /api/v1/models/{kid}/entity-list?type=ApplicationComponent&limit=500` | super-admin | 200 | keeps {kx} |
+| 11 | the child's copy of old | `GET /api/v1/models/{kid}/entity-list?type=ApplicationComponent&limit=500` | super-admin | 200 | keeps {kold} |
+| 12 | the child adds an application | `POST /api/v1/models/{kid}/content/entities` `{"entity_type": "ApplicationComponent", "name": "self_test_<run>_as132 new"}` | super-admin | 200, 201 | keeps {knew} |
+| 13 | changes one | `PATCH /api/v1/models/{kid}/content/entities/{kx}` `{"description": "the child's words"}` | super-admin | 200 |  |
+| 14 | removes another | `DELETE /api/v1/models/{kid}/content/entities/{kold}` | super-admin | 200, 204 |  |
+| 15 | commit in the child | `POST /api/v1/models/{kid}/changes/commit` `{"message": "self_test_<run>_as132 child"}` | super-admin | 200, 201 |  |
+| 16 | make the gap analysis, kept in the child | `POST /api/v1/gaps` `{"store_in": "{kid}", "name": "self_test_<run>_as132 gap", "baseline": {"kind": "model", "id": "{own}"}, "target": {"kind": "model", "id": "{kid}"}, "template": "all"}` | super-admin | 200, 201, 202 | waits for done; keeps {gtask} |
+| 17 | the gap analyses list it | `GET /api/v1/gaps?model={kid}` | super-admin | 200 | keeps {gap} |
+| 18 | the new application: New | `GET /api/v1/gaps/{gap}` | super-admin | 200 | an item with name = "self_test_<run>_as132 new", status = "new" |
+| 19 | the changed one: Changed | `GET /api/v1/gaps/{gap}` | super-admin | 200 | an item with name = "self_test_<run>_as132 app", status = "changed" |
+| 20 | the removed one: Eliminated | `GET /api/v1/gaps/{gap}` | super-admin | 200 | an item with name = "self_test_<run>_as132 old", status = "eliminated" |
+| 21 | clean-up: delete the gap analysis | `DELETE /api/v1/gaps/{gap}` | super-admin | 200, 204 |  |
+| 22 | clean-up: the gap analyses no longer list it | `GET /api/v1/gaps?model={kid}` | super-admin | 200 | does not hold "self_test_<run>_as132 gap" |
+| 23 | clean-up: unfreeze the child if a step froze it | `POST /api/v1/models/{kid}/unfreeze` | super-admin | 200, 409 |  |
+| 24 | clean-up: commit what is pending | `POST /api/v1/models/{kid}/changes/commit` `{"message": "self_test_<run>_as132 done"}` | super-admin | 200, 201, 409 |  |
+| 25 | clean-up: delete the child, its name typed | `DELETE /api/v1/models/{kid}?confirm=self_test_<run>_as132_child` | super-admin | 200, 204 |  |
+| 26 | clean-up: the child is gone | `GET /api/v1/models/{kid}` | super-admin | 404 |  |
+| 27 | clean-up: commit what is pending (none may be left before a delete) | `POST /api/v1/models/{own}/changes/commit` `{"message": "self_test_<run>_as132 done"}` | super-admin | 200, 201, 409 |  |
+| 28 | clean-up: delete the model, its name typed to confirm | `DELETE /api/v1/models/{own}?confirm=self_test_<run>_as132_model` | super-admin | 200, 204 |  |
+| 29 | clean-up: the model is gone | `GET /api/v1/models/{own}` | super-admin | 404 |  |
+
+## AS-133 Imports: a second delivery with changed values, the source's values not winning (positive)
+
+Model › Imports: a delivery accepted, then the same applications delivered again with changed values; the source's values do not win, so the preview changes only the one with an empty field to fill (the Broker Portal's vendor) and EA Explorer's words stay.
+
+| # | Step | Call | As | Passes on | Checks |
+|---|---|---|---|---|---|
+| 1 | the New model dialog lists the root metamodels: the ArchiMate 4 one | `GET /api/v1/models` | super-admin | 200 | keeps {root} |
+| 2 | make a model from it, its metamodel only | `POST /api/v1/models` `{"kind": "project", "name": "self_test_<run>_as133_model", "source": "{root}", "copy": "metamodel", "icon": "building", "wait": true, "description": "made by an API scenario"}` | super-admin | 200, 201 | keeps {own} (recorded as the run's test data) |
+| 3 | open it: the model page reads it | `GET /api/v1/models/{own}` | super-admin | 200 | holds "self_test_<run>_as133_model" |
+| 4 | add an import source | `POST /api/v1/models/{own}/import-sources` `{"name": "self_test_<run>_as133 CMDB", "values_win": false}` | super-admin | 200, 201 | keeps {src} |
+| 5 | the source reads back as asked | `GET /api/v1/models/{own}/import-sources` | super-admin | 200 | an item with name = "self_test_<run>_as133 CMDB", values_win = false |
+| 6 | deliver the first file | `POST /api/v1/import-sources/{src}/deliveries` (uploads deliveries/good.xlsx) | super-admin | 200, 201, 202 | waits for previewed; keeps {load} |
+| 7 | accept it (committed as the load) | `POST /api/v1/loads/{load}/accept` `{}` | super-admin | 200, 202 | waits for added |
+| 8 | commit the first delivery | `POST /api/v1/models/{own}/changes/commit` `{"message": "self_test_<run>_as133 first delivery"}` | super-admin | 200, 201 |  |
+| 9 | deliver the changed values | `POST /api/v1/import-sources/{src}/deliveries` (uploads deliveries/values-win.xlsx) | super-admin | 200, 201, 202 | waits for previewed; keeps {again} |
+| 10 | the preview changes 1 applications | `GET /api/v1/loads/{again}` | super-admin | 200 | an item with entity_type = "ApplicationComponent", changed = 1 |
+| 11 | accept it (committed as the load) | `POST /api/v1/loads/{again}/accept` `{}` | super-admin | 200, 202 | waits for added |
+| 12 | commit the second delivery | `POST /api/v1/models/{own}/changes/commit` `{"message": "self_test_<run>_as133 second delivery"}` | super-admin | 200, 201 |  |
+| 13 | the application holds the words expected | `GET /api/v1/models/{own}/entities?type=ApplicationComponent&limit=500` | super-admin | 200 | an item with name = "Self-test data Quote Optimiser", description = "Prices quotes for brokers" |
+| 14 | clean-up: commit what is pending (none may be left before a delete) | `POST /api/v1/models/{own}/changes/commit` `{"message": "self_test_<run>_as133 done"}` | super-admin | 200, 201, 409 |  |
+| 15 | clean-up: delete the model, its name typed to confirm | `DELETE /api/v1/models/{own}?confirm=self_test_<run>_as133_model` | super-admin | 200, 204 |  |
+| 16 | clean-up: the model is gone | `GET /api/v1/models/{own}` | super-admin | 404 |  |
+
+## AS-134 Imports: a second delivery with changed values, the source's values winning (positive)
+
+Model › Imports: a delivery accepted, then the same applications delivered again with changed values; the source's values win, so the preview changes the three applications and they take the new words.
+
+| # | Step | Call | As | Passes on | Checks |
+|---|---|---|---|---|---|
+| 1 | the New model dialog lists the root metamodels: the ArchiMate 4 one | `GET /api/v1/models` | super-admin | 200 | keeps {root} |
+| 2 | make a model from it, its metamodel only | `POST /api/v1/models` `{"kind": "project", "name": "self_test_<run>_as134_model", "source": "{root}", "copy": "metamodel", "icon": "building", "wait": true, "description": "made by an API scenario"}` | super-admin | 200, 201 | keeps {own} (recorded as the run's test data) |
+| 3 | open it: the model page reads it | `GET /api/v1/models/{own}` | super-admin | 200 | holds "self_test_<run>_as134_model" |
+| 4 | add an import source | `POST /api/v1/models/{own}/import-sources` `{"name": "self_test_<run>_as134 CMDB", "values_win": true}` | super-admin | 200, 201 | keeps {src} |
+| 5 | the source reads back as asked | `GET /api/v1/models/{own}/import-sources` | super-admin | 200 | an item with name = "self_test_<run>_as134 CMDB", values_win = true |
+| 6 | deliver the first file | `POST /api/v1/import-sources/{src}/deliveries` (uploads deliveries/good.xlsx) | super-admin | 200, 201, 202 | waits for previewed; keeps {load} |
+| 7 | accept it (committed as the load) | `POST /api/v1/loads/{load}/accept` `{}` | super-admin | 200, 202 | waits for added |
+| 8 | commit the first delivery | `POST /api/v1/models/{own}/changes/commit` `{"message": "self_test_<run>_as134 first delivery"}` | super-admin | 200, 201 |  |
+| 9 | deliver the changed values | `POST /api/v1/import-sources/{src}/deliveries` (uploads deliveries/values-win.xlsx) | super-admin | 200, 201, 202 | waits for previewed; keeps {again} |
+| 10 | the preview changes 3 applications | `GET /api/v1/loads/{again}` | super-admin | 200 | an item with entity_type = "ApplicationComponent", changed = 3 |
+| 11 | accept it (committed as the load) | `POST /api/v1/loads/{again}/accept` `{}` | super-admin | 200, 202 | waits for added |
+| 12 | commit the second delivery | `POST /api/v1/models/{own}/changes/commit` `{"message": "self_test_<run>_as134 second delivery"}` | super-admin | 200, 201 |  |
+| 13 | the application holds the words expected | `GET /api/v1/models/{own}/entities?type=ApplicationComponent&limit=500` | super-admin | 200 | an item with name = "Self-test data Quote Optimiser", description = "Prices quotes for brokers (from the source)" |
+| 14 | clean-up: commit what is pending (none may be left before a delete) | `POST /api/v1/models/{own}/changes/commit` `{"message": "self_test_<run>_as134 done"}` | super-admin | 200, 201, 409 |  |
+| 15 | clean-up: delete the model, its name typed to confirm | `DELETE /api/v1/models/{own}?confirm=self_test_<run>_as134_model` | super-admin | 200, 204 |  |
+| 16 | clean-up: the model is gone | `GET /api/v1/models/{own}` | super-admin | 404 |  |
+
+## AS-135 Imports: a delivery committed while someone has an uncommitted change: their commit clashes (positive)
+
+The Committer changes a delivered application but has not committed; a delivery whose values win changes the same description and is accepted (committed); the Committer's commit then clashes with the delivery's words and is settled by taking them.
+
+| # | Step | Call | As | Passes on | Checks |
+|---|---|---|---|---|---|
+| 1 | the New model dialog lists the root metamodels: the ArchiMate 4 one | `GET /api/v1/models` | super-admin | 200 | keeps {root} |
+| 2 | make a model from it, its metamodel only | `POST /api/v1/models` `{"kind": "project", "name": "self_test_<run>_as135_model", "source": "{root}", "copy": "metamodel", "icon": "building", "wait": true, "description": "made by an API scenario"}` | super-admin | 200, 201 | keeps {own} (recorded as the run's test data) |
+| 3 | open it: the model page reads it | `GET /api/v1/models/{own}` | super-admin | 200 | holds "self_test_<run>_as135_model" |
+| 4 | give the run's committer a role on the model | `POST /api/v1/models/{own}/people` `{"username": "svc-self-test-<run>-committer", "role": "committer"}` | super-admin | 200, 201 |  |
+| 5 | add an import source whose values win | `POST /api/v1/models/{own}/import-sources` `{"name": "self_test_<run>_as135 CMDB", "values_win": true}` | super-admin | 200, 201 | keeps {src} |
+| 6 | deliver the first file | `POST /api/v1/import-sources/{src}/deliveries` (uploads deliveries/good.xlsx) | super-admin | 200, 201, 202 | waits for previewed; keeps {load} |
+| 7 | accept it (committed as the load) | `POST /api/v1/loads/{load}/accept` `{}` | super-admin | 200, 202 | waits for added |
+| 8 | commit the first delivery | `POST /api/v1/models/{own}/changes/commit` `{"message": "self_test_<run>_as135 first delivery"}` | super-admin | 200, 201 |  |
+| 9 | the delivered application | `GET /api/v1/models/{own}/entity-list?type=ApplicationComponent&limit=500` | super-admin | 200 | keeps {ent} |
+| 10 | the Committer changes it (not committed) | `PATCH /api/v1/models/{own}/content/entities/{ent}` `{"description": "the committer's words"}` | committer | 200 |  |
+| 11 | deliver the changed values | `POST /api/v1/import-sources/{src}/deliveries` (uploads deliveries/values-win.xlsx) | super-admin | 200, 201, 202 | waits for previewed; keeps {again} |
+| 12 | accept it (committed as the load) | `POST /api/v1/loads/{again}/accept` `{}` | super-admin | 200, 202 | waits for added |
+| 13 | commit the second delivery | `POST /api/v1/models/{own}/changes/commit` `{"message": "self_test_<run>_as135 second delivery"}` | super-admin | 200, 201 |  |
+| 14 | the Committer's commit clashes with the delivery's words | `POST /api/v1/models/{own}/changes/commit` `{"message": "self_test_<run>_as135 mine"}` | committer | 409 | holds "(from the source)"; holds "the committer's words"; keeps {chg} |
+| 15 | commit again, the delivery's words kept | `POST /api/v1/models/{own}/changes/commit` `{"message": "self_test_<run>_as135 theirs", "resolutions": {"{chg}": {"fields": {"description": "theirs"}}}}` | committer | 200, 201 |  |
+| 16 | the application holds the delivery's words | `GET /api/v1/models/{own}/entities/{ent}` | super-admin | 200 | description = "Prices quotes for brokers (from the source)" |
+| 17 | clean-up: commit what is pending (none may be left before a delete) | `POST /api/v1/models/{own}/changes/commit` `{"message": "self_test_<run>_as135 done"}` | super-admin | 200, 201, 409 |  |
+| 18 | clean-up: delete the model, its name typed to confirm | `DELETE /api/v1/models/{own}?confirm=self_test_<run>_as135_model` | super-admin | 200, 204 |  |
+| 19 | clean-up: the model is gone | `GET /api/v1/models/{own}` | super-admin | 404 |  |
+
+## AS-136 Project › Governance: a risk approved by both sign-off people in turn, the sender told (positive)
+
+Two sign-off people, both needed: the Architect logs a risk and sends it for approval; the Stakeholder finds it in their notifications and approves (still waiting, one of two); the Committer, on the project but not signing off, and the Stakeholder deciding twice are refused; the Architect approves; the record is Approved, the Architect is told, and the history holds each step.
+
+Kept for the run's end: the project and its model (no delete in the API; removed with the run's test data).
+
+| # | Step | Call | As | Passes on | Checks |
+|---|---|---|---|---|---|
+| 1 | the wizard lists the root metamodels: the ArchiMate 4 one | `GET /api/v1/models` | super-admin | 200 | keeps {root} |
+| 2 | make a project: the Architect and the Stakeholder sign off, 2 needed | `POST /api/v1/projects` `{"name": "self_test_<run>_as136 project", "purpose": "project", "description": "made by an API scenario", "models": [{"how": "created", "start": "empty", "from": "{root}", "name": "self_test_<run>_as136 project model", "role": "current", "home": true}], "members": [{"username": "svc-self-test-<run>-architect", "role": "architect"}, {"username": "svc-self-test-<run>-report-viewer", "role": "stakeholder"}, {"username": "svc-self-test-<run>-committer", "role": "architect"}], "signoff": {"": ["svc-self-test-<run>-architect", "svc-self-test-<run>-report-viewer"]}, "signoff_quorum": 2, "views": [], "items": []}` | super-admin | 200, 201, 202 | waits for done; keeps {ptask} |
+| 3 | the projects list holds it | `GET /api/v1/projects?test_data=1` | super-admin | 200 | keeps {proj} (recorded as the run's test data) |
+| 4 | its people and who signs off | `GET /api/v1/projects/{proj}` | super-admin | 200 | holds "svc-self-test-<run>-architect"; holds "svc-self-test-<run>-report-viewer"; holds "svc-self-test-<run>-committer"; keeps {pmodel} (recorded as the run's test data) |
+| 5 | the Architect logs a risk | `POST /api/v1/projects/{proj}/governance` `{"kind": "Risk", "title": "self_test_<run>_as136 vendor exit"}` | architect | 200, 201 | keeps {rec} |
+| 6 | and sends it for approval | `POST /api/v1/projects/{proj}/governance/{rec}/approval` `{"action": "send", "note": "self_test_<run>_as136 please"}` | architect | 200, 201 | holds "2 of 2" |
+| 7 | the Stakeholder is asked, in their notifications | `GET /api/v1/me/notifications` | report-viewer | 200 | holds "self_test_<run>_as136 vendor exit" |
+| 8 | the Stakeholder approves: one of the two | `POST /api/v1/projects/{proj}/governance/{rec}/approval` `{"action": "approve", "comment": "self_test_<run>_as136 fine"}` | report-viewer | 200, 201 | holds "1 of the 2" |
+| 9 | the Committer, not a sign-off person, approves | `POST /api/v1/projects/{proj}/governance/{rec}/approval` `{"action": "approve"}` | committer | 403 | says "not one of its sign-off people" |
+| 10 | the Stakeholder approves again | `POST /api/v1/projects/{proj}/governance/{rec}/approval` `{"action": "approve"}` | report-viewer | 409 | says "decided already" |
+| 11 | still waiting for approval | `GET /api/v1/projects/{proj}/governance` | architect | 200 | an item with title = "self_test_<run>_as136 vendor exit", approval = "Waiting for approval" |
+| 12 | the Architect approves | `POST /api/v1/projects/{proj}/governance/{rec}/approval` `{"action": "approve", "comment": "self_test_<run>_as136 agreed"}` | architect | 200, 201 | holds "is approved" |
+| 13 | the record is Approved | `GET /api/v1/projects/{proj}/governance` | architect | 200 | an item with title = "self_test_<run>_as136 vendor exit", approval = "Approved" |
+| 14 | the Architect is told | `GET /api/v1/me/notifications` | architect | 200 | holds "is approved" |
+| 15 | its history holds each step | `GET /api/v1/projects/{proj}/governance/{rec}/history` | architect | 200 | holds "sent for approval"; holds "self_test_<run>_as136 fine"; holds "approval approved" |
+
+## AS-137 Project › Governance: a risk rejected with a reason, changed and sent again, then approved (positive)
+
+One sign-off person needed: the Stakeholder rejects with no reason (refused), then with one: any rejection rejects it; the Architect changes the record and sends it again; approved this time.
+
+Kept for the run's end: the project and its model (no delete in the API; removed with the run's test data).
+
+| # | Step | Call | As | Passes on | Checks |
+|---|---|---|---|---|---|
+| 1 | the wizard lists the root metamodels: the ArchiMate 4 one | `GET /api/v1/models` | super-admin | 200 | keeps {root} |
+| 2 | make a project: the Architect and the Stakeholder sign off, 1 needed | `POST /api/v1/projects` `{"name": "self_test_<run>_as137 project", "purpose": "project", "description": "made by an API scenario", "models": [{"how": "created", "start": "empty", "from": "{root}", "name": "self_test_<run>_as137 project model", "role": "current", "home": true}], "members": [{"username": "svc-self-test-<run>-architect", "role": "architect"}, {"username": "svc-self-test-<run>-report-viewer", "role": "stakeholder"}, {"username": "svc-self-test-<run>-committer", "role": "architect"}], "signoff": {"": ["svc-self-test-<run>-architect", "svc-self-test-<run>-report-viewer"]}, "signoff_quorum": 1, "views": [], "items": []}` | super-admin | 200, 201, 202 | waits for done; keeps {ptask} |
+| 3 | the projects list holds it | `GET /api/v1/projects?test_data=1` | super-admin | 200 | keeps {proj} (recorded as the run's test data) |
+| 4 | its people and who signs off | `GET /api/v1/projects/{proj}` | super-admin | 200 | holds "svc-self-test-<run>-architect"; holds "svc-self-test-<run>-report-viewer"; holds "svc-self-test-<run>-committer"; keeps {pmodel} (recorded as the run's test data) |
+| 5 | the Architect logs a risk | `POST /api/v1/projects/{proj}/governance` `{"kind": "Risk", "title": "self_test_<run>_as137 data loss"}` | architect | 200, 201 | keeps {rec} |
+| 6 | and sends it for approval | `POST /api/v1/projects/{proj}/governance/{rec}/approval` `{"action": "send"}` | architect | 200, 201 | holds "1 of 2" |
+| 7 | the Stakeholder rejects it with no reason | `POST /api/v1/projects/{proj}/governance/{rec}/approval` `{"action": "reject"}` | report-viewer | 400 | says "Say why it is rejected." |
+| 8 | rejects it, saying why | `POST /api/v1/projects/{proj}/governance/{rec}/approval` `{"action": "reject", "comment": "self_test_<run>_as137 no owner yet"}` | report-viewer | 200, 201 | holds "is rejected" |
+| 9 | the record is Rejected | `GET /api/v1/projects/{proj}/governance` | architect | 200 | an item with title = "self_test_<run>_as137 data loss", approval = "Rejected" |
+| 10 | the Architect gives it an owner | `PUT /api/v1/projects/{proj}/governance/{rec}` `{"owner": "self_test_<run>_as137 owner"}` | architect | 200 |  |
+| 11 | and sends it again | `POST /api/v1/projects/{proj}/governance/{rec}/approval` `{"action": "send"}` | architect | 200, 201 | holds "1 of 2" |
+| 12 | the Stakeholder approves | `POST /api/v1/projects/{proj}/governance/{rec}/approval` `{"action": "approve"}` | report-viewer | 200, 201 | holds "is approved" |
+| 13 | the record is Approved, with its owner | `GET /api/v1/projects/{proj}/governance` | architect | 200 | an item with title = "self_test_<run>_as137 data loss", approval = "Approved", owner = "self_test_<run>_as137 owner" |
+| 14 | its history keeps the rejection's reason | `GET /api/v1/projects/{proj}/governance/{rec}/history` | architect | 200 | holds "self_test_<run>_as137 no owner yet" |
+
+## AS-138 Project › Governance: a dispensation accepted through the project's sign-off (positive)
+
+A dispensation in the project's log, with its fields and an end date: sent for approval it becomes Proposed; once both sign-off people approve it is Accepted (an ADR or a dispensation is accepted through the sign-off).
+
+Kept for the run's end: the project and its model (no delete in the API; removed with the run's test data).
+
+| # | Step | Call | As | Passes on | Checks |
+|---|---|---|---|---|---|
+| 1 | the wizard lists the root metamodels: the ArchiMate 4 one | `GET /api/v1/models` | super-admin | 200 | keeps {root} |
+| 2 | make a project: the Architect and the Stakeholder sign off, 2 needed | `POST /api/v1/projects` `{"name": "self_test_<run>_as138 project", "purpose": "project", "description": "made by an API scenario", "models": [{"how": "created", "start": "empty", "from": "{root}", "name": "self_test_<run>_as138 project model", "role": "current", "home": true}], "members": [{"username": "svc-self-test-<run>-architect", "role": "architect"}, {"username": "svc-self-test-<run>-report-viewer", "role": "stakeholder"}, {"username": "svc-self-test-<run>-committer", "role": "architect"}], "signoff": {"": ["svc-self-test-<run>-architect", "svc-self-test-<run>-report-viewer"]}, "signoff_quorum": 2, "views": [], "items": []}` | super-admin | 200, 201, 202 | waits for done; keeps {ptask} |
+| 3 | the projects list holds it | `GET /api/v1/projects?test_data=1` | super-admin | 200 | keeps {proj} (recorded as the run's test data) |
+| 4 | its people and who signs off | `GET /api/v1/projects/{proj}` | super-admin | 200 | holds "svc-self-test-<run>-architect"; holds "svc-self-test-<run>-report-viewer"; holds "svc-self-test-<run>-committer"; keeps {pmodel} (recorded as the run's test data) |
+| 5 | the Architect logs a dispensation | `POST /api/v1/projects/{proj}/governance` `{"kind": "Dispensation", "title": "self_test_<run>_as138 ledger waiver", "owner": "self_test_<run>_as138 owner", "sponsor": "self_test_<run>_as138 sponsor", "fields": {"waived": "TLS 1.3 everywhere", "systems": "the legacy ledger", "justification": "vendor end of life", "risks": "older ciphers", "remediation": "replace the ledger"}, "expires_on": "<today + 10 days>"}` | architect | 200, 201 | keeps {rec} |
+| 6 | and sends it for approval | `POST /api/v1/projects/{proj}/governance/{rec}/approval` `{"action": "send"}` | architect | 200, 201 | holds "2 of 2" |
+| 7 | it is Proposed while it waits | `GET /api/v1/projects/{proj}/governance` | architect | 200 | an item with title = "self_test_<run>_as138 ledger waiver", status = "Proposed" |
+| 8 | the Stakeholder approves | `POST /api/v1/projects/{proj}/governance/{rec}/approval` `{"action": "approve"}` | report-viewer | 200, 201 | holds "1 of the 2" |
+| 9 | the Architect approves | `POST /api/v1/projects/{proj}/governance/{rec}/approval` `{"action": "approve"}` | architect | 200, 201 | holds "is approved" |
+| 10 | the dispensation is Accepted | `GET /api/v1/projects/{proj}/governance` | architect | 200 | an item with title = "self_test_<run>_as138 ledger waiver", status = "Accepted", approval = "Approved" |
+
+## AS-139 Project › Governance: who may do what: the Stakeholder only reads, someone with no role sees nothing, nothing is decided before it is asked (negative)
+
+In a project with sign-off people: the Stakeholder reads the log but may not log a record; someone with no role on the project may not read it; a record not sent for approval cannot be decided; a decision that is not approve or reject is refused; and a record sent twice is refused while it waits.
+
+Kept for the run's end: the project and its model (no delete in the API; removed with the run's test data).
+
+| # | Step | Call | As | Passes on | Checks |
+|---|---|---|---|---|---|
+| 1 | the wizard lists the root metamodels: the ArchiMate 4 one | `GET /api/v1/models` | super-admin | 200 | keeps {root} |
+| 2 | make a project: the Architect and the Stakeholder sign off, 2 needed | `POST /api/v1/projects` `{"name": "self_test_<run>_as139 project", "purpose": "project", "description": "made by an API scenario", "models": [{"how": "created", "start": "empty", "from": "{root}", "name": "self_test_<run>_as139 project model", "role": "current", "home": true}], "members": [{"username": "svc-self-test-<run>-architect", "role": "architect"}, {"username": "svc-self-test-<run>-report-viewer", "role": "stakeholder"}, {"username": "svc-self-test-<run>-committer", "role": "architect"}], "signoff": {"": ["svc-self-test-<run>-architect", "svc-self-test-<run>-report-viewer"]}, "signoff_quorum": 2, "views": [], "items": []}` | super-admin | 200, 201, 202 | waits for done; keeps {ptask} |
+| 3 | the projects list holds it | `GET /api/v1/projects?test_data=1` | super-admin | 200 | keeps {proj} (recorded as the run's test data) |
+| 4 | its people and who signs off | `GET /api/v1/projects/{proj}` | super-admin | 200 | holds "svc-self-test-<run>-architect"; holds "svc-self-test-<run>-report-viewer"; holds "svc-self-test-<run>-committer"; keeps {pmodel} (recorded as the run's test data) |
+| 5 | the Architect logs a risk | `POST /api/v1/projects/{proj}/governance` `{"kind": "Risk", "title": "self_test_<run>_as139 supplier"}` | architect | 200, 201 | keeps {rec} |
+| 6 | the Stakeholder reads the log | `GET /api/v1/projects/{proj}/governance` | report-viewer | 200 | holds "self_test_<run>_as139 supplier" |
+| 7 | the Stakeholder logs one | `POST /api/v1/projects/{proj}/governance` `{"kind": "Risk", "title": "self_test_<run>_as139 never"}` | report-viewer | refused (401, 403, 404) |  |
+| 8 | someone with no role reads the log | `GET /api/v1/projects/{proj}/governance` | no-role | refused (401, 403, 404) |  |
+| 9 | the Stakeholder approves it before it is asked | `POST /api/v1/projects/{proj}/governance/{rec}/approval` `{"action": "approve"}` | report-viewer | 409 | says "not waiting for approval" |
+| 10 | the Architect sends it for approval | `POST /api/v1/projects/{proj}/governance/{rec}/approval` `{"action": "send"}` | architect | 200, 201 | holds "2 of 2" |
+| 11 | and sends it again while it waits | `POST /api/v1/projects/{proj}/governance/{rec}/approval` `{"action": "send"}` | architect | 409 | says "already waiting for approval" |
+| 12 | a decision that is not approve or reject | `POST /api/v1/projects/{proj}/governance/{rec}/approval` `{"action": "maybe"}` | report-viewer | 400 | says "action is send, approve or reject" |
+| 13 | nothing refused was logged | `GET /api/v1/projects/{proj}/governance` | architect | 200 | does not hold "self_test_<run>_as139 never" |

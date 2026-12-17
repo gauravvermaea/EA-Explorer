@@ -7,7 +7,7 @@
 // checks both sides know the same step kinds.
 
 export const STEP_KINDS = ["open", "click", "click_re", "choose", "fill", "select", "press", "expect", "expect_not", "expect_sel",
-  "upload", "download", "as", "remember", "drawio_ready", "drawio_drop", "drawio", "popup", "type"];
+  "upload", "download", "as", "remember", "drawio_ready", "drawio_drop", "drawio", "popup", "type", "answer"];
 const ROWS = "tr, li, fieldset, .chip";
 const UUID = /[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}/gi;
 const LEAVE = /(?:^#\/(break-glass|heartbeat|sql)\b)|logout|sign-?out/i;
@@ -215,7 +215,14 @@ export async function step(f, s0, role, state = {}) {
     if (!(await f.waitFor(() => !f.doc().body.innerText.includes(s.expect_not), s.timeout || 500))) return `"${s.expect_not}" still shows`;
   } else if ("expect_sel" in s) {
     if (!(await f.waitFor(() => f.doc().querySelector(s.expect_sel), ms))) return `nothing matches ${s.expect_sel}`;
+  } else if ("answer" in s) {
+    // the next window.prompt is answered with this text (D1215); the page's own prompt comes back after it
+    const w = root.ownerDocument?.defaultView || window;
+    const before = w.prompt;
+    w.prompt = () => { w.prompt = before; return s.answer; };
   } else if ("upload" in s) {
+    // a file downloaded earlier in the journey (D1212): the headless runner keeps it; this browser cannot
+    if (s.kept) return "uploading a downloaded file runs headless only (a watched run cannot keep a download)";
     const el = root.querySelector(s.upload);
     if (!el) return `no file input ${s.upload}`;
     if (s.data && !s.b64) return `the test data file ${s.data} was not sent to this browser`;

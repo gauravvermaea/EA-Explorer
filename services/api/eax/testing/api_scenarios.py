@@ -1666,6 +1666,613 @@ def catalogue(ids: dict[str, str]) -> list[dict]:
         bad("a pack from a source that is not there", "post", "/api/v1/industry-packs/install",
             {"source": "nowhere", "pack": sample}, "No such source", status={404}),
         gone("no source was added", "/api/v1/industry-packs/sources", t)])
+    # ======================================================= 19.6: workflows (D1213; owner, 16 Dec 2026, 12:23: "do complex
+    # workflows"): two people changing the same thing, a child merged back into its parent, the metamodel pushed down
+    # the family, a gap analysis with real differences. Every model is the scenario's own (a child and a grandchild made
+    # from it are removed first); the second person is the run's Committer (or Architect), given a role on it.
+    CO = "committer"
+    co_user, ar_user = f"svc-self-test-{sid}-committer", f"svc-self-test-{sid}-architect"
+
+    def person(who_user: str, role: str, key: str = "own") -> dict:
+        return st(f"give the run's {role.replace('-', ' ')} a role on the model", "post", f"/api/v1/models/{{{key}}}/people",
+                  body={"username": who_user, "role": role}, ok={200, 201})
+
+    def app(t: str, name: str, words: str, key: str = "own", save: str = "ent") -> list[dict]:
+        """An application saved and committed by the model's admin (the scenario's Super Admin)."""
+        return [st(f"an application, {name}", "post", f"/api/v1/models/{{{key}}}/content/entities",
+                   body={"entity_type": "ApplicationComponent", "name": f"{t} {name}", "description": words}, save=save),
+                st("commit it", "post", f"/api/v1/models/{{{key}}}/changes/commit", body={"message": f"{t} {name}"},
+                   ok={200, 201})]
+
+    def child(t: str, key: str = "kid", of: str = "own", suffix: str = "child") -> tuple[list[dict], list[dict]]:
+        """A child of a model of the scenario's own (New model › derive and keep the parent-child link), with its
+        content, and its removal (unfrozen first when a step froze it)."""
+        name = f"{t}_{suffix}"
+        setup = [st(f"make a {suffix} of it, with its content (it merges back into it)", "post", "/api/v1/models",
+                    body={"kind": "project", "name": name, "parent": f"{{{of}}}", "copy": "content", "icon": "building",
+                          "wait": True, "description": "made by an API scenario"}, ok={200, 201}, save=key, register="model",
+                    timeout=600),
+                 st(f"the {suffix} names its parent", "get", f"/api/v1/models/{{{key}}}", shows=name)]
+        cleanup = [st(f"unfreeze the {suffix} if a step froze it", "post", f"/api/v1/models/{{{key}}}/unfreeze", ok={200, 409}),
+                   st("commit what is pending", "post", f"/api/v1/models/{{{key}}}/changes/commit",
+                      body={"message": f"{t} done"}, ok={200, 201, 409}),
+                   st(f"delete the {suffix}, its name typed", "delete", f"/api/v1/models/{{{key}}}?confirm={name}", ok={200, 204}),
+                   st(f"the {suffix} is gone", "get", f"/api/v1/models/{{{key}}}", ok={404})]
+        return setup, cleanup
+
+    def in_child(t: str, name: str, key: str = "kid", save: str = "kx") -> dict:
+        return st(f"the child's copy of {name}", "get", f"/api/v1/models/{{{key}}}/entity-list?type=ApplicationComponent&limit=500",
+                  save=save, find={"name": f"{t} {name}"})
+
+    def clash(t: str, other_words: str, who_else: str = CO) -> list[dict]:
+        """The admin changes the description, the other person changes it differently and commits first; the admin's
+        commit then clashes, field by field."""
+        return [st("the admin changes the description (not committed)", "patch", "/api/v1/models/{own}/content/entities/{ent}",
+                   body={"description": "the admin's words"}, ok={200}),
+                st("the other person changes it differently", "patch", "/api/v1/models/{own}/content/entities/{ent}", who_else,
+                   {"description": other_words}, ok={200}),
+                st("the other person commits first", "post", "/api/v1/models/{own}/changes/commit", who_else,
+                   {"message": f"{t} first"}, ok={200, 201}),
+                st("the admin's commit clashes: each field, theirs and mine", "post", "/api/v1/models/{own}/changes/commit",
+                   body={"message": f"{t} second"}, ok={409}, shows=["Someone else committed a different value", other_words,
+                                                                    "the admin's words"],
+                   save="chg", find={"kind": "fields"}, find_key="change")]
+
+    for code, how, resolution, kept in (
+            ("AS-113", "theirs kept", {"fields": {"description": "theirs"}}, "the committer's words"),
+            ("AS-114", "mine kept", "mine", "the admin's words"),
+            ("AS-115", "a value agreed", {"fields": {"description": {"value": "the agreed words"}}}, "the agreed words")):
+        t = T(code)
+        setup, clean = own_model(t)
+        sc(code, "Model › Commits", f"two people change the same field: the second commit clashes, {how}", "positive",
+           "The Changes tab, two people at once: the model's admin and its Committer both change an application's "
+           f"description; the Committer commits first; the admin's commit comes back as a clash naming the field, both "
+           f"values and the starting one; resolved ({how}) and committed; the application then holds {kept}.",
+           setup + [person(co_user, "committer"), *app(t, "app", "first words"), *clash(t, "the committer's words"),
+                    st(f"commit again, resolved: {how}", "post", "/api/v1/models/{own}/changes/commit",
+                       body={"message": f"{t} resolved", "resolutions": {"{chg}": resolution}}, ok={200, 201}),
+                    st("the application holds what was chosen", "get", "/api/v1/models/{own}/entities/{ent}",
+                       has={"description": kept})],
+           clean)
+    t = T("AS-116")
+    setup, clean = own_model(t)
+    sc("AS-116", "Model › Commits", "a clash skipped: the admin's change is dropped, the other person's stands", "positive",
+       "The same clash, resolved by skipping the admin's change: the commit goes through without it, the application keeps "
+       "the Committer's words and nothing of the admin's is left uncommitted.",
+       setup + [person(co_user, "committer"), *app(t, "app", "first words"), *clash(t, "the committer's words"),
+                st("commit again, the clashing change skipped", "post", "/api/v1/models/{own}/changes/commit",
+                   body={"message": f"{t} skipped", "resolutions": {"{chg}": "skip"}}, ok={200, 201}),
+                st("the application keeps the committer's words", "get", "/api/v1/models/{own}/entities/{ent}",
+                   has={"description": "the committer's words"}),
+                gone("nothing of the admin's is left uncommitted", "/api/v1/models/{own}/changes", "the admin's words")],
+       clean)
+    t = T("AS-117")
+    setup, clean = own_model(t)
+    sc("AS-117", "Model › Commits", "edit against delete: the application was deleted meanwhile, the edit is skipped",
+       "positive",
+       "The admin changes an application while the Committer deletes it and commits; the admin's commit comes back saying "
+       "it was deleted since, with skip as the only choice; skipped, and the application stays deleted.",
+       setup + [person(co_user, "committer"), *app(t, "app", "first words"),
+                st("the admin changes it (not committed)", "patch", "/api/v1/models/{own}/content/entities/{ent}",
+                   body={"description": "the admin's words"}, ok={200}),
+                st("the Committer deletes it", "delete", "/api/v1/models/{own}/content/entities/{ent}", CO, ok={200, 204}),
+                st("and commits", "post", "/api/v1/models/{own}/changes/commit", CO, {"message": f"{t} deleted"},
+                   ok={200, 201}),
+                st("the admin's commit: it was deleted since", "post", "/api/v1/models/{own}/changes/commit",
+                   body={"message": f"{t} edit"}, ok={409}, shows="deleted since", save="chg", find={"kind": "gone"},
+                   find_key="change"),
+                st("commit again, the edit skipped", "post", "/api/v1/models/{own}/changes/commit",
+                   body={"message": f"{t} skipped", "resolutions": {"{chg}": "skip"}}, ok={200, 201}),
+                st("the application stays deleted", "get", "/api/v1/models/{own}/entities/{ent}", ok={404})],
+       clean)
+    t = T("AS-118")
+    setup, clean = own_model(t)
+    sc("AS-118", "Model › Commits", "delete against edit: changed meanwhile, the delete is kept on purpose", "positive",
+       "The admin deletes an application while the Committer changes it and commits; the admin's delete comes back saying "
+       "it was changed since, with the field changed; the admin keeps the delete (mine) and the application is gone.",
+       setup + [person(co_user, "committer"), *app(t, "app", "first words"),
+                st("the admin deletes it (not committed)", "delete", "/api/v1/models/{own}/content/entities/{ent}",
+                   ok={200, 204}),
+                st("the Committer changes it", "patch", "/api/v1/models/{own}/content/entities/{ent}", CO,
+                   {"description": "the committer's words"}, ok={200}),
+                st("and commits", "post", "/api/v1/models/{own}/changes/commit", CO, {"message": f"{t} changed"},
+                   ok={200, 201}),
+                st("the admin's delete: changed by someone else since", "post", "/api/v1/models/{own}/changes/commit",
+                   body={"message": f"{t} delete"}, ok={409}, shows=["changed by someone else", "the committer's words"],
+                   save="chg", find={"kind": "changed"}, find_key="change"),
+                st("commit again, the delete kept", "post", "/api/v1/models/{own}/changes/commit",
+                   body={"message": f"{t} deleted", "resolutions": {"{chg}": "mine"}}, ok={200, 201}),
+                st("the application is gone", "get", "/api/v1/models/{own}/entities/{ent}", ok={404})],
+       clean)
+    t = T("AS-119")
+    setup, clean = own_model(t)
+    sc("AS-119", "Model › Commits", "a relationship to an application deleted meanwhile cannot be added", "positive",
+       "The admin relates two applications while the Committer deletes the second and commits; the admin's commit says the "
+       "relationship cannot be added; skipped, the first application has no relationship to it.",
+       setup + [person(co_user, "committer"), *app(t, "portal", "one"), *app(t, "ledger", "two", save="b"),
+                st("the admin relates them (not committed)", "post", "/api/v1/models/{own}/content/relationships",
+                   body={"relationship_type": "Association", "source": "{ent}", "target": "{b}"}, ok={200, 201}),
+                st("the Committer deletes the ledger", "delete", "/api/v1/models/{own}/content/entities/{b}", CO, ok={200, 204}),
+                st("and commits", "post", "/api/v1/models/{own}/changes/commit", CO, {"message": f"{t} deleted"},
+                   ok={200, 201}),
+                st("the admin's commit: the relationship cannot be added", "post", "/api/v1/models/{own}/changes/commit",
+                   body={"message": f"{t} relate"}, ok={409}, shows="cannot be added", save="chg", find={"kind": "gone"},
+                   find_key="change"),
+                st("commit again, the relationship skipped", "post", "/api/v1/models/{own}/changes/commit",
+                   body={"message": f"{t} skipped", "resolutions": {"{chg}": "skip"}}, ok={200, 201}),
+                st("the portal relates to nothing gone", "get", "/api/v1/models/{own}/entities/{ent}", hides=f"{t} ledger")],
+       clean)
+    t = T("AS-120")
+    setup, clean = own_model(t)
+    sc("AS-120", "Model › Commits", "both make the same application: two are committed, found as duplicates, merged into one",
+       "positive",
+       "The admin and the Committer each make an application with the same name, and each commits (making is never a "
+       "clash); Improve data quality then finds the pair, and merging keeps one: the other's old id leads to it (D361) "
+       "and the pair is no longer listed.",
+       setup + [person(co_user, "committer"),
+                st("the admin makes it", "post", "/api/v1/models/{own}/content/entities",
+                   body={"entity_type": "ApplicationComponent", "name": f"{t} same"}, save="a"),
+                st("the Committer makes one with the same name", "post", "/api/v1/models/{own}/content/entities", CO,
+                   {"entity_type": "ApplicationComponent", "name": f"{t} same"}, save="b"),
+                st("the Committer commits", "post", "/api/v1/models/{own}/changes/commit", CO, {"message": f"{t} theirs"},
+                   ok={200, 201}),
+                st("the admin commits: no clash", "post", "/api/v1/models/{own}/changes/commit", body={"message": f"{t} mine"},
+                   ok={200, 201}),
+                st("the likely duplicates hold the pair", "get", "/api/v1/models/{own}/duplicates", shows=f"{t} same"),
+                st("merge them into the admin's", "post", "/api/v1/models/{own}/duplicates/merge",
+                   body={"keep": "{a}", "others": ["{b}"]}, ok={200, 201}),
+                st("the one kept is there", "get", "/api/v1/models/{own}/entities/{a}", has={"name": f"{t} same"}),
+                st("the other's old id now leads to the one kept", "get", "/api/v1/models/{own}/entities/{b}",
+                   has={"id": "{a}"}),
+                gone("they are no longer listed as duplicates", "/api/v1/models/{own}/duplicates", f"{t} same")],
+       clean)
+    t = T("AS-121")
+    setup, clean = own_model(t)
+    sc("AS-121", "Model › Commits", "an Architect asks for a commit, the committer rejects it with a reason", "positive",
+       "An Architect, who may change but not commit, changes an application and asks for a commit with a note; the admin "
+       "reads the request and rejects it with a reason; the application keeps its first words.",
+       setup + [person(ar_user, "architect"), *app(t, "app", "first words"),
+                st("the Architect changes it", "patch", "/api/v1/models/{own}/content/entities/{ent}", AR,
+                   {"description": "the architect's words"}, ok={200}),
+                st("and asks for a commit", "post", "/api/v1/models/{own}/changes/request", AR, {"note": f"{t} please"},
+                   ok={200, 201}, save="set", save_from="requested"),
+                st("the admin sees the request", "get", "/api/v1/models/{own}/changes", shows=[f"{t} please", f"{t} app"]),
+                st("and rejects it, saying why", "post", "/api/v1/models/{own}/changes/reject",
+                   body={"set": "{set}", "note": f"{t} not now"}, ok={200, 201}, has={"rejected": 1}),
+                st("the application keeps its first words", "get", "/api/v1/models/{own}/entities/{ent}",
+                   has={"description": "first words"})],
+       clean)
+    t = T("AS-122")
+    setup, clean = own_model(t)
+    sc("AS-122", "Model › Commits", "a clash is not committed until resolved; an Architect cannot commit; nothing to ask for",
+       "negative",
+       "The clash sent again with no resolution is refused again and nothing changes; an Architect committing is refused; "
+       "asking for a commit with no changes says there are none.",
+       setup + [person(co_user, "committer"), person(ar_user, "architect"), *app(t, "app", "first words"),
+                *clash(t, "the committer's words"),
+                bad("the same commit, no resolution", "post", "/api/v1/models/{own}/changes/commit",
+                    {"message": f"{t} again"}, "clash with what was committed", status={409}),
+                st("what is committed is the committer's words still (read by the Committer: the admin sees their own pending "
+                   "words over it)", "get", "/api/v1/models/{own}/entities/{ent}", CO, has={"description": "the committer's words"}),
+                no("an Architect commits", "post", "/api/v1/models/{own}/changes/commit", AR, {"message": f"{t} never"}),
+                bad("an Architect asks for a commit with nothing changed", "post", "/api/v1/models/{own}/changes/request",
+                    {"note": f"{t} nothing"}, "no uncommitted changes", who=AR, status={404})],
+       clean)
+
+    # ---- a child merged back into its parent (merge requests, D422 to D425)
+    def merge_done(t: str, choice: str) -> list[dict]:
+        return [st("merge what is accepted into the parent (one commit, tagged first)", "post",
+                   "/api/v1/merge-requests/{mr}/merge?wait=true", body={}, ok={200, 201}),
+                st(f"the child's admin closes it: {choice}", "post", "/api/v1/merge-requests/{mr}/finish?wait=true",
+                   body={"choice": choice, "note": f"{t} {choice}"}, ok={200, 201},
+                   **({"shows": "is frozen"} if choice == "freeze" else {"has": {"after": "refreshed"}})),
+                st("the request is closed", "get", "/api/v1/merge-requests/{mr}", has={"status": "closed"})]
+
+    def send(t: str) -> dict:
+        return st("send the child for merge into its parent", "post", "/api/v1/models/{kid}/merge-requests?wait=true",
+                  body={"note": f"{t} please merge"}, ok={200, 201}, save="mr", save_from="id")
+
+    t = T("AS-123")
+    s1, c1 = own_model(t)
+    s2, c2 = child(t)
+    sc("AS-123", "Model › Merge requests", "a field changed only in the child is merged into the parent, the child refreshed",
+       "positive",
+       "Merge to parent: an application in the parent, a child made from it; the child changes the description (the "
+       "parent does not); the preview shows it, the request is sent, the change is pre-accepted and merged; the parent "
+       "then holds the child's words, and the child is refreshed from the parent.",
+       s1 + [*app(t, "app", "first words")] + s2 + [
+           in_child(t, "app"),
+           st("the child changes the description", "patch", "/api/v1/models/{kid}/content/entities/{kx}",
+              body={"description": "the child's words"}, ok={200}),
+           st("and commits", "post", "/api/v1/models/{kid}/changes/commit", body={"message": f"{t} child"}, ok={200, 201}),
+           st("the preview shows the change, no conflict", "get", "/api/v1/models/{kid}/merge-requests/preview",
+              shows="the child's words", has={"counts.conflicts": 0}),
+           send(t), *merge_done(t, "refresh"),
+           st("the parent holds the child's words", "get", "/api/v1/models/{own}/entities/{ent}",
+              has={"description": "the child's words"})],
+       c2 + c1)
+    t = T("AS-124")
+    s1, c1 = own_model(t)
+    s2, c2 = child(t)
+    sc("AS-124", "Model › Merge requests", "a field changed in both is a conflict: decided for the child, merged, child frozen",
+       "positive",
+       "The child and the parent both change the same description after the child was made; sent for merge it is a "
+       "conflict; the merge is refused until it is decided; accepted, the parent takes the child's value; the child is "
+       "then frozen.",
+       s1 + [*app(t, "app", "first words")] + s2 + [
+           in_child(t, "app"),
+           st("the child changes it", "patch", "/api/v1/models/{kid}/content/entities/{kx}",
+              body={"description": "the child's words"}, ok={200}),
+           st("commit in the child", "post", "/api/v1/models/{kid}/changes/commit", body={"message": f"{t} child"},
+              ok={200, 201}),
+           st("the parent changes it too", "patch", "/api/v1/models/{own}/content/entities/{ent}",
+              body={"description": "the parent's words"}, ok={200}),
+           st("commit in the parent", "post", "/api/v1/models/{own}/changes/commit", body={"message": f"{t} parent"},
+              ok={200, 201}),
+           send(t),
+           st("the request holds the conflict, both values", "get", "/api/v1/merge-requests/{mr}",
+              shows=["the child's words", "the parent's words"], save="chg",
+              find={"kind": "update", "conflict": True}, find_key="id"),
+           bad("merge before it is decided", "post", "/api/v1/merge-requests/{mr}/merge?wait=true", {},
+               "Decide every conflict first", status={409}),
+           st("accept the child's value", "post", "/api/v1/merge-requests/{mr}/decisions",
+              body={"decisions": {"{chg}": {"accept": True}}}, ok={200, 201}, has={"undecided": 0}),
+           *merge_done(t, "freeze"),
+           st("the parent holds the child's words", "get", "/api/v1/models/{own}/entities/{ent}",
+              has={"description": "the child's words"}),
+           bad("the frozen child cannot be changed", "patch", "/api/v1/models/{kid}/content/entities/{kx}",
+               {"description": "after the freeze"}, "", status={403, 409, 423})],
+       c2 + c1)
+    t = T("AS-125")
+    s1, c1 = own_model(t)
+    s2, c2 = child(t)
+    sc("AS-125", "Model › Merge requests", "a conflict rejected with a reason: the parent keeps its value", "positive",
+       "The same conflict, rejected: a rejection without a reason is refused; with one it is kept in the request; merged, "
+       "the parent keeps its own words.",
+       s1 + [*app(t, "app", "first words")] + s2 + [
+           in_child(t, "app"),
+           st("the child changes it", "patch", "/api/v1/models/{kid}/content/entities/{kx}",
+              body={"description": "the child's words"}, ok={200}),
+           st("commit in the child", "post", "/api/v1/models/{kid}/changes/commit", body={"message": f"{t} child"},
+              ok={200, 201}),
+           st("the parent changes it too", "patch", "/api/v1/models/{own}/content/entities/{ent}",
+              body={"description": "the parent's words"}, ok={200}),
+           st("commit in the parent", "post", "/api/v1/models/{own}/changes/commit", body={"message": f"{t} parent"},
+              ok={200, 201}),
+           send(t),
+           st("the request holds the conflict", "get", "/api/v1/merge-requests/{mr}", save="chg",
+              find={"kind": "update", "conflict": True}, find_key="id"),
+           bad("reject it with no reason", "post", "/api/v1/merge-requests/{mr}/decisions",
+               {"decisions": {"{chg}": {"accept": False}}}, "Say why"),
+           st("reject it, saying why", "post", "/api/v1/merge-requests/{mr}/decisions",
+              body={"decisions": {"{chg}": {"accept": False, "reason": f"{t} the parent is right"}}}, ok={200, 201},
+              has={"rejected": 1}),
+           *merge_done(t, "refresh"),
+           st("the parent keeps its words", "get", "/api/v1/models/{own}/entities/{ent}",
+              has={"description": "the parent's words"}),
+           st("the request keeps the reason", "get", "/api/v1/merge-requests/{mr}", shows=f"{t} the parent is right")],
+       c2 + c1)
+    t = T("AS-126")
+    s1, c1 = own_model(t)
+    s2, c2 = child(t)
+    sc("AS-126", "Model › Merge requests", "what the child adds and removes reaches the parent", "positive",
+       "The child adds an application related to one it has, and removes another it was given; merged, the parent holds "
+       "the new application and no longer holds the removed one.",
+       s1 + [*app(t, "app", "first words"), *app(t, "old", "to go", save="old")] + s2 + [
+           in_child(t, "app"), in_child(t, "old", save="kold"),
+           st("the child adds an application", "post", "/api/v1/models/{kid}/content/entities",
+              body={"entity_type": "ApplicationComponent", "name": f"{t} new"}, save="knew"),
+           st("relates it to the one it has", "post", "/api/v1/models/{kid}/content/relationships",
+              body={"relationship_type": "Association", "source": "{knew}", "target": "{kx}"}, ok={200, 201}),
+           st("and removes the old one", "delete", "/api/v1/models/{kid}/content/entities/{kold}", ok={200, 204}),
+           st("commit in the child", "post", "/api/v1/models/{kid}/changes/commit", body={"message": f"{t} child"},
+              ok={200, 201}),
+           send(t), *merge_done(t, "refresh"),
+           st("the parent holds the new application", "get",
+              "/api/v1/models/{own}/entities?type=ApplicationComponent&limit=500", shows=f"{t} new"),
+           st("related to the application it had", "get", "/api/v1/models/{own}/entities/{ent}", shows=f"{t} new"),
+           st("the old one is gone from the parent", "get", "/api/v1/models/{own}/entities/{old}", ok={404})],
+       c2 + c1)
+    t = T("AS-127")
+    s1, c1 = own_model(t)
+    s2, c2 = child(t)
+    sc("AS-127", "Model › Merge requests", "nothing to merge, sent twice, reviewed by someone with no role, withdrawn",
+       "negative",
+       "Sent with nothing changed: refused, saying so; sent once changed, then sent again: refused while the first is "
+       "open; a decision by an Architect with no role on the parent: refused; then the request withdrawn.",
+       s1 + [*app(t, "app", "first words")] + s2 + [
+           bad("send with nothing changed in the child", "post", "/api/v1/models/{kid}/merge-requests?wait=true",
+               {"note": f"{t} nothing"}, "nothing to merge", status={409}),
+           in_child(t, "app"),
+           st("the child changes it", "patch", "/api/v1/models/{kid}/content/entities/{kx}",
+              body={"description": "the child's words"}, ok={200}),
+           st("commit in the child", "post", "/api/v1/models/{kid}/changes/commit", body={"message": f"{t} child"},
+              ok={200, 201}),
+           send(t),
+           bad("send it again while it is open", "post", "/api/v1/models/{kid}/merge-requests?wait=true",
+               {"note": f"{t} again"}, "open already", status={409}),
+           no("an Architect with no role on the parent merges it", "post", "/api/v1/merge-requests/{mr}/merge?wait=true",
+              AR, {}),
+           st("withdraw it", "post", "/api/v1/merge-requests/{mr}/withdraw", body={"note": f"{t} later"}, ok={200, 201},
+              has={"status": "withdrawn"}),
+           bad("merge a withdrawn request", "post", "/api/v1/merge-requests/{mr}/merge?wait=true", {}, "withdrawn",
+               status={409}),
+           st("the parent keeps its first words", "get", "/api/v1/models/{own}/entities/{ent}",
+              has={"description": "first words"})],
+       c2 + c1)
+
+    # ---- the metamodel pushed down the family (D84, D209)
+    def pick_list(t: str, key: str = "own") -> dict:
+        return st("a pick list added to the parent's metamodel", "post", f"/api/v1/models/{{{key}}}/metamodel/changes",
+                  body={"op": "pick_list.create", "name": f"{t} list", "values": ["One", "Two"]}, ok={200, 201})
+
+    def push(t: str, mode: str, key: str = "own", **kw) -> dict:
+        return st(f"push it down, {mode}", "post", f"/api/v1/models/{{{key}}}/pushdown?wait=true",
+                  body={"mode": mode, "note": f"{t} {mode}", **kw}, ok={200, 201}, shows="Pushed versions")
+
+    def lists(t: str, key: str, has_it: bool, what: str) -> dict:
+        path = f"/api/v1/models/{{{key}}}/metamodel/pick-lists"
+        return st(what, "get", path, shows=f"{t} list") if has_it else gone(what, path, f"{t} list")
+
+    t = T("AS-128")
+    s1, c1 = own_model(t)
+    s2, c2 = child(t)
+    s3, c3 = child(t, key="gkid", of="kid", suffix="grandchild")
+    sc("AS-128", "Model › Push down", "a metamodel change forced down to the child, then passed on to the grandchild",
+       "positive",
+       "A parent, its child and the child's child: a pick list added to the parent and pushed down forced reaches the child "
+       "at once but not the grandchild; the child passes it on, and the grandchild has it too.",
+       s1 + s2 + s3 + [pick_list(t), push(t, "forced"),
+                       lists(t, "kid", True, "the child has the pick list"),
+                       lists(t, "gkid", False, "the grandchild has not, yet"),
+                       push(t, "forced", key="kid", pass_on=True),
+                       lists(t, "gkid", True, "the grandchild has it now")],
+       c3 + c2 + c1)
+    t = T("AS-129")
+    s1, c1 = own_model(t)
+    s2, c2 = child(t)
+    sc("AS-129", "Model › Push down", "an offered change accepted by the child's admin", "positive",
+       "Pushed down offered: the child does not have it until its admin accepts the package; then it does.",
+       s1 + s2 + [pick_list(t), push(t, "offered"),
+                  lists(t, "kid", False, "the child has not, while it is offered"),
+                  st("the child's packages from above: one offered", "get", "/api/v1/models/{kid}/pushdown", save="pkg",
+                     find={"status": "offered"}, find_key="id"),
+                  st("its admin accepts it", "post", "/api/v1/models/{kid}/pushdown/{pkg}/decide?wait=true",
+                     body={"accept": True, "note": f"{t} yes"}, ok={200, 201}, has={"status": "applied"}),
+                  lists(t, "kid", True, "the child has it now")],
+       c2 + c1)
+    t = T("AS-130")
+    s1, c1 = own_model(t)
+    s2, c2 = child(t)
+    sc("AS-130", "Model › Push down", "an offered change rejected: a reason is needed, and the child differs from its parent",
+       "negative",
+       "Pushed down offered and rejected: a rejection with no reason is refused; with one the child stays without it and "
+       "is listed as differing from its parent.",
+       s1 + s2 + [pick_list(t), push(t, "offered"),
+                  st("the child's packages from above: one offered", "get", "/api/v1/models/{kid}/pushdown", save="pkg",
+                     find={"status": "offered"}, find_key="id"),
+                  bad("reject it with no reason", "post", "/api/v1/models/{kid}/pushdown/{pkg}/decide?wait=true",
+                      {"accept": False}, "Say why you reject it"),
+                  st("reject it, saying why", "post", "/api/v1/models/{kid}/pushdown/{pkg}/decide?wait=true",
+                     body={"accept": False, "note": f"{t} not for us"}, ok={200, 201}, has={"status": "rejected"}),
+                  lists(t, "kid", False, "the child stays without it"),
+                  st("the child is listed as differing from its parent", "get", "/api/v1/models/{kid}/pushdown",
+                     shows=f"{t} not for us", finds={"status": "rejected"})],
+       c2 + c1)
+    t = T("AS-131")
+    s1, c1 = own_model(t)
+    s2, c2 = child(t)
+    sc("AS-131", "Model › Push down", "a frozen child is skipped by a forced push", "positive",
+       "The child frozen, then a change pushed down forced: the push says the child was skipped (read only), and the "
+       "child stays without it.",
+       s1 + s2 + [st("freeze the child", "post", "/api/v1/models/{kid}/freeze", body={"note": f"{t} final"}, ok={200, 201}),
+                  pick_list(t),
+                  st("push it down, forced: the frozen child skipped", "post", "/api/v1/models/{own}/pushdown?wait=true",
+                     body={"mode": "forced", "note": f"{t} forced"}, ok={200, 201}, finds={"status": "skipped"}),
+                  lists(t, "kid", False, "the frozen child stays without it")],
+       c2 + c1)
+
+    # ---- a gap analysis with real differences
+    t = T("AS-132")
+    s1, c1 = own_model(t)
+    s2, c2 = child(t)
+    sc("AS-132", "Gap analysis", "the parent against a child that added, changed and removed: each gap found as TOGAF names it",
+       "positive",
+       "The child adds an application, changes one and removes another; the gap analysis of the parent (baseline) against "
+       "the child (target) finds the new one New, the changed one Changed and the removed one Eliminated.",
+       s1 + [*app(t, "app", "first words"), *app(t, "old", "to go", save="old")] + s2 + [
+           in_child(t, "app"), in_child(t, "old", save="kold"),
+           st("the child adds an application", "post", "/api/v1/models/{kid}/content/entities",
+              body={"entity_type": "ApplicationComponent", "name": f"{t} new"}, save="knew"),
+           st("changes one", "patch", "/api/v1/models/{kid}/content/entities/{kx}", body={"description": "the child's words"},
+              ok={200}),
+           st("removes another", "delete", "/api/v1/models/{kid}/content/entities/{kold}", ok={200, 204}),
+           st("commit in the child", "post", "/api/v1/models/{kid}/changes/commit", body={"message": f"{t} child"},
+              ok={200, 201}),
+           st("make the gap analysis, kept in the child", "post", "/api/v1/gaps",
+              body={"store_in": "{kid}", "name": f"{t} gap", "baseline": {"kind": "model", "id": "{own}"},
+                    "target": {"kind": "model", "id": "{kid}"}, "template": "all"}, ok={200, 201, 202}, save="gtask",
+              save_at="task", until={"path": "/api/v1/tasks/{gtask}", "status": ["done"], "seconds": 300}),
+           st("the gap analyses list it", "get", "/api/v1/gaps?model={kid}", save="gap", find={"name": f"{t} gap"}),
+           st("the new application: New", "get", "/api/v1/gaps/{gap}", finds={"name": f"{t} new", "status": "new"}),
+           st("the changed one: Changed", "get", "/api/v1/gaps/{gap}", finds={"name": f"{t} app", "status": "changed"}),
+           st("the removed one: Eliminated", "get", "/api/v1/gaps/{gap}", finds={"name": f"{t} old", "status": "eliminated"})],
+       [st("delete the gap analysis", "delete", "/api/v1/gaps/{gap}", ok={200, 204}),
+        gone("the gap analyses no longer list it", "/api/v1/gaps?model={kid}", f"{t} gap")] + c2 + c1)
+
+    # ---- deliveries meeting what is in EA Explorer already (D462 to D465)
+    QO = "Self-test data Quote Optimiser"           # testbench/data: good.xlsx, then values-win.xlsx with changed values
+
+    def delivered(name: str, file: str, save: str) -> list[dict]:
+        return [st(f"deliver {name}", "post", "/api/v1/import-sources/{src}/deliveries", ok={200, 201, 202},
+                   data=f"deliveries/{file}", save=save, save_at="load",
+                   until={"path": f"/api/v1/loads/{{{save}}}", "status": ["previewed"], "seconds": 300})]
+
+    def committed(t: str, what: str = "first") -> dict:
+        # an accepted load is its owner's uncommitted changes (loads.add): committed here, so the next delivery is
+        # compared with it and others see it
+        return st(f"commit the {what} delivery", "post", "/api/v1/models/{own}/changes/commit",
+                  body={"message": f"{t} {what} delivery"}, ok={200, 201})
+
+    def accepted(save: str) -> dict:
+        return st("accept it (committed as the load)", "post", f"/api/v1/loads/{{{save}}}/accept", body={}, ok={200, 202},
+                  until={"path": f"/api/v1/loads/{{{save}}}", "status": ["added"], "seconds": 300})
+
+    for code, wins, changed, after in (("AS-133", False, 1, "Prices quotes for brokers"),
+                                       ("AS-134", True, 3, "Prices quotes for brokers (from the source)")):
+        t = T(code)
+        setup, clean = own_model(t)
+        sc(code, "Imports", f"a second delivery with changed values, the source's values {'winning' if wins else 'not winning'}",
+           "positive",
+           "Model › Imports: a delivery accepted, then the same applications delivered again with changed values; "
+           + ("the source's values win, so the preview changes the three applications and they take the new words."
+              if wins else "the source's values do not win, so the preview changes only the one with an empty field to fill "
+              "(the Broker Portal's vendor) and EA Explorer's words stay."),
+           setup + [st("add an import source", "post", "/api/v1/models/{own}/import-sources",
+                       body={"name": f"{t} CMDB", "values_win": wins}, save="src"),
+                    st("the source reads back as asked", "get", "/api/v1/models/{own}/import-sources",
+                       finds={"name": f"{t} CMDB", "values_win": wins}),
+                    *delivered("the first file", "good.xlsx", "load"), accepted("load"), committed(t),
+                    *delivered("the changed values", "values-win.xlsx", "again"),
+                    st(f"the preview changes {changed} applications", "get", "/api/v1/loads/{again}",
+                       finds={"entity_type": "ApplicationComponent", "changed": changed}),
+                    accepted("again"), committed(t, "second"),
+                    st("the application holds the words expected", "get",
+                       "/api/v1/models/{own}/entities?type=ApplicationComponent&limit=500", finds={"name": QO, "description": after})],
+           clean)
+    t = T("AS-135")
+    setup, clean = own_model(t)
+    sc("AS-135", "Imports", "a delivery committed while someone has an uncommitted change: their commit clashes", "positive",
+       "The Committer changes a delivered application but has not committed; a delivery whose values win changes the same "
+       "description and is accepted (committed); the Committer's commit then clashes with the delivery's words and is "
+       "settled by taking them.",
+       setup + [person(co_user, "committer"),
+                st("add an import source whose values win", "post", "/api/v1/models/{own}/import-sources",
+                   body={"name": f"{t} CMDB", "values_win": True}, save="src"),
+                *delivered("the first file", "good.xlsx", "load"), accepted("load"), committed(t),
+                st("the delivered application", "get", "/api/v1/models/{own}/entity-list?type=ApplicationComponent&limit=500",
+                   save="ent", find={"name": QO}),
+                st("the Committer changes it (not committed)", "patch", "/api/v1/models/{own}/content/entities/{ent}", CO,
+                   {"description": "the committer's words"}, ok={200}),
+                *delivered("the changed values", "values-win.xlsx", "again"), accepted("again"), committed(t, "second"),
+                st("the Committer's commit clashes with the delivery's words", "post", "/api/v1/models/{own}/changes/commit",
+                   CO, {"message": f"{t} mine"}, ok={409}, shows=["(from the source)", "the committer's words"],
+                   save="chg", find={"kind": "fields"}, find_key="change"),
+                st("commit again, the delivery's words kept", "post", "/api/v1/models/{own}/changes/commit", CO,
+                   {"message": f"{t} theirs", "resolutions": {"{chg}": {"fields": {"description": "theirs"}}}}, ok={200, 201}),
+                st("the application holds the delivery's words", "get", "/api/v1/models/{own}/entities/{ent}",
+                   has={"description": "Prices quotes for brokers (from the source)"})],
+       clean)
+
+    # ======================================================= 19.6: governance as stories with several people (D1214;
+    # owner, 16 Dec 2026, 12:23: "do ... 5"): a project of the scenario's own with named sign-off people (the run's
+    # Architect and Report Viewer, Stakeholder there), the Committer on it without signing off; records sent for
+    # approval, decided by each in turn, the sender told; who may do what. A project has no delete in the API: it and its
+    # model are recorded as the run's test data and removed at the run's end.
+    rv_user = f"svc-self-test-{sid}-report-viewer"
+
+    def gov_project(t: str, quorum: int) -> list[dict]:
+        name = f"{t} project"
+        return [st("the wizard lists the root metamodels: the ArchiMate 4 one", "get", "/api/v1/models", save="root",
+                   find={"kind": "template", "name": "ArchiMate 4*"}, optional=True),
+                st(f"make a project: the Architect and the Stakeholder sign off, {quorum} needed", "post", "/api/v1/projects",
+                   body={"name": name, "purpose": "project", "description": "made by an API scenario",
+                         "models": [{"how": "created", "start": "empty", "from": "{root}", "name": f"{t} project model",
+                                     "role": "current", "home": True}],
+                         "members": [{"username": ar_user, "role": "architect"},
+                                     {"username": rv_user, "role": "stakeholder"},
+                                     {"username": co_user, "role": "architect"}],
+                         "signoff": {"": [ar_user, rv_user]}, "signoff_quorum": quorum, "views": [], "items": []},
+                   ok={200, 201, 202}, save="ptask", save_at="task", timeout=600,
+                   until={"path": "/api/v1/tasks/{ptask}", "status": ["done"], "seconds": 600}),
+                st("the projects list holds it", "get", "/api/v1/projects?test_data=1", save="proj", find={"name": name},
+                   register="project"),
+                st("its people and who signs off", "get", "/api/v1/projects/{proj}", shows=[ar_user, rv_user, co_user],
+                   save="pmodel", find={"name": f"{t} project model"}, register="model")]
+
+    G = "/api/v1/projects/{proj}/governance"
+    kept_project = "the project and its model (no delete in the API; removed with the run's test data)"
+
+    t = T("AS-136")
+    sc("AS-136", "Project › Governance", "a risk approved by both sign-off people in turn, the sender told", "positive",
+       "Two sign-off people, both needed: the Architect logs a risk and sends it for approval; the Stakeholder finds it in "
+       "their notifications and approves (still waiting, one of two); the Committer, on the project but not signing off, "
+       "and the Stakeholder deciding twice are refused; the Architect approves; the record is Approved, the Architect is "
+       "told, and the history holds each step.",
+       gov_project(t, 2) + [
+           st("the Architect logs a risk", "post", G, AR, {"kind": "Risk", "title": f"{t} vendor exit"}, save="rec"),
+           st("and sends it for approval", "post", G + "/{rec}/approval", AR, {"action": "send", "note": f"{t} please"},
+              shows="2 of 2"),
+           st("the Stakeholder is asked, in their notifications", "get", "/api/v1/me/notifications", RV,
+              shows=f"{t} vendor exit"),
+           st("the Stakeholder approves: one of the two", "post", G + "/{rec}/approval", RV,
+              {"action": "approve", "comment": f"{t} fine"}, shows="1 of the 2"),
+           bad("the Committer, not a sign-off person, approves", "post", G + "/{rec}/approval",
+               {"action": "approve"}, "not one of its sign-off people", who=CO, status={403}),
+           bad("the Stakeholder approves again", "post", G + "/{rec}/approval", {"action": "approve"},
+               "decided already", who=RV, status={409}),
+           st("still waiting for approval", "get", G, AR, finds={"title": f"{t} vendor exit", "approval": "Waiting for approval"}),
+           st("the Architect approves", "post", G + "/{rec}/approval", AR, {"action": "approve", "comment": f"{t} agreed"},
+              shows="is approved"),
+           st("the record is Approved", "get", G, AR, finds={"title": f"{t} vendor exit", "approval": "Approved"}),
+           st("the Architect is told", "get", "/api/v1/me/notifications", AR, shows="is approved"),
+           st("its history holds each step", "get", G + "/{rec}/history", AR,
+              shows=["sent for approval", f"{t} fine", "approval approved"])],
+       kept=kept_project)
+    t = T("AS-137")
+    sc("AS-137", "Project › Governance", "a risk rejected with a reason, changed and sent again, then approved", "positive",
+       "One sign-off person needed: the Stakeholder rejects with no reason (refused), then with one: any rejection rejects "
+       "it; the Architect changes the record and sends it again; approved this time.",
+       gov_project(t, 1) + [
+           st("the Architect logs a risk", "post", G, AR, {"kind": "Risk", "title": f"{t} data loss"}, save="rec"),
+           st("and sends it for approval", "post", G + "/{rec}/approval", AR, {"action": "send"}, shows="1 of 2"),
+           bad("the Stakeholder rejects it with no reason", "post", G + "/{rec}/approval", {"action": "reject"},
+               "Say why it is rejected.", who=RV),
+           st("rejects it, saying why", "post", G + "/{rec}/approval", RV,
+              {"action": "reject", "comment": f"{t} no owner yet"}, shows="is rejected"),
+           st("the record is Rejected", "get", G, AR, finds={"title": f"{t} data loss", "approval": "Rejected"}),
+           st("the Architect gives it an owner", "put", G + "/{rec}", AR, {"owner": f"{t} owner"}, ok={200}),
+           st("and sends it again", "post", G + "/{rec}/approval", AR, {"action": "send"}, shows="1 of 2"),
+           st("the Stakeholder approves", "post", G + "/{rec}/approval", RV, {"action": "approve"}, shows="is approved"),
+           st("the record is Approved, with its owner", "get", G, AR,
+              finds={"title": f"{t} data loss", "approval": "Approved", "owner": f"{t} owner"}),
+           st("its history keeps the rejection's reason", "get", G + "/{rec}/history", AR, shows=f"{t} no owner yet")],
+       kept=kept_project)
+    t = T("AS-138")
+    sc("AS-138", "Project › Governance", "a dispensation accepted through the project's sign-off", "positive",
+       "A dispensation in the project's log, with its fields and an end date: sent for approval it becomes Proposed; once "
+       "both sign-off people approve it is Accepted (an ADR or a dispensation is accepted through the sign-off).",
+       gov_project(t, 2) + [
+           st("the Architect logs a dispensation", "post", G, AR,
+              {"kind": "Dispensation", "title": f"{t} ledger waiver", "owner": f"{t} owner", "sponsor": f"{t} sponsor",
+               "fields": disp_fields, "expires_on": soon}, save="rec"),
+           st("and sends it for approval", "post", G + "/{rec}/approval", AR, {"action": "send"}, shows="2 of 2"),
+           st("it is Proposed while it waits", "get", G, AR, finds={"title": f"{t} ledger waiver", "status": "Proposed"}),
+           st("the Stakeholder approves", "post", G + "/{rec}/approval", RV, {"action": "approve"}, shows="1 of the 2"),
+           st("the Architect approves", "post", G + "/{rec}/approval", AR, {"action": "approve"}, shows="is approved"),
+           st("the dispensation is Accepted", "get", G, AR,
+              finds={"title": f"{t} ledger waiver", "status": "Accepted", "approval": "Approved"})],
+       kept=kept_project)
+    t = T("AS-139")
+    sc("AS-139", "Project › Governance", "who may do what: the Stakeholder only reads, someone with no role sees nothing, "
+       "nothing is decided before it is asked", "negative",
+       "In a project with sign-off people: the Stakeholder reads the log but may not log a record; someone with no role "
+       "on the project may not read it; a record not sent for approval cannot be decided; a decision that is not approve "
+       "or reject is refused; and a record sent twice is refused while it waits.",
+       gov_project(t, 2) + [
+           st("the Architect logs a risk", "post", G, AR, {"kind": "Risk", "title": f"{t} supplier"}, save="rec"),
+           st("the Stakeholder reads the log", "get", G, RV, shows=f"{t} supplier"),
+           no("the Stakeholder logs one", "post", G, RV, {"kind": "Risk", "title": f"{t} never"}),
+           no("someone with no role reads the log", "get", G, NR),
+           bad("the Stakeholder approves it before it is asked", "post", G + "/{rec}/approval", {"action": "approve"},
+               "not waiting for approval", who=RV, status={409}),
+           st("the Architect sends it for approval", "post", G + "/{rec}/approval", AR, {"action": "send"}, shows="2 of 2"),
+           bad("and sends it again while it waits", "post", G + "/{rec}/approval", {"action": "send"},
+               "already waiting for approval", who=AR, status={409}),
+           bad("a decision that is not approve or reject", "post", G + "/{rec}/approval", {"action": "maybe"},
+               "action is send, approve or reject", who=RV),
+           gone("nothing refused was logged", G, f"{t} never", AR)],
+       kept=kept_project)
     return out
 
 
@@ -1675,8 +2282,8 @@ def _fill(x, saved: dict[str, str]):
         for k, v in saved.items():
             x = x.replace("{" + k + "}", v)
         return x
-    if isinstance(x, dict):
-        return {k: _fill(v, saved) for k, v in x.items()}
+    if isinstance(x, dict):   # keys too: a resolution or a decision is keyed by the change it settles (D1213)
+        return {_fill(k, saved): _fill(v, saved) for k, v in x.items()}
     if isinstance(x, (list, tuple)):
         return [_fill(v, saved) for v in x]
     return x

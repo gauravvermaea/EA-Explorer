@@ -72,7 +72,7 @@ def test_main_wires_it_in():
     body = SRC.split('last = "full" in rest and "--ci" not in rest', 1)[1].split("elif command ==", 1)[0]
     assert 'again = "--failed" if "--failed" in rest else "--new" if "--new" in rest else ""' in body
     assert "rest = [a for a in rest if a not in full_again.FLAGS]" in body
-    assert 'part = last and (narrowed(rest) or again == "--new")' in body          # --new: no backups, DR or upgrades
+    assert 'part = part or (last and again == "--new")' in body          # --new: no backups, DR or upgrades
     assert 'self_args = ["failed", "--version", version()]' in body                # the self-test's failed checks only
     assert 'AGAIN["redo"], AGAIN["before"] = redo, before' in body
     assert "full_again.keep_journeys(folder, ROOT)" in SRC                       # every full test keeps its journeys

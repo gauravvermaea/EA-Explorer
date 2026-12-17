@@ -24,6 +24,8 @@ filled from the run's ids, and {$name}, filled from a "remember" step of the sam
                                              a test data file by its manifest key (testbench/data; EAX_TEST_DATA in the
                                              test runner), or "text": inline contents
   {"download": "text"}                       click it; a file must come (headless) or no error show (in a browser)
+                                             "keep": "name": the file kept for {"upload": css, "kept": "name"} later in the
+                                             same journey (headless only: a model package downloaded, then uploaded, D1212)
   {"as": "role"}                             the next pages open as another test role (sending, then reviewing)
   {"remember": "name", "url": "regex"}       wait until the page's address matches; keep its first group as {$name}
   {"popup": "text", "expect": "text"}       click it and carry on in the tab it opens (headless only; D585), until the
@@ -2297,7 +2299,7 @@ BATCH_5_JOURNEYS: list[dict] = [
      ]},
     # DrawnView.jsx (the custom views: + New drawn view, Name, Create and open; the drawn view: Stencil, "The stencil", Find a
     # stencil group or type, Close, Stencil size; the list: Delete, Delete the view)
-    {"name": "drawn view of the run's own: made, its stencil chosen, deleted", "smoke": False, "roles": ["super-admin"],
+    {"name": "own drawn view: made, its stencil chosen, deleted", "smoke": False, "roles": ["super-admin"],
      "refused": {"role": "report-viewer", "open": "#/metamodel/{m}/views/custom", "disabled_or_absent": "+ New drawn view"},
      "headless_only": True, "why_headless": "the draw.io canvas is a separate site: a page in the admin's browser cannot reach into it",
      "steps": [
@@ -2356,9 +2358,313 @@ BATCH_5 = {
     "bring-a-model-back-from-the-archive": "model copies", "split-part-of-a-model": "model copies", "delete-a-model": "model copies",
     "detach-a-model-from-its-parent": "model family", "give-a-model-a-new-parent": "model family",
     "upgrade-to-another-framework": "framework move", "make-a-model-of-common-elements": "common elements",
-    "make-a-view": "drawn view of the run's own", "choose-the-stencil": "drawn view of the run's own",
+    "make-a-view": "own drawn view", "choose-the-stencil": "own drawn view",
     "bring-data-in-with-the-guide": "data in", "tag-entities-with-labels": "entity tags",
     "map-stakeholders": "project stakeholders", "comment-on-an-entity": "requests", "add-documents-to-a-model": "project uploads",
+}
+
+
+# ---------------------------------------------------------------- 19.6, batch 6: projects made, changed and finished;
+# gaps into a plan; maturity, compliance, templates, folders, links, extend, a model package (D1212)
+# Owner, 16 Dec 2026, 12:02: "do batch 6". The run's accounts see the run's own models and projects (repository.
+# sees_test_data); what a journey makes is named self_test_<the run's id> ..., so the run removes it at its end
+# (fixtures.adopt_named: models and projects). A project made through the wizard is found again by its address
+# ({"remember": "pid"}). A downloaded file can be uploaded later in the same journey ("keep" and "kept", headless only).
+_PID = {"remember": "pid", "url": r"#/projects/([0-9a-f][0-9a-f-]{5,})(?:[/?]|$)", "timeout": 300000}
+
+
+def _pick_existing(model: str) -> list[dict]:
+    """Projects.jsx PickModels: one existing model ticked (its name typed into the filter first)."""
+    return [{"fill": "Name or description", "value": model, "within": DIALOG},
+            {"choose": model, "within": DIALOG},
+            {"click_re": r"^Add \d", "within": DIALOG}]
+
+
+def _to_step(name: str) -> dict:
+    """The project wizard's step list (Projects.jsx Wizard): "3. Basics", " •" after it while something is missing."""
+    return {"click_re": rf"^\d+\. {re.escape(name)}"}
+
+
+def _basics(name: str) -> list[dict]:
+    return [_to_step("Basics"), {"fill": "Name", "value": name},
+            {"fill": "e.g. Regulatory change", "value": "self_test_{sid} purpose"}]       # Basics: "Your own:" purpose
+
+
+def _create(name: str) -> list[dict]:
+    return [_to_step("Review"), {"click": "Create the project", "exact": True},
+            _PID, {"expect": name, "timeout": 300000}]
+
+
+_BLANK = "self_test_{sid} blank {role}"
+_TPL = "self_test_{sid} as-is {role}"
+_DERIVED = "self_test_{sid} derived {role}"
+_PLAN = "self_test_{sid} plan gaps {role}"
+
+BATCH_6_JOURNEYS: list[dict] = [
+    # Projects.jsx (Wizard: Models, PickModels, RoleSelect "Its role in the project", Basics, Scope's depth, Review,
+    # Create the project, Save the changes; AdminProject: Repository, Build the repository now, Finish the project;
+    # FinishDialog: Note, Freeze), ProjectTabs.jsx (ProjectGaps: Source (baseline), Target, + New gap analysis),
+    # Versions.jsx (NewGapDialog: Name, Compare and keep), Scenarios.jsx (Against the baseline)
+    {"name": "blank project: made with the run's two models, its gaps and scenarios read, its scope changed, finished",
+     "smoke": False, "roles": ["super-admin"],
+     "why_no_refusal": "making a project needs a global role that makes projects (the API suite refuses it to others)",
+     "steps": [
+         {"open": "#/projects/new?template=blank", "expect": "Kind of project"},
+         {"click": "+ Select existing models", "opens": DIALOG}, *_pick_existing("{model_name}"),
+         {"click": "+ Select existing models", "opens": DIALOG}, *_pick_existing("{other_name}"),
+         {"select": "Its role in the project", "row": "{model_name}", "option": "Current state"},
+         {"select": "Its role in the project", "row": "{other_name}", "option": "Target state"},
+         *_basics(_BLANK), *_create(_BLANK),
+         {"open": "#/projects/{$pid}/gaps", "expect": "+ New gap analysis"},
+         {"select": "Source (baseline)", "option": "{model_name}"},
+         {"select": "Target", "option": "{other_name}"},
+         {"click": "+ New gap analysis", "opens": DIALOG},
+         {"fill": "Name", "value": "self_test_{sid} project gaps {role}", "within": DIALOG},
+         {"click": "Compare and keep", "within": DIALOG},
+         {"expect": "self_test_{sid} project gaps {role}", "timeout": 180000},
+         {"open": "#/projects/{$pid}/scenarios", "expect": "Against the baseline", "timeout": 120000},
+         {"expect": "{other_name}"},
+         {"open": "#/projects/{$pid}/edit", "expect": "Change " + _BLANK, "timeout": 30000},
+         _to_step("Scope"), {"choose": "Segment"},
+         _to_step("Review"), {"click": "Save the changes", "exact": True},
+         {"expect": _BLANK, "timeout": 300000},
+         {"open": "#/project-admin/{$pid}", "expect": "Repository:", "timeout": 30000},
+         {"expect": "Build the repository now"},
+         {"click": "Start…", "exact": True, "within": '.wiz-card:has(h4:text-is("Finish the project"))'},
+         {"fill": "Note", "value": "self_test_{sid} finished", "within": DIALOG},
+         {"click": "Freeze", "exact": True, "within": DIALOG},
+         {"open": "#/project-admin/{$pid}", "expect": "read only", "reload": True, "timeout": 300000},
+     ],
+     "headless_only": True, "why_headless": "the Finish card is found by its heading (a :has selector, Playwright's own)"},
+    # Projects.jsx (Wizard for a template: RoleSlots' + Select existing, PickModels with one choice)
+    {"name": "template project: Document the as-is, on the run's model", "smoke": False, "roles": ["super-admin"],
+     "why_no_refusal": "making a project needs a global role that makes projects (the API suite refuses it to others)",
+     "steps": [
+         {"open": "#/projects/new?template=document-as-is", "expect": "Document the as-is", "timeout": 30000},
+         {"click": "+ Select existing", "exact": True, "opens": DIALOG}, *_pick_existing("{model_name}"),
+         {"expect": "{model_name}"},
+         *_basics(_TPL), *_create(_TPL),
+     ]},
+    # Projects.jsx (PROJECT_WIZARDS derive: PickProject's Run it on, Next; the wizard "Started from ..."; RoleSlots'
+    # Target state + New model…, NewModel: Derive and keep the parent-child link, Name, Add the model),
+    # ProjectGovernance.jsx (BaseTab: the chain, Offered from)
+    {"name": "derived project: from the run's project, with a target model of its own, its base read",
+     "smoke": False, "roles": ["super-admin"],
+     "why_no_refusal": "deriving needs the global role that makes projects (the blank project journey checks it refused)",
+     "headless_only": True, "why_headless": "the Target state section is found by its heading (a :has selector)",
+     "steps": [
+         {"open": "#/project-admin?wizard=derive", "expect": "Run it on"},
+         {"select": "Run it on", "option": "{project_name}", "within": DIALOG},
+         {"click": "Next", "exact": True, "within": DIALOG},
+         {"expect": "Started from {project_name}", "timeout": 60000},
+         # the run's project is a Transformation (fixtures.py: the first template): its target state is asked for
+         {"click": "+ New model…", "within": 'section.goal-box:has(h3:text-is("Target state"))', "optional": True},
+         {"click": "Derive and keep the parent-child link", "within": DIALOG, "optional": True},
+         {"fill": "Name", "value": "self_test_{sid} derived target {role}", "within": DIALOG, "optional": True},
+         {"click": "Add the model", "within": DIALOG, "optional": True},
+         *_basics(_DERIVED), *_create(_DERIVED),
+         {"open": "#/projects/{$pid}/base", "expect": "{project_name}", "timeout": 60000},
+         {"expect": "Offered from"},
+     ]},
+    # DataEntry.jsx (EntityFormDialog), Changes.jsx (commit), Versions.jsx (the gap analysis: + work package, its
+    # EntityPicker "Search by name or ID"), GuidedWizards.jsx (MigrationWizard: Gap analysis, First grouping, Next,
+    # The roadmap as a tracking sheet in a project, Make the work packages, Open the roadmap sheet)
+    {"name": "gaps into a plan: a gap of the run's own given a work package, then a migration plan with its roadmap",
+     "smoke": False, "roles": ["super-admin"],
+     "why_no_refusal": "deciding gaps is the Architect's and above; the migration plan the Model Admin's (the API suite refuses both)",
+     "steps": [
+         {"open": "#/metamodel/{m}/entry", "expect": "Entity type"}, {"select": "Entity type", "option": "Application Component"},
+         *_new_app("Gap target {sid} {role}"),
+         {"select": "Entity type", "option": "Work Package"},
+         *_new_app("Work package {sid} {role}"),
+         *_commit_mine("self_test_{sid} gaps into a plan"),
+         {"open": "#/compare?left=model:{other}&right=model:{m}", "expect": "1. What to compare"},
+         {"click": "Compare with the defaults"},
+         {"expect": "relationship differences", "timeout": 180000},
+         {"click": "Save as a gap analysis...", "opens": DIALOG},
+         {"fill": "Name", "value": _PLAN, "within": DIALOG},
+         {"select": "Store the gaps in", "option": "{model_name}", "within": DIALOG},
+         {"click": "Compare and keep", "within": DIALOG},
+         {"expect": _PLAN, "timeout": 180000},
+         {"click": "+ work package", "row": "Gap target {sid} {role}", "opens": DIALOG},
+         {"fill": "Search by name or ID", "value": "Work package {sid} {role}", "within": DIALOG, "wait": 800},
+         {"click": "Work package {sid} {role}", "within": DIALOG},
+         {"expect": "Work package {sid} {role}", "row": "Gap target {sid} {role}", "timeout": 30000},
+         *_wizard_on("migration", "{model_name}"),
+         {"select": "Gap analysis", "option": _PLAN, "within": DIALOG},
+         {"select": "First grouping", "option": "One per gap", "within": DIALOG},
+         {"click": "Next", "exact": True, "within": DIALOG, "wait": 1500},
+         {"click": "Next", "exact": True, "within": DIALOG},
+         {"select": "The roadmap as a tracking sheet in a project", "option": "{project_name}", "within": DIALOG},
+         {"click": "Make the work packages", "within": DIALOG},
+         {"expect": "Open the roadmap sheet", "within": DIALOG, "timeout": 180000},
+     ]},
+    # Surveys.jsx (MaturityPage: ＋ New assessment; NewAssessment: Title, Make a draft; the survey: Delete)
+    {"name": "maturity assessment: a draft of the run's own made, then deleted", "smoke": False, "roles": ["super-admin"],
+     "why_no_refusal": "assessments are the EA function's (the API suite refuses them to others)",
+     "headless_only": True, "why_headless": "deleting a draft asks window.confirm, which the watched browser leaves to a person",
+     "steps": [
+         {"open": "#/maturity", "expect": "EA capability maturity"},
+         {"click": "＋ New assessment"},
+         {"fill": "Title", "value": "self_test_{sid} maturity {role}"},
+         {"click": "Make a draft"},
+         {"expect": "self_test_{sid} maturity {role}", "timeout": 30000},
+         {"click": "Delete", "exact": True},
+         {"open": "#/maturity", "expect": "Assessments"},
+         {"expect_not": "self_test_{sid} maturity {role}", "timeout": 15000},
+     ]},
+    # ProjectGovernance.jsx (StandardsTab: ＋ Add a standard, Take out), GuidedWizards.jsx (ComplianceWizard: The
+    # solution or change reviewed, Next, each verdict, Record it in the governance log, Logged as)
+    {"name": "compliance review: the run's project, against a standard of the run's own", "smoke": False,
+     "roles": ["super-admin"],
+     "why_no_refusal": "a compliance review is the Project Admin's or Lead Architect's (PROJECT_WIZARDS runs: true)",
+     "headless_only": True, "why_headless": "the standard's verdict is found by its row (a :has-text selector)",
+     "steps": [
+         {"open": "#/projects/{p}/standards", "expect": "Add a standard"},
+         {"click": "＋ Add a standard"},
+         {"fill": "Name", "value": "self_test_{sid} standard {role}", "within": ".ed-dialog"},
+         {"click": "Save", "exact": True, "within": ".ed-dialog"},
+         {"open": "#/project-admin/{p}?compliance=1", "expect": "The solution or change reviewed", "timeout": 30000},
+         {"fill": "The solution or change reviewed", "value": "self_test_{sid} solution {role}", "within": DIALOG},
+         {"click": "Next", "exact": True, "within": DIALOG},
+         {"select": "verdict", "sel": '[role=dialog] tr:has-text("self_test_{sid} standard {role}") select',
+          "option": "Complies"},
+         {"click": "Next", "exact": True, "within": DIALOG},
+         {"click": "Record it in the governance log", "within": DIALOG},
+         {"expect": "Logged as", "within": DIALOG, "timeout": 30000},
+         {"open": "#/projects/{p}/standards", "expect": "Add a standard"},
+         {"fill": "Search standards", "value": "self_test_{sid} standard"},
+         {"click": "Take out", "row": "self_test_{sid} standard {role}"},
+         {"expect": "Standard self_test_{sid} standard {role} taken out."},
+     ]},
+    # Projects.jsx (the phase's Documents: ⬆ Add a document with a new class; the class opened, its Templates tab,
+    # ClassTemplates: 📚 Add a template from a library…, TemplateBrowser: Search the library, ＋ Add, Done;
+    # ＋ New document from it, which asks the new document's name with window.prompt)
+    {"name": "document from a template: a class of the run's own given a template, a document made from it",
+     "smoke": False, "roles": ["super-admin"],
+     "why_no_refusal": "anyone on the project may add documents (D461)",
+     "headless_only": True, "why_headless": "the new document's name is asked with window.prompt",
+     "steps": [
+         {"open": "#/projects/{p}/phases", "expect": "Templates/documents not in use"},
+         {"click_re": "^(🔒 )?P · "},
+         {"click_re": "^Documents", "within": ".tab-panel"},
+         {"click": "⬆ Add a document", "opens": DIALOG},
+         {"select": "Document class", "option": "＋ A new class", "within": DIALOG},
+         {"fill": "New class name", "value": "self_test_{sid} tclass {role}", "within": DIALOG},
+         {"select": "Phase", "option": "*", "within": DIALOG},
+         {"fill": "Document name", "value": "self_test_{sid} first doc {role}", "within": DIALOG},
+         {"upload": "input[type=file]", "within": DIALOG, "text": "self-test document", "name": "self_test_{sid}_{role}.txt"},
+         {"click": "Add it", "exact": True, "within": DIALOG},
+         {"expect": "self_test_{sid} tclass {role}", "timeout": 30000},
+         {"click": "self_test_{sid} tclass {role}", "exact": True},
+         {"click_re": "^Templates", "within": ".repo-open"},
+         {"click": "📚 Add a template from a library…", "within": ".repo-open", "opens": DIALOG},
+         {"fill": "Search the library", "value": "x", "within": DIALOG, "wait": 800},
+         {"click": "＋ Add", "within": DIALOG},
+         {"click": "Done", "exact": True, "within": DIALOG},
+         {"answer": "self_test_{sid} from template {role}"},
+         {"click": "＋ New document from it", "within": ".repo-open", "timeout": 30000},
+         {"expect": "self_test_{sid} from template {role}", "timeout": 60000},
+     ]},
+    # References.jsx (the project's Reference: ＋ Folder asks its name with window.prompt; 🔗 Add a link, LinkDialog:
+    # Title, Web address, Add the link; Delete asks window.confirm; Take the folder away)
+    {"name": "reference folders: a folder of the run's own in the run's project, a link filed in it, both taken away",
+     "smoke": False, "roles": ["super-admin"],
+     "why_no_refusal": "anyone on the project adds reference material (References.jsx)",
+     "headless_only": True, "why_headless": "the folder's name is asked with window.prompt, the delete with window.confirm",
+     "steps": [
+         {"open": "#/projects/{p}/library/reference", "expect": "Reference material", "timeout": 30000},
+         {"answer": "Selftest {sid} folder {role}"},
+         {"click": "＋ Folder", "exact": True},
+         {"expect": "Selftest {sid} folder {role}", "timeout": 30000},
+         {"click": "🔗 Add a link", "opens": DIALOG},
+         {"fill": "Title", "value": "self_test_{sid} link {role}", "within": DIALOG},
+         {"fill": "Web address", "value": "https://example.org/self-test/{sid}", "within": DIALOG},
+         {"click": "Add the link", "within": DIALOG},
+         {"expect": "self_test_{sid} link {role}", "timeout": 30000},
+         {"click": "Delete", "exact": True, "row": "self_test_{sid} link {role}"},
+         {"expect_not": "self_test_{sid} link {role}", "timeout": 30000},
+         {"click": "Take the folder away"},
+         {"expect_not": "Selftest {sid} folder {role}", "timeout": 30000},
+     ]},
+    # MetamodelEditor.jsx (+ Entity type, + Attribute, Data type "Link (one or more, with notes)"), DataEntry.jsx (the
+    # form's link: "Link 1 address", "Link 1 note"), GridPages.jsx (the grid), ModelAdmin.jsx (ExtendWizard: Take from
+    # the metamodel of, the type ticked, Add N)
+    {"name": "link attribute and extend: a type of the run's own with a link, an entity linked, the child extended with it",
+     "smoke": False, "roles": ["super-admin"],
+     "why_no_refusal": "the metamodel is the Model Admin's (the metamodel journey and the API suite check others refused)",
+     "steps": [
+         {"open": "#/metamodel/{m}/metamodel", "expect": "+ Entity type"},
+         {"click": "+ Entity type", "opens": DIALOG},
+         {"fill": "Name", "value": "Linked type {sid} {role}", "within": DIALOG},
+         {"select": "Domain", "option": "*", "within": DIALOG},
+         {"click": "Save", "exact": True, "within": DIALOG},
+         {"expect": "Saved as metamodel version", "timeout": 30000},
+         {"click": "Close", "exact": True, "within": DIALOG},
+         {"open": "#/metamodel/{m}/types", "expect": "Linked type {sid} {role}"},
+         {"fill": "Filter entity types", "value": "Linked type {sid} {role}", "wait": 800},
+         {"click": "Linked type {sid} {role}"},
+         {"click": "definition and rules"},
+         {"click": "+ Attribute", "opens": DIALOG},
+         {"fill": "Name", "value": "Link {sid}", "within": DIALOG},
+         {"select": "Data type", "option": "Link (one or more", "within": DIALOG},
+         {"click": "Save", "exact": True, "within": DIALOG},
+         {"expect": "Saved as metamodel version", "timeout": 30000},
+         {"click": "Close", "exact": True, "within": DIALOG},
+         {"open": "#/metamodel/{m}/entry", "expect": "Entity type"},
+         {"select": "Entity type", "option": "Linked type {sid} {role}"},
+         {"click": "+ In a form", "opens": DIALOG},
+         {"fill": "Name", "value": "Linked {sid} {role}", "within": DIALOG},
+         {"fill": "Link 1 address", "value": "https://example.org/self-test/{sid}", "within": DIALOG},
+         {"fill": "Link 1 note", "value": "v1 {sid}", "within": DIALOG},
+         {"click": "Save", "exact": True, "within": DIALOG},
+         {"open": "#/metamodel/{m}/grid", "expect": "Grid of"},
+         {"select": "Grid of", "option": "Linked type {sid} {role}"},
+         {"expect": "https://example.org/self-test/{sid}", "timeout": 30000},
+         *_show_self_test(),
+         *_wizard_on("extend", "{other_name}"),
+         {"select": "Take from the metamodel of", "option": "{model_name}", "within": DIALOG},
+         {"choose": "Linked type {sid} {role}", "within": DIALOG, "timeout": 60000},
+         {"click_re": r"^Add \d", "within": DIALOG},
+         {"expect_sel": "[role=dialog] .status.ok", "timeout": 120000},
+     ]},
+    # ModelOps.jsx (the download wizard as the model package journey; UploadWizard: 1. The package, 3. Name, Upload it
+    # as, Upload)
+    {"name": "model package round trip: the run's model downloaded, then uploaded as a project model of the run's own",
+     "smoke": False, "roles": ["super-admin"],
+     "why_no_refusal": "uploading a model needs the Model Creator or Library Admin role (the API suite refuses it to others)",
+     "headless_only": True, "why_headless": "the downloaded package is kept for the upload (a watched run cannot keep a download)",
+     "steps": [
+         {"open": "#/model-admin/wizards?wizard=download", "expect": "Run it on"},
+         {"select": "Run it on", "option": "{model_name}", "within": DIALOG},
+         {"click": "Next", "exact": True, "within": DIALOG},
+         {"click": "Zip (JSON and CSV)", "within": DIALOG, "timeout": 30000},
+         {"click": "This computer", "exact": True, "within": DIALOG},
+         {"download": "Download", "exact": True, "within": DIALOG, "timeout": 180000, "keep": "package"},
+         # the upload is a dialog opened by the Models list's own button (ModelOps.jsx UploadButton), not a wizard
+         {"open": "#/model-admin/list", "expect": "⬆ Upload a model"},
+         {"click": "⬆ Upload a model", "exact": True, "opens": DIALOG},
+         {"upload": "input[type=file]", "within": DIALOG, "kept": "package"},
+         {"fill": "Name", "value": "self_test_{sid} uploaded {role}", "within": DIALOG, "timeout": 180000},
+         {"select": "Upload it as", "option": "A project model", "within": DIALOG},
+         {"click": "Upload", "exact": True, "within": DIALOG},
+         {"expect": "self_test_{sid} uploaded {role}", "timeout": 300000},
+     ]},
+]
+JOURNEYS += BATCH_6_JOURNEYS
+
+# their How do I pages, moved from "opened" to these once the owner has seen them pass (D1212)
+BATCH_6 = {
+    "start-a-blank-project": "blank project", "make-a-gap-analysis": "blank project",
+    "compare-business-scenarios": "blank project", "edit-a-project": "blank project",
+    "set-a-models-architecture-level": "blank project", "build-a-projects-repository": "blank project",
+    "finish-a-project": "blank project", "start-a-project-from-a-template": "template project",
+    "derive-a-new-project": "derived project", "choose-a-projects-base": "derived project",
+    "make-a-work-package-from-a-gap": "gaps into a plan", "plan-a-migration-from-gaps": "gaps into a plan",
+    "make-a-migration-plan": "gaps into a plan", "assess-ea-capability-maturity": "maturity assessment",
+    "run-a-compliance-review": "compliance review", "add-a-document-from-a-template": "document from a template",
+    "organise-project-documents-in-folders": "reference folders", "add-a-link-to-a-document": "link attribute and extend",
+    "extend-from-another-model": "link attribute and extend", "upload-a-model-package": "model package round trip",
 }
 
 
@@ -2943,12 +3249,19 @@ def step(page, s: dict, open_route: Callable[..., None], state: dict | None = No
     elif "expect_sel" in s:
         page.wait_for_selector(s["expect_sel"], timeout=timeout)
     elif "upload" in s:
-        try:
-            content = data_bytes(s["data"]) if s.get("data") else str(s.get("text", "")).encode()
-        except OSError as exc:
-            return f"no test data file {s.get('data')}: {exc}"
-        root.locator(s["upload"]).first.set_input_files(files=[{"name": s.get("name") or Path(s.get("data", "file")).name,
-                                                                "mimeType": "application/octet-stream", "buffer": content}])
+        name = s.get("name") or Path(s.get("data", "file")).name
+        if s.get("kept"):                             # a file this journey downloaded earlier ("keep", D1212)
+            got = state.setdefault("files", {}).get(s["kept"])
+            if got is None:
+                return f"no file kept as {s['kept']} (a download with \"keep\" comes first)"
+            name, content = got
+        else:
+            try:
+                content = data_bytes(s["data"]) if s.get("data") else str(s.get("text", "")).encode()
+            except OSError as exc:
+                return f"no test data file {s.get('data')}: {exc}"
+        root.locator(s["upload"]).first.set_input_files(files=[{"name": name, "mimeType": "application/octet-stream",
+                                                                "buffer": content}])
     elif "download" in s:
         el = _clickable(root, s["download"], bool(s.get("exact")))     # exact: the whole words, as a click's
         if el is None:
@@ -2958,6 +3271,8 @@ def step(page, s: dict, open_route: Callable[..., None], state: dict | None = No
         path = d.value.path()
         if not path or Path(path).stat().st_size == 0:
             return f"\"{s['download']}\" gave an empty file"
+        if s.get("keep"):                             # kept for an upload later in the journey (D1212)
+            state.setdefault("files", {})[s["keep"]] = (d.value.suggested_filename, Path(path).read_bytes())
     elif "remember" in s:
         end = time.time() + timeout / 1000
         while True:

@@ -114,7 +114,8 @@ def children(conn, model_id: int) -> list[dict]:
     """The models directly below a model."""
     _bypass(conn, True)
     try:
-        return _rows(conn, """SELECT id, guid, name, kind_code, is_locked, lifecycle = 'archived' AS is_archived FROM core.models
+        return _rows(conn, """SELECT id, guid, name, kind_code, is_locked OR frozen_at IS NOT NULL AS is_locked,
+                                     lifecycle = 'archived' AS is_archived FROM core.models
                                WHERE parent_model_id = :m ORDER BY name""", m=model_id)
     finally:
         _bypass(conn, False)
@@ -205,7 +206,7 @@ def push(conn, model, actor: str, mode: str, fill_defaults: bool = True, note: s
         tid = conn.execute(text("""INSERT INTO core.metamodel_push_targets (push_id, model_id, status, error)
                                    VALUES (:p, :m, :s, :e) RETURNING id"""),
                            {"p": push_id, "m": k["id"], "s": status,
-                            "e": "read-only model (locked, archived or a reference model)" if read_only else ""}).scalar_one()
+                            "e": "read-only model (locked, frozen, archived or a reference model)" if read_only else ""}).scalar_one()
         if read_only:
             out.append({"model": k["name"], "status": "skipped"})
             continue

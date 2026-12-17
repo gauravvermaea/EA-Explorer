@@ -367,7 +367,8 @@ def test_eax_test_has_two_choices_and_clean():
                                  "{eax} test release-pack", "{eax} test release-pack --release 19.5.0",   # D1196
                                  "{eax} test lifecycle", "{eax} test lifecycle --from 19.0.2", "{eax} test howdoi",   # D1198, D1199
                                  "{eax} test api GET /api/v1/models --as architect", "{eax} test watch", "{eax} test watch --browser",
-                                 "{eax} test stop 12", "{eax} test failed", "{eax} test failed 12 --warnings",
+                                 "{eax} test stop 12", "{eax} test full --failed", "{eax} test full --new",   # D1209
+                                 "{eax} test failed", "{eax} test failed 12 --warnings",
                                  "{eax} test delete --older-than 30", "{eax} test prune --older-than 14", "{eax} test summary",
                                  "{eax} test clean", "{eax} test clean --dry-run"]
     ops = (ROOT / "services" / "ops" / "testruns.py").read_text(encoding="utf-8")

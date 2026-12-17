@@ -92,6 +92,7 @@ def test_the_screen_says_the_config_file_sets_it_at_every_start():
 def _status(monkeypatch, st):
     monkeypatch.setattr(docr, "status", lambda conn, values: st)
     monkeypatch.setattr(S, "values", lambda conn=None: {})
+    monkeypatch.setattr(docr, "queue", lambda: {})   # never the live broker: a running Documents may have pages queued (D1215)
     return ss._ocr(None)
 
 

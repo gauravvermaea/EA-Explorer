@@ -403,7 +403,12 @@ def documentation(rec, tokens: dict[str, str]) -> None:
 def _reports_suite(r: Run, tokens: dict[str, str], ids: dict[str, str]) -> None:
     """Every report in Reports (reports_check.py, R4.1): Keycloak test users for the run, each signed in to Reports in
     Chromium; deleted at the end."""
-    from . import reports_check
+    from . import report_queries, reports_check
+    # the report queries on a fixed data set first: no browser and no Reports needed (19.6 item 4, D1218)
+    r.log("reports: the report queries on a fixed data set of the run's own")
+    r.counts.update({f"reports query {k}": v for k, v in report_queries.run(
+        API, tokens.get("super-admin") or next(iter(tokens.values()), ""), ids.get("sid", ""), r.repo,
+        r.recorder("reports"), r.log).items()})
     state = (getattr(r, "ready", None) or {}).get("reports", "up")
     if state != "up":                                # Reports switched off or not up: said, never a failure of the run
         r.recorder("reports")("reports: every report opens", "skipped",
@@ -528,6 +533,13 @@ def api_scenario_tests(r: Run, tokens: dict[str, str], ids: dict[str, str]) -> d
           + (f" ({len(only)} to repeat)" if only is not None else ""))
     counts = api_scenarios.run(API, tokens, ids, r.recorder(api_scenarios.SUITE), register, r.log, only=only)
     r.counts.update({f"scenarios {k}": v for k, v in counts.items()})
+    # canvases, operating models, documents and their versions, documents from templates: the right answer, through the
+    # API (19.6 item 4, D1219); in a repeat only when one of them failed
+    if only is None or any(n.startswith("content:") for n in only):
+        from . import content_checks
+        more = content_checks.run(API, tokens, ids, r.recorder(api_scenarios.SUITE), r.log)
+        r.counts.update({f"content {k}": v for k, v in more.items()})
+        counts = {k: counts.get(k, 0) + more.get(k, 0) for k in set(counts) | set(more)}
     return counts
 
 
