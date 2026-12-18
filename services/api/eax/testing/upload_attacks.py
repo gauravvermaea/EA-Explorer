@@ -33,7 +33,7 @@ from collections.abc import Callable
 from .. import httpopen
 
 REFUSED = {400, 401, 403, 404, 405, 409, 413, 415, 422}
-PASSWD = "root:x:0:0"                        # what /etc/passwd starts with: never in an answer
+LEAK_MARK = "root:x:0:0"                     # the first line of the system's user list: never in an answer (D1240)
 XXE = '<!DOCTYPE r [<!ENTITY x SYSTEM "file:///etc/passwd">]>'
 LAUGHS = ('<!DOCTYPE r [<!ENTITY a "lollollollollollollollollollol">'
           + "".join(f'<!ENTITY {chr(98 + i)} "{("&" + chr(97 + i) + ";") * 10}">' for i in range(8)) + "]>")
@@ -204,7 +204,7 @@ def deliveries(base: str, token: str, model: str, tag: str, record: Callable, wa
             outcome, why = "passed", f"refused ({s})"
         elif s >= 500 or s == 599:
             outcome, why = "failed", f"{s}: the server broke on it: {text[:200]}"
-        elif PASSWD in text:
+        elif LEAK_MARK in text:
             outcome, why = "failed", f"{s}: the answer holds the server's /etc/passwd"
         else:
             load = _id(_json(raw))
@@ -228,7 +228,7 @@ def _kept_load(base: str, token: str, load: str, wait: float) -> tuple[str, str]
         if s != 200 or status not in ("uploaded", ""):
             break
         time.sleep(3)
-    if PASSWD in text:
+    if LEAK_MARK in text:
         return "failed", "kept, and its preview holds the server's /etc/passwd (the entity was read)"
     if status in ("uploaded", ""):
         return "failed", f"kept, and its preview did not finish within {int(wait)} s (the reader may be stuck on it)"
@@ -248,7 +248,7 @@ def entity_icons(base: str, token: str, model: str, entity: str, record: Callabl
         else:
             gs, headers, body = ask(base, "GET", path, token)
             ok, said = served_safely(headers)
-            if PASSWD in body.decode("utf-8", "replace"):
+            if LEAK_MARK in body.decode("utf-8", "replace"):
                 outcome, why = "failed", "kept, and it is served with the server's /etc/passwd in it"
             elif gs == 200 and ok:
                 outcome, why = "passed", f"kept, but served so nothing in it runs ({said})"

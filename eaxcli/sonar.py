@@ -26,6 +26,10 @@ TOKEN = WORK / "tests" / "sonar" / "token"
 LOCK = WORK / "tests" / "sonar" / "running"     # one scan at a time (R14.16)
 LOCK_HOURS = 3                                  # a lock older than this is from a scan that stopped without its clean-up
 OPEN_FILE = "deploy/compose/test/docker-compose.sonar-open.yml"     # --open: SonarQube's port, on 127.0.0.1 only
+# the test runner's steps of the scan without the certificates' volume (D1239): clean-restart-full-test scans before
+# EA Explorer has ever started, when that volume has no api folder yet and Docker refuses to start a container that
+# mounts it ("cannot access path .../eax-certs/_data/api"); the scan's steps talk to SonarQube only
+RUNNER_FILE = "deploy/compose/test/docker-compose.sonar-runner.yml"
 SONAR_VOLUMES = ("eax-sonar-data", "eax-sonar-extensions")
 
 
@@ -36,7 +40,8 @@ def folder_name(now: float | None = None) -> str:
 
 def runner(args: list[str]) -> list[str]:
     """A step in the test runner: its own Python, on the internal network, nothing else started."""
-    return ["--profile", "test", "run", "--rm", "--no-deps", "--entrypoint", "python", "testrunner", "-m", "eax.testing.sonar", *args]
+    return ["-f", RUNNER_FILE, "--profile", "test", "run", "--rm", "--no-deps", "--entrypoint", "python", "testrunner", "-m",
+            "eax.testing.sonar", *args]
 
 
 def scanner_args() -> list[str]:

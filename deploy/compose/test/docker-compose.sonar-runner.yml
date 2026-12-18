@@ -1,0 +1,11 @@
+# The SonarQube scan's test runner steps (eaxcli/sonar.py runner, D1239): the test runner's own volumes only, as in
+# docker-compose.yml, without the certificates' volume the certificate mode adds. clean-restart-full-test scans before
+# EA Explorer has ever started, when that volume has no api folder yet, and Docker refuses to start a container that
+# mounts a folder of it that is not there. The scan's steps talk to SonarQube only, never to the database.
+# Kept in step with docker-compose.yml by tests/test_d1239_sonar_before_up_and_time_on_every_line.py.
+services:
+  testrunner:
+    volumes: !override
+      - ./work/tests:/results
+      - ./testbench/data:/testdata:ro
+      - ${EAX_PERSIST_DIR:-./persist}:/persist:ro

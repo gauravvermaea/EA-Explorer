@@ -27,6 +27,7 @@ from .core import (
     docker_ok,
     kind,
     log_path,
+    on_screen,
     say,
     setting,
     start_log,
@@ -363,7 +364,7 @@ BEFORE_FULL_UP = "before-full-up"     # called by .\eax and ./eax.sh only, so no
 SONAR_BEFORE_FILE = "sonar-before"    # the scan's "<exit code> <start> <end>" for .\eax and ./eax.sh to read (D1238)
 
 
-def before_full_up(rest: list[str], to_file: bool = False) -> int:
+def before_full_up(rest: list[str], to_file: bool = False) -> None:
     """What clean-restart-full-test does just before up (D1232): code coverage on (by default) or refused with
     --no-coverage, set before the API's first start so test full needs no restart of the API; then the SonarQube scan
     with nothing of EA Explorer running. The Python form keeps the scan's result in its environment for test full; the
@@ -375,14 +376,13 @@ def before_full_up(rest: list[str], to_file: bool = False) -> int:
     else:
         stack.coverage_switch(True)
     if not sonar_first(rest):
-        return 0
+        return
     scan_before_up()
     if to_file:
         try:
             (WORK / SONAR_BEFORE_FILE).write_text(os.environ.get(SONAR_BEFORE, ""), encoding="utf-8", newline="\n")
         except OSError:
             say("The scan's result could not be kept for test full: it scans again.", "yellow")
-    return 0
 
 
 def coverage_wanted(rest: list[str], full: bool) -> tuple[bool, bool]:
@@ -1072,6 +1072,9 @@ def main(argv: list[str]) -> int:
         return menu.main(argv[1:])
     command = command or "help"
     rest = [a for a in argv[1:] if a]
+    if command in ("help", "-h", "--help", "/?", "console", "document") or any(a in ("--help", "-h", "/?") for a in rest):
+        from . import core as _core
+        _core.no_stamps()                     # the help and the menus as they are; every other line with its time (D1239)
     if command in ("help", "-h", "--help", "/?"):
         return show_help(rest[0] if rest else "", rest[1] if len(rest) > 1 else "")
     if any(a in ("--help", "-h", "/?") for a in rest):
@@ -1086,7 +1089,8 @@ def main(argv: list[str]) -> int:
         if command in ("clean-run", "clean-debug", "clean-restart", "clean-restart-full-test"):
             return clean(command, rest, wait_all)
         if command == BEFORE_FULL_UP:           # not typed by people: the launchers' clean-restart-full-test calls it (D1238)
-            return before_full_up(rest, to_file=True)
+            before_full_up(rest, to_file=True)    # never stops the clean restart: test full reports the scan
+            return 0
         if command == "restart":
             return restart(wait_all)
         if command == "cleanup":
@@ -1202,7 +1206,7 @@ def main(argv: list[str]) -> int:
         say("Stopped (Ctrl+C).", "yellow")
     finally:
         if log_path():
-            print(f"Log: {log_path()}")
+            print(on_screen(f"Log: {log_path()}"))                # with the time, as every line (D1239)
         stop_log()
     return 1 if failed else 0
 

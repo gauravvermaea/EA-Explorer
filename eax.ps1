@@ -17,18 +17,30 @@ $AllArgs = @($args | ForEach-Object { [string]$_ })
 $script:NoColor = ($AllArgs -contains "--no-color") -or [bool]$env:NO_COLOR -or [bool]$env:EAX_NO_COLOR -or [bool]$env:CI -or
                   [Console]::IsOutputRedirected
 $AllArgs = @($AllArgs | Where-Object { $_ -ne "--no-color" })
-if ($script:NoColor) {
-    # every Write-Host in this script, without its colours
-    function Write-Host {
-        param([Parameter(Position = 0, ValueFromRemainingArguments = $true)][object[]]$Object, [object]$ForegroundColor,
-              [object]$BackgroundColor, [switch]$NoNewline, [object]$Separator = " ")
-        Microsoft.PowerShell.Utility\Write-Host -Object (@($Object) -join [string]$Separator) -NoNewline:$NoNewline
+# every Write-Host in this script (the program lines it passes on included): the date and time to the second before
+# each line (owner, 18 Dec 2026, 20:15: "also can all lines have time stamp", D1239; as eaxcli/core.py stamped), and
+# without its colours when asked (R2.10). Not on the help, the menus or the full screen ($script:StampLines below).
+$script:StampLines = $false
+$script:MidLine = $false
+function Write-Host {
+    param([Parameter(Position = 0, ValueFromRemainingArguments = $true)][object[]]$Object, [object]$ForegroundColor,
+          [object]$BackgroundColor, [switch]$NoNewline, [object]$Separator = " ")
+    $text = @($Object) -join [string]$Separator
+    if ($script:StampLines -and -not $script:MidLine -and $text.Trim()) { $text = "$(Get-Date -Format 'yyyy-MM-dd HH:mm:ss')  $text" }
+    $script:MidLine = [bool]$NoNewline
+    $p = @{ Object = $text; NoNewline = $NoNewline }
+    if (-not $script:NoColor) {
+        if ($ForegroundColor) { $p.ForegroundColor = $ForegroundColor }
+        if ($BackgroundColor) { $p.BackgroundColor = $BackgroundColor }
     }
+    Microsoft.PowerShell.Utility\Write-Host @p
 }
 # no command in a console: the full screen (R3.1; it falls back to the numbered menu, R2.29); redirected or in a
 # script: the help, as before
 $Command = if ($AllArgs.Count -gt 0) { $AllArgs[0] } elseif ([Console]::IsInputRedirected) { "help" } else { "screen" }
 $AskedFor = $Command          # as typed, for <command> --help
+$script:StampLines = ($Command -notin @("help", "screen", "menu", "console", "document")) -and ($AllArgs -notcontains "--help") -and
+                     -not $env:EAX_NO_STAMPS     # D1239
 if ($Command -eq "run") { $Command = "up" }   # run: the everyday start, the same as up
 if ($Command -eq "stop") { $Command = "down" }   # stop: the same as down (the data is kept)
 $Rest = @($AllArgs | Select-Object -Skip 1)

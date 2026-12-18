@@ -34,7 +34,7 @@ def test_before_full_up_scans_and_leaves_the_result_for_the_launcher(monkeypatch
     _quiet(monkeypatch, m, ran)
     monkeypatch.setattr(m, "WORK", tmp_path)
     monkeypatch.delenv(m.SONAR_BEFORE, raising=False)
-    assert m.before_full_up(["laptop"], to_file=True) == 0
+    assert m.before_full_up(["laptop"], to_file=True) is None
     assert ["coverage-on", True] in ran and ["test", "sonar"] in ran
     code, t0, t1 = (tmp_path / m.SONAR_BEFORE_FILE).read_text(encoding="utf-8").split()
     assert code == "0" and float(t0) <= float(t1)
@@ -45,7 +45,7 @@ def test_no_scan_and_no_file_with_no_sonar(monkeypatch, tmp_path):
     ran: list = []
     _quiet(monkeypatch, m, ran)
     monkeypatch.setattr(m, "WORK", tmp_path)
-    assert m.before_full_up(["--no-sonar", "--no-coverage"], to_file=True) == 0
+    assert m.before_full_up(["--no-sonar", "--no-coverage"], to_file=True) is None
     assert ["test", "sonar"] not in ran and ["coverage-off", True] in ran
     assert not (tmp_path / m.SONAR_BEFORE_FILE).exists()
 
@@ -63,7 +63,7 @@ def test_the_python_form_keeps_it_in_its_environment(monkeypatch, tmp_path):
 def test_the_command_reaches_it(monkeypatch):
     m = _main()
     got = []
-    monkeypatch.setattr(m, "before_full_up", lambda rest, to_file=False: got.append((rest, to_file)) or 0)
+    monkeypatch.setattr(m, "before_full_up", lambda rest, to_file=False: got.append((rest, to_file)))
     assert m.main(["before-full-up", "laptop", "--risky"]) == 0
     assert got == [(["laptop", "--risky"], True)]
 

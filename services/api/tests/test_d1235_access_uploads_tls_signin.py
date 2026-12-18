@@ -148,7 +148,7 @@ def test_deliveries_refused_kept_harmlessly_or_failed(monkeypatch):
     U.deliveries("http://api", "T", "M1", "self_test_S", lambda *a: got.append(a[:2]), wait=1)
     assert [o for _n, o in got] == ["passed", "passed", "failed", "passed"]
     assert ("POST", "/api/v1/loads/L1/decline") in asked and asked[-1][0] == "PATCH"     # the source switched off
-    loads["L1"] = json.dumps({"status": "previewed", "rows": [U.PASSWD]}).encode()
+    loads["L1"] = json.dumps({"status": "previewed", "rows": [U.LEAK_MARK]}).encode()
     assert U._kept_load("http://api", "T", "L1", 1)[0] == "failed"
 
 

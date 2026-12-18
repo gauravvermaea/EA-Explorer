@@ -20,7 +20,7 @@ import secrets
 import time
 from collections.abc import Callable
 
-PASSWORDS_FOR = "eax-odata"           # the one public client that takes passwords directly, by design (OData, D406)
+DIRECT_GRANT_CLIENT = "eax-odata"     # the one public client that takes passwords directly, by design (OData, D406)
 MIN_LENGTH = 12
 MOST_TRIES = 10
 MOST_TOKEN = 3600                     # seconds an access token may last
@@ -72,18 +72,18 @@ def judge_realm(realm: dict, clients: list[dict] | None) -> list[tuple[str, str,
             bad.append(f"{cid}: a redirect of *")
         if "*" in (c.get("webOrigins") or []):
             bad.append(f"{cid}: a web origin of *")
-        if c.get("publicClient") and c.get("directAccessGrantsEnabled") and cid != PASSWORDS_FOR \
+        if c.get("publicClient") and c.get("directAccessGrantsEnabled") and cid != DIRECT_GRANT_CLIENT \
                 and not cid.startswith(("admin-cli", "security-admin-console")):
             bad.append(f"{cid}: passwords sent straight to a public client")
     rule("the clients allow nothing loose", bool(bad), "; ".join(bad),
-         f"{len(clients)} clients: no implicit flow, no * redirects or origins, passwords straight only to {PASSWORDS_FOR}")
+         f"{len(clients)} clients: no implicit flow, no * redirects or origins, passwords straight only to {DIRECT_GRANT_CLIENT}")
     return out
 
 
 def _token(kc, username: str, password: str) -> int:
     """A sign-in with a password, as Excel or Power BI sends it (eax-odata): the status."""
     s, _d, _h = kc._call("POST", f"{kc.base}/realms/{kc.realm}/protocol/openid-connect/token",
-                         form={"grant_type": "password", "client_id": PASSWORDS_FOR, "username": username,
+                         form={"grant_type": "password", "client_id": DIRECT_GRANT_CLIENT, "username": username,
                                "password": password})
     return s
 
