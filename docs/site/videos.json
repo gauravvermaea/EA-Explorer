@@ -32,6 +32,16 @@
   "answer-a-survey": "https://www.youtube.com/watch?v=-_SA5j8VC6E",
   "approve-a-deliverable": "https://www.youtube.com/watch?v=VYUuFPAtX54",
   "approve-a-project-charter": "https://www.youtube.com/watch?v=AR7O66YPxDk",
+  "approve-and-publish": "https://www.youtube.com/watch?v=DPMNbfALIVQ",
+  "archive-a-model": "https://www.youtube.com/watch?v=de6cnIW3cQw",
+  "ask-the-service-desk": "https://www.youtube.com/watch?v=R2NxXYs-LT4",
+  "assess-ea-capability-maturity": "https://www.youtube.com/watch?v=bsslGvwfw6w",
+  "back-up-a-project": "https://www.youtube.com/watch?v=hBzXhRsmLcM",
+  "back-up-now": "https://www.youtube.com/watch?v=4A9_R-67Jsk",
+  "bind-a-drawn-shape": "https://www.youtube.com/watch?v=UyrfTSWQq-w",
+  "bring-a-model-back-from-the-archive": "https://www.youtube.com/watch?v=lM5gT40ud20",
+  "bring-data-in-with-the-guide": "https://www.youtube.com/watch?v=gMnFzhFnEZE",
+  "build-a-metamodel-in-excel": "https://www.youtube.com/watch?v=fGfoptNUkUg",
   "try-ea-explorer-in-the-lab": "https://www.youtube.com/watch?v=lZHBs1GXwKI"
  },
  "guides": {
@@ -592,6 +602,56 @@
    "title": "How do I approve a project charter",
    "url": "https://www.youtube.com/watch?v=AR7O66YPxDk",
    "id": "AR7O66YPxDk"
+  },
+  "approve-and-publish": {
+   "title": "How do I approve and publish a library model",
+   "url": "https://www.youtube.com/watch?v=DPMNbfALIVQ",
+   "id": "DPMNbfALIVQ"
+  },
+  "archive-a-model": {
+   "title": "How do I archive a model",
+   "url": "https://www.youtube.com/watch?v=de6cnIW3cQw",
+   "id": "de6cnIW3cQw"
+  },
+  "ask-the-service-desk": {
+   "title": "How do I ask the service desk for something",
+   "url": "https://www.youtube.com/watch?v=R2NxXYs-LT4",
+   "id": "R2NxXYs-LT4"
+  },
+  "assess-ea-capability-maturity": {
+   "title": "How do I assess EA capability maturity",
+   "url": "https://www.youtube.com/watch?v=bsslGvwfw6w",
+   "id": "bsslGvwfw6w"
+  },
+  "back-up-a-project": {
+   "title": "How do I back up a project",
+   "url": "https://www.youtube.com/watch?v=hBzXhRsmLcM",
+   "id": "hBzXhRsmLcM"
+  },
+  "back-up-now": {
+   "title": "How do I take a backup now",
+   "url": "https://www.youtube.com/watch?v=4A9_R-67Jsk",
+   "id": "4A9_R-67Jsk"
+  },
+  "bind-a-drawn-shape": {
+   "title": "How do I say what a drawn shape is",
+   "url": "https://www.youtube.com/watch?v=UyrfTSWQq-w",
+   "id": "UyrfTSWQq-w"
+  },
+  "bring-a-model-back-from-the-archive": {
+   "title": "How do I bring a model back from the archive",
+   "url": "https://www.youtube.com/watch?v=lM5gT40ud20",
+   "id": "lM5gT40ud20"
+  },
+  "bring-data-in-with-the-guide": {
+   "title": "How do I bring data in with the guide",
+   "url": "https://www.youtube.com/watch?v=gMnFzhFnEZE",
+   "id": "gMnFzhFnEZE"
+  },
+  "build-a-metamodel-in-excel": {
+   "title": "How do I build a metamodel in Excel",
+   "url": "https://www.youtube.com/watch?v=fGfoptNUkUg",
+   "id": "fGfoptNUkUg"
   },
   "try-ea-explorer-in-the-lab": {
    "title": "How do I try EA Explorer in the Lab",
