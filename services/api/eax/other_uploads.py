@@ -74,14 +74,17 @@ def listing(conn, project: Any, user) -> dict:
     """A project's other uploads (files that are not deliverables)."""
     p = pj.project_row(conn, project)
     roles = _member(conn, p, user, False)
-    rows = pj._rows(conn, """SELECT guid::text AS id, file_name, title, description, file_size, versions, created_by, created_at,
-                                    modified_by, modified_at, mayan_document_id IS NOT NULL AS stored
-                               FROM proj.documents WHERE project_id = :p AND origin = :o AND deleted_at IS NULL
-                              ORDER BY created_at DESC, id DESC""", p=p["id"], o=ORIGIN)
+    from . import antivirus
+    rows = pj._rows(conn, """SELECT d.guid::text AS id, d.file_name, d.title, d.description, d.file_size, d.versions,
+                                    d.created_by, d.created_at, d.modified_by, d.modified_at,
+                                    d.mayan_document_id IS NOT NULL AS stored, """ + antivirus.mark_columns() + """
+                               FROM proj.documents d WHERE d.project_id = :p AND d.origin = :o AND d.deleted_at IS NULL
+                              ORDER BY d.created_at DESC, d.id DESC""", p=p["id"], o=ORIGIN)
     for r in rows:
         r["type"] = _type_of(r["file_name"])
         r["may_change"] = _may_change(r, roles, user)
-    return {"uploads": rows, "may_upload": p.get("status") not in READ_ONLY, "max_bytes": MAX_BYTES, "max_files": MAX_FILES}
+    return {"uploads": rows, "may_upload": p.get("status") not in READ_ONLY, "max_bytes": MAX_BYTES, "max_files": MAX_FILES,
+            "virus_scan": {"on": antivirus.on()}}     # the screen says when uploads are not checked (D1236)
 
 
 def upload(conn, project: Any, user, files: list[tuple[str, bytes]], title: str = "", description: str = "") -> dict:

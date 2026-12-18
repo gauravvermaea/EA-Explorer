@@ -600,6 +600,19 @@ class Services(MethodView):
         return out
 
 
+@blp.route("/antivirus")
+class Antivirus(MethodView):
+    """/api/v1/antivirus: GET whether uploads are checked for viruses: on, ClamAV answering, its version, and the
+    warning the upload screens show while it is off (D1236)."""
+    @blp.doc(security=SECURITY)
+    @blp.response(200, Free)
+    @require_auth()
+    def get(self):
+        """Whether uploads are checked for viruses (ClamAV): on, answering, its version, and the warning while it is off"""
+        from .. import antivirus
+        return antivirus.status()
+
+
 @blp.route("/admin/services/health")
 class ServicesHealth(MethodView):
     """/api/v1/admin/services/health: GET each service's health now (IT and Super Admins): its health check with the

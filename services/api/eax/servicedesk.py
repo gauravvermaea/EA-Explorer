@@ -442,6 +442,8 @@ def add_file(conn, ident, me: str, roles, name: str, mime: str, data: bytes) -> 
     t = get(conn, ident, me, roles)
     if len(data) > MAX_FILE:
         raise DeskError("A file of up to 10 MB.")
+    from . import antivirus
+    antivirus.scan(data, name)                          # a virus is refused before anything is kept (D1236)
     fid = conn.execute(text("""INSERT INTO core.service_ticket_files (ticket_id, name, mime, size, content, added_by)
                                VALUES (:t, :n, :m, :s, :c, :b) RETURNING id"""),
                        {"t": int(t["id"]), "n": name[:200], "m": mime[:100], "s": len(data), "c": data, "b": me}).scalar()

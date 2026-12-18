@@ -7,8 +7,9 @@ for it (svc-self-test-<run>-lockout) and removed again, its lock lifted first.
                  flow, a redirect or web origin of "*", or (other than eax-odata, whose Excel and Power BI sign-in needs
                  it, D406) passwords sent straight to a public client; an access token lasts more than an hour; the
                  account is not locked after too many wrong passwords, or the right password still works while it is
-  a warning when no password policy is set, or it asks for fewer than 12 characters; more than 10 wrong passwords are
-                 allowed before the lock; a sign-in may last more than a day without signing in again
+  a warning when a sign-in may last more than a day without signing in again
+  noted only     no password policy, or one under 12 characters, and more than 10 wrong passwords before the lock: a real
+                 installation signs in with SSO or MFA (owner, 18 Dec 2026, 19:42: "not overly worried about password")
 One result each, "attack: sign-in: ...", counted by the security gate's trend with the other attacks.
 """
 
@@ -51,10 +52,11 @@ def judge_realm(realm: dict, clients: list[dict] | None) -> list[tuple[str, str,
     policy = str(realm.get("passwordPolicy") or "")
     n = policy_length(policy)
     rule("a password policy asks for long passwords", n < MIN_LENGTH,
-         f"{'no password policy' if not policy else 'the policy ' + repr(policy)}: set one asking for at least {MIN_LENGTH} "
-         "characters (Keycloak: Authentication > Policies)", f"{policy}", outcome="warning")
+         f"{'no password policy' if not policy else 'the policy ' + repr(policy)} (noted, not a warning: a real installation "
+         "signs in with SSO or MFA, owner 18 Dec 2026, 19:42)", f"{policy}", outcome="passed")
     rule(f"at most {MOST_TRIES} wrong passwords before the lock", tries > MOST_TRIES,
-         f"{tries} are allowed (Keycloak's default is 30)", f"{tries}", outcome="warning")
+         f"{tries} are allowed (Keycloak's default; noted, not a warning: SSO or MFA on a real installation)", f"{tries}",
+         outcome="passed")
     session = int(realm.get("ssoSessionMaxLifespan") or 36000)
     rule("a sign-in does not last more than a day", session > MOST_SESSION, f"{session // 3600} hours",
          f"{session // 3600} hours", outcome="warning")

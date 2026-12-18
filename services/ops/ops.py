@@ -127,7 +127,10 @@ SERVICES = {"reports": ("EAX_SERVICE_REPORTS", ["reports-init", "reports"]),
             "change_log": ("EAX_SERVICE_CHANGE_LOG", ["api"]),
             "backups": ("EAX_SERVICE_BACKUPS", ["backup"]),
             "library": ("EAX_SERVICE_LIBRARY", ["library"]),
-            "views": ("EAX_SERVICE_VIEWS", ["views"])}
+            "views": ("EAX_SERVICE_VIEWS", ["views"]),
+            "antivirus": ("EAX_SERVICE_ANTIVIRUS", ["clamav"])}          # off on a laptop unless set on (D1236)
+OFF_BY_DEFAULT = {"antivirus"}          # on a laptop only; on everywhere else (owner, 18 Dec 2026, 19:51)
+NOT_IN = {"antivirus": ("lite",)}       # not in Lite or the Lab at all (owner, 19:54)
 OFF = {"off", "false", "0", "no", "disabled"}
 SECTION = "# ---- Services (D191)"
 ORDER = ["db", "dms-broker", "keycloak", "api", "library", "views", "reports", "dms", "drawio", "web", "backup", "proxy"]
@@ -320,7 +323,12 @@ def switches(lines: list[str] | None = None) -> dict[str, bool]:
     v = _values(lines if lines is not None else _read_config())
     out = {}
     for key, (setting, _) in SERVICES.items():
-        raw = v.get(setting, v.get("EAX_MCP_ENABLED", "on") if key == "mcp" else "on")
+        kind = (v.get("EAX_DEPLOYMENT") or "laptop").strip().lower()
+        if key in NOT_IN and kind in NOT_IN[key]:      # not part of Lite or the Lab (D1236)
+            out[key] = False
+            continue
+        off = key in OFF_BY_DEFAULT and kind == "laptop"
+        raw = v.get(setting, v.get("EAX_MCP_ENABLED", "on") if key == "mcp" else "off" if off else "on")
         out[key] = raw.strip().lower() not in OFF
     return out
 

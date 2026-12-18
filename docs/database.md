@@ -404,6 +404,10 @@ are in `eax/decisions.py` and `eax/discovery_projects.py` (D248).
 - `proj.operating_model_templates` (guid, name, description, content jsonb, from_project, created by and at): the
   organisation's own templates (no project), carried in the organisation part of an application backup.
 
+## Virus scans (migration 0149; D1236)
+
+`core.file_scans`: each file ClamAV checked, and each document file kept while scanning was off: its Documents id (`mayan_document_id`; none for a delivery, an attachment or a backup), name, SHA-256, `result` (clean, infected, not scanned), the virus and ClamAV's version, and when. A document shows "Scanned by ClamAV" when its newest row is clean (eax/antivirus.py `mark_columns`).
+
 ## Settings exported and imported (Release 6.7, migration 0106; D755, D768)
 
 - `core.settings_copies` (guid, made_at, made_by, why import|undo, parts text[], body jsonb, undone_at, undone_by): the

@@ -36,6 +36,7 @@ import { BaseBanner, BaseTab, BasesTree, CharterTab, GovernanceTab, StandardsTab
 import { LinkDialog, LinkName, ReferenceStep, ReferenceTab } from "./References";
 import { TemplateSetup } from "./TemplateSetup";
 import { ProjectQuality } from "./Quality";
+import { ScannedMark, VirusScanOff } from "./VirusScan";
 import { CalendarView } from "./Calendar";
 import { TrackingSheets } from "./TrackingSheets";
 import { ComplianceWizard } from "./GuidedWizards";
@@ -2519,6 +2520,7 @@ function RepoTable({ p, codes, phase, compact = false }) {
       {!compact && <p className="small quiet">Open a class (▸) for its <b>Documents</b> and <b>Templates</b>. To work in a document: <b>Check out</b> (it downloads),
         edit it, then <b>Check in</b> the new file, saying what changed. <b>🕘 History</b> on a document shows its versions, each to download.</p>}
       {msg && <p className="small status warn">{msg}</p>}
+      <VirusScanOff scan={p.virus_scan} />
       {!items.length && filtering ? <p className="quiet">No documents match the filters. <button className="linkish" onClick={() => { setTag(""); setFtype(""); }}>Clear the filters</button></p>
         : !items.length ? <p className="quiet">No document classes in use here (see Templates/documents not in use).{can ? " Add one, or add a document and make its class as you go." : ""}</p> : (
         <div className="scroll">
@@ -2620,6 +2622,7 @@ function ClassDocs({ p, i, docs, can, busy, act, post, addFile, setDlg, setTag, 
                   : <button className="linkish" onClick={() => act(() => openFile(`/api/v1/projects/${p.id}/documents/${d.id}`, d.file_name))}
                     title="Download the latest version">📄 {d.title || d.file_name}</button>}</div>
                   {d.title && !d.no_file && !d.is_link && <div className="small quiet">file: {d.file_name}</div>}
+                  <ScannedMark by={d.scanned_by} at={d.scanned_at} />
                   <div className="doc-tags">{(d.tags || []).map((t) => <button key={t} className="tag-chip" title="Show only documents with this tag" onClick={() => setTag(t)}>{t}</button>)}
                     {areaList(d.content_area).map((a) => <a key={a} className="cf-chip" href={`#/projects/${p.id}/content?area=${a}`} title="Placed in this area of the content framework: open it">▦ {CF_LABEL[a] || a}</a>)}
                     {can && <button className="linkish small" title="Tag this document and place it in the content framework" onClick={() => setDlg({ k: "tags", d })}>#{d.tags?.length || d.content_area ? "" : " tag"}</button>}</div></td>

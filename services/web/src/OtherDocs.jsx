@@ -8,6 +8,7 @@ import { useState } from "react";
 import { apiDownload, apiFetch, apiUpload } from "./auth";
 import { Field, Modal } from "./ModelOps";
 import { refreshAll, useApi } from "./ModelViews";
+import { ScannedMark, VirusScanOff } from "./VirusScan";
 
 const ICON = { docx: "W", pptx: "P", xlsx: "X" };
 
@@ -74,6 +75,7 @@ function ProjectUploads({ p }) {
         project can upload and download; whoever uploaded a file (or the Project Admin, the Lead Architect or a Super Admin) can replace
         or delete it. They are not deliverables: no sign-off, and they do not appear in the repository.</p>
       {error && <p className="status bad">{error}</p>}
+      <VirusScanOff scan={data?.virus_scan} />
       {msg && <p className={`status ${msg.ok ? "ok" : "bad"}`}>{msg.text}</p>}
       {data && !uploads.length && <p className="quiet">Nothing uploaded yet{canUpload ? ": use Upload files to add the first." : "."}</p>}
       {uploads.length > 0 && (
@@ -84,7 +86,8 @@ function ProjectUploads({ p }) {
               <tr key={u.id}>
                 <td><button className="linkish" onClick={() => download(u)} title={`Download ${u.file_name}`}>{u.title || u.file_name}</button>
                   {u.title && <div className="quiet small">{u.file_name}</div>}
-                  {u.description && <div className="small">{u.description}</div>}</td>
+                  {u.description && <div className="small">{u.description}</div>}
+                  <ScannedMark by={u.scanned_by} at={u.scanned_at} /></td>
                 <td><span className="upload-type">{u.type.toUpperCase().slice(0, 4)}</span></td>
                 <td className="nowrap">{fileSize(u.file_size)}</td>
                 <td className="small nowrap">{u.created_by}<div className="quiet">{when(u.created_at)}</div>

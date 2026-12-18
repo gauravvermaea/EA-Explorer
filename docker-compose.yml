@@ -140,6 +140,7 @@ volumes:
   eax-sonar-data:        # SonarQube's own database and index (Release 8): the test profile only
   eax-sonar-extensions:
   eax-sonar-cache:       # the scanner's downloaded analysers
+  eax-clamav:            # ClamAV's virus signatures (D1236), kept between starts so it starts in seconds
 
 services:
 
@@ -557,6 +558,29 @@ services:
       timeout: 5s
       retries: 30
       start_period: 60s
+
+  # ---------------------------------------------------------------- virus scanning (off by default, D1236)
+  # ClamAV (owner, 18 Dec 2026, 19:33: "Please build this feature with warning that the container is off"): every file
+  # uploaded into EA Explorer is sent to it before it is kept (eax/antivirus.py); off by default (EAX_SERVICE_ANTIVIRUS=off:
+  # its signatures take about 1 to 1.5 GB of memory), and the screens say uploads are not checked while it is off. Its
+  # own freshclam brings the signatures up to date several times a day (the frontend network reaches the internet; the
+  # API reaches it on the backend). eax up makes the container and leaves it stopped while it is off.
+  clamav:
+    image: ${EAX_IMAGE_CLAMAV:-clamav/clamav:stable}
+    <<: [*restart, *logging]
+    environment:                     # the largest file it checks: as big as the largest upload (eax/antivirus.py)
+      CLAMD_CONF_StreamMaxLength: 200M
+      CLAMD_CONF_MaxFileSize: 200M
+      CLAMD_CONF_MaxScanSize: 400M
+    volumes:
+      - eax-clamav:/var/lib/clamav
+    networks: [backend, frontend]
+    healthcheck:
+      test: ["CMD", "clamdcheck.sh"]
+      interval: 60s
+      timeout: 15s
+      retries: 3
+      start_period: 900s
 
   # ---------------------------------------------------------------- diagrams (out of the box)
   drawio:

@@ -171,7 +171,7 @@ def test_switching_on_sets_every_type_and_reads_the_existing(calls):
 
 def test_it_is_a_step_of_the_first_run_setup_on_the_start_page():
     step = next(s for s in first_run.STEPS if s[0] == "ocr")
-    assert step[1] == "Documents: read scanned pages (OCR) (optional)" and step[3] == "#/admin/system"
+    assert step[1] == "Turn on OCR: read scanned pages (optional)" and step[3] == "#/admin/system"
     src = _src(API / "eax" / "first_run.py")
     assert 'seen["ocr"] = any(s.get("key") == "documents_ocr" and s.get("modified_by") for s in st.describe(conn)["documents"])' in src
     web = _src(WEB / "GuidedWizards.jsx")

@@ -31,6 +31,7 @@ LOGICAL = [  # id, name, what it does, group
     ("keycloak", "Keycloak", "sign-in and the global roles", "Platform"),
     ("reports", "Reports (Superset)", "dashboards and charts on the report views", "Platform"),
     ("dms", "Documents (Mayan)", "project documents and files", "Platform"),
+    ("clamav", "Virus scan (ClamAV)", "every uploaded file checked for viruses before it is kept; off by default (D1236)", "Platform"),
     ("ops", "Operations helper", "backups, restores, updates, logs, the Command centre, the self-test", "Operations"),
     ("backup", "Backup service", "dumps and restores every database and file set", "Operations"),
     ("testrunner", "Test runner", "the self-test: API, browser, database, security, backups", "Operations"),
@@ -50,6 +51,7 @@ FLOWS = [  # from, to, what
     ("ops", "testrunner", "runs"), ("testrunner", "proxy", "tests as people do"), ("ops", "k6", "runs"), ("k6", "proxy", "many people at once"), ("dms", "files", "documents"),
     ("eax", "sonarqube", "eax test sonar"), ("testrunner", "sonarqube", "reads the issues"),
     ("proxy", "files", "web log (R5.6)"), ("ops", "files", "container logs"),
+    ("api", "clamav", "uploads checked (clamd)"),
 ]
 # the containers of docker-compose.yml that are not drawn on their own, and why (R5.8: every other one must be in
 # LOGICAL, and a test fails when one is missing): one-shot set-ups and the helpers of a component that is drawn

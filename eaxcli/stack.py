@@ -34,7 +34,16 @@ SERVICES = {
     "backups": ("EAX_SERVICE_BACKUPS", ["backup"]),
     "library": ("EAX_SERVICE_LIBRARY", ["library"]),
     "views": ("EAX_SERVICE_VIEWS", ["views"]),
+    "antivirus": ("EAX_SERVICE_ANTIVIRUS", ["clamav"]),      # virus scanning (ClamAV), off on a laptop unless set on (D1236)
 }
+OFF_BY_DEFAULT = {"antivirus"}          # on a laptop only; on everywhere else (owner, 18 Dec 2026, 19:51)
+NOT_IN = {"antivirus": ("lite",)}       # not in Lite or the Lab at all: no container, nothing pulled (owner, 19:54)
+
+
+def not_used() -> list[str]:
+    """The containers of the optional services this kind of installation does not have (D1236: ClamAV in Lite)."""
+    kind = setting("EAX_DEPLOYMENT", "laptop").strip().lower()
+    return [c for n, (_s, cs) in SERVICES.items() if kind in NOT_IN.get(n, ()) for c in cs]
 CORE = ["db", "setup", "proxy", "web", "keycloak", "api"]
 STARTUP_PY = ("import json,urllib.request as u; d=json.load(u.urlopen('http://localhost:8000/api/startup',timeout=20)); "
               "print(d['overall']+'|'+', '.join(p['key']+': '+p['status'] for p in d['parts']))")
@@ -42,7 +51,11 @@ STARTUP_PY = ("import json,urllib.request as u; d=json.load(u.urlopen('http://lo
 
 def service_on(name: str) -> bool:
     """Whether an optional service is switched on in the config file."""
-    default = setting("EAX_MCP_ENABLED", "on") if name == "mcp" else "on"
+    kind = setting("EAX_DEPLOYMENT", "laptop").strip().lower()
+    if kind in NOT_IN.get(name, ()):
+        return False
+    laptop = kind == "laptop"
+    default = setting("EAX_MCP_ENABLED", "on") if name == "mcp" else "off" if name in OFF_BY_DEFAULT and laptop else "on"
     return setting(SERVICES[name][0], default).lower() not in ("off", "false", "0", "no", "disabled")
 
 
@@ -103,8 +116,9 @@ def api_servers() -> int:
 
 def tiers() -> dict[str, list[str]]:
     """The containers to start first and those after."""
-    off = off_containers()
-    on = [s for s in compose_out(["config", "--services"]) if s not in off]
+    unused = not_used()
+    off = [c for c in off_containers() if c not in unused]
+    on = [s for s in compose_out(["config", "--services"]) if s not in off and s not in unused]
     return {"first": [s for s in on if s in CORE], "later": [s for s in on if s not in CORE], "off": off}
 
 
@@ -220,7 +234,9 @@ def up(names: list[str], wait_everything: bool, no_throw: bool = False) -> int:
         return compose(["up", "-d", "--build", *(scale if "api" in names else []), *names], no_throw=no_throw)
     if os.environ.get("EAX_BUILD_PULL") == "1" and not _published():   # a clean rebuild (R3.12, D673); published: pulled above
         say("Fetching the current base images and building on them (a clean rebuild)...", "cyan")
-        compose(["pull", "--ignore-buildable", "--quiet"], no_throw=True)
+        unused = not_used()               # nothing pulled for a service this installation does not have (D1236)
+        wanted = [s for s in compose_out(["config", "--services"]) if s not in unused] if unused else []
+        compose(["pull", "--ignore-buildable", "--quiet", *wanted], no_throw=True)
         # --no-cache too (D951): with a base image that had not changed, Docker kept the Debian fixes' layer it built
         # before, so a fix released since (libzstd1, CVE-2026-124851, full test of 26 Nov 2026) never came in
         code = compose(["build", "--pull", "--no-cache"], no_throw=no_throw)

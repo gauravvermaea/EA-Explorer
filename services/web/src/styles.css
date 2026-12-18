@@ -3057,3 +3057,7 @@ label.check.inline { display: inline-flex; margin-right: 8px; }
 /* EA Explorer Lite (D1078): what Lite does not offer stays in its place, greyed */
 .frozen, .tm-item.frozen, .tab.frozen { opacity: 0.45; cursor: not-allowed; }
 .tab.frozen:hover, .tm-item.frozen:hover { text-decoration: none; }
+
+/* Virus scanning (D1236): the shield on a file ClamAV checked, and the warning while scanning is off */
+.scanned-mark { display: inline-block; margin-top: 2px; padding: 0 6px; border: 1px solid var(--ok); border-radius: 10px; color: var(--ok); font-size: 11px; white-space: nowrap; }
+.virus-scan-off { margin: 6px 0; }

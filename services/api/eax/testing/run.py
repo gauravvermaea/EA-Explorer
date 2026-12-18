@@ -1099,6 +1099,9 @@ def _security_suite(r: Run, spec: dict, tokens: dict[str, str], ids: dict[str, s
     codescan.run(Path("/app"), r.dir, rec)
     r.log("security: the attacks Release 3 was reviewed against (SSRF, secrets, leaks, cross-model, identity, uploads)")
     attacks.run(API, tokens, ids, rec)
+    from . import antivirus_check
+    r.log("security: virus scanning tried for real: switched on, a virus refused, a clean file marked, switched off again")
+    antivirus_check.run(API, tokens, ids, rec)            # D1236
     token = tokens.get("architect") or tokens.get("report-viewer") or ""
     if token and spec:
         n = security_gate.prepare_zap(r.dir, spec, ids, token, api_matrix.fill)

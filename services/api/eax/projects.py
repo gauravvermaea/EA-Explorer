@@ -391,6 +391,8 @@ def detail(conn, project: Any, user) -> dict:
     out["templates"] = {k: [{"id": t["id"], "library": t["library"], "name": t["file_name"] or t["name"]} for t in v] for k, v in by_item.items()}
     out["class_templates"] = class_templates(conn, p)
     out["documents"] = documents(conn, p)
+    from . import antivirus
+    out["virus_scan"] = {"on": antivirus.on()}         # the documents' screens say when uploads are not checked (D1236)
     out["hidden_documents"] = _one(conn, """SELECT count(*) FILTER (WHERE archived_at IS NOT NULL AND deleted_at IS NULL) AS archived,
                                                   count(*) FILTER (WHERE deleted_at IS NOT NULL) AS deleted
                                              FROM proj.documents WHERE project_id = :p AND origin <> 'other'""", p=p["id"])
@@ -444,7 +446,9 @@ def detail(conn, project: Any, user) -> dict:
 
 
 def documents(conn, p: dict, show: tuple | list = ()) -> list[dict]:
-    """The project's documents. Archived and deleted ones are left out (and not loaded) unless asked for (D290)."""
+    """The project's documents. Archived and deleted ones are left out (and not loaded) unless asked for (D290). Each
+    with scanned_by and scanned_at when its newest file was scanned by ClamAV (D1236)."""
+    from . import antivirus
     return _rows(conn, """SELECT d.guid::text AS id, i.guid::text AS item_id, d.folder, d.file_name, d.versions, d.origin, d.state,
                                  d.kind, d.signed_version, d.user_version, d.out_version, d.tags, d.content_area,
                                  d.accepted_by, d.accepted_at, d.accepted_note, d.accepted_evidence,
@@ -456,7 +460,8 @@ def documents(conn, p: dict, show: tuple | list = ()) -> list[dict]:
                                  d.checked_out_by, d.checked_out_at, d.created_by, d.created_at, d.modified_by, d.modified_at,
                                  d.mayan_document_id IS NOT NULL AS stored, d.link_url, d.link_project, d.link_document, d.link_item,
                                  d.description, (d.link_url <> '' OR d.link_project IS NOT NULL) AS is_link, d.title,
-                                 (d.mayan_document_id IS NULL AND d.link_url = '' AND d.link_project IS NULL) AS no_file
+                                 (d.mayan_document_id IS NULL AND d.link_url = '' AND d.link_project IS NULL) AS no_file,
+                                 """ + antivirus.mark_columns() + """
                             FROM proj.documents d LEFT JOIN proj.items i ON i.id = d.item_id
                            WHERE d.project_id = :p AND (d.archived_at IS NULL OR :arc) AND (d.deleted_at IS NULL OR :del)
                              AND d.origin <> 'other'      -- the project's own uploads on Other views and documents (D461)

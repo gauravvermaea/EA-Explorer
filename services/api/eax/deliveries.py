@@ -219,6 +219,8 @@ def deliver(conn, user, source: Any, name: str, content: bytes, how: str = "api"
     _may_send(conn, user, src, m)
     if not content:
         raise EditError("The file is empty.")
+    from . import antivirus
+    antivirus.scan(content, name)                       # a virus is refused before anything is kept (D1236)
     _check_file(name, content)
     sh.read(content, name)             # readable at all: say so now, not in the background
     fmt = (name.rsplit(".", 1)[-1] if "." in name else "csv").lower()

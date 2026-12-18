@@ -892,14 +892,16 @@ $ {eax} drill info
 
 ### services
 > Lists the optional services, whether each is on in the config file, and its containers' state.
-The optional services: reports, documents, drawio, mcp, change_log, backups, library, views.
+The optional services: reports, documents, drawio, mcp, change_log, backups, library, views, antivirus.
 
 ### service <name> on|off
 > Switches one optional service on or off, then starts or stops its containers.
 It keeps a dated copy of the config file in work/config-history first. Everything is on unless switched off
-(D191). Also in System admin > System settings > Services.
+(D191), but antivirus (virus scanning of every upload with ClamAV, about 1 to 1.5 GB of memory), which on a laptop is
+off unless switched on, and on everywhere else (D1236). Also in System admin > System settings > Services.
 $ {eax} service reports off
 $ {eax} service reports on
+$ {eax} service antivirus on
 
 ### servers [n]
 > Shows how many API and job servers run; with n (1 to 16), sets the number without a restart.

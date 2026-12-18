@@ -226,6 +226,10 @@ CASES = {
   "Under the Pair button, in words: 'Give the pairing a name first.'; after a name: 'Paste the pairing key made on the other site first.' (not only when the mouse rests on it). Cancel."),
  ("A refused save on a full page: Projects › + New project › Blank project, go to the last step with the name of a project that exists (for example 'Project (11) from scratch'), Create the project.", "",
   "On top of the page, in red: the project exists already; it can be closed with ✕ and goes when another page opens. Nothing was made."),
+ ("Virus scanning off (D1236): Projects › 'Project (11) from scratch' › Other views and documents, and its Documents tab. Note whether System Admin › Services › Virus scan is on or off (off is the default).", "",
+  "While it is off: above the files, in words, 'Virus scanning is switched off: uploaded files are not checked for viruses', with where to switch it on; no file shows the shield."),
+ ("Virus scanning on (D1236): System Admin › Services › Virus scan › switch it on; wait until its container shows running (its first start downloads its signatures: a few minutes). Projects › 'Project (11) from scratch' › Other views and documents › ⬆ Upload files: a small text file of your own; then upload a text file holding only the EICAR test text (copy it from eicar.org: harmless, every virus scanner reports it). Open (download) the first file.", "A small text file; a text file with the EICAR test text",
+  "The warning is gone. Your file is kept and its row shows '🛡 Scanned by ClamAV' (the tip names ClamAV's version and when); it opens as the file you uploaded. The EICAR file is refused in words naming the virus (Eicar), and nothing of it is kept; System Admin › Audit shows security.virus_found. Afterwards delete your file and switch Virus scan back to what you noted."),
  ("Clean up: Documents › the handbook PDF › to the trash, then empty it; "
   + archive_project("Project (11) from scratch") + "; " + archive_project("Project (11) from the library") + "; " + archive_project("Project (11) derived") + "; "
   + delete_models("Model (11) derived", "Model (11) from scratch", "Model (11) from the library") + "; "

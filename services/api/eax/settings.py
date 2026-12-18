@@ -115,6 +115,13 @@ REGISTRY: dict[str, tuple] = {
                  "off: nobody is asked (anyone may still add an authenticator app to their own account). admins: the "
                  "Super, IT, User and Keycloak Admins and the Auditors set up a code at their next sign-in. everyone: "
                  "every person does. Codes come from an authenticator app (TOTP)."),
+    # virus scanning (D1236; owner, 18 Dec 2026, 19:53: "this needs to be an admin setting, what to do. By default enable
+    # documents to be uploaded"): what happens to an upload while ClamAV is on but not answering (starting, loading its
+    # signatures, stopped); a file with a virus is always refused
+    "antivirus_unavailable": ("security", "Virus scan: while ClamAV is not answering", "choice", "keep", ["keep", "refuse"],
+                              "keep (the default): uploads go on and the files are kept unchecked, without the 'Scanned by "
+                              "ClamAV' mark, until ClamAV answers again. refuse: uploads are refused until it answers. A file "
+                              "with a virus is always refused."),
     # database safe fixes by themselves (R6.6.1; the owner, 18 Nov 2026, 10:21: "ensure its not restarting like this when it
     # feels. The user needs to be able to enable the key rotation and all these schedules as one of the initial
     # configuration tasks"): off until an admin chooses it, as a fix takes a backup behind the maintenance page first

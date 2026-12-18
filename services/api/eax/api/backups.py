@@ -465,7 +465,10 @@ class Upload(MethodView):
             _audit("backup.upload", "backup", out["run"], {"models": out["models"]})
             return out
         try:
-            out = bk.store_upload(f.read(), f.filename)
+            from .. import antivirus
+            data = f.read()
+            antivirus.scan(data, f.filename)                # a model backup from elsewhere checked first (D1236)
+            out = bk.store_upload(data, f.filename)
         except EditError as exc:
             _err(exc)
         _audit("backup.upload", "backup", out["file"], {"model": out["model"]["name"]})

@@ -31,9 +31,16 @@ STEPS = [
     ("guides", "Your organisation's guides (optional)", "Upload your own guides as a zip: their folders are kept, each file is "
      "stored in Documents and shown in the Reference library for everyone.", "#/reference-library?upload=guides"),
     # Documents' OCR (owner, 23 Nov 2026, 22:48: "Make this turning on OCR part of the initial setup on start page"; D903)
-    ("ocr", "Documents: read scanned pages (OCR) (optional)", "Off unless you choose it. On: every page of each document is "
+    ("ocr", "Turn on OCR: read scanned pages (optional)", "Off unless you choose it. On: every page of each document is "
      "read as a picture, so scanned paper can be searched, and the documents already there are read too (the industry "
      "packs alone take an hour or more on a laptop). Off: each document's own text is still searched.", "#/admin/system"),
+    # virus scanning (owner, 18 Dec 2026, 19:59: "When we do a first time clean-restart the system shows a set of tasks
+    # to that add 1. Turn on OCR 2. Turn on antivirus"; D1237): on a server it is on already, so the step shows done;
+    # never offered where the installation has none (Lite, D1236)
+    ("antivirus", "Turn on antivirus: check uploaded files for viruses (ClamAV)", "Off on a laptop unless you choose it. "
+     "On: every uploaded file is checked by ClamAV and marked Scanned; a file with a virus is refused and logged. The "
+     "first start downloads ClamAV's virus list in the background (a few minutes); uploads keep working meanwhile.",
+     "#/admin/system"),
     ("backups", "When backups run", "The infrastructure and application backups, and how many are kept.", "#/admin/backups"),
     # the owner, 18 Nov 2026, 10:21: "The user needs to be able to enable the key rotation and all these schedules as one
     # of the initial configuration tasks": what can take EA Explorer down for a moment is off until chosen here
@@ -72,6 +79,11 @@ def _seen(conn) -> dict[str, bool]:
         seen["ocr"] = any(s.get("key") == "documents_ocr" and s.get("modified_by") for s in st.describe(conn)["documents"])
     except Exception:  # noqa: BLE001 - only a hint
         pass
+    try:                                   # virus scanning on (D1237)
+        from . import services as sv
+        seen["antivirus"] = sv.enabled("antivirus")
+    except Exception:  # noqa: BLE001 - only a hint
+        pass
     try:
         from . import org_repository as orgr
         from . import projects as pj
@@ -87,6 +99,14 @@ def _seen(conn) -> dict[str, bool]:
     return seen
 
 
+def _has_antivirus() -> bool:
+    try:
+        from . import services as sv
+        return sv.used("antivirus")
+    except Exception:  # noqa: BLE001 - offered when unsure
+        return True
+
+
 def status(conn, user) -> dict:
     """What the first-run guide shows this person: the steps done and still to do."""
     st_ = _state(conn)
@@ -94,6 +114,8 @@ def status(conn, user) -> dict:
     org = seen.pop("_org", None)
     steps = []
     for key, label, why, link in STEPS:
+        if key == "antivirus" and not _has_antivirus():
+            continue                       # Lite and the Lab have none (D1236)
         if key == "charter":
             link = f"#/projects/{org['id']}/charter" if org else "#/repository"
         done = bool(st_.get("marked", {}).get(key)) or bool(seen.get(key))

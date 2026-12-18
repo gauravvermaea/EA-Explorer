@@ -331,17 +331,23 @@ def document_type() -> int:
 def upload(file_name: str, content: bytes, ctype: str = "application/octet-stream", label: str | None = None) -> dict:
     """A new document; returns {id, file_id}. Mayan stores the file in the background (a task), so file_id is often
     None at first: the latest file is read when it is downloaded."""
+    from . import antivirus
+    checked = antivirus.scan(content, file_name)       # a virus is refused before anything is kept (D1236)
     body, ct = _multipart({"document_type_id": document_type(), "label": label or file_name}, file_name, content, ctype)
     doc = _request("POST", "/documents/upload/", data=body, ctype=ct, timeout=300)
-    return {"id": doc.get("id"), "file_id": (doc.get("file_latest") or {}).get("id")}
+    antivirus.record(doc.get("id"), file_name, checked)
+    return {"id": doc.get("id"), "file_id": (doc.get("file_latest") or {}).get("id"), "scanned": checked.get("scanned", False)}
 
 
 def new_version(document_id: int, file_name: str, content: bytes, comment: str, ctype: str = "application/octet-stream") -> None:
     """A new file (version) of a document; the latest is the current one. Mayan 4: POST /documents/<id>/files/ with
     the file as `file_new` and `action` 1 (replace: a new version made of the new file's pages)."""
+    from . import antivirus
+    checked = antivirus.scan(content, file_name)       # D1236
     # Mayan 4 asks for action_name ('replace'); older 4.x took the number: both are sent
     body, ct = _multipart({"action": 1, "action_name": "replace", "comment": comment[:250]}, file_name, content, ctype, file_field="file_new")
     _request("POST", f"/documents/{document_id}/files/", data=body, ctype=ct, timeout=300)
+    antivirus.record(document_id, file_name, checked)
 
 
 def latest(document_id: int) -> dict:

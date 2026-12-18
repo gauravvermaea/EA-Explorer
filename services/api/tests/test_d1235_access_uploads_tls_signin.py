@@ -258,8 +258,9 @@ def test_the_shipped_realm_against_the_policy():
     assert got["nobody may register themselves"][0] == "passed" and got["TLS is required"][0] == "passed"
     assert got["the clients allow nothing loose"][0] == "passed", got["the clients allow nothing loose"]
     assert got["access tokens are short-lived"][0] == "passed"
-    # not set yet in the shipped realm: listed as warnings for the owner to decide
-    assert got["a password policy asks for long passwords"][0] == "warning"
+    # not set in the shipped realm: noted, not a warning (owner, 19:42: real installations use SSO or MFA)
+    assert got["a password policy asks for long passwords"][0] == "passed"
+    assert "noted" in got["a password policy asks for long passwords"][1]
 
 
 def test_loose_settings_fail():

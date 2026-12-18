@@ -184,6 +184,20 @@ Made by tools/manual_tests.py from cases.py. Record the results in manual-tests.
 
 ## 11-29
 
+**Do:** Virus scanning off (D1236): Projects › 'Project (11) from scratch' › Other views and documents, and its Documents tab. Note whether System Admin › Services › Virus scan is on or off (off is the default).
+
+**Should happen:** While it is off: above the files, in words, 'Virus scanning is switched off: uploaded files are not checked for viruses', with where to switch it on; no file shows the shield.
+
+## 11-30
+
+**Do:** Virus scanning on (D1236): System Admin › Services › Virus scan › switch it on; wait until its container shows running (its first start downloads its signatures: a few minutes). Projects › 'Project (11) from scratch' › Other views and documents › ⬆ Upload files: a small text file of your own; then upload a text file holding only the EICAR test text (copy it from eicar.org: harmless, every virus scanner reports it). Open (download) the first file.
+
+**Test data:** A small text file; a text file with the EICAR test text
+
+**Should happen:** The warning is gone. Your file is kept and its row shows '🛡 Scanned by ClamAV' (the tip names ClamAV's version and when); it opens as the file you uploaded. The EICAR file is refused in words naming the virus (Eicar), and nothing of it is kept; System Admin › Audit shows security.virus_found. Afterwards delete your file and switch Virus scan back to what you noted.
+
+## 11-31
+
 **Do:** Clean up: Documents › the handbook PDF › to the trash, then empty it; the project 'Project (11) from scratch' › About › Back up and restore › Move to the archive; the project 'Project (11) from the library' › About › Back up and restore › Move to the archive; the project 'Project (11) derived' › About › Back up and restore › Move to the archive; Model Admin › 'Model (11) derived' › Delete... (type its name; a package of it is saved first); Model Admin › 'Model (11) from scratch' › Delete... (type its name; a package of it is saved first); Model Admin › 'Model (11) from the library' › Delete... (type its name; a package of it is saved first); Model Admin › 'Protea Claims (11 checks)' › Delete... (type its name; a package of it is saved first) (its view goes with it; each project's own model goes with its project's archive, or delete it the same way); SMTP and the organisation's theme back to what you noted; remove your own CSS; .\eax jenkins down if Jenkins was not running before; check Keycloak and maintenance are back (step 3, step 12); delete the printed PDFs and the downloaded workbook and zip. Keep the manual test results: they are the record.
 
 **Should happen:** None of this area's model, document, settings or files is left; the manual test results stay.

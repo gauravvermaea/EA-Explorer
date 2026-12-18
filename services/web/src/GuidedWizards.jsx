@@ -415,6 +415,36 @@ function OcrChoice({ onSaved }) {
   );
 }
 
+// Virus scanning switched on in the first-run setup (owner, 18 Dec 2026, 19:59, D1237): the same switch as System
+// Admin > System (the optional service antivirus, ClamAV); Super Admins only, and audited by the API
+function AntivirusChoice({ onSaved }) {
+  const [on, setOn] = useState(null);
+  const [msg, setMsg] = useState("");
+  useEffect(() => {
+    apiFetch("/api/v1/admin/services").then((r) => {
+      const sv = (r.services || []).find((x) => x.key === "antivirus");
+      setOn(sv ? !!sv.on : null);
+    }).catch(() => {});
+  }, []);
+  if (on === null || !can("settings.manage")) return null;
+  const save = async (v) => {
+    setMsg(v ? "Starting ClamAV…" : "Stopping ClamAV…");
+    try {
+      await apiFetch("/api/v1/admin/services/antivirus", { method: "PUT", body: JSON.stringify({ on: v }) });
+      setOn(v);
+      setMsg(v ? "On. ClamAV downloads its virus list in the background; files are marked Scanned once it answers." : "Off.");
+      onSaved?.();
+    } catch (e) { setMsg(e.message); }
+  };
+  return (
+    <div className="first-run-choice small">
+      <label className="switch-label"><input type="checkbox" checked={on} onChange={(e) => save(e.target.checked)} />
+        {" "}Check uploads for viruses (ClamAV): {on ? "on" : "off"}</label>
+      {msg && <span className="quiet"> {msg}</span>}
+    </div>
+  );
+}
+
 // ---------------------------------------------------------------- UI-009 the first-run setup
 export function FirstRunPanel({ always = false }) {
   const { data, error } = useApi(can("settings.manage") ? "/api/v1/admin/first-run" : null);
@@ -435,6 +465,7 @@ export function FirstRunPanel({ always = false }) {
           {!s.seen && <> · <button className="linkish small" onClick={() => mark({ step: s.key, done: !s.marked })}>{s.marked ? "Not done yet" : "Mark done"}</button></>}
           {s.key === "upkeep" && !s.done && <UpkeepChoices />}
           {s.key === "ocr" && <OcrChoice onSaved={() => apiFetch("/api/v1/admin/first-run").then(setSt).catch(() => {})} />}
+          {s.key === "antivirus" && <AntivirusChoice onSaved={() => apiFetch("/api/v1/admin/first-run").then(setSt).catch(() => {})} />}
         </li>)}
       </ol>
       <div className="row-gap">
