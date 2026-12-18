@@ -4,7 +4,14 @@ the same writes refused for a role without the right.
 
 Each check is one result named "write <area>: <what>", so the report's coverage counts writes by area. A positive write
 passes when the API answers as it should; a refused write passes when it answers 401 or 403 (a 400 before the rights
-are checked is a warning: the refusal is right, but for the wrong reason). Nothing here touches anyone's real content."""
+are checked is a warning: the refusal is right, but for the wrong reason). Nothing here touches anyone's real content.
+
+Whose data (D1235; owner, 18 Dec 2026, 19:25: "build 1-4"): just before each positive write on something that belongs
+to a model, a project or a person (a path with the run's model or project in it, or one of the things an earlier write
+made: a ticket, a gap analysis, a saved view, a load...), the same call with the same body is sent by the run's account
+with no role anywhere (no-role). It must be refused (401, 403, or 404: not shown to exist): a write that goes through is
+a failure, a read that answers is a warning to look at. One result each, "attack: access: <area>: <what>", so the
+security gate's trend counts them with the other attacks."""
 
 from __future__ import annotations
 
@@ -1126,6 +1133,36 @@ def wait_for(base: str, token: str | None, until: dict, saved: dict[str, str], p
         time.sleep(pause)
 
 
+ADMIN_PATH = ("/api/v1/admin/", "/api/v1/tasks/")      # the API matrix checks /admin/ without a role; a task is its maker's
+SELF_TEST_AREAS = ("self-test",)
+
+
+def owned(w: dict, ids: dict[str, str]) -> bool:
+    """Whether a positive write is on something that belongs to a model, a project or a person, so that the account with no
+    role must be refused it (D1235)."""
+    if w.get("refused") or w.get("data") or w.get("same_as") or w.get("who") == "no-role" or w["area"] in SELF_TEST_AREAS:
+        return False
+    path = w["path"]
+    if path.startswith(ADMIN_PATH):
+        return False
+    mine = [v for v in (ids.get("model"), ids.get("other_model"), ids.get("project")) if v]
+    return any(f"/{v}" in path for v in mine) or bool(re.search(r"\{[a-z_]+\}", path))
+
+
+def judge_access(method: str, status: int) -> tuple[str, str]:
+    """The account with no role, on someone else's thing: refused passes; a write that goes through fails; a read that
+    answers is a warning to look at (some reads are open to everyone signed in by design)."""
+    if status in REFUSED or status == 404:
+        return "passed", f"refused ({status})"
+    if status in (400, 409, 422):
+        return "warning", f"{status}: refused, but before the rights were checked"
+    if status >= 500 or status == 599:
+        return "failed", f"{status}: server error"
+    if method.lower() == "get":
+        return "warning", f"{status}: someone with no role can read it: look at whether that is meant"
+    return "failed", f"{status}: someone with no role on it could do this"
+
+
 def run(base: str, tokens: dict[str, str], ids: dict[str, str], record: Record, area: str | None = None,
         only: set[str] | None = None) -> dict[str, int]:
     """Runs the writes (of one area, if given); a write whose role is not in this run, or that needs something an
@@ -1153,6 +1190,15 @@ def run(base: str, tokens: dict[str, str], ids: dict[str, str], record: Record, 
             record(name, "skipped", "an earlier write did not make what this one needs", 0)
             continue
         path, body = _fill(w["path"], saved), _fill(w.get("body"), saved)
+        if only is None and tokens.get("no-role") and owned(w, ids):
+            t1 = time.time()
+            s_no, a_no = call(base, w["method"], path, tokens["no-role"], body)
+            o_no, d_no = judge_access(w["method"], s_no)
+            record(f"attack: access: {w['area']}: {w['what']}", o_no, f"{d_no} (as no-role, on {w['who']}'s)",
+                   int((time.time() - t1) * 1000),
+                   request=f"{w['method'].upper()} {path} as no-role" if o_no != "passed" else "",
+                   response=(f"{s_no}\n{json.dumps(a_no)[:1500] if not isinstance(a_no, str) else a_no}"
+                             if o_no != "passed" else ""))
         t0 = time.time()
         if w.get("same_as"):                         # a setting saved back as it is: read first, nothing changes
             got_status, now = call(base, "get", _fill(w["same_as"], saved), token)

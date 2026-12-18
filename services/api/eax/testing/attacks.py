@@ -14,6 +14,10 @@ change even when one is not (anything a check makes is deleted at once and the c
   uploads         a file that is not a backup, one named to climb out of its folder, one far too big: refused
   tokens          forged and tampered tokens (unsigned, expired, the signature or the claims changed, rubbish) against
                   an admin call: refused (R8.2)
+  malicious uploads  XXE and billion-laughs workbooks, a zip bomb, climbing file names, SVGs that run or load, HTML in
+                  a project's uploads, a logo, font or theme that runs: refused or harmless (upload_attacks.py, D1235)
+  sign-in         Keycloak's realm against a policy, and an account locked after too many wrong passwords
+                  (signin_check.py, D1235)
 
 One result each ("attack: ..."), in the suite "security"; the gate (security_gate.py) counts them with the scanners.
 """
@@ -213,3 +217,6 @@ def run(base: str, tokens: dict[str, str], ids: dict[str, str], record: Callable
         forged_tokens(base, architect, record)
     if tokens.get("super-admin"):
         uploads(base, tokens["super-admin"], record)
+    from . import signin_check, upload_attacks
+    upload_attacks.run(base, tokens, ids, record)      # D1235
+    signin_check.run(record, ids.get("sid", ""))      # D1235

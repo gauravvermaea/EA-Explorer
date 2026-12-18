@@ -411,13 +411,43 @@ def _readme(ws, m: dict, chosen: list[dict], meta: dict, macro: bool) -> None:
 
 
 # ---------------------------------------------------------------- reading a file back
+# a workbook or a CSV set is a zip: what it unpacks to is checked before anything is read, so a small file that unpacks
+# to gigabytes (a zip bomb) is refused instead of filling the API's memory (D1235; the upload attacks of the security
+# suite found it). A real workbook or CSV set unpacks to 5 to 30 times its size; zeros or one repeated line to 1000s.
+MAX_UNPACKED = 512 * 1024 * 1024      # everything in it, unpacked
+MAX_MEMBERS = 5000                    # files in it
+MAX_RATIO = 100                       # unpacked to packed, for a file in it of more than RATIO_FROM
+RATIO_FROM = 1024 * 1024
+
+
+def check_zip(content: bytes, what: str = "This file") -> None:
+    """Refuses a zip (a workbook, a CSV set) that unpacks to too much, holds too many files or compresses too well to be
+    real data (D1235). Reads only the zip's own list, never the files."""
+    try:
+        z = zipfile.ZipFile(io.BytesIO(content))
+    except zipfile.BadZipFile:
+        return                                   # the reader says why
+    infos = z.infolist()
+    if len(infos) > MAX_MEMBERS:
+        raise EditError(f"{what} holds {len(infos)} files; at most {MAX_MEMBERS}.")
+    total = sum(max(0, i.file_size) for i in infos)
+    if total > MAX_UNPACKED:
+        raise EditError(f"{what} unpacks to {total // (1024 * 1024)} MB; at most {MAX_UNPACKED // (1024 * 1024)} MB.", 413)
+    for i in infos:
+        if i.file_size > RATIO_FROM and i.file_size > MAX_RATIO * max(1, i.compress_size):
+            raise EditError(f"{what}: {i.filename} unpacks to {i.file_size // max(1, i.compress_size)} times its size, "
+                            "which real data never does; it is refused.", 413)
+
+
 def read(content: bytes, file_name: str) -> dict:
     """Every sheet of an uploaded workbook or CSV (set) as rows of {code or header: text}. Sheets made here carry the
     field codes (row 2, or the first line of a CSV); others keep their headers, to be mapped (load preview)."""
     name = (file_name or "").lower()
     if name.endswith((".xlsx", ".xlsm")):
+        check_zip(content, file_name or "The workbook")
         return _read_workbook(content)
     if name.endswith(".zip"):
+        check_zip(content, file_name or "The .zip")
         return _read_zip(content)
     if name.endswith((".csv", ".txt")):
         return {"meta": {}, "sheets": [_read_csv(content, file_name.rsplit(".", 1)[0])]}

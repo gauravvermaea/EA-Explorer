@@ -157,7 +157,10 @@ def test_the_whole_run_calls_each_tool_and_leaves_out_one_that_is_not_there(tmp_
     info = {"NetworkSettings": {"Networks": {"x_backend": {}, "x_frontend": {}}}}
     said = []
     ran = A.run_all(H, info, "RUN", str(work), "/host/repo/work", said.append, d)
-    assert ran == {"zap": True, "schemathesis": True, "nuclei": True, "semgrep": True}
+    # testssl.sh, Trivy's configuration scan and the containers' settings too since D1235
+    assert ran == {"zap": True, "schemathesis": True, "nuclei": True, "semgrep": True, "testssl": True, "trivy": True,
+                   "containers": True}
+    assert (here / "containers-config.json").exists()
     joined = [" ".join(c) for c in d.calls]
     zap = next(c for c in joined if "zap-full-scan.py" in c)
     assert "--network x_frontend" in zap and "-t https://proxy/" in zap and "-J zap-full.json" in zap

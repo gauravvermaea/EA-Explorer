@@ -142,12 +142,51 @@ def from_junit(folder: Path) -> list[dict]:
     return out
 
 
+TESTSSL_SEVERITY = {"CRITICAL": "critical", "HIGH": "high", "MEDIUM": "medium", "LOW": "low"}
+# a laptop's certificate, or one from EA Explorer's own authority (certificate mode), is not one a public authority
+# signed: testssl.sh says so as critical; listed as medium, since it is so by design there (a server's own certificate,
+# from a public authority, passes these checks anyway)
+OWN_CERTIFICATE = ("cert_chain_of_trust", "cert_trust", "cert_caIssuers", "cert_ocspURL", "cert_crlDistributionPoints",
+                   "OCSP_stapling", "cert_mustStapleExtension", "DNS_CAArecord")
+
+
+def from_testssl(data) -> list[dict]:
+    """testssl.sh's findings (D1235): its CRITICAL, HIGH, MEDIUM and LOW, the certificate's trust as medium (above)."""
+    out = []
+    for r in data if isinstance(data, list) else []:
+        if not isinstance(r, dict):
+            continue
+        sev = TESTSSL_SEVERITY.get(str(r.get("severity") or "").upper())
+        if not sev:
+            continue
+        fid = str(r.get("id") or "?")
+        if fid in OWN_CERTIFICATE and sev in SEVERE:
+            sev = "medium"
+        out.append(finding("testssl", f"testssl:{fid}", sev, str(r.get("finding") or fid)[:300],
+                           f"{r.get('ip', '')}:{r.get('port', '')}".strip(":")))
+    return out
+
+
+def from_dockerfiles(data: dict | None) -> list[dict]:
+    """Trivy's configuration scan of the Dockerfiles (D1235): each rule a Dockerfile fails."""
+    out = []
+    for r in (data or {}).get("Results") or []:
+        for m in r.get("Misconfigurations") or []:
+            if str(m.get("Status") or "FAIL").upper() != "FAIL":
+                continue
+            out.append(finding("dockerfiles", f"dockerfile:{m.get('ID') or m.get('AVDID') or '?'}", m.get("Severity", "low"),
+                               str(m.get("Title") or m.get("Message") or ""), str(r.get("Target") or "")))
+    return out
+
+
 def collect(folder: Path) -> list[dict]:
     """Every finding of every scanner's report in a run's folder."""
     out = from_zap(_json(folder / "zap.json")) + from_zap(_json(folder / "zap-api.json"), "zap-api")
     out += from_zap(_json(folder / "zap-full.json"), "zap-full")           # the attack test's (R8.2)
     out += from_nuclei(folder / "nuclei.jsonl") + from_semgrep(_json(folder / "semgrep.json"))
     out += from_gitleaks(_json(folder / "gitleaks.json")) + from_junit(folder)
+    out += from_testssl(_json(folder / "testssl.json")) + from_dockerfiles(_json(folder / "dockerfiles.json"))   # D1235
+    out += from_list(_json(folder / "containers-config.json"), "containers")
     for f in sorted(folder.glob("trivy-*.json")):
         out += from_trivy(_json(f), f.stem.removeprefix("trivy-"))
     out += from_bandit(_json(folder / "bandit.json"))
@@ -247,7 +286,8 @@ def judge(folder: Path, record, today: date | None = None) -> dict:
 
 
 KINDS = (("ZAP full scan", "zap-full"), ("Schemathesis", "fuzzing"), ("Nuclei", "nuclei"), ("Semgrep", "semgrep"),
-         ("Gitleaks", "gitleaks"), ("brought up to date", "tools"), ("OWASP ZAP signed-in", "zap-api"), ("OWASP ZAP", "zap"), ("(Trivy)", "trivy"), ("pip-audit", "python packages"),
+         ("Gitleaks", "gitleaks"), ("testssl", "tls"), ("Dockerfiles", "dockerfiles"), ("containers' settings", "containers"),
+         ("attack: access:", "access"), ("attack: upload:", "uploads"), ("attack: sign-in:", "sign-in"), ("brought up to date", "tools"), ("OWASP ZAP signed-in", "zap-api"), ("OWASP ZAP", "zap"), ("(Trivy)", "trivy"), ("pip-audit", "python packages"),
          ("code:", "code"), ("secrets", "secrets"), ("licences", "licences"), ("attack:", "attacks"), ("security gate", "gate"))
 
 

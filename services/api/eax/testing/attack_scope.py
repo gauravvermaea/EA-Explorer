@@ -92,6 +92,9 @@ REPORTS = (   # (name in the results, the tool's key in attack-tools.json, its r
     ("attack test: Nuclei's templates against every container's ports", "nuclei", "nuclei.jsonl", "nuclei"),
     ("attack test: Semgrep on the source", "semgrep", "semgrep.json", "semgrep"),
     ("attack test: Gitleaks on the git history", "gitleaks", "gitleaks.json", "gitleaks"),
+    ("attack test: testssl.sh on the front door's TLS", "testssl", "testssl.json", "testssl"),                   # D1235
+    ("attack test: Trivy's configuration scan of the Dockerfiles", "trivy", "dockerfiles.json", "dockerfiles"),
+    ("attack test: the running containers' settings", "containers", "containers-config.json", "containers"),
 )
 
 

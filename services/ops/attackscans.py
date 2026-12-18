@@ -10,8 +10,14 @@ each scanner in its own container, removed when it ends. Every report lands in t
               Schemathesis: the API's own description fuzzed, signed in as the run's Architect,
               only inside the run's own test data (attack-openapi.json, written by the runner)  schemathesis/junit.xml
               Nuclei: its community templates against every container's ports                   nuclei.jsonl
+              testssl.sh: the front door's TLS (protocols, ciphers, certificate, known flaws)    testssl.json
   white box   Semgrep, its maintained rule sets, on the source                                   semgrep.json
               Gitleaks, secrets in what is committed (the git history, not work/)                gitleaks.json
+              Trivy's configuration scan of EA Explorer's Dockerfiles (root user, ...)           dockerfiles.json
+              the running containers' own settings, read with docker inspect: privileged, the
+              host's network or processes, the Docker socket, added capabilities, no seccomp,
+              ports open to every network, root                                                  containers-config.json
+(D1235; owner, 18 Dec 2026, 19:25: "build 1-4": TLS and the containers' settings.)
 
 Always up to date: each image is pulled first and its version written to attack-tools.json; with no network the last
 image pulled is used and the report says so; with none at all that scanner is left out, and said. Nothing here changes
@@ -36,7 +42,12 @@ IMAGES = {     # always the newest (the owner: "We check for updates in every te
     "nuclei": os.environ.get("EAX_IMAGE_NUCLEI", "projectdiscovery/nuclei:latest"),
     "semgrep": os.environ.get("EAX_IMAGE_SEMGREP", "semgrep/semgrep:latest"),
     "gitleaks": os.environ.get("EAX_IMAGE_GITLEAKS", "ghcr.io/gitleaks/gitleaks:latest"),
+    "testssl": os.environ.get("EAX_IMAGE_TESTSSL", "drwetter/testssl.sh:latest"),
+    "trivy": os.environ.get("EAX_IMAGE_TRIVY_CONFIG", "aquasec/trivy:latest"),
 }
+TESTSSL = ["--quiet", "--color", "0", "--warnings", "off", "--jsonfile", "/out/testssl.json", "https://proxy:443"]
+CONTAINERS_CONFIG = "containers-config.json"
+POWERFUL_CAPS = {"ALL", "SYS_ADMIN", "NET_ADMIN", "SYS_PTRACE", "SYS_MODULE", "DAC_READ_SEARCH", "SYS_RAWIO"}
 TOOLS = "attack-tools.json"
 SPEC, AUTH = "attack-openapi.json", "attack-auth.txt"          # written by the runner (eax/testing/attack_scope.py)
 SEMGREP_RULES = ("p/python", "p/javascript", "p/react", "p/secrets", "p/dockerfile", "p/owasp-top-ten")
@@ -269,6 +280,78 @@ def gitleaks(hostdir: str, repo: str, say, run=_run) -> None:
         say(f"attack: Gitleaks did not finish ({code}): {out.strip()[-300:]}")
 
 
+def testssl(hostdir: str, front: str, say, run=_run) -> None:
+    """testssl.sh against the front door, as people reach it: protocols, ciphers, the certificate, known TLS flaws."""
+    say("attack: testssl.sh on the front door's TLS")
+    code, out = run(tag(["docker", "run", "--rm", "-u", "0", *(["--network", front] if front else []), "-v", f"{hostdir}:/out:rw",
+                         IMAGES["testssl"], *TESTSSL], os.path.basename(hostdir), "testssl")[0])
+    if code not in (0, 1) and code < 200:              # testssl's exit code is its count of findings above a level
+        say(f"attack: testssl.sh did not finish ({code}): {out.strip()[-300:]}")
+
+
+def dockerfiles(hostdir: str, repo: str, say, run=_run) -> None:
+    """Trivy's configuration scan of the source's Dockerfiles (read only): what an image is built to do."""
+    say("attack: Trivy's configuration scan of the Dockerfiles")
+    args = ["docker", "run", "--rm", "-v", f"{repo}:/src:ro", "-v", f"{hostdir}:/out:rw", "-v",
+            "eaexplorer-trivy-cache:/root/.cache/", IMAGES["trivy"], "config", "--quiet", "--format", "json", "--output",
+            "/out/dockerfiles.json"]
+    for d in SKIP_DIRS:
+        args += ["--skip-dirs", f"/src/{d}"]
+    code, out = run(tag([*args, "/src/services"], os.path.basename(hostdir), "trivy-config")[0])
+    if code != 0:
+        say(f"attack: Trivy's configuration scan did not finish ({code}): {out.strip()[-300:]}")
+
+
+def container_findings(c: dict, info: dict) -> list[dict]:
+    """One running container's settings, in the security gate's form (also used by the unit tests)."""
+    name = c.get("service") or c.get("name") or "?"
+    host = info.get("HostConfig") or {}
+    cfg = info.get("Config") or {}
+    out = []
+
+    def add(fid, severity, title):
+        out.append({"id": f"containers:{fid}", "severity": severity, "title": title, "where": name, "fix": True})
+
+    if host.get("Privileged"):
+        add("privileged", "high", "runs privileged: it can do anything the machine can")
+    if host.get("NetworkMode") == "host":
+        add("host-network", "high", "shares the machine's own network")
+    if host.get("PidMode") == "host":
+        add("host-processes", "high", "sees the machine's own processes")
+    for m in info.get("Mounts") or []:
+        if str(m.get("Source") or "").endswith("docker.sock"):
+            add("docker-socket", "high", "reaches the Docker engine through its socket: it can start any container")
+    caps = {str(x).upper().removeprefix("CAP_") for x in host.get("CapAdd") or []}
+    if caps & POWERFUL_CAPS:
+        add("capabilities", "high", f"has powerful capabilities added: {', '.join(sorted(caps & POWERFUL_CAPS))}")
+    elif caps:
+        add("capabilities", "low", f"has capabilities added: {', '.join(sorted(caps))}")
+    if any("unconfined" in str(o) for o in host.get("SecurityOpt") or []):
+        add("unconfined", "high", "runs without seccomp or AppArmor")
+    for port, binds in (host.get("PortBindings") or {}).items():
+        for b in binds or []:
+            if str(b.get("HostIp") or "") in ("", "0.0.0.0", "::") and name != "proxy":
+                add("open-port", "medium", f"{port} is published on every network of the machine, not only the front door's")
+    if str(cfg.get("User") or "").split(":")[0] in ("", "0", "root"):
+        add("root", "low", "runs as root inside its container")
+    return out
+
+
+def container_settings(here: str, containers: list[dict], inspect, say) -> None:
+    """Every running container's own settings, read with docker inspect (nothing is changed), as findings."""
+    say("attack: the running containers' settings")
+    found = []
+    for c in containers:
+        if c.get("state") != "running":
+            continue
+        try:
+            found += container_findings(c, json.loads(inspect(c["id"])))
+        except (ValueError, RuntimeError, KeyError):
+            continue
+    with open(os.path.join(here, CONTAINERS_CONFIG), "w", encoding="utf-8") as f:
+        json.dump(found, f)
+
+
 def run_all(H: dict, info: dict, folder: str, work: str, hostwork: str, say, run=_run) -> dict:
     """Every scanner, in turn, after the runner's attack suite. Returns what ran: {tool: ran?}."""
     here, hostdir = os.path.join(work, "tests", folder), f"{hostwork}/tests/{folder}"
@@ -295,6 +378,14 @@ def run_all(H: dict, info: dict, folder: str, work: str, hostwork: str, say, run
     if got["gitleaks"]["present"]:
         gitleaks(hostdir, repo, say, run)
         ran["gitleaks"] = True
+    if got["testssl"]["present"]:                       # D1235
+        testssl(hostdir, front, say, run)
+        ran["testssl"] = True
+    if got["trivy"]["present"]:
+        dockerfiles(hostdir, repo, say, run)
+        ran["trivy"] = True
+    container_settings(here, H["containers"](), lambda cid: H["docker"]("inspect", "--format", "{{json .}}", cid), say)
+    ran["containers"] = True
     left = sweep(folder)                                # nothing of this run left running (owner, 14:40)
     if left:
         say(f"attack: removed {len(left)} scanner container(s) still there: {', '.join(left)}")
