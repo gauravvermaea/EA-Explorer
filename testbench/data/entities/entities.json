@@ -17,7 +17,7 @@
       "attributes": {
         "Vendor": "",
         "Version": "3.2",
-        "Hosting": "On premises"
+        "Hosting": "On-premises"
       }
     },
     {
@@ -27,7 +27,7 @@
       "attributes": {
         "Vendor": "Tidewater Systems",
         "Version": "7.0",
-        "Hosting": "Cloud"
+        "Hosting": "PaaS"
       }
     },
     {

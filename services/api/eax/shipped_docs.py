@@ -17,6 +17,8 @@ from __future__ import annotations
 import html
 import os
 import re
+import threading
+import time
 from pathlib import Path
 
 from . import __version__
@@ -51,8 +53,52 @@ def root() -> Path:
     return Path(__file__).resolve().parents[3]                   # services/api/eax -> the repository
 
 
+# The list of documents and the Documentation page's list kept a few minutes (D1230): the full test of 18 Dec 2026 found
+# GET /documentation unanswered after 60 s for three roles in a row, and a document's Download not started in 20 s. Some
+# 670 documents (docs/site among them) were found and opened again on every call, through the folder shared from the
+# host, on a busy laptop. Kept until a folder (the repository's, docs/, releases/) or README changes, or for
+# CACHE_SECONDS; the documents of an installation change only with its version. One reader builds, the others wait for
+# it and share; warm() builds them as the API starts.
+CACHE_SECONDS = 300
+_cache: dict[tuple[str, str], tuple[float, tuple, object]] = {}
+_cache_lock = threading.RLock()                  # the list's build finds the documents through it too
+
+
+def _signature(base: Path) -> tuple:
+    out = []
+    for p in (base, base / "docs", base / "releases", base / "README.md"):
+        try:
+            out.append(p.stat().st_mtime_ns)
+        except OSError:
+            out.append(None)
+    return tuple(out)
+
+
+def _cached(what: str, base: Path, make):
+    key, sig = (what, str(base)), _signature(base)
+    with _cache_lock:
+        hit = _cache.get(key)
+        if hit and hit[1] == sig and time.monotonic() - hit[0] < CACHE_SECONDS:
+            return hit[2]
+        value = make()
+        _cache[key] = (time.monotonic(), sig, value)
+        return value
+
+
+def warm() -> None:
+    """The documents found and the list built ahead of the first visitor (the API's start, in the background)."""
+    try:
+        listing()
+    except Exception:  # noqa: BLE001 - the first visitor builds it instead
+        pass
+
+
 def _sources(base: Path) -> list[tuple[str, Path]]:
-    """(key, file) for every shipped document. Keys are what the page's address uses."""
+    """(key, file) for every shipped document, kept a few minutes (_cached). Keys are what the page's address uses."""
+    return _cached("sources", base, lambda: _find_sources(base))
+
+
+def _find_sources(base: Path) -> list[tuple[str, Path]]:
     out: list[tuple[str, Path]] = []
     readme = base / "README.md"
     if readme.is_file():
@@ -105,8 +151,12 @@ def _title(text: str, key: str) -> str:
 
 
 def listing() -> dict:
-    """The documents shipped with EA Explorer, by group."""
+    """The documents shipped with EA Explorer, by group (kept a few minutes, _cached)."""
     base = root()
+    return _cached("listing", base, lambda: _build_listing(base))
+
+
+def _build_listing(base: Path) -> dict:
     docs = []
     for key, p in _sources(base):
         try:

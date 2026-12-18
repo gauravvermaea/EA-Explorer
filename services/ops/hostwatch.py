@@ -230,9 +230,17 @@ def mounts() -> dict:
     return {"mounts": out, "at": time.time()}
 
 
+# A look into a mount stops after BUDGET seconds and says so (D1230): the full test of 18 Dec 2026 found a mount's look
+# and search unanswered after 60 s (every file of a large folder shared from the host walked through, on a busy laptop).
+# What was seen by then is answered, "partial" with how many seconds; nothing is guessed for the rest.
+BUDGET = 40
+
 PROBE = r'''
 import json, os, sys, time
 mode, root, arg = sys.argv[1], "/m", json.loads(sys.argv[2])
+budget, began = float(arg.get("budget") or 0), time.time()
+def late():
+    return bool(budget) and time.time() - began > budget
 def walk(top):
     for d, dirs, files in os.walk(top):
         for f in files:
@@ -246,10 +254,12 @@ def rel(p):
     return "/" + os.path.relpath(p, root) if p != root else "/"
 if mode == "summary":
     st = os.statvfs(root)
-    n, size, files = 0, 0, []
+    n, size, files, partial = 0, 0, [], False
     for p, s in walk(root):
         n += 1; size += s.st_size; files.append((s.st_size, s.st_mtime, rel(p)))
         if len(files) > 200000: break
+        if n % 500 == 0 and late():
+            partial = True; break
     big = sorted(files, reverse=True)[:15]
     new = sorted(files, key=lambda x: -x[1])[:10]
     old = sorted(files, key=lambda x: x[1])[:10]
@@ -260,7 +270,8 @@ if mode == "summary":
     f = lambda xs: [{"path": p, "bytes": sz, "modified": m} for sz, m, p in xs]
     print(json.dumps({"files": n, "bytes": size, "disk_total": st.f_blocks * st.f_frsize, "disk_free": st.f_bavail * st.f_frsize,
                       "largest": f(big), "newest": f(new), "oldest": f(old),
-                      "folders": sorted(({"path": k, "bytes": v} for k, v in folders.items()), key=lambda x: -x["bytes"])[:15]}))
+                      "folders": sorted(({"path": k, "bytes": v} for k, v in folders.items()), key=lambda x: -x["bytes"])[:15],
+                      "partial": partial, "seconds": round(time.time() - began, 1)}))
 elif mode == "list":
     p = os.path.normpath(os.path.join(root, arg.get("path", "/").lstrip("/")))
     if not p.startswith(root):
@@ -273,13 +284,16 @@ elif mode == "list":
 else:
     name, mb, days = arg.get("name", "").lower(), float(arg.get("min_mb") or 0), float(arg.get("days") or 0)
     since = time.time() - days * 86400 if days else 0
-    out = []
+    out, partial, n = [], False, 0
     for p, s in walk(root):
+        n += 1
+        if n % 500 == 0 and late():
+            partial = True; break
         if name and name not in os.path.basename(p).lower(): continue
         if s.st_size < mb * 1e6 or s.st_mtime < since: continue
         out.append({"path": rel(p), "bytes": s.st_size, "modified": s.st_mtime})
         if len(out) >= 500: break
-    print(json.dumps({"found": out}))
+    print(json.dumps({"found": out, "partial": partial, "seconds": round(time.time() - began, 1)}))
 '''
 
 
@@ -294,7 +308,7 @@ def probe(mid: str, mode: str, arg: dict | None = None) -> dict:
     """Looks into a mount with this helper's own image, the mount attached read only at /m (nothing can change)."""
     m = _mount(mid)
     out = hooks["docker"]("run", "--rm", "--network", "none", "--entrypoint", "python3", "-v", f"{m['source']}:/m:ro",
-                          hooks["me_image"](), "-c", PROBE, mode, json.dumps(arg or {}), timeout=180)
+                          hooks["me_image"](), "-c", PROBE, mode, json.dumps({**(arg or {}), "budget": BUDGET}), timeout=180)
     data = json.loads(out.strip().splitlines()[-1] or "{}")
     if data.get("error"):
         raise ValueError(data["error"])

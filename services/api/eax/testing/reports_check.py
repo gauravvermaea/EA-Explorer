@@ -678,9 +678,16 @@ def _content(base: str, tokens: dict[str, str], model: str, committed: str, unco
     admin, owner = tokens.get("super-admin", ""), tokens.get("model-admin", "")
     path = f"/api/v1/models/{model}/content/entities"
     try:
-        send(base, "post", path, admin, json.dumps({"entity_type": "ApplicationComponent", "name": committed}).encode())
+        _st, made = send(base, "post", path, admin, json.dumps({"entity_type": "ApplicationComponent", "name": committed}).encode())
+        try:
+            got = json.loads(made)
+        except (TypeError, ValueError):
+            got = None
+        change = got.get("change") if isinstance(got, dict) else None
+        # this change alone: the run's account has others pending (the browser journeys'), and one that clashes held the
+        # whole commit back, so the element was never committed (D1223, the full test of 17 Dec 2026)
         send(base, "post", f"/api/v1/models/{model}/changes/commit", admin,
-             json.dumps({"message": "self-test reports: committed content"}).encode())
+             json.dumps({"message": "self-test reports: committed content", **({"changes": [change]} if change else {})}).encode())
         if owner:
             send(base, "post", path, owner, json.dumps({"entity_type": "ApplicationComponent", "name": uncommitted}).encode())
     except Exception as exc:  # noqa: BLE001 - the checks then say what is missing

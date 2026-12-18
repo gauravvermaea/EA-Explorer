@@ -188,8 +188,21 @@ function Mine({ model, page }) {
   );
 }
 
+// the changes chosen in a set: every change but those left out, so a change that arrives after the page first drew (the
+// list read again) is chosen too, and "Commit all" stays "Commit all" (D1222: the full test of 17 Dec 2026 found it
+// "Commit the 2 chosen" with nothing chosen by hand)
+function useChosen(changes) {
+  const [out, setOut] = useState(() => new Set());
+  const chosen = new Set(changes.filter((c) => !out.has(c.id)).map((c) => c.id));
+  const setChosen = (next) => {
+    const n = typeof next === "function" ? next(chosen) : next;
+    setOut(new Set(changes.filter((c) => !n.has(c.id)).map((c) => c.id)));
+  };
+  return [chosen, setChosen];
+}
+
 function MySet({ model, s, page, busy, note, setNote, message, setMessage, commit, step }) {
-  const [chosen, setChosen] = useState(() => new Set(s.changes.map((c) => c.id)));
+  const [chosen, setChosen] = useChosen(s.changes);
   const ids = s.changes.filter((c) => chosen.has(c.id)).map((c) => c.id);
   const some = ids.length > 0;
   const partial = ids.length < s.changes.length ? ids : null;
@@ -239,7 +252,7 @@ function Requests({ model, page }) {
 }
 
 function RequestSet({ model, s, busy, commit, setInfo }) {
-  const [chosen, setChosen] = useState(() => new Set(s.changes.map((c) => c.id)));
+  const [chosen, setChosen] = useChosen(s.changes);
   const [message, setMessage] = useState("");
   const [ask, setAsk] = useState(null);   // "reject" | "send-back"
   const [note, setNote] = useState("");

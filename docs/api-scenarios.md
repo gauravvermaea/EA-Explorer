@@ -2130,19 +2130,21 @@ The child adds an application related to one it has, and removes another it was 
 | 14 | and removes the old one | `DELETE /api/v1/models/{kid}/content/entities/{kold}` | super-admin | 200, 204 |  |
 | 15 | commit in the child | `POST /api/v1/models/{kid}/changes/commit` `{"message": "self_test_<run>_as126 child"}` | super-admin | 200, 201 |  |
 | 16 | send the child for merge into its parent | `POST /api/v1/models/{kid}/merge-requests?wait=true` `{"note": "self_test_<run>_as126 please merge"}` | super-admin | 200, 201 | keeps {mr} |
-| 17 | merge what is accepted into the parent (one commit, tagged first) | `POST /api/v1/merge-requests/{mr}/merge?wait=true` `{}` | super-admin | 200, 201 |  |
-| 18 | the child's admin closes it: refresh | `POST /api/v1/merge-requests/{mr}/finish?wait=true` `{"choice": "refresh", "note": "self_test_<run>_as126 refresh"}` | super-admin | 200, 201 | after = "refreshed" |
-| 19 | the request is closed | `GET /api/v1/merge-requests/{mr}` | super-admin | 200 | status = "closed" |
-| 20 | the parent holds the new application | `GET /api/v1/models/{own}/entities?type=ApplicationComponent&limit=500` | super-admin | 200 | holds "self_test_<run>_as126 new" |
-| 21 | related to the application it had | `GET /api/v1/models/{own}/entities/{ent}` | super-admin | 200 | holds "self_test_<run>_as126 new" |
-| 22 | the old one is gone from the parent | `GET /api/v1/models/{own}/entities/{old}` | super-admin | 404 |  |
-| 23 | clean-up: unfreeze the child if a step froze it | `POST /api/v1/models/{kid}/unfreeze` | super-admin | 200, 409 |  |
-| 24 | clean-up: commit what is pending | `POST /api/v1/models/{kid}/changes/commit` `{"message": "self_test_<run>_as126 done"}` | super-admin | 200, 201, 409 |  |
-| 25 | clean-up: delete the child, its name typed | `DELETE /api/v1/models/{kid}?confirm=self_test_<run>_as126_child` | super-admin | 200, 204 |  |
-| 26 | clean-up: the child is gone | `GET /api/v1/models/{kid}` | super-admin | 404 |  |
-| 27 | clean-up: commit what is pending (none may be left before a delete) | `POST /api/v1/models/{own}/changes/commit` `{"message": "self_test_<run>_as126 done"}` | super-admin | 200, 201, 409 |  |
-| 28 | clean-up: delete the model, its name typed to confirm | `DELETE /api/v1/models/{own}?confirm=self_test_<run>_as126_model` | super-admin | 200, 204 |  |
-| 29 | clean-up: the model is gone | `GET /api/v1/models/{own}` | super-admin | 404 |  |
+| 17 | the request lists the relationship to make | `GET /api/v1/merge-requests/{mr}` | super-admin | 200 | holds ""kind": "relate"" |
+| 18 | merge what is accepted into the parent (one commit, tagged first) | `POST /api/v1/merge-requests/{mr}/merge?wait=true` `{}` | super-admin | 200, 201 |  |
+| 19 | the child's admin closes it: refresh | `POST /api/v1/merge-requests/{mr}/finish?wait=true` `{"choice": "refresh", "note": "self_test_<run>_as126 refresh"}` | super-admin | 200, 201 | after = "refreshed" |
+| 20 | the request is closed | `GET /api/v1/merge-requests/{mr}` | super-admin | 200 | status = "closed" |
+| 21 | the merge made all it took: nothing failed or left out | `GET /api/v1/merge-requests/{mr}` | super-admin | 200 | does not hold ""failed": [{"; does not hold ""left_out": [{" |
+| 22 | the parent holds the new application | `GET /api/v1/models/{own}/entities?type=ApplicationComponent&limit=500` | super-admin | 200 | holds "self_test_<run>_as126 new" |
+| 23 | related to the application it had | `GET /api/v1/models/{own}/entities/{ent}` | super-admin | 200 | holds "self_test_<run>_as126 new" |
+| 24 | the old one is gone from the parent | `GET /api/v1/models/{own}/entities/{old}` | super-admin | 404 |  |
+| 25 | clean-up: unfreeze the child if a step froze it | `POST /api/v1/models/{kid}/unfreeze` | super-admin | 200, 409 |  |
+| 26 | clean-up: commit what is pending | `POST /api/v1/models/{kid}/changes/commit` `{"message": "self_test_<run>_as126 done"}` | super-admin | 200, 201, 409 |  |
+| 27 | clean-up: delete the child, its name typed | `DELETE /api/v1/models/{kid}?confirm=self_test_<run>_as126_child` | super-admin | 200, 204 |  |
+| 28 | clean-up: the child is gone | `GET /api/v1/models/{kid}` | super-admin | 404 |  |
+| 29 | clean-up: commit what is pending (none may be left before a delete) | `POST /api/v1/models/{own}/changes/commit` `{"message": "self_test_<run>_as126 done"}` | super-admin | 200, 201, 409 |  |
+| 30 | clean-up: delete the model, its name typed to confirm | `DELETE /api/v1/models/{own}?confirm=self_test_<run>_as126_model` | super-admin | 200, 204 |  |
+| 31 | clean-up: the model is gone | `GET /api/v1/models/{own}` | super-admin | 404 |  |
 
 ## AS-127 Model › Merge requests: nothing to merge, sent twice, reviewed by someone with no role, withdrawn (negative)
 
@@ -2328,12 +2330,12 @@ Model › Imports: a delivery accepted, then the same applications delivered aga
 | 4 | add an import source | `POST /api/v1/models/{own}/import-sources` `{"name": "self_test_<run>_as133 CMDB", "values_win": false}` | super-admin | 200, 201 | keeps {src} |
 | 5 | the source reads back as asked | `GET /api/v1/models/{own}/import-sources` | super-admin | 200 | an item with name = "self_test_<run>_as133 CMDB", values_win = false |
 | 6 | deliver the first file | `POST /api/v1/import-sources/{src}/deliveries` (uploads deliveries/good.xlsx) | super-admin | 200, 201, 202 | waits for previewed; keeps {load} |
-| 7 | accept it (committed as the load) | `POST /api/v1/loads/{load}/accept` `{}` | super-admin | 200, 202 | waits for added |
-| 8 | commit the first delivery | `POST /api/v1/models/{own}/changes/commit` `{"message": "self_test_<run>_as133 first delivery"}` | super-admin | 200, 201 |  |
-| 9 | deliver the changed values | `POST /api/v1/import-sources/{src}/deliveries` (uploads deliveries/values-win.xlsx) | super-admin | 200, 201, 202 | waits for previewed; keeps {again} |
-| 10 | the preview changes 1 applications | `GET /api/v1/loads/{again}` | super-admin | 200 | an item with entity_type = "ApplicationComponent", changed = 1 |
-| 11 | accept it (committed as the load) | `POST /api/v1/loads/{again}/accept` `{}` | super-admin | 200, 202 | waits for added |
-| 12 | commit the second delivery | `POST /api/v1/models/{own}/changes/commit` `{"message": "self_test_<run>_as133 second delivery"}` | super-admin | 200, 201 |  |
+| 7 | the preview adds the three applications | `GET /api/v1/loads/{load}` | super-admin | 200 | an item with entity_type = "ApplicationComponent", new = 3 |
+| 8 | accept it (committed as the load) | `POST /api/v1/loads/{load}/accept` `{}` | super-admin | 200, 202 | waits for added |
+| 9 | every row of it was made | `GET /api/v1/loads/{load}` | super-admin | 200 | does not hold "could not be made" |
+| 10 | deliver the changed values | `POST /api/v1/import-sources/{src}/deliveries` (uploads deliveries/values-win.xlsx) | super-admin | 200, 201, 202 | waits for previewed; keeps {again} |
+| 11 | the preview changes 1 applications | `GET /api/v1/loads/{again}` | super-admin | 200 | an item with entity_type = "ApplicationComponent", changed = 1 |
+| 12 | accept it (committed as the load) | `POST /api/v1/loads/{again}/accept` `{}` | super-admin | 200, 202 | waits for added |
 | 13 | the application holds the words expected | `GET /api/v1/models/{own}/entities?type=ApplicationComponent&limit=500` | super-admin | 200 | an item with name = "Self-test data Quote Optimiser", description = "Prices quotes for brokers" |
 | 14 | clean-up: commit what is pending (none may be left before a delete) | `POST /api/v1/models/{own}/changes/commit` `{"message": "self_test_<run>_as133 done"}` | super-admin | 200, 201, 409 |  |
 | 15 | clean-up: delete the model, its name typed to confirm | `DELETE /api/v1/models/{own}?confirm=self_test_<run>_as133_model` | super-admin | 200, 204 |  |
@@ -2351,12 +2353,12 @@ Model › Imports: a delivery accepted, then the same applications delivered aga
 | 4 | add an import source | `POST /api/v1/models/{own}/import-sources` `{"name": "self_test_<run>_as134 CMDB", "values_win": true}` | super-admin | 200, 201 | keeps {src} |
 | 5 | the source reads back as asked | `GET /api/v1/models/{own}/import-sources` | super-admin | 200 | an item with name = "self_test_<run>_as134 CMDB", values_win = true |
 | 6 | deliver the first file | `POST /api/v1/import-sources/{src}/deliveries` (uploads deliveries/good.xlsx) | super-admin | 200, 201, 202 | waits for previewed; keeps {load} |
-| 7 | accept it (committed as the load) | `POST /api/v1/loads/{load}/accept` `{}` | super-admin | 200, 202 | waits for added |
-| 8 | commit the first delivery | `POST /api/v1/models/{own}/changes/commit` `{"message": "self_test_<run>_as134 first delivery"}` | super-admin | 200, 201 |  |
-| 9 | deliver the changed values | `POST /api/v1/import-sources/{src}/deliveries` (uploads deliveries/values-win.xlsx) | super-admin | 200, 201, 202 | waits for previewed; keeps {again} |
-| 10 | the preview changes 3 applications | `GET /api/v1/loads/{again}` | super-admin | 200 | an item with entity_type = "ApplicationComponent", changed = 3 |
-| 11 | accept it (committed as the load) | `POST /api/v1/loads/{again}/accept` `{}` | super-admin | 200, 202 | waits for added |
-| 12 | commit the second delivery | `POST /api/v1/models/{own}/changes/commit` `{"message": "self_test_<run>_as134 second delivery"}` | super-admin | 200, 201 |  |
+| 7 | the preview adds the three applications | `GET /api/v1/loads/{load}` | super-admin | 200 | an item with entity_type = "ApplicationComponent", new = 3 |
+| 8 | accept it (committed as the load) | `POST /api/v1/loads/{load}/accept` `{}` | super-admin | 200, 202 | waits for added |
+| 9 | every row of it was made | `GET /api/v1/loads/{load}` | super-admin | 200 | does not hold "could not be made" |
+| 10 | deliver the changed values | `POST /api/v1/import-sources/{src}/deliveries` (uploads deliveries/values-win.xlsx) | super-admin | 200, 201, 202 | waits for previewed; keeps {again} |
+| 11 | the preview changes 3 applications | `GET /api/v1/loads/{again}` | super-admin | 200 | an item with entity_type = "ApplicationComponent", changed = 3 |
+| 12 | accept it (committed as the load) | `POST /api/v1/loads/{again}/accept` `{}` | super-admin | 200, 202 | waits for added |
 | 13 | the application holds the words expected | `GET /api/v1/models/{own}/entities?type=ApplicationComponent&limit=500` | super-admin | 200 | an item with name = "Self-test data Quote Optimiser", description = "Prices quotes for brokers (from the source)" |
 | 14 | clean-up: commit what is pending (none may be left before a delete) | `POST /api/v1/models/{own}/changes/commit` `{"message": "self_test_<run>_as134 done"}` | super-admin | 200, 201, 409 |  |
 | 15 | clean-up: delete the model, its name typed to confirm | `DELETE /api/v1/models/{own}?confirm=self_test_<run>_as134_model` | super-admin | 200, 204 |  |
@@ -2374,13 +2376,13 @@ The Committer changes a delivered application but has not committed; a delivery 
 | 4 | give the run's committer a role on the model | `POST /api/v1/models/{own}/people` `{"username": "svc-self-test-<run>-committer", "role": "committer"}` | super-admin | 200, 201 |  |
 | 5 | add an import source whose values win | `POST /api/v1/models/{own}/import-sources` `{"name": "self_test_<run>_as135 CMDB", "values_win": true}` | super-admin | 200, 201 | keeps {src} |
 | 6 | deliver the first file | `POST /api/v1/import-sources/{src}/deliveries` (uploads deliveries/good.xlsx) | super-admin | 200, 201, 202 | waits for previewed; keeps {load} |
-| 7 | accept it (committed as the load) | `POST /api/v1/loads/{load}/accept` `{}` | super-admin | 200, 202 | waits for added |
-| 8 | commit the first delivery | `POST /api/v1/models/{own}/changes/commit` `{"message": "self_test_<run>_as135 first delivery"}` | super-admin | 200, 201 |  |
-| 9 | the delivered application | `GET /api/v1/models/{own}/entity-list?type=ApplicationComponent&limit=500` | super-admin | 200 | keeps {ent} |
-| 10 | the Committer changes it (not committed) | `PATCH /api/v1/models/{own}/content/entities/{ent}` `{"description": "the committer's words"}` | committer | 200 |  |
-| 11 | deliver the changed values | `POST /api/v1/import-sources/{src}/deliveries` (uploads deliveries/values-win.xlsx) | super-admin | 200, 201, 202 | waits for previewed; keeps {again} |
-| 12 | accept it (committed as the load) | `POST /api/v1/loads/{again}/accept` `{}` | super-admin | 200, 202 | waits for added |
-| 13 | commit the second delivery | `POST /api/v1/models/{own}/changes/commit` `{"message": "self_test_<run>_as135 second delivery"}` | super-admin | 200, 201 |  |
+| 7 | the preview adds the three applications | `GET /api/v1/loads/{load}` | super-admin | 200 | an item with entity_type = "ApplicationComponent", new = 3 |
+| 8 | accept it (committed as the load) | `POST /api/v1/loads/{load}/accept` `{}` | super-admin | 200, 202 | waits for added |
+| 9 | every row of it was made | `GET /api/v1/loads/{load}` | super-admin | 200 | does not hold "could not be made" |
+| 10 | the delivered application | `GET /api/v1/models/{own}/entity-list?type=ApplicationComponent&limit=500` | super-admin | 200 | keeps {ent} |
+| 11 | the Committer changes it (not committed) | `PATCH /api/v1/models/{own}/content/entities/{ent}` `{"description": "the committer's words"}` | committer | 200 |  |
+| 12 | deliver the changed values | `POST /api/v1/import-sources/{src}/deliveries` (uploads deliveries/values-win.xlsx) | super-admin | 200, 201, 202 | waits for previewed; keeps {again} |
+| 13 | accept it (committed as the load) | `POST /api/v1/loads/{again}/accept` `{}` | super-admin | 200, 202 | waits for added |
 | 14 | the Committer's commit clashes with the delivery's words | `POST /api/v1/models/{own}/changes/commit` `{"message": "self_test_<run>_as135 mine"}` | committer | 409 | holds "(from the source)"; holds "the committer's words"; keeps {chg} |
 | 15 | commit again, the delivery's words kept | `POST /api/v1/models/{own}/changes/commit` `{"message": "self_test_<run>_as135 theirs", "resolutions": {"{chg}": {"fields": {"description": "theirs"}}}}` | committer | 200, 201 |  |
 | 16 | the application holds the delivery's words | `GET /api/v1/models/{own}/entities/{ent}` | super-admin | 200 | description = "Prices quotes for brokers (from the source)" |

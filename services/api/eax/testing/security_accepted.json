@@ -189,6 +189,104 @@
       "reason": "glibc 2.43-2ubuntu2.7 inside draw.io's own image (jgraph/drawio, on a named release, D1139), fixed in 2ubuntu2.8 (the full test of 9 Dec 2026). Not upgraded on top: \"I dont want to do a package upgrade, thats how things drift\" (owner, 9 Dec 2026); taken away when jgraph publishes a release with the fix and draw.io is moved to it. Reviewed every month (owner, 10 Dec 2026, 10:00: \"mark the external ones as accepted and we check on them every month\"; D1142): the date is a few days after the monthly images check (the 1st, D1140); if no fixed release is out by then, the date moves on a month, with the date checked written here.",
       "until": "2027-01-05",
       "by": "owner, 10 Dec 2026, 10:00: \"mark the external ones as accepted and we check on them every month\" (D1142)"
+    },
+    {
+      "id": "CVE-2026-150246",
+      "where": "image drawio",
+      "reason": "login.defs and passwd 1:4.17.4-2ubuntu3 inside draw.io's own image (jgraph/drawio, on a named release, D1139), fixed in 1:4.17.4-2ubuntu3.2 (the full test of 17 Dec 2026). Not upgraded on top: taken away when jgraph publishes a release with the fix and draw.io is moved to it. Reviewed every month (D1142): the date is a few days after the monthly images check (the 1st, D1140); if no fixed release is out by then, the date moves on a month, with the date checked written here.",
+      "until": "2027-01-05",
+      "by": "owner, 18 Dec 2026, 06:18: \"we wont fix the container until new version is released fo draw.io, they need to fix it\" (D1224); the external ones checked every month (D1142)"
+    },
+    {
+      "id": "CVE-2026-97044",
+      "where": "image drawio",
+      "reason": "Go's standard library v1.27.3 inside draw.io's own image (jgraph/drawio, D1139), fixed in Go 1.26.12 and 1.27.5 (the full test of 17 Dec 2026). Taken away when jgraph publishes a release built with the fix and draw.io is moved to it. Reviewed every month (D1142): the date is a few days after the monthly images check (the 1st, D1140); if no fixed release is out by then, the date moves on a month, with the date checked written here.",
+      "until": "2027-01-05",
+      "by": "owner, 18 Dec 2026, 06:18: \"we wont fix the container until new version is released fo draw.io, they need to fix it\" (D1224); the external ones checked every month (D1142)"
+    },
+    {
+      "id": "CVE-2026-97047",
+      "where": "image drawio",
+      "reason": "Go's standard library v1.27.3 inside draw.io's own image (jgraph/drawio, D1139), fixed in Go 1.26.12 and 1.27.5 (the full test of 17 Dec 2026). Taken away when jgraph publishes a release built with the fix and draw.io is moved to it. Reviewed every month (D1142): the date is a few days after the monthly images check (the 1st, D1140); if no fixed release is out by then, the date moves on a month, with the date checked written here.",
+      "until": "2027-01-05",
+      "by": "owner, 18 Dec 2026, 06:18: \"we wont fix the container until new version is released fo draw.io, they need to fix it\" (D1224); the external ones checked every month (D1142)"
+    },
+    {
+      "id": "CVE-2026-97048",
+      "where": "image drawio",
+      "reason": "Go's standard library v1.27.3 inside draw.io's own image (jgraph/drawio, D1139), fixed in Go 1.26.12 and 1.27.5 (the full test of 17 Dec 2026). Taken away when jgraph publishes a release built with the fix and draw.io is moved to it. Reviewed every month (D1142): the date is a few days after the monthly images check (the 1st, D1140); if no fixed release is out by then, the date moves on a month, with the date checked written here.",
+      "until": "2027-01-05",
+      "by": "owner, 18 Dec 2026, 06:18: \"we wont fix the container until new version is released fo draw.io, they need to fix it\" (D1224); the external ones checked every month (D1142)"
+    },
+    {
+      "id": "CVE-2026-97049",
+      "where": "image drawio",
+      "reason": "Go's standard library v1.27.3 inside draw.io's own image (jgraph/drawio, D1139), fixed in Go 1.26.12 and 1.27.5 (the full test of 17 Dec 2026). Taken away when jgraph publishes a release built with the fix and draw.io is moved to it. Reviewed every month (D1142): the date is a few days after the monthly images check (the 1st, D1140); if no fixed release is out by then, the date moves on a month, with the date checked written here.",
+      "until": "2027-01-05",
+      "by": "owner, 18 Dec 2026, 06:18: \"we wont fix the container until new version is released fo draw.io, they need to fix it\" (D1224); the external ones checked every month (D1142)"
+    },
+    {
+      "id": "CVE-2026-97050",
+      "where": "image drawio",
+      "reason": "Go's standard library v1.27.3 inside draw.io's own image (jgraph/drawio, D1139), fixed in Go 1.26.12 and 1.27.5 (the full test of 17 Dec 2026). Taken away when jgraph publishes a release built with the fix and draw.io is moved to it. Reviewed every month (D1142): the date is a few days after the monthly images check (the 1st, D1140); if no fixed release is out by then, the date moves on a month, with the date checked written here.",
+      "until": "2027-01-05",
+      "by": "owner, 18 Dec 2026, 06:18: \"we wont fix the container until new version is released fo draw.io, they need to fix it\" (D1224); the external ones checked every month (D1142)"
+    },
+    {
+      "id": "CVE-2026-97053",
+      "where": "image drawio",
+      "reason": "Go's standard library v1.27.3 inside draw.io's own image (jgraph/drawio, D1139), fixed in Go 1.26.12 and 1.27.5 (the full test of 17 Dec 2026). Taken away when jgraph publishes a release built with the fix and draw.io is moved to it. Reviewed every month (D1142): the date is a few days after the monthly images check (the 1st, D1140); if no fixed release is out by then, the date moves on a month, with the date checked written here.",
+      "until": "2027-01-05",
+      "by": "owner, 18 Dec 2026, 06:18: \"we wont fix the container until new version is released fo draw.io, they need to fix it\" (D1224); the external ones checked every month (D1142)"
+    },
+    {
+      "id": "CVE-2026-97044",
+      "where": "image ops",
+      "reason": "Inside Docker's own command-line and plug-ins of the ops image (docker:29-cli): Go's standard library v1.27.4 and golang.org/x/net 0.60.0 and 0.62.0, fixed in Go 1.27.5 and golang.org/x/net 0.64.0 (the full test of 17 Dec 2026). The ops helper's own code is Python; these are Docker's binaries, which nothing of ours can change. To take away when docker:29-cli carries the fix; a clean rebuild picks it up. Reviewed every month (D1142): the date is a few days after the monthly images check (the 1st, D1140); if no fixed release is out by then, the date moves on a month, with the date checked written here.",
+      "until": "2027-01-05",
+      "by": "owner, 18 Dec 2026, 06:18: \"we wont fix the container until new version is released fo draw.io, they need to fix it\" (D1224); the external ones checked every month (D1142)"
+    },
+    {
+      "id": "CVE-2026-97047",
+      "where": "image ops",
+      "reason": "Inside Docker's own command-line and plug-ins of the ops image (docker:29-cli): Go's standard library v1.27.4 and golang.org/x/net 0.60.0 and 0.62.0, fixed in Go 1.27.5 and golang.org/x/net 0.64.0 (the full test of 17 Dec 2026). The ops helper's own code is Python; these are Docker's binaries, which nothing of ours can change. To take away when docker:29-cli carries the fix; a clean rebuild picks it up. Reviewed every month (D1142): the date is a few days after the monthly images check (the 1st, D1140); if no fixed release is out by then, the date moves on a month, with the date checked written here.",
+      "until": "2027-01-05",
+      "by": "owner, 18 Dec 2026, 06:18: \"we wont fix the container until new version is released fo draw.io, they need to fix it\" (D1224); the external ones checked every month (D1142)"
+    },
+    {
+      "id": "CVE-2026-97048",
+      "where": "image ops",
+      "reason": "Inside Docker's own command-line and plug-ins of the ops image (docker:29-cli): Go's standard library v1.27.4, fixed in Go 1.27.5 (the full test of 17 Dec 2026). The ops helper's own code is Python; these are Docker's binaries, which nothing of ours can change. To take away when docker:29-cli carries the fix; a clean rebuild picks it up. Reviewed every month (D1142): the date is a few days after the monthly images check (the 1st, D1140); if no fixed release is out by then, the date moves on a month, with the date checked written here.",
+      "until": "2027-01-05",
+      "by": "owner, 18 Dec 2026, 06:18: \"we wont fix the container until new version is released fo draw.io, they need to fix it\" (D1224); the external ones checked every month (D1142)"
+    },
+    {
+      "id": "CVE-2026-97049",
+      "where": "image ops",
+      "reason": "Inside Docker's own command-line and plug-ins of the ops image (docker:29-cli): Go's standard library v1.27.4, fixed in Go 1.27.5 (the full test of 17 Dec 2026). The ops helper's own code is Python; these are Docker's binaries, which nothing of ours can change. To take away when docker:29-cli carries the fix; a clean rebuild picks it up. Reviewed every month (D1142): the date is a few days after the monthly images check (the 1st, D1140); if no fixed release is out by then, the date moves on a month, with the date checked written here.",
+      "until": "2027-01-05",
+      "by": "owner, 18 Dec 2026, 06:18: \"we wont fix the container until new version is released fo draw.io, they need to fix it\" (D1224); the external ones checked every month (D1142)"
+    },
+    {
+      "id": "CVE-2026-97050",
+      "where": "image ops",
+      "reason": "Inside Docker's own command-line and plug-ins of the ops image (docker:29-cli): Go's standard library v1.27.4, fixed in Go 1.27.5 (the full test of 17 Dec 2026). The ops helper's own code is Python; these are Docker's binaries, which nothing of ours can change. To take away when docker:29-cli carries the fix; a clean rebuild picks it up. Reviewed every month (D1142): the date is a few days after the monthly images check (the 1st, D1140); if no fixed release is out by then, the date moves on a month, with the date checked written here.",
+      "until": "2027-01-05",
+      "by": "owner, 18 Dec 2026, 06:18: \"we wont fix the container until new version is released fo draw.io, they need to fix it\" (D1224); the external ones checked every month (D1142)"
+    },
+    {
+      "id": "CVE-2026-97053",
+      "where": "image ops",
+      "reason": "Inside Docker's own command-line and plug-ins of the ops image (docker:29-cli): Go's standard library v1.27.4, fixed in Go 1.27.5 (the full test of 17 Dec 2026). The ops helper's own code is Python; these are Docker's binaries, which nothing of ours can change. To take away when docker:29-cli carries the fix; a clean rebuild picks it up. Reviewed every month (D1142): the date is a few days after the monthly images check (the 1st, D1140); if no fixed release is out by then, the date moves on a month, with the date checked written here.",
+      "until": "2027-01-05",
+      "by": "owner, 18 Dec 2026, 06:18: \"we wont fix the container until new version is released fo draw.io, they need to fix it\" (D1224); the external ones checked every month (D1142)"
+    },
+    {
+      "id": "semgrep:python.lang.security.audit.dangerous-subprocess-use-tainted-env-args.dangerous-subprocess-use-tainted-env-args",
+      "where": "services/ops/ops.py",
+      "reason": "Semgrep (a rule new in its 9 Dec 2026 image; the code is from 25 Nov): the restore runs restore.sh in the backup container with a list of arguments and no shell, and the databases and files named are only those the backup's own manifest lists (ops.py _restore_steps); the backup's folder is the backups folder's own. No command can be put in. To be looked at again by the date.",
+      "until": "2027-06-18",
+      "by": "D1224 (the full test of 17 Dec 2026): a finding in our own code that cannot be used, accepted as in D835"
     }
   ]
 }

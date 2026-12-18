@@ -110,7 +110,10 @@ export default function Grid({
     return list;
   }, [items, filter, sort, cols, columns]);
 
-  const changed = items.filter((it) => it.deleted || it.isNew || columns.some((c) => !c.readOnly && show(it.cur[c.key]) !== show(it.orig[c.key])));
+  // a new row nothing was typed into (Enter below the last row starts one) is not a change: never saved, never refused
+  // for having no name (D1222)
+  const blankNew = (it) => it.isNew && !it.deleted && columns.every((c) => show(it.cur[c.key]) === "");
+  const changed = items.filter((it) => !blankNew(it) && (it.deleted || it.isNew || columns.some((c) => !c.readOnly && show(it.cur[c.key]) !== show(it.orig[c.key]))));
   const dirtyCount = changed.filter((it) => !(it.isNew && it.deleted)).length;
   const editable = (c, it) => canEdit && !c.readOnly && !(c.createOnly && !it.isNew) && !it.deleted;
 
@@ -340,7 +343,7 @@ export default function Grid({
     setItems((list) => list.filter((x) => !(x.key === key && x.isNew)).map((x) => (x.key === key ? { ...x, cur: { ...x.orig }, deleted: false, error: "" } : x)));
     setEditing(null);
   }
-  const rowDirty = (it) => it.isNew || it.deleted || columns.some((c) => !c.readOnly && show(it.cur[c.key]) !== show(it.orig[c.key]));
+  const rowDirty = (it) => (it.isNew && !blankNew(it)) || it.deleted || columns.some((c) => !c.readOnly && show(it.cur[c.key]) !== show(it.orig[c.key]));
 
   // only the rows in view are drawn
   const viewportH = scroller.current?.clientHeight || 600;

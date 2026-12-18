@@ -92,7 +92,7 @@ in draw.io); System Admin › Estate draws them for the running installation.
 | drawio | `eaexplorer/drawio:dev` | frontend | - | - |
 | reports-init (runs once at start) | `eaexplorer/superset:dev` | backend | - | ./deploy/superset → /app/eax, eax-rendered → /rendered, eax-superset-home → /app/superset_home |
 | reports | `eaexplorer/superset:dev` | frontend, backend | - | ./deploy/superset → /app/eax, eax-rendered → /rendered, eax-superset-home → /app/superset_home |
-| dms | `mayanedms/mayanedms:s4` | frontend, backend | - | eax-docs → /var/lib/mayan, ./deploy/secrets → /eax-secrets |
+| dms | `mayanedms/mayanedms:s4` | frontend, backend | - | eax-docs → /var/lib/mayan, ./deploy/secrets → /eax-secrets, ./work/dms → /eax-dms |
 
 The backend and terminal networks are internal: nothing on them is reachable from outside but through the
 front door. Each database can live on a server of its own (docs/databases.md).

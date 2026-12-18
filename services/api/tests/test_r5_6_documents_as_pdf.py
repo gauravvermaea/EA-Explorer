@@ -10,6 +10,19 @@ sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 API = Path(__file__).resolve().parents[1]
 REPO = API.parents[1]
 LINES = 1500                       # the start of a long document made into a PDF (D1168)
+CHARS = 120_000                    # and at most this much of it (D1230: decisions.md is under 1500 lines, of very long
+                                   # rows; whole, it passed the five-minute limit again on 18 Dec 2026)
+
+
+def _start(text: str) -> str:
+    """A document's first LINES lines, stopping at the line that would pass CHARS (whole lines only)."""
+    out, n = [], 0
+    for line in text.splitlines()[:LINES]:
+        n += len(line) + 1
+        if out and n > CHARS:
+            break
+        out.append(line)
+    return "\n".join(out)
 
 
 def test_the_two_drills_are_documents_under_operations():
@@ -43,7 +56,7 @@ def test_the_drills_make_a_pdf_and_any_document_could():
         t = p.read_text(encoding="utf-8")
         # a long document from its start (D1168: decisions.md, near 1 MB, took over five minutes on its own and the dev
         # check of 12 Dec 2026 ended "tests: exit 139" at this test's time limit); every kind of block is in the start
-        t = "\n".join(t.splitlines()[:LINES])
+        t = _start(t)
         out = doc_pdf.pdf(D._title(t, k), t, "5.6.0", plain=k == "command-line-help")
         assert out.startswith(b"%PDF"), k
 

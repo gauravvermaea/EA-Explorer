@@ -789,6 +789,90 @@ class Servers(MethodView):
         return _ops("POST", "/servers", {"count": count, "by": g.user.username}, timeout=30)
 
 
+@blp.route("/admin/documents-workers")
+class DocumentsWorkers(MethodView):
+    """/api/v1/admin/documents-workers: GET Documents' (Mayan's) processes: its web workers and the processes of each of
+    its background workers A, B and C (0: one per CPU core), as the config file asks, and the CPU cores (D1228); PUT
+    {web: 1 to 16, workers: 0 to 16}: kept in the config file (a dated copy first) and Documents restarted with them."""
+    @blp.doc(security=SECURITY)
+    @blp.response(200, Free)
+    @require_auth("system.operate")
+    def get(self):
+        """Documents' processes: web workers and each background worker's processes, and the CPU cores (D1228; Super and
+        IT Admins)"""
+        return _ops("GET", "/documents-workers")
+
+    @blp.doc(security=SECURITY)
+    @blp.arguments(FreeIn)
+    @blp.response(200, Free)
+    @require_auth("system.operate")
+    def put(self, data):
+        """Documents' processes {web: 1 to 16, workers: 0 to 16 (0: one per CPU core)}: kept in the config file (a dated
+        copy first), then Documents restarts with them, about a minute (D1228; Super and IT Admins)"""
+        try:
+            web, workers = int((data or {}).get("web")), int((data or {}).get("workers"))
+        except (TypeError, ValueError):
+            abort(400, message="Check what was sent: web and workers are whole numbers.")
+        with get_engine().connect() as conn, conn.begin():
+            audit.record(conn, actor=g.user.username, action="system.documents_workers", object_type="system",
+                         object_id="dms", details={"web": web, "workers": workers})
+        return _ops("POST", "/documents-workers", {"web": web, "workers": workers, "by": g.user.username}, timeout=30)
+
+
+def database_memory_now(conn) -> dict:
+    """What the database runs with now, in MB, and how often a read was found in its cache (D1229): the repository's
+    tables, since the database last started."""
+    sb, ecs = conn.execute(text("SELECT pg_size_bytes(current_setting('shared_buffers')), "
+                                "pg_size_bytes(current_setting('effective_cache_size'))")).one()
+    hit = conn.execute(text("""SELECT sum(heap_blks_hit), sum(heap_blks_hit) + sum(heap_blks_read)
+                                 FROM pg_statio_user_tables""")).one()
+    rate = round(100 * float(hit[0]) / float(hit[1]), 1) if hit[1] else None
+    return {"shared_buffers_mb": int(sb) // 1048576, "effective_cache_size_mb": int(ecs) // 1048576, "cache_hit_percent": rate}
+
+
+@blp.route("/admin/database-memory")
+class DatabaseMemory(MethodView):
+    """/api/v1/admin/database-memory: GET the database's cache memory (D1229): shared_buffers and effective_cache_size as
+    the config file asks and as the database runs now, its cache hit rate and the machine's memory; PUT
+    {shared_buffers_mb, effective_cache_size_mb}: kept in the config file (a dated copy first) and the database restarted."""
+    @blp.doc(security=SECURITY)
+    @blp.response(200, Free)
+    @require_auth("system.operate")
+    def get(self):
+        """The database's cache memory: as the config file asks, as it runs now, and its cache hit rate (D1229; Super and IT
+        Admins)"""
+        out = _ops("GET", "/database-memory")
+        try:
+            with get_engine().connect() as conn:
+                out["now"] = database_memory_now(conn)
+        except Exception as exc:  # noqa: BLE001 - restarting: the page says so and asks again
+            out["now"] = None
+            out["now_error"] = str(exc).splitlines()[0][:200] if str(exc) else type(exc).__name__
+        return out
+
+    @blp.doc(security=SECURITY)
+    @blp.arguments(FreeIn)
+    @blp.response(200, Free)
+    @require_auth("system.operate")
+    def put(self, data):
+        """The database's cache memory {shared_buffers_mb, effective_cache_size_mb}: kept in the config file (a dated copy
+        first), then the database restarts with them, under a minute (D1229; Super and IT Admins). Refused while a
+        self-test runs"""
+        from .. import test_lock
+        try:
+            shared = int((data or {}).get("shared_buffers_mb"))
+            effective = int((data or {}).get("effective_cache_size_mb"))
+        except (TypeError, ValueError):
+            abort(400, message="Check what was sent: shared_buffers_mb and effective_cache_size_mb are whole numbers (MB).")
+        with get_engine().connect() as conn, conn.begin():
+            if test_lock.active(conn):
+                abort(409, message="A self-test is running: restarting the database now would break it. Try again when it ends.")
+            audit.record(conn, actor=g.user.username, action="system.database_memory", object_type="system",
+                         object_id="db", details={"shared_buffers_mb": shared, "effective_cache_size_mb": effective})
+        return _ops("POST", "/database-memory", {"shared_buffers_mb": shared, "effective_cache_size_mb": effective,
+                                                 "by": g.user.username}, timeout=30)
+
+
 @blp.route("/admin/config-file")
 class ConfigFile(MethodView):
     """/api/v1/admin/config-file: GET the config file (work/eaexplorer.env), or one dated copy of it (?name=), as it

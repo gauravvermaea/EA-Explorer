@@ -48,6 +48,10 @@ restarts the system from the administration console. It talks to the Docker engi
   GET  /restore/active          on port 8091, no token: whether a restore runs (the screens' lock page, D227)
   GET  /restore/<id>?token=     on port 8091: a restore's status and log for whoever started it, while the API is down
   GET  /servers                 the API and job servers (copies of the api container) and how many are wanted (D249)
+  GET  /documents-workers       Documents' (Mayan's) processes: its web workers and each background worker's processes (D1228)
+  POST /documents-workers       {web, workers, by}: kept in the config file (a dated copy first), Documents restarted with them
+  GET  /database-memory         the database's cache memory (shared_buffers, effective_cache_size) as the config file asks (D1229)
+  POST /database-memory         {shared_buffers_mb, effective_cache_size_mb, by}: config file (a dated copy first), database restarted
   POST /servers                 {count, by}: run that many (1 to 16): copies of the first are added, or the highest-numbered
                                 stopped (their jobs finish first) and removed; the number is written to the config file
   GET  /scaling                 the scaling rules, the load seen and the decisions (phase 36.3, D526; scaling.py)
@@ -357,6 +361,165 @@ def _write(lines: list[str]) -> None:
         f.write("\n".join(lines) + "\n")
         f.truncate()
     write_services_file(lines)
+    write_dms_workers_file(lines)
+    write_db_memory_file(lines)
+
+
+# ---------------------------------------------------------------- Documents' processes (D1228)
+# owner, 18 Dec 2026, 07:12: "The DMS uses only one process on laptop, how will we increase the same in production ... Can
+# we have a number of process configurable on Mayan on the dashboard under the jobs". The config file keeps them; the
+# file work/dms/workers.env carries them to Documents' start (deploy/secrets/mayan-start.sh), so a restart applies them.
+DMS_WEB_KEY, DMS_WORKERS_KEY = "EAX_MAYAN_WEB_WORKERS", "EAX_MAYAN_WORKER_CONCURRENCY"
+DMS_MAX = 16
+DMS_FILE = os.path.join(WORK, "dms", "workers.env")
+
+
+def dms_workers(lines: list[str] | None = None) -> dict:
+    """Documents' processes as the config file asks: web workers (1 to 16) and each background worker's processes (0: one
+    per CPU core, Mayan's own way; 1 to 16); None where the file does not say (then the compose file's own)."""
+    v = _values(lines if lines is not None else _read_config())
+
+    def num(key: str, low: int) -> int | None:
+        try:
+            n = int(v.get(key, ""))
+        except ValueError:
+            return None
+        return n if low <= n <= DMS_MAX else None
+    return {"web": num(DMS_WEB_KEY, 1), "workers": num(DMS_WORKERS_KEY, 0), "cpus": os.cpu_count() or 0, "max": DMS_MAX}
+
+
+def write_dms_workers_file(lines: list[str] | None = None) -> None:
+    """work/dms/workers.env: the two numbers only (no secrets), read by Documents as it starts."""
+    d = dms_workers(lines)
+    body = "# Written by EA Explorer from eaexplorer.env: Documents' processes (D1228). Do not edit; change eaexplorer.env.\n"
+    body += "".join(f"{k}={n}\n" for k, n in ((DMS_WEB_KEY, d["web"]), (DMS_WORKERS_KEY, d["workers"])) if n is not None)
+    os.makedirs(os.path.dirname(DMS_FILE), exist_ok=True)
+    with open(DMS_FILE, "w", encoding="utf-8", newline="\n") as f:
+        f.write(body)
+    os.chmod(DMS_FILE, 0o644)
+
+
+def set_dms_workers(lines: list[str], web: int, workers: int) -> list[str]:
+    """The config file's lines with Documents' processes set (added, with what they are, when not there yet)."""
+    out, seen = [], set()
+    for line in lines:
+        m = re.match(rf"^\s*({DMS_WEB_KEY}|{DMS_WORKERS_KEY})\s*=", line)
+        if m:
+            seen.add(m.group(1))
+            out.append(f"{m.group(1)}={web if m.group(1) == DMS_WEB_KEY else workers}")
+        else:
+            out.append(line)
+    missing = [k for k in (DMS_WEB_KEY, DMS_WORKERS_KEY) if k not in seen]
+    if missing:
+        out += ["", "# ---- Documents (Mayan): its web workers, and the processes of each of its background workers A, B and C (0 = one",
+                "# per CPU core). Set on System Admin > Jobs (D1228)."]
+        out += [f"{k}={web if k == DMS_WEB_KEY else workers}" for k in missing]
+    return out
+
+
+def restart_dms() -> list[str]:
+    """Documents restarted, so its start reads the processes again (a document being worked on is picked up again)."""
+    c = _container("dms")
+    if not c:
+        raise RuntimeError("No Documents container yet: run eax up once to create it; the numbers are saved.")
+    if c["state"] != "running":
+        return ["Documents is not running: the numbers apply when it starts"]
+    docker("restart", "--time", "60", c["id"], timeout=240)
+    return [f"restarted {c['name']}"]
+
+
+# ---------------------------------------------------------------- the database's cache memory (D1229)
+# owner, 18 Dec 2026, 11:20: "Put these in container config page for DB cache and set from there". The config file keeps
+# them; work/db/memory.env carries them to the database's start (deploy/postgres/start/db-start.sh), so a restart applies
+# them. Not set (a laptop, Lite, the Lab): PostgreSQL's own defaults, as always.
+DB_SB_KEY, DB_ECS_KEY = "EAX_DB_SHARED_BUFFERS_MB", "EAX_DB_EFFECTIVE_CACHE_SIZE_MB"
+DB_RANGE = {DB_SB_KEY: (128, 65536), DB_ECS_KEY: (128, 262144)}
+DB_DEFAULTS = {DB_SB_KEY: 128, DB_ECS_KEY: 4096}      # PostgreSQL's own, when the config file says nothing
+DB_FILE = os.path.join(WORK, "db", "memory.env")
+
+
+def _memory_mb() -> int:
+    """This machine's memory in MB (0 when it cannot be read)."""
+    try:
+        return int(os.sysconf("SC_PAGE_SIZE") * os.sysconf("SC_PHYS_PAGES") / 1048576)
+    except (ValueError, OSError, AttributeError):
+        return 0
+
+
+def db_memory(lines: list[str] | None = None) -> dict:
+    """The database's cache memory as the config file asks, in MB: None where it does not say (PostgreSQL's own default
+    then, given as default_*). Whether the database here is EA Explorer's own (not the customer's server, D750)."""
+    v = _values(lines if lines is not None else _read_config())
+
+    def num(key: str) -> int | None:
+        try:
+            n = int(v.get(key, ""))
+        except ValueError:
+            return None
+        low, high = DB_RANGE[key]
+        return n if low <= n <= high else None
+    extra = [x.strip() for x in v.get("EAX_COMPOSE_EXTRA", "").split(",")]
+    return {"shared_buffers_mb": num(DB_SB_KEY), "effective_cache_size_mb": num(DB_ECS_KEY),
+            "default_shared_buffers_mb": DB_DEFAULTS[DB_SB_KEY], "default_effective_cache_size_mb": DB_DEFAULTS[DB_ECS_KEY],
+            "range": {"shared_buffers_mb": list(DB_RANGE[DB_SB_KEY]), "effective_cache_size_mb": list(DB_RANGE[DB_ECS_KEY])},
+            "memory_mb": _memory_mb(), "own_database": "external-db" not in extra}
+
+
+def write_db_memory_file(lines: list[str] | None = None) -> None:
+    """work/db/memory.env: the two numbers only (no secrets), read by the database as it starts."""
+    d = db_memory(lines)
+    body = "# Written by EA Explorer from eaexplorer.env: the database's cache memory (D1229). Do not edit; change eaexplorer.env.\n"
+    body += "".join(f"{k}={n}\n" for k, n in ((DB_SB_KEY, d["shared_buffers_mb"]), (DB_ECS_KEY, d["effective_cache_size_mb"]))
+                    if n is not None)
+    os.makedirs(os.path.dirname(DB_FILE), exist_ok=True)
+    with open(DB_FILE, "w", encoding="utf-8", newline="\n") as f:
+        f.write(body)
+    os.chmod(DB_FILE, 0o644)
+
+
+def set_db_memory(lines: list[str], shared: int, effective: int) -> list[str]:
+    """The config file's lines with the database's cache memory set (added, with what it is, when not there yet)."""
+    want = {DB_SB_KEY: shared, DB_ECS_KEY: effective}
+    out, seen = [], set()
+    for line in lines:
+        m = re.match(rf"^\s*({DB_SB_KEY}|{DB_ECS_KEY})\s*=", line)
+        if m:
+            seen.add(m.group(1))
+            out.append(f"{m.group(1)}={want[m.group(1)]}")
+        else:
+            out.append(line)
+    missing = [k for k in (DB_SB_KEY, DB_ECS_KEY) if k not in seen]
+    if missing:
+        out += ["", "# ---- The database's cache memory, in MB: shared_buffers (PostgreSQL's own cache) and effective_cache_size",
+                "# (what it may count on being cached). Set on System Admin > Health and monitoring > Containers (D1229)."]
+        out += [f"{k}={want[k]}" for k in missing]
+    return out
+
+
+def db_memory_problem(shared: int, effective: int, memory_mb: int) -> str:
+    """Why these numbers cannot be used, or "" when they can."""
+    lo, hi = DB_RANGE[DB_SB_KEY]
+    if not lo <= shared <= hi:
+        return f"shared_buffers: between {lo} and {hi} MB."
+    lo, hi = DB_RANGE[DB_ECS_KEY]
+    if not lo <= effective <= hi:
+        return f"effective_cache_size: between {lo} and {hi} MB."
+    if effective < shared:
+        return "effective_cache_size counts shared_buffers in it: make it at least as large."
+    if memory_mb and shared > memory_mb // 2:
+        return f"shared_buffers of {shared} MB is more than half of this machine's {memory_mb} MB: too little left for the rest."
+    return ""
+
+
+def restart_db() -> list[str]:
+    """The database restarted, so its start reads the cache memory again (the services connect again by themselves)."""
+    c = _container("db")
+    if not c:
+        raise RuntimeError("No database container here: run eax up once to create it; the numbers are saved.")
+    if c["state"] != "running":
+        return ["The database is not running: the numbers apply when it starts"]
+    docker("restart", "--time", "60", c["id"], timeout=240)
+    return [f"restarted {c['name']}"]
 
 
 def write_services_file(lines: list[str] | None = None) -> None:
@@ -2515,6 +2678,20 @@ class Handler(BaseHTTPRequestHandler):
                 return self._send(200, secrets_report())
             except Exception as exc:  # noqa: BLE001
                 return self._send(500, {"message": str(exc)[:300]})
+        if self.path == "/documents-workers":
+            try:
+                c = _container("dms")
+                return self._send(200, {**dms_workers(), "state": c["state"] if c else "", "busy": busy("dms-workers"),
+                                        "job": jobs.get("dms-workers")})
+            except Exception as exc:  # noqa: BLE001
+                return self._send(500, {"message": str(exc)})
+        if self.path == "/database-memory":
+            try:
+                c = _container("db")
+                return self._send(200, {**db_memory(), "state": c["state"] if c else "", "busy": busy("db-memory"),
+                                        "job": jobs.get("db-memory")})
+            except Exception as exc:  # noqa: BLE001
+                return self._send(500, {"message": str(exc)})
         if self.path == "/servers":
             try:
                 return self._send(200, {"servers": api_servers(), "wanted": servers_wanted(), "max": MAX_SERVERS,
@@ -2924,6 +3101,66 @@ class Handler(BaseHTTPRequestHandler):
             return self._send(200, {"removed": cleanup_infra(int(self._body().get("keep") or 7))})
         if self.path == "/terminal/sessions/ack":
             return self._send(200, {"forgotten": terminal_ack([str(i) for i in self._body().get("ids") or []])})
+        if self.path == "/documents-workers":
+            b = self._body()
+            try:
+                web, workers = int(b.get("web")), int(b.get("workers"))
+            except (TypeError, ValueError):
+                return self._send(400, {"message": "web and workers are whole numbers."})
+            if not 1 <= web <= DMS_MAX:
+                return self._send(400, {"message": f"Web workers: between 1 and {DMS_MAX}."})
+            if not 0 <= workers <= DMS_MAX:
+                return self._send(400, {"message": f"Background processes: between 0 (one per CPU core) and {DMS_MAX}."})
+            if busy("dms-workers") or busy("dms") or busy("config"):
+                return self._send(409, {"message": "Still applying a change to Documents. Try again in a moment."})
+            by = str(b.get("by") or "console")
+            try:
+                with config_lock:
+                    now = dms_workers()
+                    saved = None
+                    if (now["web"], now["workers"]) != (web, workers):
+                        saved = copy_config(by, f"documents-{web}-web-{workers}-workers")
+                        _write(set_dms_workers(_read_config(), web, workers))
+                    else:
+                        write_dms_workers_file()
+            except OSError as exc:
+                return self._send(500, {"message": f"Could not write the config file: {exc}"})
+            _in_background("dms-workers", f"Documents: {web} web worker(s), {workers or 'one per CPU core'} per background worker",
+                           restart_dms)
+            return self._send(202, {"web": web, "workers": workers, "saved_first": saved,
+                                    "message": f"Documents: {web} web worker(s) and {workers or 'one per CPU core'} process(es) for each "
+                                               "background worker; it is restarting with them (about a minute; a document being "
+                                               "worked on is picked up again)."})
+        if self.path == "/database-memory":
+            b = self._body()
+            try:
+                shared, effective = int(b.get("shared_buffers_mb")), int(b.get("effective_cache_size_mb"))
+            except (TypeError, ValueError):
+                return self._send(400, {"message": "shared_buffers_mb and effective_cache_size_mb are whole numbers (MB)."})
+            now = db_memory()
+            if not now["own_database"]:
+                return self._send(409, {"message": "The database is your own server (EAX_COMPOSE_EXTRA=external-db): its memory is set there."})
+            why = db_memory_problem(shared, effective, now["memory_mb"])
+            if why:
+                return self._send(400, {"message": why})
+            if busy("db-memory") or busy("config") or busy("servers"):
+                return self._send(409, {"message": "Still applying a change. Try again in a moment."})
+            by = str(b.get("by") or "console")
+            try:
+                with config_lock:
+                    saved = None
+                    if (now["shared_buffers_mb"], now["effective_cache_size_mb"]) != (shared, effective):
+                        saved = copy_config(by, f"database-{shared}mb-cache")
+                        _write(set_db_memory(_read_config(), shared, effective))
+                    else:
+                        write_db_memory_file()
+            except OSError as exc:
+                return self._send(500, {"message": f"Could not write the config file: {exc}"})
+            _in_background("db-memory", f"The database: shared_buffers {shared} MB, effective_cache_size {effective} MB", restart_db)
+            return self._send(202, {"shared_buffers_mb": shared, "effective_cache_size_mb": effective, "saved_first": saved,
+                                    "message": f"The database: shared_buffers {shared} MB and effective_cache_size {effective} MB; "
+                                               "it is restarting with them (under a minute; the screens and services connect again "
+                                               "by themselves)."})
         if self.path == "/servers":
             b = self._body()
             try:
@@ -3286,6 +3523,14 @@ if __name__ == "__main__":
         write_services_file()
     except OSError as exc:
         print(f"ops: could not write services.env ({exc})", flush=True)
+    try:
+        write_dms_workers_file()
+    except OSError as exc:
+        print(f"ops: could not write dms/workers.env ({exc})", flush=True)
+    try:
+        write_db_memory_file()
+    except OSError as exc:
+        print(f"ops: could not write db/memory.env ({exc})", flush=True)
     try:
         recover_after_restart()
     except OSError as exc:

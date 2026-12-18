@@ -208,6 +208,18 @@ def hide_secrets(line: str) -> str:
 
 
 # ---------------------------------------------------------------- running programs
+_CLOCK = re.compile(r"^\d\d:\d\d:\d\d ")
+
+
+def stamped(line: str, now: datetime | None = None) -> str:
+    """A program's line as shown on screen: the date and time it came, to the second, on this machine's clock (owner,
+    18 Dec 2026, 06:28: "can we have a time stamp before them? Date and time to seconds?", D1225). A line that starts
+    with the test runner's own time (HH:MM:SS, the server's clock) shows this one instead; an empty line stays empty."""
+    if not line.strip():
+        return line
+    return f"{(now or datetime.now()).strftime('%Y-%m-%d %H:%M:%S')}  {_CLOCK.sub('', line, count=1)}"
+
+
 def run_logged(args: list[str], quiet: bool = False, mask: bool = False) -> int:
     """Runs a program; every output line goes to the console (unless quiet) and to the log; returns its exit code."""
     log_only("")
@@ -226,7 +238,7 @@ def run_logged(args: list[str], quiet: bool = False, mask: bool = False) -> int:
         if mask:
             line = hide_secrets(line)
         if not quiet:
-            print(line, flush=True)
+            print(stamped(line), flush=True)
         log_only(line)
     code = p.wait()
     log_only(f"< exit {code}")

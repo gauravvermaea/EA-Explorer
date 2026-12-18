@@ -404,11 +404,12 @@ def _reports_suite(r: Run, tokens: dict[str, str], ids: dict[str, str]) -> None:
     """Every report in Reports (reports_check.py, R4.1): Keycloak test users for the run, each signed in to Reports in
     Chromium; deleted at the end."""
     from . import report_queries, reports_check
-    # the report queries on a fixed data set first: no browser and no Reports needed (19.6 item 4, D1218)
-    r.log("reports: the report queries on a fixed data set of the run's own")
-    r.counts.update({f"reports query {k}": v for k, v in report_queries.run(
-        API, tokens.get("super-admin") or next(iter(tokens.values()), ""), ids.get("sid", ""), r.repo,
-        r.recorder("reports"), r.log).items()})
+    # the report queries on a fixed data set first: no browser and no Reports needed (19.6 item 4, D1218); they are
+    # entered and read as the run's Super Admin, so a run of one other role leaves them out
+    if tokens.get("super-admin") and getattr(r, "repo", None) is not None:
+        r.log("reports: the report queries on a fixed data set of the run's own")
+        r.counts.update({f"reports query {k}": v for k, v in report_queries.run(
+            API, tokens["super-admin"], ids.get("sid", ""), r.repo, r.recorder("reports"), r.log).items()})
     state = (getattr(r, "ready", None) or {}).get("reports", "up")
     if state != "up":                                # Reports switched off or not up: said, never a failure of the run
         r.recorder("reports")("reports: every report opens", "skipped",
@@ -684,6 +685,8 @@ LEFT_OUT_ROUTES = [
     ("eax/api/admin.py", "/admin/config-copies/restore", None, "puts back an earlier config file"),
     ("eax/api/admin.py", "/admin/config-file/save", None, "saves the config file"),
     ("eax/api/admin.py", "/admin/servers", {"put"}, _UNSAFE),
+    ("eax/api/admin.py", "/admin/documents-workers", {"put"}, "restarts Documents for everyone (D1228)"),
+    ("eax/api/admin.py", "/admin/database-memory", {"put"}, "restarts the database for everyone (D1229)"),
     ("eax/api/admin.py", "/admin/services/<key>", {"put"}, "switches a service on or off"),
     ("eax/api/admin.py", "/admin/security/mfa/reset", None, "resets a person's second factor"),
     ("eax/api/admin.py", "/admin/logs/<any(backup, clean):what>", None, "moves or deletes the logs"),

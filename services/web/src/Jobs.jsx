@@ -5,6 +5,8 @@
 //   JobsSummary  the counts, big: being worked on, waiting, stuck, the free job slots; what to do (on the dashboard too)
 //   Jobs         every job being worked on and waiting, in words, with Kill, Cancel, Move down and up; the newest finished
 //   Priorities   each kind of job's level (high, normal, low), changeable, and how often a low one missed its turn (R5.6-Q2)
+//   DocumentsWorkers  Documents' (Mayan's) processes: web workers and each background worker's (D1228; owner, 18 Dec 2026:
+//                "Can we have a number of process configurable on Mayan on the dashboard under the jobs")
 import { useEffect, useState } from "react";
 import { apiFetch, can } from "./auth";
 import { fmtDateTime } from "./fmt";
@@ -157,6 +159,77 @@ export function JobSlots({ compact = false }) {
   );
 }
 
+// Documents' processes (D1228): kept in the config file by the operations helper, Documents restarted with them
+export function DocumentsWorkers() {
+  const [d, setD] = useState(null);
+  const [f, setF] = useState(null);
+  const [msg, setMsg] = useState("");
+  const [bad, setBad] = useState("");
+  const [asked, setAsked] = useState(false);
+  const load = () => apiFetch("/api/v1/admin/documents-workers")
+    .then((x) => { setD(x); setF((o) => o || { web: x.web ?? 1, workers: x.workers ?? 1 }); })
+    .catch((e) => setBad(e.message));
+  useEffect(() => { void load(); }, []);   // eslint-disable-line react-hooks/exhaustive-deps
+  useEffect(() => {                          // while Documents restarts, how it is going
+    if (!d?.busy) return undefined;
+    const t = setInterval(load, 5000);
+    return () => clearInterval(t);
+  }, [d?.busy]);                             // eslint-disable-line react-hooks/exhaustive-deps
+  if (!can("system.operate")) return null;
+  if (!d || !f) return bad ? <p className="status bad small">{bad}</p> : null;
+  const web = Number(f.web), workers = Number(f.workers);
+  const valid = Number.isInteger(web) && web >= 1 && web <= d.max && Number.isInteger(workers) && workers >= 0 && workers <= d.max;
+  const changed = web !== d.web || workers !== d.workers;
+  const each = workers === 0 ? (d.cpus || 1) : workers;
+  const total = web + 3 * each;
+  const over = d.cpus && total > 2 * d.cpus;
+  async function save() {
+    setAsked(false); setMsg(""); setBad("");
+    try {
+      const x = await apiFetch("/api/v1/admin/documents-workers", { method: "PUT", body: JSON.stringify({ web, workers }) });
+      setMsg(x.message); void load();
+    } catch (e) { setBad(e.message); }
+  }
+  const num = (k, label, min, hint) => (
+    <label className="job-slot">{label}<br />
+      <span className="row-gap">
+        <button type="button" aria-label={`Fewer: ${label}`} onClick={() => setF({ ...f, [k]: Math.max(min, Number(f[k]) - 1) })}>−</button>
+        <input type="number" min={min} max={d.max} value={f[k]} aria-label={label} onChange={(e) => setF({ ...f, [k]: e.target.value })} />
+        <button type="button" aria-label={`More: ${label}`} onClick={() => setF({ ...f, [k]: Math.min(d.max, Number(f[k]) + 1) })}>+</button>
+      </span>{hint && <><br /><span className="small quiet">{hint}</span></>}</label>);
+  return (
+    <section className={`q-card job-slots${over ? " warn" : ""}`}>
+      <h3>Documents: its processes</h3>
+      <p className="quiet small">Documents (the document store) answers the screens with its web workers, and stores, converts and
+        reads files with three background workers (A, B and C), each with this many processes. More processes take uploads and
+        reading in parallel and use more memory (about 150 to 250 MB each). Saving restarts Documents, about a minute: a document
+        being worked on is picked up again.</p>
+      <div className="row-gap">
+        {num("web", "Web workers", 1)}
+        {num("workers", "Processes for each background worker", 0, "0: one per CPU core")}
+      </div>
+      <p className="small">Now: <b>{d.web ?? "the start's own"}</b> web worker(s), <b>{d.workers == null ? "the start's own" : d.workers === 0 ? "one per CPU core" : d.workers}</b> process(es)
+        for each background worker{d.state ? <> · Documents is {d.state}</> : null}
+        {d.cpus ? <> · this machine has <b>{d.cpus}</b> CPU threads</> : null} · with these numbers: <b>{total}</b> processes</p>
+      {over && <p className="status warn small">{total} processes is more than twice the {d.cpus} CPU threads: they will slow each
+        other down. Fewer processes, or a machine with more CPUs.</p>}
+      {!valid && <p className="status bad small">Web workers: 1 to {d.max}; processes: 0 to {d.max}.</p>}
+      <div className="toolbar">
+        {!asked
+          ? <button className="primary" disabled={!changed || !valid || d.busy}
+              title={d.busy ? "Wait: Documents is still restarting." : !changed ? "Nothing has changed yet." : !valid ? "A number is out of range." : ""}
+              onClick={() => setAsked(true)}>Save and restart Documents</button>
+          : <><span className="small">Restart Documents now with these numbers? Uploads wait for about a minute.</span>
+            <button className="primary" onClick={save}>Yes, restart</button><button onClick={() => setAsked(false)}>No</button></>}
+      </div>
+      {d.busy && <p className="small"><span className="spinner" aria-hidden="true" /> {d.job?.what}: restarting…</p>}
+      {!d.busy && d.job?.error && <p className="status bad small" role="alert">The last change: {d.job.error}</p>}
+      {msg && <p className="status ok small">{msg}</p>}
+      {bad && <p className="status bad small" role="alert">{bad}</p>}
+    </section>
+  );
+}
+
 export default function Jobs() {
   const [d, err, load] = useQueue(5000);
   const [msg, setMsg] = useState("");
@@ -190,6 +263,7 @@ export default function Jobs() {
         {" "}{d.limits[1]} minutes (three times that for backups, restores and tests). The page refreshes every 5 seconds.</p>
       <JobsSummary link={false} />
       <JobSlots compact />
+      <DocumentsWorkers />
       {msg && <p className="status ok">{msg}</p>}
       {bad && <p className="status bad" role="alert">{bad}</p>}
       <div className="toolbar">

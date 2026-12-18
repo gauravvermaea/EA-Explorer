@@ -2,10 +2,12 @@
 # Data lives in host folders under /srv/eax (see eaexplorer.server.env).
 # Used together with docker-compose.yml:  ./eax.sh up
 services:
+  # more processes on a server than on a laptop (D1228: owner, 18 Dec 2026, 07:12, "non laptop scripts need to have more
+  # threads default enabled"): the limits leave room for them (eaexplorer.server.env)
   api:
     deploy:
       resources:
-        limits: { memory: 2g }
+        limits: { memory: 3g }
   reports:
     deploy:
       resources:
@@ -13,7 +15,7 @@ services:
   dms:
     deploy:
       resources:
-        limits: { memory: 4g }
+        limits: { memory: 6g }
   keycloak:
     deploy:
       resources:

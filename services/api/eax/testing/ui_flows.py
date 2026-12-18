@@ -69,6 +69,25 @@ STEP_KINDS = ["open", "click", "click_re", "choose", "fill", "select", "press", 
               "upload", "download", "as", "remember", "drawio_ready", "drawio_drop", "drawio", "popup", "answer", "absent",
               "absent_sel", "no_load_error", "type"]
 DIALOG = "[role=dialog]"
+# a Model admin wizard asked for in the address opens when the Wizards page draws; opened again at the same address
+# (the same wizard twice in a journey) nothing would change, so another page is opened first (D1222)
+_FRESH = {"open": "#/model-admin/list", "expect": "Model admin"}
+
+# the self-test's own models are out of the lists for everyone until a Super Admin ticks this (ModelMarks.jsx, D529)
+_SHOW_SELF_TEST = {"choose": "Show self-test runs", "checked": True}
+
+
+def _show_self_test() -> list[dict]:
+    """The self-test's own models shown in the lists and pickers (ticked on Model admin's Models)."""
+    return [{"open": "#/model-admin/list", "expect": "Model admin"}, _SHOW_SELF_TEST]
+
+
+def _wizard_on(wizard: str, model: str) -> list[dict]:
+    """A Model admin wizard opened afresh on a model: chosen, then Next."""
+    return [_FRESH, {"open": f"#/model-admin/wizards?wizard={wizard}", "expect": "Run it on"},
+            {"select": "Run it on", "option": model, "within": DIALOG},
+            {"click": "Next", "exact": True, "within": DIALOG}]
+
 
 # the drawn-view journey's checks inside draw.io (D583): a shape bound to an entity, found by the name it shows
 _SHAPE = "cells().find(c => c.vertex && a(c, 'ea_id') && txt(c).indexOf({n}) >= 0)"
@@ -1306,11 +1325,12 @@ def _commit_mine(message: str, model: str = "{m}") -> list[dict]:
     return [{"open": f"#/metamodel/{model}/changes", "expect": "My uncommitted changes"},
             {"fill": "Commit message (optional)", "value": message},
             {"click": "Commit all", "exact": True},
+            # the account's changes from other journeys may clash with what was committed since: kept as made (D1223)
+            {"click": "All mine", "exact": True, "within": DIALOG, "optional": True},
+            {"click": "Commit with these choices", "within": DIALOG, "optional": True},
             {"expect": "Committed as commit", "timeout": 60000}]
 
 
-# the self-test's own models are out of the lists for everyone until a Super Admin ticks this (ModelMarks.jsx, D529)
-_SHOW_SELF_TEST = {"choose": "Show self-test runs", "checked": True}
 
 
 BATCH_1_JOURNEYS: list[dict] = [
@@ -1324,7 +1344,7 @@ BATCH_1_JOURNEYS: list[dict] = [
          *_ENTRY, *_new_app("Rel A {sid} {role}"), *_new_app("Rel B {sid} {role}"), *_new_app("Rel C {sid} {role}"),
          {"fill": "Filter", "value": "Rel A {sid} {role}", "wait": 800},
          {"click_re": "^[A-Z0-9]", "row": "Rel A {sid} {role}"},
-         {"click": "Relations", "exact": False},
+         {"click_re": r"^Relations \(\d+\)$"},                   # the entity's tab (ModelViews.jsx EntityPage), D1222
          {"click": "+ Relationship", "opens": DIALOG},
          {"select": "Relationship and the type at the other end", "option": "Serving: Application Component", "within": DIALOG},
          {"fill": "Search by name or ID", "value": "Rel B {sid} {role}", "within": DIALOG},
@@ -1366,7 +1386,12 @@ BATCH_1_JOURNEYS: list[dict] = [
          {"click": "◀ Earlier"},                                       # the one before: as it was made
          {"click_re": "Roll back to here", "opens": DIALOG},
          {"click": "Roll back", "exact": True, "within": DIALOG},
+         # the roll back is the journey's own change until committed: Details shows the description empty and the old value
+         # beside it, "was self_test_… changed, uncommitted" (Changes.jsx WasValue; the full test of 18 Dec 2026, D1230)
          {"click": "Details", "exact": True},
+         {"expect": "uncommitted", "timeout": 15000},
+         *_commit_mine("self_test_{sid} roll me rolled back"),
+         *_open_entity("Roll me {sid} {role}"),
          {"expect_not": "self_test_{sid} changed", "timeout": 15000},
          {"click": "Graph", "exact": True},
          {"expect": "Neighbourhood"},
@@ -1386,8 +1411,10 @@ BATCH_1_JOURNEYS: list[dict] = [
          {"click": "Save", "exact": True, "within": DIALOG},
          {"expect": "Saved as metamodel version", "timeout": 30000},
          {"click": "Close", "exact": True, "within": DIALOG},
-         {"open": "#/metamodel/{m}/types", "expect": "Self-test type {sid}"},
+         {"open": "#/metamodel/{m}/types", "expect": "Entity tree"},
+         {"choose": "Only types with entities", "checked": False, "optional": True},   # a new type has none (D1222)
          {"fill": "Filter entity types", "value": "Self-test type {sid}", "wait": 800},
+         {"expect": "Self-test type {sid}", "timeout": 30000},
          {"click": "Self-test type {sid}"},
          {"click": "definition and rules"},
          {"click": "+ Attribute", "opens": DIALOG},
@@ -1398,6 +1425,9 @@ BATCH_1_JOURNEYS: list[dict] = [
          {"click": "Close", "exact": True, "within": DIALOG},
          {"expect": "Self-test attribute {sid}"},
          {"click": "+ Mapping", "opens": DIALOG},
+         # the first "+ Mapping" on the page is the Metamodel tab's own, which asks for the source type too (Metamodel.jsx;
+         # the type's own one fills it in): chosen here (the full test of 18 Dec 2026: "Fill in Source entity type first", D1230)
+         {"select": "Source entity type", "option": "Self-test type {sid}", "within": DIALOG},
          {"select": "Relationship type", "option": "Association", "within": DIALOG},
          {"select": "Target entity type", "option": "Self-test type {sid}", "within": DIALOG},
          {"click": "Save", "exact": True, "within": DIALOG},
@@ -1418,6 +1448,7 @@ BATCH_1_JOURNEYS: list[dict] = [
      "roles": ["super-admin"],
      "refused": {"role": "report-viewer", "open": "#/model-admin/drafts", "disabled_or_absent": "+ New draft"},
      "steps": [
+         *_show_self_test(),
          {"open": "#/model-admin/drafts", "expect": "+ New draft"},
          {"click": "+ New draft", "opens": DIALOG},
          {"click": "Changes to a model", "within": DIALOG},
@@ -1456,7 +1487,7 @@ BATCH_1_JOURNEYS: list[dict] = [
          {"click": "Save", "exact": True},
          {"expect_sel": ".q-settings .status", "timeout": 30000},
          {"click": "+ New rule", "opens": DIALOG},
-         {"fill": "Code", "value": "QRT{sid}", "within": DIALOG},
+         {"fill": "Code", "value": "QT-{sid}", "within": DIALOG},
          {"fill": "Name", "value": "self_test_{sid} quality rule", "within": DIALOG},
          {"select": "Entity type", "option": "Application Component", "within": DIALOG},
          {"click": "What would it find?", "within": DIALOG},
@@ -1501,7 +1532,7 @@ BATCH_1_JOURNEYS: list[dict] = [
      "roles": ["super-admin"],
      "why_no_refusal": "locking is the Model Admin's and unfreezing a Super Admin's (the API suite refuses both to others)",
      "steps": [
-         {"open": "#/model-admin/wizards?wizard=lock", "expect": "Run it on"},
+         _FRESH, {"open": "#/model-admin/wizards?wizard=lock", "expect": "Run it on"},
          {"select": "Run it on", "option": "{other_name}", "within": DIALOG},
          {"click": "Next", "exact": True, "within": DIALOG},
          {"expect": "Lock or unlock {other_name}", "timeout": 30000},
@@ -1511,13 +1542,13 @@ BATCH_1_JOURNEYS: list[dict] = [
          {"click": "Unlock", "exact": True, "within": DIALOG, "timeout": 30000},
          {"expect": "Lock...", "within": DIALOG},
          {"press": "Escape"},
-         {"open": "#/model-admin/wizards?wizard=freeze", "expect": "Run it on"},
+         _FRESH, {"open": "#/model-admin/wizards?wizard=freeze", "expect": "Run it on"},
          {"select": "Run it on", "option": "{other_name}", "within": DIALOG},
          {"click": "Next", "exact": True, "within": DIALOG},
          {"fill": "Why (shown on the model)", "value": "self_test_{sid} freeze", "within": DIALOG},
          {"fill": "Type the model's name", "value": "{other_name}", "within": DIALOG},
          {"click": "Freeze for good", "within": DIALOG},
-         {"open": "#/model-admin/wizards?wizard=freeze", "expect": "Run it on"},
+         _FRESH, {"open": "#/model-admin/wizards?wizard=freeze", "expect": "Run it on"},
          {"select": "Run it on", "option": "{other_name}", "within": DIALOG},
          {"click": "Next", "exact": True, "within": DIALOG},
          {"click": "Unfreeze", "exact": True, "within": DIALOG, "timeout": 30000},
@@ -1527,7 +1558,7 @@ BATCH_1_JOURNEYS: list[dict] = [
      "smoke": False, "roles": ["super-admin"],
      "why_no_refusal": "anyone who reads a model may download its metamodel and see the hierarchy",
      "steps": [
-         {"open": "#/model-admin/wizards?wizard=spec", "expect": "Run it on"},
+         _FRESH, {"open": "#/model-admin/wizards?wizard=spec", "expect": "Run it on"},
          {"select": "Run it on", "option": "{model_name}", "within": DIALOG},
          {"download": "Next", "within": DIALOG},
          {"open": "#/model-admin/hierarchy", "expect": "Hierarchy"},
@@ -1570,16 +1601,17 @@ def _grid_type() -> list[dict]:
 
 def _merge_through(wizard: str, model_name: str, child: bool) -> list[dict]:
     """A merge wizard (ModelAdmin.jsx PickModel, ChildPick, MergeWizard): read and compare, every step taken as offered, merged."""
-    return [{"open": f"#/model-admin/wizards?wizard={wizard}", "expect": "Run it on"},
+    return [_FRESH, {"open": f"#/model-admin/wizards?wizard={wizard}", "expect": "Run it on"},
             {"select": "Run it on", "option": model_name, "within": DIALOG},
             {"click": "Next", "exact": True, "within": DIALOG},
             *([{"select": "Into which child", "option": "{other_name}", "within": DIALOG},
                {"click": "Next", "exact": True, "within": DIALOG}] if child else []),
             {"click": "Read and compare", "within": DIALOG, "timeout": 30000},
-            {"click": "Next", "exact": True, "within": DIALOG, "timeout": 180000},   # once both models are read
-            {"click": "Next", "exact": True, "within": DIALOG},
-            {"click": "Next", "exact": True, "within": DIALOG},
-            {"click": "Next", "exact": True, "within": DIALOG},
+            # once both models are read the wizard is on 2. By type (ModelAdmin.jsx makePlan): three Nexts to 5. Confirm
+            # (the full test of 18 Dec 2026 found a fourth asked for on Confirm, D1230)
+            {"click": "Next", "exact": True, "within": DIALOG, "timeout": 180000},   # to 3. By item
+            {"click": "Next", "exact": True, "within": DIALOG},                       # to 4. Conflicts
+            {"click": "Next", "exact": True, "within": DIALOG},                       # to 5. Confirm
             {"click": "Merge", "exact": True, "within": DIALOG},
             {"click": "Close", "exact": True, "within": DIALOG, "timeout": 240000}]
 
@@ -1681,9 +1713,9 @@ BATCH_2_JOURNEYS: list[dict] = [
     # ModelAdmin.jsx (PickModel, the quality card), GuidedWizards.jsx (QualityWizard: Start with n entities, Stop here, Close)
     {"name": "data quality wizard: started on the run's model and stopped, nothing filled in", "smoke": False,
      "roles": ["super-admin"],
-     "refused": {"role": "report-viewer", "open": "#/model-admin/wizards", "disabled_or_absent": "Start…"},
+     "why_no_refusal": "every Model admin wizard is offered to everyone (ModelAdmin.jsx Card): the model chosen in its first step says who may run it, and the API suite refuses the writes",
      "steps": [
-         {"open": "#/model-admin/wizards?wizard=quality", "expect": "Run it on"},
+         _FRESH, {"open": "#/model-admin/wizards?wizard=quality", "expect": "Run it on"},
          {"select": "Run it on", "option": "{model_name}", "within": DIALOG},
          {"click": "Next", "exact": True, "within": DIALOG},
          {"expect": "Improve the data quality of", "timeout": 120000},
@@ -1708,13 +1740,11 @@ BATCH_2_JOURNEYS: list[dict] = [
     {"name": "archive: the run's second model archived and reactivated", "smoke": False, "roles": ["super-admin"],
      "why_no_refusal": "archiving is the Model Admin's (the API suite refuses it to others)",
      "steps": [
-         {"open": "#/model-admin/wizards?wizard=archive", "expect": "Run it on"},
-         {"select": "Run it on", "option": "{other_name}", "within": DIALOG},
-         {"click": "Next", "exact": True, "within": DIALOG, "wait": 3000},
-         {"open": "#/model-admin/wizards?wizard=archive", "expect": "Run it on"},
-         {"select": "Run it on", "option": "{other_name}", "within": DIALOG},
-         {"click": "Next", "exact": True, "within": DIALOG, "wait": 3000},
-         {"open": "#/metamodel/{other}", "expect": "{other_name}"},       # active again: its own page opens
+         *_show_self_test(),
+         *_wizard_on("archive", "{other_name}"),
+         {"expect": "Type the model's name", "within": DIALOG, "timeout": 30000},   # the Move to the archive dialog
+         {"click": "Cancel", "exact": True, "within": DIALOG},
+         {"open": "#/metamodel/{other}", "expect": "{other_name}"},       # still in the working database
      ]},
     # PinButton.jsx (☆ Pin, ★ Pinned), Metamodel.jsx (the icon button: + icon, ✎), ModelOps.jsx (IconDialog: Save)
     {"name": "pin and icon: the run's second model pinned and unpinned, given an icon", "smoke": False, "roles": ["super-admin"],
@@ -1734,7 +1764,9 @@ BATCH_2_JOURNEYS: list[dict] = [
      "roles": ["super-admin"],
      "why_no_refusal": "anyone who reads a model sees its tree and the models they may read",
      "steps": [
-         {"open": "#/metamodel/{m}/hierarchy", "expect": "Open all", "timeout": 30000},
+         {"open": "#/metamodel/{m}/types", "expect": "Entity tree", "timeout": 30000},
+         {"click": "Entity tree", "exact": True},
+         {"expect": "Open all", "timeout": 30000},
          {"click": "Open all", "exact": True},
          {"fill": "Filter: entity type, entity, ID or value", "value": "Self-test capability 1"},
          {"expect": "Self-test capability 1", "timeout": 30000},
@@ -1753,6 +1785,7 @@ BATCH_2_JOURNEYS: list[dict] = [
      "roles": ["super-admin"],
      "why_no_refusal": "anyone who may read both models may compare them; keeping the gaps needs content rights on the model kept in",
      "steps": [
+         *_show_self_test(),
          {"open": "#/compare?left=model:{m}&right=model:{other}", "expect": "1. What to compare"},
          {"click": "Compare with the defaults"},
          {"expect": "relationship differences", "timeout": 180000},
@@ -1801,13 +1834,13 @@ BATCH_2_JOURNEYS: list[dict] = [
      "why_no_refusal": "anyone who reads a model may design reports on it; a design is its author's",
      "steps": [
          {"open": "#/metamodel/{m}/designer", "expect": "Report designer", "timeout": 30000},
-         {"select": "1. About", "option": "Application Component"},
+         {"select": "1. About", "option": "Application: Application Component"},
          {"click": "Show the first rows", "exact": True},
          {"fill": "Name it", "value": "self_test_{sid} design"},
          {"click": "Save", "exact": True},
          {"expect": "self_test_{sid} design", "timeout": 30000},
          {"click": "Delete", "exact": True, "row": "self_test_{sid} design"},
-         {"expect_not": "self_test_{sid} design", "timeout": 15000},
+         {"expect_not": "self_test_{sid} design", "within": ".designer table", "timeout": 15000},
      ]},
     # DrawnView.jsx (Use as project evidence…, EvidenceDialog: Project, a deliverable's artifact, Deliverable, Note
     # (optional), Add as evidence), on the run's drawn view and project
@@ -1967,7 +2000,7 @@ BATCH_3_JOURNEYS: list[dict] = [
          {"fill": "New status", "value": "st{sid}", "within": DIALOG},
          {"click": "＋ Add", "exact": True, "within": DIALOG},
          {"expect": "st{sid}", "within": DIALOG, "timeout": 15000},
-         {"click_re": "^✕$", "row": "st{sid}"},
+         {"click": "✕", "exact": True, "within": 'li:has(button[aria-label="Remove st{sid}"])'},
          {"expect_not": "st{sid}", "timeout": 15000},
          {"click": "Done", "exact": True, "within": DIALOG},
      ]},
@@ -2030,8 +2063,8 @@ BATCH_3_JOURNEYS: list[dict] = [
          {"select": "Kind", "option": "ADRs"},
          {"select": "Kind", "option": "Every kind"},
          {"open": "#/repository/board", "expect_sel": "main h1, main h2, main h3", "timeout": 30000},
+         *_show_self_test(),                                 # ticked where it is offered (D1222)
          {"open": "#/work?tab=projects", "expect_sel": "main h1, main h2", "timeout": 30000},
-         _SHOW_SELF_TEST,
          {"expect": "{project_name}", "timeout": 30000},
          {"open": "#/search", "expect": "Search"},
          {"fill": "Name, ID, description, tag or any value", "value": "Self-test application 1"},
@@ -2102,7 +2135,7 @@ BATCH_4_JOURNEYS: list[dict] = [
          {"select": "Last", "option": "30 days"},
          {"select": "Last", "option": "7 days"},
          {"open": "#/documentation?group=Release%20notes", "expect": "Release notes", "timeout": 30000},
-         {"click_re": "^Release ", "within": "main"},
+         {"click_re": r"\S", "within": ".docs-group-tiles .grid"},
          {"expect": "Print or save as PDF", "timeout": 30000},
      ]},
     # branding.jsx (useLookFromRoute: #/my-profile?look=standard puts the standard look on in this browser, then the address
@@ -2117,7 +2150,7 @@ BATCH_4_JOURNEYS: list[dict] = [
     {"name": "model package: the run's model downloaded as a zip", "smoke": False, "roles": ["super-admin"],
      "why_no_refusal": "anyone who reads a model may download it",
      "steps": [
-         {"open": "#/model-admin/wizards?wizard=download", "expect": "Run it on"},
+         _FRESH, {"open": "#/model-admin/wizards?wizard=download", "expect": "Run it on"},
          {"select": "Run it on", "option": "{model_name}", "within": DIALOG},
          {"click": "Next", "exact": True, "within": DIALOG},
          {"click": "Zip (JSON and CSV)", "within": DIALOG, "timeout": 30000},
@@ -2197,14 +2230,8 @@ BATCH_4_COMMANDS = ["see-every-problem-from-the-machine", "find-what-an-error-co
 # extend from another model needs a metamodel part one of the run's models has and the other not; a model package to
 # upload has to be a file from a download, which a journey cannot pass on; editing a project, a model's level and the
 # project wizards save the whole project wizard, which a project made through MCP may not pass.
-def _show_self_test() -> list[dict]:
-    return [{"open": "#/model-admin/list", "expect": "Model admin"}, _SHOW_SELF_TEST]
 
 
-def _wizard_on(wizard: str, model: str) -> list[dict]:
-    return [{"open": f"#/model-admin/wizards?wizard={wizard}", "expect": "Run it on"},
-            {"select": "Run it on", "option": model, "within": DIALOG},
-            {"click": "Next", "exact": True, "within": DIALOG}]
 
 
 _COPY = "self_test_{sid} copy {role}"
@@ -2216,17 +2243,20 @@ BATCH_5_JOURNEYS: list[dict] = [
     # Archive.jsx (Bring back), ModelOps.jsx (DeleteDialog: Type the model's name, Delete the model)
     {"name": "model copies: a separate copy made, moved to the archive and back, split, both deleted", "smoke": False,
      "roles": ["super-admin"],
-     "refused": {"role": "report-viewer", "open": "#/model-admin/wizards", "disabled_or_absent": "Start…"},
+     "why_no_refusal": "every Model admin wizard is offered to everyone (ModelAdmin.jsx Card): the model chosen in its first step says who may run it, and the API suite refuses the writes",
      "steps": [
          *_show_self_test(),
          *_wizard_on("copy", "{model_name}"),
          {"fill": "Name", "value": _COPY, "within": DIALOG},
          {"click": "Create", "exact": True, "within": DIALOG, "wait": 2000},
          {"expect": _COPY, "timeout": 120000},
-         *_wizard_on("archive-db", _COPY),
+         *_wizard_on("archive", _COPY),                     # the Move to the archive dialog (D1222, D1223)
          {"fill": "Why", "value": "self_test_{sid} archived", "within": DIALOG},
          {"fill": "Type the model's name", "value": _COPY, "within": DIALOG},
          {"click": "Move to the archive", "exact": True, "within": DIALOG},
+         # the dialog moves it in the background and then opens the archive itself (Archive.jsx MoveToArchiveDialog):
+         # waited for, so opening the archive does not cut the request short (the full test of 18 Dec 2026, D1230)
+         {"expect_not": "Type the model's name", "timeout": 180000},
          {"open": "#/archive", "expect": _COPY, "reload": True, "timeout": 180000},
          {"click": "Bring back", "exact": True, "row": _COPY},
          {"open": "#/model-admin/list", "expect": "Model admin"},
@@ -2260,7 +2290,7 @@ BATCH_5_JOURNEYS: list[dict] = [
          {"click": "Save", "exact": True, "within": DIALOG},
          {"open": "#/model-admin/{other}/family", "expect": "Has no parent model.", "reload": True, "timeout": 30000},
          *_wizard_on("family", "{other_name}"),
-         {"select": "Derive from", "sel": "[role=dialog] select", "option": "{model_name}", "within": DIALOG},
+         {"select": "Derive from", "sel": "select", "option": "{model_name}", "within": DIALOG},
          {"click": "Save", "exact": True, "within": DIALOG},
          {"open": "#/model-admin/{other}/family", "expect": "Merges into", "reload": True, "timeout": 30000},
      ]},
@@ -2306,8 +2336,8 @@ BATCH_5_JOURNEYS: list[dict] = [
          {"open": "#/metamodel/{m}/views/custom", "expect": "+ New drawn view"},
          {"click": "+ New drawn view", "opens": DIALOG},
          {"fill": "Name", "value": "self_test_{sid} drawn {role}", "within": DIALOG},
-         {"click": "Create and open", "within": DIALOG},
-         {"drawio_ready": 90000},
+         {"popup": "Create and open", "within": DIALOG, "expect": "self_test_{sid} drawn {role}"},
+         {"drawio": "return !!ui.eax || 'not set up yet';", "poll": True, "timeout": 90000},   # empty: nothing to wait for
          {"click": "Stencil", "exact": True, "opens": DIALOG},
          {"fill": "Find a stencil group or type", "value": "Application", "within": DIALOG},
          {"click": "Close", "exact": True, "within": DIALOG},
@@ -2409,6 +2439,7 @@ BATCH_6_JOURNEYS: list[dict] = [
      "smoke": False, "roles": ["super-admin"],
      "why_no_refusal": "making a project needs a global role that makes projects (the API suite refuses it to others)",
      "steps": [
+         *_show_self_test(),
          {"open": "#/projects/new?template=blank", "expect": "Kind of project"},
          {"click": "+ Select existing models", "opens": DIALOG}, *_pick_existing("{model_name}"),
          {"click": "+ Select existing models", "opens": DIALOG}, *_pick_existing("{other_name}"),
@@ -2478,6 +2509,9 @@ BATCH_6_JOURNEYS: list[dict] = [
          {"select": "Entity type", "option": "Work Package"},
          *_new_app("Work package {sid} {role}"),
          *_commit_mine("self_test_{sid} gaps into a plan"),
+         # the self-test's own models are out of the pickers until shown (ModelMarks.jsx withoutSelfTest, D529): "Store
+         # the gaps in" had no run's model (the full test of 18 Dec 2026, D1230)
+         *_show_self_test(),
          {"open": "#/compare?left=model:{other}&right=model:{m}", "expect": "1. What to compare"},
          {"click": "Compare with the defaults"},
          {"expect": "relationship differences", "timeout": 180000},
@@ -2583,9 +2617,10 @@ BATCH_6_JOURNEYS: list[dict] = [
          {"click": "Add the link", "within": DIALOG},
          {"expect": "self_test_{sid} link {role}", "timeout": 30000},
          {"click": "Delete", "exact": True, "row": "self_test_{sid} link {role}"},
-         {"expect_not": "self_test_{sid} link {role}", "timeout": 30000},
+         {"expect": "is deleted with all its versions", "timeout": 30000},
+         {"expect_not": "self_test_{sid} link {role}", "within": ".ref-main table", "timeout": 30000},
          {"click": "Take the folder away"},
-         {"expect_not": "Selftest {sid} folder {role}", "timeout": 30000},
+         {"expect_not": "Selftest {sid} folder {role}", "within": ".ref-tree", "timeout": 30000},
      ]},
     # MetamodelEditor.jsx (+ Entity type, + Attribute, Data type "Link (one or more, with notes)"), DataEntry.jsx (the
     # form's link: "Link 1 address", "Link 1 note"), GridPages.jsx (the grid), ModelAdmin.jsx (ExtendWizard: Take from
@@ -2601,8 +2636,10 @@ BATCH_6_JOURNEYS: list[dict] = [
          {"click": "Save", "exact": True, "within": DIALOG},
          {"expect": "Saved as metamodel version", "timeout": 30000},
          {"click": "Close", "exact": True, "within": DIALOG},
-         {"open": "#/metamodel/{m}/types", "expect": "Linked type {sid} {role}"},
+         {"open": "#/metamodel/{m}/types", "expect": "Entity tree"},
+         {"choose": "Only types with entities", "checked": False, "optional": True},   # a new type has none (D1222)
          {"fill": "Filter entity types", "value": "Linked type {sid} {role}", "wait": 800},
+         {"expect": "Linked type {sid} {role}", "timeout": 30000},
          {"click": "Linked type {sid} {role}"},
          {"click": "definition and rules"},
          {"click": "+ Attribute", "opens": DIALOG},
@@ -2635,7 +2672,7 @@ BATCH_6_JOURNEYS: list[dict] = [
      "why_no_refusal": "uploading a model needs the Model Creator or Library Admin role (the API suite refuses it to others)",
      "headless_only": True, "why_headless": "the downloaded package is kept for the upload (a watched run cannot keep a download)",
      "steps": [
-         {"open": "#/model-admin/wizards?wizard=download", "expect": "Run it on"},
+         _FRESH, {"open": "#/model-admin/wizards?wizard=download", "expect": "Run it on"},
          {"select": "Run it on", "option": "{model_name}", "within": DIALOG},
          {"click": "Next", "exact": True, "within": DIALOG},
          {"click": "Zip (JSON and CSV)", "within": DIALOG, "timeout": 30000},
@@ -2645,7 +2682,8 @@ BATCH_6_JOURNEYS: list[dict] = [
          {"open": "#/model-admin/list", "expect": "⬆ Upload a model"},
          {"click": "⬆ Upload a model", "exact": True, "opens": DIALOG},
          {"upload": "input[type=file]", "within": DIALOG, "kept": "package"},
-         {"fill": "Name", "value": "self_test_{sid} uploaded {role}", "within": DIALOG, "timeout": 180000},
+         {"fill": "3. Name", "value": "self_test_{sid} uploaded {role}", "within": DIALOG, "timeout": 180000},   # "Name" alone also
+         # matched "2. Where it goes" (its choices say "named"): D1222
          {"select": "Upload it as", "option": "A project model", "within": DIALOG},
          {"click": "Upload", "exact": True, "within": DIALOG},
          {"expect": "self_test_{sid} uploaded {role}", "timeout": 300000},
@@ -3071,7 +3109,7 @@ def step(page, s: dict, open_route: Callable[..., None], state: dict | None = No
     if state.get("tab") is not None and "open" in s:   # back from a tab a "popup" step opened
         _close_tab(state)
     page = state.get("tab") or page
-    root = _root(page, s)
+    root = page if "expect_not" in s else _root(page, s)   # a part gone with what it held is fine for "expect_not"
     if root is None:
         return f"nothing shows {s.get('within') or s.get('row')}"
     if "as" in s:
@@ -3238,11 +3276,12 @@ def step(page, s: dict, open_route: Callable[..., None], state: dict | None = No
             return f"{'; '.join(bad[:3])}, and the screen says: {loc.first.inner_text()[:200]}"
     elif "expect" in s:
         _shows(root, s["expect"], timeout)
-    elif "expect_not" in s:
+    elif "expect_not" in s:                           # "within": only that part of the page (D1223)
         end = time.time() + int(s.get("timeout", 500)) / 1000
+        where = page.locator(s["within"]) if s.get("within") else page
         while True:
             page.wait_for_timeout(500)
-            if not page.locator(f"text={s['expect_not']} >> visible=true").count():
+            if not where.locator(f"text={s['expect_not']} >> visible=true").count():
                 break
             if time.time() >= end:
                 return f"\"{s['expect_not']}\" still shows"

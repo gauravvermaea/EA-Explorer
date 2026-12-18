@@ -169,7 +169,10 @@ def run_all(ids: dict[str, str], ticket: str, folder: Path, record: Record, role
             if hasattr(ctx, "grant_permissions"):                   # Copy buttons (run 14; run 6, D1015)
                 ctx.grant_permissions(["clipboard-read", "clipboard-write"], origin=base)
             page = ctx.new_page()
-            page.on("dialog", lambda d: d.accept())
+            # a window.prompt is answered with what the journey's "answer" step set (a folder's name, a new document's: the
+            # full test of 17 Dec 2026 found them answered with nothing, D1222); every other dialog is accepted
+            page.on("dialog", lambda d: d.accept(page._eax_answer) if d.type == "prompt" and getattr(page, "_eax_answer", "")
+                    else d.accept())
             caster = None
             if live.get("engine") is not None:          # watchable live (R5.20): nothing is captured unless watched
                 n_browser[0] += 1

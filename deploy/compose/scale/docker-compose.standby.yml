@@ -9,7 +9,8 @@
 # If the primary is lost:  eax standby promote   (the standby becomes the primary; then point EAX_DB_HOST at it).
 services:
   db:
-    command: ["postgres", "-c", "wal_level=replica", "-c", "max_wal_senders=10", "-c", "max_replication_slots=10",
+    # started through db-start.sh, which adds the cache memory (D1229)
+    command: ["/bin/sh", "/eax-pg-start/db-start.sh", "postgres", "-c", "wal_level=replica", "-c", "max_wal_senders=10", "-c", "max_replication_slots=10",
               "-c", "wal_keep_size=1GB", "-c", "hot_standby=on", "-c", "hba_file=/eax-pg/pg_hba.conf"]
     volumes:
       - ./deploy/postgres/standby:/eax-pg:ro

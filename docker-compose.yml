@@ -488,9 +488,14 @@ services:
       EAX_DB_NAME: ${EAX_DB_NAME:-eaexplorer}
       EAX_SUPERSET_DB_HOST: ${EAX_SUPERSET_DB_HOST:-db}            # R2.50: its own server when set
       EAX_SUPERSET_DB_PORT: ${EAX_SUPERSET_DB_PORT:-5432}
+    # its cache memory as set on System Admin > Health and monitoring > Containers (D1229): work/db/memory.env, read as it starts
+    # (deploy/postgres/start/db-start.sh adds -c shared_buffers and -c effective_cache_size, then the image's own start)
+    command: ["/bin/sh", "/eax-pg-start/db-start.sh", "postgres"]
     volumes:
       - ${EAX_DATA_DIR:-eax-pgdata}:/var/lib/postgresql/data
       - ./deploy/postgres/initdb:/docker-entrypoint-initdb.d:ro
+      - ./deploy/postgres/start:/eax-pg-start:ro
+      - ./work/db:/eax-db:ro
     networks: [backend]
     healthcheck:
       test: ["CMD-SHELL", "pg_isready -U postgres -d postgres"]
@@ -607,6 +612,7 @@ services:
     <<: [*restart, *logging]
     # the server starts at once; the report dashboards and datasets load in the background (R2.39)
     command: ["/bin/sh", "/app/eax/reports-start.sh"]
+    # its web workers: EAX_REPORTS_WORKERS in the config file (reports-start.sh; D1228), one when not set
     env_file: work/config.env     # the config file without its passwords and keys (R6-F1)
     environment:
       <<: *folders
@@ -668,4 +674,6 @@ services:
     volumes:
       - ${EAX_DOCS_DIR:-eax-docs}:/var/lib/mayan
       - ./deploy/secrets:/eax-secrets:ro
+      # its processes as set on System Admin > Jobs (D1228): work/dms/workers.env, read as it starts (mayan-start.sh)
+      - ./work/dms:/eax-dms:ro
     networks: [frontend, backend]

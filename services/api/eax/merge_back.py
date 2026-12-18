@@ -253,6 +253,9 @@ def plan(conn, child: dict, parent: dict) -> dict:
             continue                                         # the parent removed it since: its removal stands
         add(id=f"rel:{g}", kind="relate", relationship=g, type_code=r["type_code"], relationship_type=r["relationship_type"],
             source=r["source"], target=r["target"], source_name=r["source_name"], target_name=r["target_name"], rel_name=r.get("name") or "",
+            # each end's counterpart in the parent, when it has one: an end the child did not change has no change of
+            # its own, so the merge could not find it and left the relationship out (D1223, AS-126)
+            parent_source=to_parent.get(r["source"]), parent_target=to_parent.get(r["target"]),
             name=f"{r['source_name']} {r.get('verb') or r['relationship_type']} {r['target_name']}",
             conflict=b_keys is None, why="new in the child" if b_keys is not None else "not in the parent (no starting point to tell why)")
     gone = {c["parent_entity"] for c in changes if c["kind"] == "delete"}
@@ -574,7 +577,8 @@ def merge(conn, rid: Any, user) -> dict:
         if c["kind"] == "delete":
             items.append(("entity.delete", {"entity": c["parent_entity"]}))
         elif c["kind"] == "relate":
-            s, t = mapped_child(c["source"]), mapped_child(c["target"])
+            s = mapped_child(c["source"]) or (c.get("parent_source") or "")
+            t = mapped_child(c["target"]) or (c.get("parent_target") or "")
             if not s or not t:
                 left_out.append({"change": c["id"], "what": c["name"], "why": "one of its ends was not taken"})
                 continue

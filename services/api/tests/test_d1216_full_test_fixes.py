@@ -67,19 +67,22 @@ def test_what_is_committed_is_read_by_someone_with_nothing_pending():
     assert read["who"] == "committer"
 
 
-def test_each_accepted_delivery_is_committed_before_it_is_compared_or_read():
+def test_each_accepted_delivery_is_committed_by_its_accept():
+    """Accepting a delivery commits it at once (deliveries.accept, D465): no commit step follows an accept (D1221; the
+    commit added in D1216 found nothing to commit: 409)."""
     for i in ("AS-133", "AS-134", "AS-135"):
         s = _steps(i)
         accepts = [n for n, x in enumerate(s) if x["path"].endswith("/accept")]
         assert len(accepts) == 2, i
         for n in accepts:
-            assert s[n + 1]["path"].endswith("/changes/commit") and set(s[n + 1]["ok"]) == {200, 201}, (i, n)
+            nxt = s[n + 1]
+            assert not (nxt["path"].endswith("/changes/commit") and nxt["what"].startswith("commit the")), (i, n)
 
 
 def test_values_not_winning_still_fill_an_empty_field():
     """good.xlsx leaves the Broker Portal's vendor empty; values-win.xlsx fills it: filled even when EA Explorer's values
     win (D464), so one application changes."""
     s = _steps("AS-133")
-    pre = next(x for x in s if x.get("finds", {}).get("entity_type") == "ApplicationComponent")
+    pre = next(x for x in s if "changed" in (x.get("finds") or {}))
     assert pre["finds"]["changed"] == 1
-    assert next(x for x in _steps("AS-134") if x.get("finds", {}).get("entity_type"))["finds"]["changed"] == 3
+    assert next(x for x in _steps("AS-134") if "changed" in (x.get("finds") or {}))["finds"]["changed"] == 3

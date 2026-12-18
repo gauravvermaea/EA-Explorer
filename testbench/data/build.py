@@ -24,12 +24,14 @@ FIXED = (2026, 11, 1, 0, 0, 0)                  # every zip entry's date: the sa
 TAG = "Self-test data"                          # every name made here starts with it, so it is easy to find and remove
 
 # ------------------------------------------------------------------ the data itself (one place)
+# Hosting values from the ArchiMate 4 template's pick list (On-premises, SaaS, IaaS, PaaS, Hybrid): a value not on it is
+# refused when the row is made, so "On premises" and "Cloud" left two applications out of every accepted delivery (D1223)
 APPLICATIONS = [   # name, description, Vendor, Version, Hosting, Url
     (f"{TAG} Quote Optimiser", "Prices quotes for brokers", "Kestrel Labs", "1.4", "SaaS",
      "https://quote.example.org | product page"),
-    (f"{TAG} Broker Portal", "Where brokers place business", "", "3.2", "On premises",
+    (f"{TAG} Broker Portal", "Where brokers place business", "", "3.2", "On-premises",
      "https://portal.example.org/help | broker help"),
-    (f"{TAG} Claims Hub", "Takes and settles claims", "Tidewater Systems", "7.0", "Cloud", ""),
+    (f"{TAG} Claims Hub", "Takes and settles claims", "Tidewater Systems", "7.0", "PaaS", ""),
 ]
 NODES = [(f"{TAG} Container Platform", "Runs the containers"), (f"{TAG} Data Warehouse Server", "Holds the reporting data")]
 RELATIONSHIPS = [  # source, relationship_type, target, name
@@ -242,7 +244,7 @@ def files() -> dict[str, tuple[bytes, str, list[str]]]:
                        extra_app_rows=[["", "a row with no name", "", "", "", ""],
                                        [f"{TAG} Bad Hosting", "", "", "", "Under the desk", ""],
                                        [f"{TAG} Deleted In A Delivery", "", "", "", "", "", "Yes"]])
-    win = _delivery([(n, d + " (from the source)", v or "Northwind Software", ver, "Cloud", u)
+    win = _delivery([(n, d + " (from the source)", v or "Northwind Software", ver, "Hybrid", u)
                      for n, d, v, ver, _h, u in APPLICATIONS], NODES, RELATIONSHIPS)
     uploads_used = ["ui: documents journeys (upload, replace)", "api: documents writes"]
     out: dict[str, tuple[bytes, str, list[str]]] = {

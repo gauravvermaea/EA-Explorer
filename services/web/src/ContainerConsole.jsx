@@ -2,6 +2,7 @@
 // health checks, properties (image, mounts, ports, networks, environment in clear text, restart policy, limits), what
 // it uses now, its logs, an interactive terminal (D214) and a command line (IT and Super Admins; EAX_CONTAINER_CONSOLE=off
 // switches both off). Every command, and the start and end of every terminal, is in the audit trail.
+// The database (db) also shows its cache memory, set here (D1229): DatabaseMemory.
 import FileExplorer from "./FileExplorer";
 import PlatformNotice from "./PlatformNotice";
 import { useEffect, useRef, useState } from "react";
@@ -239,6 +240,7 @@ function ContainerView({ service }) {
       <h3>{service} {d && <span className={`ct-state ${d.state.running ? "up" : "down"}`}>{d.state.status}</span>}
         {d && d.health.status !== "none" && <span className={`ct-state ${d.health.status === "healthy" ? "up" : "warn"}`}>{d.health.status}</span>}</h3>
       {purposeOf({ service, key: service }) && <p className="quiet small">{purposeOf({ service, key: service })}</p>}
+      {service === "db" && <DatabaseMemory />}
       <div className="tabs sub" role="tablist" aria-label="Container">
         {[["properties", "Properties"], ["logs", "Logs"], ["terminal", "Terminal"], ["files", "Files"]].map(([k, l]) => (
           <button key={k} role="tab" aria-selected={view === k} className={view === k ? "tab on" : "tab"} onClick={() => setView(k)}>{l}</button>
@@ -662,6 +664,99 @@ function ApiServers() {
             <td>{s.state}</td><td>{s.health || "-"}</td><td className="small">{s.started ? fmtDateTime(s.started) : "-"}</td></tr>
         ))}</tbody>
       </table>
+    </section>
+  );
+}
+
+// The database's cache memory (D1229; owner, 18 Dec 2026, 11:20: "Put these in container config page for DB cache and set
+// from there"): shared_buffers (PostgreSQL's own cache) and effective_cache_size (what it may count on being cached), as
+// the config file asks and as the database runs now, with its cache hit rate. Saving restarts the database.
+export function DatabaseMemory() {
+  const [d, setD] = useState(null);
+  const [f, setF] = useState(null);
+  const [msg, setMsg] = useState("");
+  const [bad, setBad] = useState("");
+  const [asked, setAsked] = useState(false);
+  const load = () => apiFetch("/api/v1/admin/database-memory")
+    .then((x) => {
+      setD(x); setBad("");
+      setF((o) => o || { sb: x.shared_buffers_mb ?? x.now?.shared_buffers_mb ?? x.default_shared_buffers_mb,
+        ecs: x.effective_cache_size_mb ?? x.now?.effective_cache_size_mb ?? x.default_effective_cache_size_mb });
+    })
+    .catch((e) => setBad(e.message));
+  useEffect(() => { void load(); }, []);   // eslint-disable-line react-hooks/exhaustive-deps
+  useEffect(() => {                          // while the database restarts, how it is going
+    if (!d?.busy && d?.now !== null) return undefined;
+    const t = setInterval(load, 5000);
+    return () => clearInterval(t);
+  }, [d?.busy, d?.now]);                     // eslint-disable-line react-hooks/exhaustive-deps
+  if (!can("system.operate")) return null;
+  if (!d || !f) return bad ? <p className="status bad small">{bad}</p> : null;
+  if (!d.own_database) {
+    return (
+      <section className="q-card job-slots">
+        <h3>The database: its cache memory</h3>
+        <p className="quiet small">The database is your own server (EAX_COMPOSE_EXTRA=external-db): its memory is set there, by its DBA.</p>
+      </section>
+    );
+  }
+  const sb = Number(f.sb), ecs = Number(f.ecs);
+  const [sbLo, sbHi] = d.range.shared_buffers_mb, [eLo, eHi] = d.range.effective_cache_size_mb;
+  const valid = Number.isInteger(sb) && sb >= sbLo && sb <= sbHi && Number.isInteger(ecs) && ecs >= eLo && ecs <= eHi && ecs >= sb
+    && !(d.memory_mb && sb > d.memory_mb / 2);
+  const asks = [d.shared_buffers_mb ?? d.default_shared_buffers_mb, d.effective_cache_size_mb ?? d.default_effective_cache_size_mb];
+  const changed = sb !== asks[0] || ecs !== asks[1];
+  const big = d.memory_mb && sb > d.memory_mb * 0.25;
+  const gb = (n) => (n >= 1024 ? `${(n / 1024).toFixed(n % 1024 ? 1 : 0)} GB` : `${n} MB`);
+  async function save() {
+    setAsked(false); setMsg(""); setBad("");
+    try {
+      const x = await apiFetch("/api/v1/admin/database-memory", { method: "PUT",
+        body: JSON.stringify({ shared_buffers_mb: sb, effective_cache_size_mb: ecs }) });
+      setMsg(x.message); void load();
+    } catch (e) { setBad(e.message); }
+  }
+  const num = (k, label, min, max, step, hint) => (
+    <label className="job-slot">{label}<br />
+      <span className="row-gap">
+        <button type="button" aria-label={`Less: ${label}`} onClick={() => setF({ ...f, [k]: Math.max(min, Number(f[k]) - step) })}>−</button>
+        <input type="number" min={min} max={max} step={step} value={f[k]} aria-label={label} onChange={(e) => setF({ ...f, [k]: e.target.value })} /> MB
+        <button type="button" aria-label={`More: ${label}`} onClick={() => setF({ ...f, [k]: Math.min(max, Number(f[k]) + step) })}>+</button>
+      </span>{hint && <><br /><span className="small quiet">{hint}</span></>}</label>);
+  const now = d.now;
+  return (
+    <section className={`q-card job-slots db-memory${big ? " warn" : ""}`}>
+      <h3>The database: its cache memory</h3>
+      <p className="quiet small">PostgreSQL keeps the tables and indexes it read lately in its own cache (shared_buffers), so the
+        next read comes from memory, not the disk; effective_cache_size tells it how much it may count on being cached by it and
+        the machine together (it plans with it and takes nothing). A server: about a quarter of the database's memory for the first,
+        60 to 75% for the second. Saving restarts the database, under a minute: the screens and services connect again by
+        themselves, and a request in flight is asked again.</p>
+      <div className="row-gap">
+        {num("sb", "shared_buffers", sbLo, sbHi, 128, `PostgreSQL's own: ${gb(d.default_shared_buffers_mb)}`)}
+        {num("ecs", "effective_cache_size", eLo, eHi, 256, `PostgreSQL's own: ${gb(d.default_effective_cache_size_mb)}`)}
+      </div>
+      <p className="small">The config file asks: <b>{d.shared_buffers_mb == null ? `PostgreSQL's own (${gb(d.default_shared_buffers_mb)})` : gb(d.shared_buffers_mb)}</b> and <b>{d.effective_cache_size_mb == null ? `PostgreSQL's own (${gb(d.default_effective_cache_size_mb)})` : gb(d.effective_cache_size_mb)}</b>
+        {now ? <> · the database runs with <b>{gb(now.shared_buffers_mb)}</b> and <b>{gb(now.effective_cache_size_mb)}</b>
+          {now.cache_hit_percent != null && <> · reads found in its cache: <b>{now.cache_hit_percent}%</b> (95% or more is usual)</>}</>
+          : <> · the database is not answering yet{d.now_error ? ` (${d.now_error})` : ""}</>}
+        {d.memory_mb ? <> · this machine has <b>{gb(d.memory_mb)}</b></> : null}{d.state ? <> · the database is {d.state}</> : null}</p>
+      {big && valid && <p className="status warn small">shared_buffers of {gb(sb)} is more than a quarter of this machine's {gb(d.memory_mb)}:
+        the other containers share the rest.</p>}
+      {!valid && <p className="status bad small">shared_buffers: {sbLo} to {sbHi} MB{d.memory_mb ? `, at most half of this machine's ${gb(d.memory_mb)}` : ""};
+        effective_cache_size: {eLo} to {eHi} MB, and at least shared_buffers.</p>}
+      <div className="toolbar">
+        {!asked
+          ? <button className="primary" disabled={!changed || !valid || d.busy}
+              title={d.busy ? "Wait: the database is still restarting." : !changed ? "Nothing has changed yet." : !valid ? "A number is out of range." : ""}
+              onClick={() => setAsked(true)}>Save and restart the database</button>
+          : <><span className="small">Restart the database now with these numbers? Everyone's screens pause for under a minute.</span>
+            <button className="primary" onClick={save}>Yes, restart</button><button onClick={() => setAsked(false)}>No</button></>}
+      </div>
+      {d.busy && <p className="small"><span className="spinner" aria-hidden="true" /> {d.job?.what}: restarting…</p>}
+      {!d.busy && d.job?.error && <p className="status bad small" role="alert">The last change: {d.job.error}</p>}
+      {msg && <p className="status ok small">{msg}</p>}
+      {bad && <p className="status bad small" role="alert">{bad}</p>}
     </section>
   );
 }

@@ -36,7 +36,7 @@ export const MODEL_WIZARDS = [
     { k: "freeze", title: "Freeze or unfreeze", text: "Final: read only for good (a Super Admin unfreezes)", kinds: ["project"] },
     { k: "tag", title: "Tag a model now", text: "A named point in time to compare with or restore", kinds: ["project", "reference"] },
     { k: "restore", title: "Restore a tag", text: "Make a tag the latest again", kinds: ["project", "reference"] },
-    { k: "archive", title: "Archive or reactivate", text: "Hidden from lists; nothing is lost" },
+    { k: "archive", title: "Archive or reactivate", text: "Moved to the archive with its history; nothing is lost" },
     { k: "delete", title: "Delete a model", text: "For good, after a package of it is saved" },
   ]],
   ["Library and publishing", [

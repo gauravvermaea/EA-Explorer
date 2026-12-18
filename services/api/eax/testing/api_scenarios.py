@@ -1967,7 +1967,13 @@ def catalogue(ids: dict[str, str]) -> list[dict]:
            st("and removes the old one", "delete", "/api/v1/models/{kid}/content/entities/{kold}", ok={200, 204}),
            st("commit in the child", "post", "/api/v1/models/{kid}/changes/commit", body={"message": f"{t} child"},
               ok={200, 201}),
-           send(t), *merge_done(t, "refresh"),
+           send(t),
+           # what the request will merge, and what the merge made, read before the parent (D1221: a run of 17 Dec found
+           # the relationship missing from the parent; these say at which point it was lost)
+           st("the request lists the relationship to make", "get", "/api/v1/merge-requests/{mr}", shows='"kind": "relate"'),
+           *merge_done(t, "refresh"),
+           st("the merge made all it took: nothing failed or left out", "get", "/api/v1/merge-requests/{mr}",
+              hides=['"failed": [{', '"left_out": [{']),
            st("the parent holds the new application", "get",
               "/api/v1/models/{own}/entities?type=ApplicationComponent&limit=500", shows=f"{t} new"),
            st("related to the application it had", "get", "/api/v1/models/{own}/entities/{ent}", shows=f"{t} new"),
@@ -2108,13 +2114,18 @@ def catalogue(ids: dict[str, str]) -> list[dict]:
                    data=f"deliveries/{file}", save=save, save_at="load",
                    until={"path": f"/api/v1/loads/{{{save}}}", "status": ["previewed"], "seconds": 300})]
 
-    def committed(t: str, what: str = "first") -> dict:
-        # an accepted load is its owner's uncommitted changes (loads.add): committed here, so the next delivery is
-        # compared with it and others see it
-        return st(f"commit the {what} delivery", "post", "/api/v1/models/{own}/changes/commit",
-                  body={"message": f"{t} {what} delivery"}, ok={200, 201})
+    def first_in() -> list[dict]:
+        # the first delivery, checked on the way in (D1221): its three applications previewed as new, and every row made
+        # when accepted (a run of 16 Dec found two of them missing from the second preview)
+        return [*delivered("the first file", "good.xlsx", "load"),
+                st("the preview adds the three applications", "get", "/api/v1/loads/{load}",
+                   finds={"entity_type": "ApplicationComponent", "new": 3}),
+                accepted("load"),
+                st("every row of it was made", "get", "/api/v1/loads/{load}", hides="could not be made")]
 
     def accepted(save: str) -> dict:
+        # accepting commits the delivery at once as the accepter's load (deliveries.accept, D465): no commit step after
+        # it (D1221)
         return st("accept it (committed as the load)", "post", f"/api/v1/loads/{{{save}}}/accept", body={}, ok={200, 202},
                   until={"path": f"/api/v1/loads/{{{save}}}", "status": ["added"], "seconds": 300})
 
@@ -2132,11 +2143,11 @@ def catalogue(ids: dict[str, str]) -> list[dict]:
                        body={"name": f"{t} CMDB", "values_win": wins}, save="src"),
                     st("the source reads back as asked", "get", "/api/v1/models/{own}/import-sources",
                        finds={"name": f"{t} CMDB", "values_win": wins}),
-                    *delivered("the first file", "good.xlsx", "load"), accepted("load"), committed(t),
+                    *first_in(),
                     *delivered("the changed values", "values-win.xlsx", "again"),
                     st(f"the preview changes {changed} applications", "get", "/api/v1/loads/{again}",
                        finds={"entity_type": "ApplicationComponent", "changed": changed}),
-                    accepted("again"), committed(t, "second"),
+                    accepted("again"),
                     st("the application holds the words expected", "get",
                        "/api/v1/models/{own}/entities?type=ApplicationComponent&limit=500", finds={"name": QO, "description": after})],
            clean)
@@ -2149,12 +2160,12 @@ def catalogue(ids: dict[str, str]) -> list[dict]:
        setup + [person(co_user, "committer"),
                 st("add an import source whose values win", "post", "/api/v1/models/{own}/import-sources",
                    body={"name": f"{t} CMDB", "values_win": True}, save="src"),
-                *delivered("the first file", "good.xlsx", "load"), accepted("load"), committed(t),
+                *first_in(),
                 st("the delivered application", "get", "/api/v1/models/{own}/entity-list?type=ApplicationComponent&limit=500",
                    save="ent", find={"name": QO}),
                 st("the Committer changes it (not committed)", "patch", "/api/v1/models/{own}/content/entities/{ent}", CO,
                    {"description": "the committer's words"}, ok={200}),
-                *delivered("the changed values", "values-win.xlsx", "again"), accepted("again"), committed(t, "second"),
+                *delivered("the changed values", "values-win.xlsx", "again"), accepted("again"),
                 st("the Committer's commit clashes with the delivery's words", "post", "/api/v1/models/{own}/changes/commit",
                    CO, {"message": f"{t} mine"}, ok={409}, shows=["(from the source)", "the committer's words"],
                    save="chg", find={"kind": "fields"}, find_key="change"),

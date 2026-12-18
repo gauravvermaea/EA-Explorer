@@ -1581,7 +1581,14 @@ def check_in(conn, project: Any, user, doc: str, file_name: str, content: bytes,
     retry = held is not None and held > d["versions"]
     if not retry:
         try:
-            same = mayan.latest(d["mayan_document_id"]).get("checksum") == hashlib.sha256(content).hexdigest()
+            lt = mayan.latest(d["mayan_document_id"])
+            have = lt.get("checksum")
+            if not have and lt.get("file_id"):
+                # Documents works out a file's checksum in the background, after the file itself is stored: until then
+                # the stored file is read and compared, or the same file was taken as a new version (D1223, the full
+                # test of 17 Dec 2026)
+                have = hashlib.sha256(mayan.download(d["mayan_document_id"])[0]).hexdigest()
+            same = have == hashlib.sha256(content).hexdigest()
         except Exception:  # noqa: BLE001
             same = False
         if same:

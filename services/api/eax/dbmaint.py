@@ -144,7 +144,7 @@ def check_database(c, db: str, memory_bytes: int | None = None) -> tuple[list[di
                          FROM pg_statio_user_tables""").fetchone()[0]
     if float(hit) < 0.95:
         out.append(finding(db, "cache", "info", "the cache hit rate is low", f"{float(hit) * 100:.1f}% (95% or more is usual)",
-                           "more memory for the database (shared_buffers)"))
+                           "more memory for the database: shared_buffers on System Admin > Health and monitoring > Containers (db) (D1229)"))
     for s in _rows(c, """SELECT schemaname || '.' || sequencename AS s, last_value, max_value FROM pg_sequences
                           WHERE last_value IS NOT NULL AND last_value > 0.8 * max_value"""):
         out.append(finding(db, "sequence", "warning", f"{s['s']} is near its limit", f"{s['last_value']:,} of {s['max_value']:,}",
@@ -181,7 +181,7 @@ def check_server(c, memory_bytes: int | None = None, idle_minutes: int = 30) -> 
     if memory_bytes and shared < memory_bytes * 0.1:
         out.append(finding("(server)", "settings", "info", "shared_buffers is small for this server",
                            f"{shared // 1048576} MB of {memory_bytes // 1048576} MB memory (about 25% is usual)",
-                           "set it in the database's settings (docker-compose: postgres -c shared_buffers=...)"))
+                           "set it on System Admin > Health and monitoring > Containers (db): the database's cache memory (D1229)"))
     return out
 
 

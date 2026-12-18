@@ -53,6 +53,40 @@ def write_services_file() -> None:
     (WORK / "services.env").write_text("\n".join(lines) + "\n", encoding="utf-8", newline="\n")
 
 
+def write_dms_workers_file() -> None:
+    """work/dms/workers.env: Documents' processes only (no secrets), read by Documents as it starts (D1228; the ops helper
+    writes it too when they are changed on System Admin > Jobs)."""
+    lines = ["# Written by EA Explorer from eaexplorer.env: Documents' processes (D1228). Do not edit; change eaexplorer.env."]
+    for key, low in (("EAX_MAYAN_WEB_WORKERS", 1), ("EAX_MAYAN_WORKER_CONCURRENCY", 0)):
+        try:
+            n = int(setting(key, ""))
+        except ValueError:
+            continue
+        if low <= n <= 16:
+            lines.append(f"{key}={n}")
+    (WORK / "dms").mkdir(parents=True, exist_ok=True)
+    (WORK / "dms" / "workers.env").write_text("\n".join(lines) + "\n", encoding="utf-8", newline="\n")
+
+
+DB_MEMORY = (("EAX_DB_SHARED_BUFFERS_MB", 128, 65536), ("EAX_DB_EFFECTIVE_CACHE_SIZE_MB", 128, 262144))
+
+
+def write_db_memory_file() -> None:
+    """work/db/memory.env: the database's cache memory only (no secrets), read by the database as it starts (D1229;
+    deploy/postgres/start/db-start.sh; the ops helper writes it too when it is changed on System Admin > Health and
+    monitoring > Containers). Nothing set (a laptop): the file says nothing and PostgreSQL keeps its own defaults."""
+    lines = ["# Written by EA Explorer from eaexplorer.env: the database's cache memory (D1229). Do not edit; change eaexplorer.env."]
+    for key, low, high in DB_MEMORY:
+        try:
+            n = int(setting(key, ""))
+        except ValueError:
+            continue
+        if low <= n <= high:
+            lines.append(f"{key}={n}")
+    (WORK / "db").mkdir(parents=True, exist_ok=True)
+    (WORK / "db" / "memory.env").write_text("\n".join(lines) + "\n", encoding="utf-8", newline="\n")
+
+
 def off_containers() -> list[str]:
     """The containers of the services switched off."""
     return [c for n, (_s, cs) in SERVICES.items() if not service_on(n) and cs[0] != "api" for c in cs]
@@ -175,6 +209,8 @@ def testrunner_ready() -> None:
 def up(names: list[str], wait_everything: bool, no_throw: bool = False) -> int:
     """Starts the stack (or some parts), first the core then the rest."""
     write_services_file()
+    write_dms_workers_file()
+    write_db_memory_file()
     if published_images_here() != 0:
         if no_throw:
             return 1
@@ -336,6 +372,8 @@ def set_service(name: str, value: str) -> None:
     copy = copy_config(f"{name}-{value}")
     write_setting(SERVICES[name][0], value, drop="EAX_MCP_ENABLED" if name == "mcp" else "")
     write_services_file()
+    write_dms_workers_file()
+    write_db_memory_file()
     say(f"{SERVICES[name][0]}={value} written (the config file before is kept as work/config-history/{copy}).")
     names = SERVICES[name][1]
     if names[0] == "api":

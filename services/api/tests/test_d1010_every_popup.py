@@ -232,7 +232,8 @@ def test_a_new_tab_is_closed_and_a_confirm_box_is_noted():
     src = (API / "testing/ui_popups.py").read_text(encoding="utf-8")
     assert 'ctx.on("page", lambda p: _shut(p))' in src and 'page.on("dialog", lambda d: state["asked"]' in src
     j = (API / "testing/ui_journeys.py").read_text(encoding="utf-8")
-    assert 'page.on("dialog", lambda d: d.accept())' in j          # the context accepts it: the save is then the test's
+    # the context accepts it: the save is then the test's (a window.prompt answered with the journey's answer, D1222)
+    assert 'page.on("dialog", lambda d: d.accept(page._eax_answer) if d.type == "prompt"' in j and "else d.accept())" in j
 
 
 # ---------------------------------------------------------------- the browser side, run on a page that is not one

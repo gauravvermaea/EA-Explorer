@@ -384,7 +384,7 @@ function Measures() {
       </div>
       {tab === "quality" ? <p>The models' data quality, with trends and drill-downs: <a href="#/admin/quality">Administration › Quality →</a>
         {" "}(inside a project: its Quality tab).</p>
-        : error ? <p className="status bad">{error}</p> : !data ? <p className="quiet">Loading...</p> : <>
+        : error ? <p className="status bad">{error}</p> : !data || data.what !== tab ? <p className="quiet">Loading...</p> : <>
           <p className="small quiet">Across the {data.projects} project{data.projects === 1 ? "" : "s"} you may see (admins: every project).</p>
           {tab === "completion" && <table className="grid-table"><thead><tr><th>Project</th><th>Complete</th><th>Phases done</th><th>Steps done</th></tr></thead>
             <tbody>{data.rows.map((r) => <tr key={r.project_id}><td><P r={r} /></td>
@@ -407,7 +407,7 @@ function Measures() {
           {tab === "coverage" && <table className="grid-table"><thead><tr><th>Project</th><th>Content framework areas with something in them</th><th>With documents</th><th>Empty areas</th></tr></thead>
             <tbody>{data.rows.map((r) => <tr key={r.project_id}><td><a href={`#/projects/${r.project_id}/content`}>{r.project}</a></td>
               <td><span className="completion-bar" aria-hidden="true"><span style={{ width: `${r.percent}%` }} /></span> {r.filled} of {r.areas} ({r.percent}%)</td>
-              <td>{r.with_documents}</td><td className="small quiet">{r.empty.join(", ")}</td></tr>)}</tbody></table>}
+              <td>{r.with_documents}</td><td className="small quiet">{(r.empty || []).join(", ")}</td></tr>)}</tbody></table>}
         </>}
     </div>
   );

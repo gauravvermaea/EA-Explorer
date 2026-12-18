@@ -129,7 +129,7 @@ function MountDetail({ m, onClose }) {
   const open = (p) => { setPath(p); apiFetch(`/api/v1/admin/mounts/${m.id}?path=${encodeURIComponent(p)}`).then(setFolder).catch((e) => setErr(e.message)); };
   const search = () => {
     const u = new URLSearchParams(Object.entries(q).filter(([, v]) => v));
-    apiFetch(`/api/v1/admin/mounts/${m.id}/search?${u}`).then((x) => setFound(x.found)).catch((e) => setErr(e.message));
+    apiFetch(`/api/v1/admin/mounts/${m.id}/search?${u}`).then((x) => setFound(x)).catch((e) => setErr(e.message));
   };
   const list = (xs) => <ul className="small">{xs.map((f) => <li key={f.path}><code>{f.path}</code> · {bytes(f.bytes)} · {fmtDateTime(new Date(f.modified * 1000).toISOString())}</li>)}</ul>;
   return (
@@ -138,6 +138,8 @@ function MountDetail({ m, onClose }) {
       {err && <p className="status bad">{err}</p>}
       {!d ? !err && <p>Looking into it (read only)...</p> : <>
         <p>{d.files} files, {bytes(d.bytes)} · the disk under it: {bytes(d.disk_free)} free of {bytes(d.disk_total)}</p>
+        {d.partial && <p className="status warn small">A large mount: looked into for {d.seconds} s, then stopped; the counts and lists are of
+          the files seen by then (D1230). Open a folder below to look further.</p>}
         {d.warnings.length > 0 && <p className="status bad">{d.warnings.join("; ")}</p>}
         <div className="cols3">
           <div><h4>Largest folders</h4><ul className="small">{d.folders.map((f) => <li key={f.path}><button className="linkish" onClick={() => open(f.path)}>{f.path}</button> {bytes(f.bytes)}</li>)}</ul></div>
@@ -153,7 +155,8 @@ function MountDetail({ m, onClose }) {
       <label>At least MB <input value={q.min_mb} size="5" onChange={(e) => setQ({ ...q, min_mb: e.target.value })} /></label>{" "}
       <label>Changed in the last days <input value={q.days} size="4" onChange={(e) => setQ({ ...q, days: e.target.value })} /></label>{" "}
       <button onClick={search}>Search</button>
-      {found && (found.length ? list(found) : <p className="quiet">Nothing found.</p>)}
+      {found && (found.found.length ? list(found.found) : <p className="quiet">Nothing found.</p>)}
+      {found?.partial && <p className="status warn small">Searched for {found.seconds} s, then stopped: a large mount. Narrow it with a name, a size or an age.</p>}
     </div>
   );
 }

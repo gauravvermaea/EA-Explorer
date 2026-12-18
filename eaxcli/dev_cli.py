@@ -50,8 +50,9 @@ def _run(title: str, cmd: list[str], cwd: Path) -> tuple[str, bool, str]:
                              encoding="utf-8", errors="replace")
     except FileNotFoundError:
         return title, False, f"{cmd[0]} is not on this machine (see eax help dev)"
+    from .core import stamped
     for line in p.stdout:
-        say(line.rstrip("\n"))
+        say(stamped(line.rstrip("\n")))             # the date and time of each line (D1225)
     code = p.wait()
     return title, code == 0, "" if code == 0 else f"exit {code}"
 

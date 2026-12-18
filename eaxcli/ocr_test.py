@@ -139,9 +139,14 @@ def run(o: Ocr, restart: bool = False) -> None:
     elif last.get("error"):
         o.rec("O7", "a scanned page of the test's own is read", False, last["error"])
     else:
+        # what the warning needs to be looked into (D1227: the full test of 17 Dec 2026 gave only "not read yet"): whether
+        # Documents was asked to read it, and its OCR queue now (waiting, parked outside the OCR window)
+        asked = r.get("asked")
+        q = last.get("queue") or {}
         o.rec("O7", "a scanned page of the test's own is read", WARN,
               f"not read within {READ_WAIT // 60} minutes ({last.get('where')}; {ahead} page(s) were waiting before it; "
-              f"read so far: {last.get('text', '')[:120]!r})")
+              f"read so far: {last.get('text', '')[:120]!r}; asked to read it: {'yes' if asked is True else asked}; "
+              f"the OCR queue now: {q.get('waiting', '?')} waiting, {q.get('parked', '?')} parked)")
     f = o.helper("finish", {"document": doc})
     o.rec("O8", "the test's document removed", bool(f.get("deleted")), f.get("delete_error") or f"document {doc}")
 

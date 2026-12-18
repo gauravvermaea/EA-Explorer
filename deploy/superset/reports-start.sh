@@ -10,6 +10,8 @@ for _f in /run/secrets/EAX_*; do
   [ -n "$_v" ] && export "$_n=$_v"
 done
 unset _f _n _v
+# its web workers (D1228): EAX_REPORTS_WORKERS in the config file, else the image's own setting, else one
+if [ -n "${EAX_REPORTS_WORKERS:-}" ]; then export SERVER_WORKER_AMOUNT="$EAX_REPORTS_WORKERS"; fi
 sh /app/eax/reports-content.sh 2>&1 | sed -u 's/^/[content] /' &   # -u: each line in the log at once
 
 # Superset's own start script, wherever this image keeps it

@@ -46,7 +46,8 @@ def test_each_journey_only_touches_what_it_made():
     words = json.dumps([j["steps"] for j in F.BATCH_2_JOURNEYS], ensure_ascii=False)
     assert "Measure now" not in words and "Silence" not in words      # nothing of the installation's own is changed
     archive = next(j for j in F.BATCH_2_JOURNEYS if F.key(j) == "archive")
-    assert sum(1 for s in archive["steps"] if s.get("option") == "{other_name}") == 2   # archived, then reactivated
+    steps = json.dumps(archive["steps"])                              # the Archive card moves the run's second model to
+    assert '"{other_name}"' in steps and '"Cancel"' in steps          # the archive: opened on it, then cancelled (D1222)
     pins = [s.get("click") for s in next(j for j in F.BATCH_2_JOURNEYS if F.key(j) == "pin and icon")["steps"]]
     assert pins.index("Pin") < pins.index("Pinned")                   # pinned, then unpinned
 
@@ -62,9 +63,10 @@ def test_commits_are_of_what_the_journey_made():
 
 
 def test_the_type_step_on_both_sides():
+    # the browser's step kinds end with "type" and then "answer" (the window.prompt step, D1215)
     assert "type" in F.STEP_KINDS
     js = _jsx("selfTestDriver.js")
-    assert '"type"]' in js and '("type" in s)' in js and 'new (f.win().MouseEvent)("dblclick"' in js
+    assert '"type", "answer"]' in js and '("type" in s)' in js and 'new (f.win().MouseEvent)("dblclick"' in js
     src = (REPO / "services" / "api" / "eax" / "testing" / "ui_flows.py").read_text(encoding="utf-8")
     assert 'elif "type" in s:' in src and ".dblclick()" in src
     grid = next(j for j in F.BATCH_2_JOURNEYS if F.key(j) == "grid")

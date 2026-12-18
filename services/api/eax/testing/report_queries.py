@@ -139,6 +139,7 @@ def data(today: date) -> tuple[list[dict], list[tuple[str, str, str, str]]]:
 
 # ---------------------------------------------------------------- what the metamodel calls things
 def type_names() -> dict[str, str]:
+    """Entity type code: its name, as the ArchiMate 4 metamodel (the run's model's source) calls it."""
     from ..seed import archimate4 as A
     return {t[0]: t[1] for t in A.ENTITY_TYPES}
 
@@ -476,6 +477,7 @@ def quality_checks() -> list[dict]:
 
 
 def kpi_checks(today: date) -> list[dict]:
+    """KR-01 after the tag: the standard KPIs the tag keeps, worked out from the fixed data."""
     return [{"code": "KR-01", "title": "KPI trends",
              "sql": """SELECT kpi_code, dimension, value FROM rpt.kpi_trends
                         WHERE model_id = :m AND reason = 'tag' AND kpi_kind = 'standard' AND kpi_code <> 'quality_score'""",
@@ -710,39 +712,41 @@ def run(base: str, token: str, sid: str, repo, record: Record, log=print, today:
 
     t0 = time.time()
     try:
-        guid, name, ids = build(call, sid, today)
+        made = build(call, sid, today)
     except Exception as exc:  # noqa: BLE001 - said as one failure, then nothing to read
         note("reports: query: the fixed data entered and committed", False,
              f"the fixed data could not be entered: {str(exc).splitlines()[0][:300]}", int((time.time() - t0) * 1000))
-        return counts
-    note("reports: query: the fixed data entered and committed", True, name, int((time.time() - t0) * 1000))
-    try:
-        with repo.connect() as conn:
-            m = conn.execute(text("SELECT id FROM core.models WHERE guid = CAST(:g AS uuid)"), {"g": guid}).scalar_one()
-        read(m, checks(today))
+        made = None
+    if made is not None:          # one return only (SonarQube S3516, the full test of 17 Dec 2026: D1226)
+        guid, name, ids = made
+        note("reports: query: the fixed data entered and committed", True, name, int((time.time() - t0) * 1000))
         try:
-            measure_quality(call, repo, guid, m, sleep=sleep)
-            read(m, quality_checks())
-        except Exception as exc:  # noqa: BLE001
-            not_read(quality_checks(), f"the quality measurement did not come: {str(exc).splitlines()[0][:300]}")
-        tag = None
-        try:
-            tag = tag_baseline(call, guid)
-            read(m, kpi_checks(today))
-        except Exception as exc:  # noqa: BLE001
-            not_read(kpi_checks(today), f"the model could not be tagged: {str(exc).splitlines()[0][:300]}")
-        try:
-            if not tag:
-                raise RuntimeError("no tag to compare with")
-            make_gaps(call, guid, tag, ids)
-            read(m, gap_checks())
-        except Exception as exc:  # noqa: BLE001
-            not_read(gap_checks(), f"the gap analysis could not be made: {str(exc).splitlines()[0][:300]}")
-        for code, title, ok, detail in audience_checks(results):
-            note(f"reports: query {code} {title}", ok, detail, 0)
-    finally:
-        try:
-            call("delete", f"/api/v1/models/{guid}?confirm={urllib.parse.quote(name)}")
-        except Exception as exc:  # noqa: BLE001 - the run's clean-up removes what is left
-            log(f"reports: query: the fixed data's model was not deleted ({exc}); the run's clean-up removes it")
+            with repo.connect() as conn:
+                m = conn.execute(text("SELECT id FROM core.models WHERE guid = CAST(:g AS uuid)"), {"g": guid}).scalar_one()
+            read(m, checks(today))
+            try:
+                measure_quality(call, repo, guid, m, sleep=sleep)
+                read(m, quality_checks())
+            except Exception as exc:  # noqa: BLE001
+                not_read(quality_checks(), f"the quality measurement did not come: {str(exc).splitlines()[0][:300]}")
+            tag = None
+            try:
+                tag = tag_baseline(call, guid)
+                read(m, kpi_checks(today))
+            except Exception as exc:  # noqa: BLE001
+                not_read(kpi_checks(today), f"the model could not be tagged: {str(exc).splitlines()[0][:300]}")
+            try:
+                if not tag:
+                    raise RuntimeError("no tag to compare with")
+                make_gaps(call, guid, tag, ids)
+                read(m, gap_checks())
+            except Exception as exc:  # noqa: BLE001
+                not_read(gap_checks(), f"the gap analysis could not be made: {str(exc).splitlines()[0][:300]}")
+            for code, title, ok, detail in audience_checks(results):
+                note(f"reports: query {code} {title}", ok, detail, 0)
+        finally:
+            try:
+                call("delete", f"/api/v1/models/{guid}?confirm={urllib.parse.quote(name)}")
+            except Exception as exc:  # noqa: BLE001 - the run's clean-up removes what is left
+                log(f"reports: query: the fixed data's model was not deleted ({exc}); the run's clean-up removes it")
     return counts

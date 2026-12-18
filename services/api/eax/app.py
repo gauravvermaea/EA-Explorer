@@ -465,4 +465,9 @@ def create_app(testing: bool = False) -> Flask:
                 "message": f"Something went wrong on the server ({type(exc).__name__}); it was not something you did. Try again. If it "
                            f"happens again, give your System Admin this request id: {rid}. The API's log has the details under request {rid}."}, 500
 
+    if not testing:                                      # the Documentation page's list ready before its first visitor (D1230)
+        import threading
+
+        from . import shipped_docs
+        threading.Thread(target=shipped_docs.warm, name="eax-docs-warm", daemon=True).start()
     return app

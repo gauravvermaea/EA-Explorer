@@ -16,8 +16,8 @@
         "ui: deliveries journey",
         "api: import-sources writes"
       ],
-      "bytes": 1379,
-      "sha256": "300ce60a7cb924d05c9cbf2a461777cb462e65c9b50a1da3c04e440046be24dd"
+      "bytes": 1378,
+      "sha256": "afb0a51f8f2137b0cbe5f1f78a45ea0bf99e18efa1b158b607a58bf5ec03f5ff"
     },
     "deliveries/good.xlsx": {
       "what": "A clean delivery in the Excel format: 3 applications, 2 nodes, 3 relationships",
@@ -25,16 +25,16 @@
         "ui: deliveries journey",
         "api: import-sources writes"
       ],
-      "bytes": 23201,
-      "sha256": "bcc586e9abe0611da9150cba51c900234c27505f34a9a239706678e4255f2708"
+      "bytes": 23200,
+      "sha256": "9e01de3dd52e3252a9ceb642f5cf288ae4f3c87747817826633d339f3b6d67f3"
     },
     "deliveries/values-win.xlsx": {
       "what": "The good delivery again with changed values, for a source whose values win",
       "used_by": [
         "ui: deliveries journey (values win)"
       ],
-      "bytes": 23284,
-      "sha256": "7cdcfefe238668c908cb2284cfa893a26269d8386a4d5ac26c40511e1389fa63"
+      "bytes": 23287,
+      "sha256": "b5be458b2d0b5270b24d1feab3d923fb2711e8df6566cc0c06ac1077270b2e1b"
     },
     "deliveries/with-errors.xlsx": {
       "what": "A delivery with problems: a row with no name, an unknown pick-list value, a delete (never done by a delivery) and a relationship to an unknown entity",
@@ -58,8 +58,8 @@
         "api: entity writes",
         "load: data"
       ],
-      "bytes": 1080,
-      "sha256": "f68cb8751b22a814f559584f65de3059121d7941b5804e466e4acbd287683537"
+      "bytes": 1079,
+      "sha256": "cdbdf66900767508063636d180ea99af91083d415ef9b194f16a2dcc9b9c348f"
     },
     "entities/relationships.json": {
       "what": "Relationships between those entities",

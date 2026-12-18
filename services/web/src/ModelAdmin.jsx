@@ -131,7 +131,15 @@ export function AdminTabs({ on }) {
 
 function WizardsHome() {
   // a wizard asked for in the address (the top menu's Model Admin › Wizards › …, D586) opens at once
-  const [open, setOpen] = useState(() => MODEL_WIZARDS.flatMap(([, cards]) => cards).find((c) => c.k === wizardAsked()) || null);
+  const asked = () => MODEL_WIZARDS.flatMap(([, cards]) => cards).find((c) => c.k === wizardAsked()) || null;
+  const [open, setOpen] = useState(asked);
+  // asked for again while the page is open (the top menu, or a link: #/model-admin/wizards?wizard=freeze after another
+  // wizard): opened too, not only when the page first draws (D1222)
+  useEffect(() => {
+    const on = () => { const c = asked(); if (c) setOpen(c); };
+    window.addEventListener("hashchange", on);
+    return () => window.removeEventListener("hashchange", on);
+  }, []);   // eslint-disable-line react-hooks/exhaustive-deps
   const close = () => setOpen(null);
   const creator = can("models.create") || can("library.curate");
   return (
@@ -265,8 +273,9 @@ function Wizards({ m, only = null, onDone = null }) {
       { k: "tag", title: "Tag it now", text: "A frozen copy under a name (for example Baseline 2026) to compare with or restore. Every wizard that changes a model tags it first",
         ok: m.kind !== "template" && canOn(m.id, "model.content"), why: m.kind === "template" ? "A root metamodel has no content to tag" : needsRole(["architect", "committer", "model-sub-admin", "model-admin"], m.name) },
       { k: "restore", title: "Restore a tag", text: "Make a tag the latest again (its Tags tab)", ok: m.kind !== "template", why: "A root metamodel has no tags", go: `/model-admin/${m.id}/tags` },
-      { k: "archive", title: m.lifecycle === "archived" ? "Reactivate" : "Archive", text: m.lifecycle === "archived" ? "Back in the lists" : "Hidden from lists; nothing is lost and it can be reactivated",
-        ok: admin && !m.is_locked && !isTop(m), why: isTop(m) ? "Root always stays" : adminWhy },
+      { k: "archive", title: m.lifecycle === "archived" ? "Reactivate" : "Archive", text: m.lifecycle === "archived" ? "Back in the lists" : "Moved to the archive, whole, with its history: nothing is lost and its admins can bring it back from the Archive",
+        ok: m.lifecycle === "archived" ? admin && !isTop(m) : (admin || superAdmin) && project && !isTop(m),
+        why: isTop(m) ? "Root always stays" : m.lifecycle !== "archived" && !project ? "Only working models move to the archive" : adminWhy },
       { k: "delete", title: "Delete", text: "For good, after a package of it is saved", ok: superAdmin && !isTop(m), why: isTop(m) ? "Root always stays" : needsRole(["super-admin"]) },
       { k: "archive-db", title: "Move to the archive", text: "Out of the working database, whole, with its history; its admins can bring it back from the Archive (R2.41)",
         ok: (admin || superAdmin) && project, why: !project ? "Only working models move to the archive" : adminWhy },
@@ -304,7 +313,9 @@ function Wizards({ m, only = null, onDone = null }) {
   function start(c) {
     if (c.go) { go(c.go); if (onDone) onDone(); return; }
     if (c.k === "spec") { apiDownload(`/api/v1/models/${m.id}/metamodel-spec`, `${m.name} metamodel.json`).then(() => onDone && onDone()).catch((e) => setOpen({ error: e.message })); return; }
-    if (c.k === "archive") { void act(m.lifecycle === "archived" ? "reactivate" : "archive"); return; }
+    // Archive: a model archived the old way (read only and hidden, from MCP or before R2.41) is reactivated; any other is
+    // moved to the archive (POST /archive with no state was refused, 422: D1222)
+    if (c.k === "archive") { if (m.lifecycle === "archived") void act("reactivate"); else setOpen("archive-db"); return; }
     if (c.k === "withdraw") { libraryAction(m, m.library_state === "withdrawn" ? "restore" : "withdraw").then(() => onDone && onDone()).catch((e) => setOpen({ error: e.message })); return; }
     setOpen(c.k);
   }

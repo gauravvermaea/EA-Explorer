@@ -52,6 +52,7 @@ class Api:
 
     def raw(self, method: str, path: str, body: bytes | None = None, ctype: str = "application/json",
             timeout: int = 120) -> tuple[int, bytes, str]:
+        """One call: (HTTP status, the answer's bytes, its content type); a refusal is an answer, not an error."""
         req = urllib.request.Request(self.base + path, data=body, method=method.upper(),
                                      headers={"Authorization": f"Bearer {self.token}", "Content-Type": ctype})
         try:
@@ -61,6 +62,7 @@ class Api:
             return exc.code, exc.read(), exc.headers.get("Content-Type", "") if exc.headers else ""
 
     def json(self, method: str, path: str, body=None, ok=(200, 201, 202, 204), timeout: int = 120):
+        """One call with a JSON body and a JSON answer; any other status than ok raises ApiError with the API's words."""
         status, data, _ct = self.raw(method, path, json.dumps(body).encode() if body is not None else None, timeout=timeout)
         if status not in ok:
             raise ApiError(status, data.decode("utf-8", "replace")[:300], f"{method.upper()} {path}")
@@ -83,6 +85,8 @@ class Api:
 
 
 class ApiError(Exception):
+    """The API refused a call: its HTTP status and its own words, for the check's detail."""
+
     def __init__(self, status: int, text: str, call: str):
         super().__init__(f"{call}: HTTP {status}: {text}")
         self.status, self.text = status, text
@@ -94,6 +98,8 @@ def _same(got, want) -> tuple[bool, str]:
 
 # ---------------------------------------------------------------- canvases
 def canvases(api: Api, b: str, sid: str, check: Callable) -> None:
+    """The canvas checks: a current state, its working copy with marks, the comparison, the clean target, the exports
+    and an agreed canvas changed; the canvases are removed at the end."""
     name = f"self_test_{sid} lending canvas"
     cur = api.json("post", f"{b}/canvases", {"name": name, "kind": "current"})["id"]
     ids = {}
@@ -175,6 +181,8 @@ def _pptx_text(data: bytes) -> str:
 
 # ---------------------------------------------------------------- operating models
 def operating_models(api: Api, b: str, sid: str, check: Callable) -> None:
+    """The operating model checks: a current state, its target as a copy, the gaps after four changes, a gap made a
+    task, the exports and an agreed model changed; the operating model is removed at the end."""
     name = f"self_test_{sid} lending operations"
     made = api.json("post", f"{b}/operating-models", {"name": name, "template": "blank"})
     om, cur = made["id"], made["state"]
@@ -239,6 +247,17 @@ def _with_folder(fn, seconds: int = WAIT_S, sleep=time.sleep):
         sleep(5)
 
 
+def _stored(api: Api, path: str, want: bytes | None = None, seconds: int = WAIT_S, sleep=time.sleep) -> tuple[int, bytes]:
+    """GET path until Documents has stored the file (D1221): it stores in the background, answering 409 ("still storing")
+    or 404 (a version not there yet) meanwhile; with want, until those bytes come back. The last status and bytes."""
+    end = time.time() + seconds
+    while True:
+        s, got, _ = api.raw("get", path)
+        if (s == 200 and (want is None or got == want)) or (s not in (200, 404, 409)) or time.time() > end:
+            return s, got
+        sleep(5)
+
+
 def _doc_row(api: Api, b: str, doc: str) -> dict:
     listed = api.json("get", f"{b}/documents")
     rows = listed.get("documents", listed) if isinstance(listed, dict) else listed
@@ -246,13 +265,15 @@ def _doc_row(api: Api, b: str, doc: str) -> dict:
 
 
 def documents(api: Api, b: str, sid: str, check: Callable, sleep=time.sleep) -> None:
+    """The document checks in a document class of the run's own: an upload, a check-out and check-in, every version's
+    bytes, the same file refused; then a document from a template; the documents are deleted at the end."""
     item = api.json("post", f"{b}/items", {"name": f"self_test_{sid} lending papers"})["item"]
     one = f"self_test {sid}: the first version of the lending paper\n".encode()
     two = f"self_test {sid}: the second version, with the approval limits\n".encode()
     fname = f"self_test_{sid}_lending.txt"
     doc = _with_folder(lambda: api.form(f"{b}/items/{item}/documents", {"title": f"self_test_{sid} lending paper"},
                                         (fname, one)), sleep=sleep)["id"]
-    s, got, _ = api.raw("get", f"{b}/documents/{doc}")
+    s, got = _stored(api, f"{b}/documents/{doc}", sleep=sleep)
     row = _doc_row(api, b, doc)
     check("content: a document uploaded: the same bytes back, version 1, your version 0.1",
           s == 200 and got == one and row.get("versions") == 1 and row.get("user_version") == "0.1",
@@ -260,10 +281,10 @@ def documents(api: Api, b: str, sid: str, check: Callable, sleep=time.sleep) -> 
           else f"HTTP {s}, {len(got)} bytes (sent {len(one)}); versions {row.get('versions')}, your version {row.get('user_version')}")
     api.json("post", f"{b}/documents/{doc}/checkout", {})
     api.form(f"{b}/documents/{doc}/checkin", {"comment": "the approval limits added"}, (fname, two))
+    latest = _stored(api, f"{b}/documents/{doc}", two, sleep=sleep)      # version 2 stored before it is read or compared
+    v2 = _stored(api, f"{b}/documents/{doc}/versions/2", sleep=sleep)
+    v1 = _stored(api, f"{b}/documents/{doc}/versions/1", sleep=sleep)
     vs = api.json("get", f"{b}/documents/{doc}/versions")["versions"]
-    v1 = api.raw("get", f"{b}/documents/{doc}/versions/1")
-    v2 = api.raw("get", f"{b}/documents/{doc}/versions/2")
-    latest = api.raw("get", f"{b}/documents/{doc}")
     got = ([v["version"] for v in vs], [v.get("user_version") for v in vs], v1[1] == one, v2[1] == two, latest[1] == two)
     check("content: checked out and in: version 2 (0.2), the versions newest first, each version's bytes as uploaded",
           *_same(got, ([2, 1], ["0.2", "0.1"], True, True, True)))
@@ -273,15 +294,20 @@ def documents(api: Api, b: str, sid: str, check: Callable, sleep=time.sleep) -> 
         refused, why = False, "the same file was taken as version 3"
     except ApiError as exc:
         refused, why = exc.status == 409 and "same as version 2" in exc.text, f"HTTP {exc.status}: {exc.text}"
-    api.json("post", f"{b}/documents/{doc}/undo-checkout", {})
+    try:
+        api.json("post", f"{b}/documents/{doc}/undo-checkout", {})
+        undone = ""
+    except ApiError as exc:            # taken as a new version, the check-out ended with it: nothing to undo
+        undone = f"; the check-out could not be undone (HTTP {exc.status}: {exc.text[:120]})"
     after = api.json("get", f"{b}/documents/{doc}/versions")["versions"]
+    good = refused and len(after) == 2 and not undone
     check("content: the same file checked in again is refused (nothing changed); the check-out undone, still 2 versions",
-          refused and len(after) == 2, "" if refused and len(after) == 2 else f"{why}; versions now {len(after)}")
-    templates(api, b, sid, item, check)
+          good, "" if good else f"{why}; versions now {len(after)}{undone}")
+    templates(api, b, sid, item, check, sleep)
     api.json("post", f"{b}/documents/{doc}/delete", {})
 
 
-def templates(api: Api, b: str, sid: str, item: str, check: Callable) -> None:
+def templates(api: Api, b: str, sid: str, item: str, check: Callable, sleep=time.sleep) -> None:
     """A document made from a library template."""
     libs = api.json("get", "/api/v1/projects/library").get("libraries") or []
     tpl, lib = None, None
@@ -297,8 +323,9 @@ def templates(api: Api, b: str, sid: str, item: str, check: Callable) -> None:
     s, original, _ = api.raw("get", f"/api/v1/projects/library/templates/{tpl['id']}/file")
     made = api.json("post", f"{b}/items/{item}/documents/from-templates",
                     {"documents": [{"template": tpl["id"], "title": f"self_test_{sid} from a template"}]})["ids"][0]
+    _stored(api, f"{b}/documents/{made}", sleep=sleep)
     row = _doc_row(api, b, made)
-    v1 = api.raw("get", f"{b}/documents/{made}/versions/1")
+    v1 = _stored(api, f"{b}/documents/{made}/versions/1", sleep=sleep)
     vs = api.json("get", f"{b}/documents/{made}/versions")["versions"]
     want_name = f"{lib['name']}-{tpl['name']}"
     got = (row.get("file_name"), row.get("origin"), row.get("versions"), [v["version"] for v in vs], v1[1] == original)
@@ -306,7 +333,8 @@ def templates(api: Api, b: str, sid: str, item: str, check: Callable) -> None:
           "own bytes", *_same(got, (want_name, "template", 1, [1], True)))
     api.json("post", f"{b}/documents/{made}/checkout", {})
     api.form(f"{b}/documents/{made}/checkin", {"comment": "filled in"}, (want_name, original + b"\n" if s == 200 else b"x"))
-    first = api.raw("get", f"{b}/documents/{made}/versions/1")
+    _stored(api, f"{b}/documents/{made}/versions/2", sleep=sleep)
+    first = _stored(api, f"{b}/documents/{made}/versions/1", sleep=sleep)
     check("content: after a new version, version 1 of a document made from a template is still the template",
           first[1] == original, "" if first[1] == original else f"version 1 is {len(first[1])} bytes, the template {len(original)}")
     api.json("post", f"{b}/documents/{made}/delete", {})
@@ -315,6 +343,8 @@ def templates(api: Api, b: str, sid: str, item: str, check: Callable) -> None:
 # ---------------------------------------------------------------- the run
 def run(base: str, tokens: dict[str, str], ids: dict[str, str], record: Record, log=print, sleep=time.sleep,
         api: Api | None = None) -> dict[str, int]:
+    """All the content checks in the run's project as its Super Admin, one result each; a part that cannot go on is one
+    failure and the next part runs. Skipped without a project or a Super Admin. The counts passed and failed."""
     counts = {"passed": 0, "failed": 0}
     if not ids.get("project"):
         record("content: canvases, operating models and documents", "skipped", "the run has no project of its own", 0)
