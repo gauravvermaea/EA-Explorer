@@ -187,6 +187,21 @@ def _last(out: str) -> str:
     return lines[-1][-300:] if lines else "nothing printed"
 
 
+KEEP_STOPPED = "EAX_KEEP_STOPPED"     # set by the full test across the release, upgrade, pack and lifecycle tests (D1234)
+
+
+def start_again(t: Test, label: str, eax: list[str] | None = None) -> None:
+    """This installation started again after a test that stopped it; inside the full test (EAX_KEEP_STOPPED=1) left
+    stopped, since the next of these tests stops it again: the full test starts it once after the last (D1234; owner,
+    18 Dec 2026, 19:07: "Fix 1 and 2")."""
+    if os.environ.get(KEEP_STOPPED) == "1":
+        t.rec(f"{label}: left stopped for the next test; the full test starts it once after its last", None,
+              "not started here (D1234)")
+        return
+    code, out = t.sh("this installation started again", [*(eax or launcher()), "up", "--wait-all"], seconds=3600)
+    t.rec(label, code == 0, _last(out))
+
+
 def run(t: Test, ver: str) -> None:
     """Every step (see the module); this installation is started again whatever happens."""
     before: dict[str, str] = {}
@@ -250,8 +265,7 @@ def run(t: Test, ver: str) -> None:
             for n, image_id in before.items():
                 t.sh("an image name put back", ["docker", "tag", image_id, f"eaexplorer/{n}:{ver}"], seconds=60)
         if stopped:
-            code, out = t.sh("this installation started again", [*launcher(), "up", "--wait-all"], seconds=3600)
-            t.rec("5 this installation started again", code == 0, _last(out))
+            start_again(t, "5 this installation started again", launcher())
 
 
 def report(t: Test) -> dict:

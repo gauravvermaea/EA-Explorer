@@ -54,7 +54,8 @@ def test_it_is_wired_from_the_worker_start_to_ci():
     assert "coverage>=7.6" in (REPO / "services/api/requirements.txt").read_text()
     assert "pytest-cov" in (REPO / "services/api/requirements-dev.txt").read_text()
     assert "--cov=eax" in (REPO / "ci/github-actions-ci.yml").read_text()
-    assert "EAX_COVERAGE=on" in (REPO / "deploy/templates/eaexplorer.laptop.env").read_text()
+    # on on a laptop again since D1232 (off in D1231): --no-coverage leaves it out of one test
+    assert "\nEAX_COVERAGE=on" in (REPO / "deploy/templates/eaexplorer.laptop.env").read_text()
     assert "EAX_COVERAGE=off" in (REPO / "deploy/templates/eaexplorer.server.env").read_text()
     assert 'coverage_result(r, tokens.get("super-admin", ""),' in (REPO / "services/api/eax/testing/run.py").read_text()
 

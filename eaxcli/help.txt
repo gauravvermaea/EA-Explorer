@@ -67,13 +67,18 @@ $ {eax} clean-restart
 $ {eax} clean-restart laptop --certificate
 $ {eax} clean-restart --wait-all
 
-### clean-restart-full-test [laptop|server] [--certificate|--password] [--no-dev-check] [--risky] [--failed|--new]
+### clean-restart-full-test [laptop|server] [--certificate|--password] [--no-dev-check] [--risky] [--failed|--new] [--no-coverage]
 > clean-restart, waits until everything has loaded, then test full. DELETES everything. Does not ask.
 For a test night in one command: clean-restart --wait-all, then up to an hour more for the sample data and the rest
 to load, then test full with the options given (--no-dev-check, --risky and the other test full options). The full
 test runs whatever the wait ended with: a part that did not load shows in its results. With --failed or --new only
 what failed in the last full test, or only what is new since it, runs after the clean restart (test full below).
+The SonarQube scan runs after the clean and before EA Explorer is started, so it never runs beside it (its 2 to 3 GB
+are not added to the installation's); test full then reports it and does not scan again (D1232). --no-sonar leaves
+it out. clean-restart on its own only runs the product: no scan. The code coverage is measured from the API's first
+start; --no-coverage leaves it out (D1232).
 $ {eax} clean-restart-full-test
+$ {eax} clean-restart-full-test --no-coverage
 $ {eax} clean-restart-full-test --no-dev-check
 $ {eax} clean-restart-full-test --failed
 
@@ -214,13 +219,16 @@ $ {eax} jobs clear-stuck --restart
 $ {eax} jobs delete-history --older-than 7
 $ {eax} jobs slots 6 2
 
-### dev check [--quick] [--web]
+### dev check [--quick] [--web] [--no-coverage]
 > The first thing to run before changing EA Explorer: lint, tests and the documents' cross-checks.
 For a developer (or another AI) taking the work over (R5.16): ruff, pytest in services/api (--quick: stops at the first
 failure), the decisions numbered once each, help.txt ASCII, and the handover documents there; --web also
 builds the screens. Nothing is installed; without ruff or pytest on this computer, lint and tests run in the test
-runner (Docker) on this folder. Then read docs/handover.md.
+runner (Docker) on this folder. It also measures the unit tests' code coverage (work/tests/unit-coverage.json, which
+test full joins with its own); --no-coverage leaves it out, lighter and quicker (D1232). Then read
+docs/handover.md.
 $ {eax} dev check
+$ {eax} dev check --no-coverage
 $ {eax} dev check --quick --web
 
 ### estimate --users N --models N [--size small|medium|large] --projects N [--documents N] [--override FILE] [--json]
@@ -548,7 +556,7 @@ $ {eax} import --all
 > Checks that Docker is running and the config and compose files are valid. Starts nothing.
 $ {eax} check
 
-### test [smoke|quick|full|api-scenario|story|jobs|mcp|reports|security|performance|attack|sonar [--keep|--open|--reset]|backup|backup-restore|restore|jenkins [--only NAMES]|commands [--only NAMES]|failed [run] [--warnings]|watch [run] [--log|--browser]|stop [run]|api <method> <path>|delete <run|all> [--older-than DAYS]|prune <run|full-N|all> [--older-than DAYS]|summary [full-N]|tutorials [--film]|status|clean] [--yes] [--detach]
+### test [smoke|quick|full|api-scenario|story|jobs|mcp|reports|security|performance|attack|sonar [--keep|--open|--reset]|backup|backup-restore|restore|jenkins [--only NAMES]|commands [--only NAMES]|failed [run] [--warnings]|watch [run] [--log|--browser]|stop [run]|api <method> <path>|delete <run|all> [--older-than DAYS]|prune <run|full-N|all> [--older-than DAYS]|summary [full-N]|tutorials [--film]|status|clean] [--yes] [--detach] [--coverage|--no-coverage]
 > Test this installation: smoke or full; only what failed last time; or delete the test data.
 The same two tests as System Admin > Tools > Self-test (owner, 12 Nov 2026, D592: "Smoke or Full. Not too many
 options"); a run started in either place shows in both. Each run first removes any test data earlier runs left
@@ -562,8 +570,8 @@ and IT Admins.
           the database checks, the job queue and MCP. At 15 minutes it is stopped, whatever it is doing, and what ran is
           its report; it then ends with a failure, as it did not finish. More than the smoke test, far less than full:
           no API scenarios, story, tutorials, security scans, reports, backups or anything after the self-test.
-  full    everything but the benchmark (D823): first eax dev check (lint, the unit tests and their coverage, the
-          documents; --no-dev-check leaves it out), then every API endpoint as every role (allowed and refused), the
+  full    everything but the benchmark (D823): first eax dev check (lint, the unit tests, their coverage with
+          --coverage, the documents; --no-dev-check leaves it out), then every API endpoint as every role (allowed and refused), the
           database checks, security, then
           every page and every journey in a headless browser, the job queue, the reports, the backup checks, the attack
           test below where it may run (a laptop, or EAX_ATTACK_ALLOWED=yes; --no-attack or --ci leaves it out, an hour
@@ -573,6 +581,11 @@ and IT Admins.
           release and upgrade tests (below). The DR drill: dr/eax-drill
           on this installation into the folders beside it (<folder>-drill-dr and <folder>-drill-temp), the smoke test
           on the DR copy, then the DR copy stopped and kept and this installation started again and signed in to.
+          With the lifecycle test (the default) the backup cases and the DR drill run once, in it (its L7 and L8, on
+          an installation made as a site makes it); --no-lifecycle runs them here instead (D1234). The release,
+          upgrade, release pack and lifecycle tests each stop this installation: it stays stopped between them and
+          the full test starts it once after the last ("EA Explorer started again"); run on its own, each starts it
+          again itself (D1234).
           Each step runs whatever the one before found; a list of every
           step ends it, and one summary page with a card a step (D825): work/tests/full-<time>/index.html, kept in
           the database too (eax test summary; System Admin > Self-test > Summary). With --ci only the self-test runs.
@@ -583,6 +596,17 @@ and IT Admins.
           and checking again: a release still needs one whole full test.
           With --suite (other than all), --role, --area, --journey or --pages-only only the dev check and that part of
           the self-test run: no backup and restore test, SonarQube or DR drill.
+          Code coverage is measured by default (D1232): the dev check measures its unit tests and the self-test
+          reports the two joined against the goal. --no-coverage leaves it out (lighter and quicker): with
+          EAX_COVERAGE=on the API is restarted without measuring and restarted measuring again at the end. Where the
+          config file says EAX_COVERAGE=off (a server) the API is restarted first to measure from its start. Other
+          self-tests follow the config file; --coverage measures for that run (eax test --suite ui --coverage). When
+          clean-restart-full-test has scanned before up, test full does not scan again. Memory and CPU are watched
+          through the whole run (D1233): every container on this computer, docker stats every 30 s
+          (EAX_FULL_SAMPLE_SECONDS); the summary page, System Admin > Self-test > Summary and the console show the peak
+          memory, the test container's peak and the peak and average CPU, for the run and for each step. The browser is started afresh every
+          25 journeys and between the page sweeps and the journeys (EAX_TEST_BROWSER_EVERY; 0: never), so a long run
+          does not keep memory it no longer needs.
           --risky adds the risky suite (D927), only on a laptop or an installation marked as a test one: the API and
           the journeys also delete the logs older than ten years, old job and resource history and the run's own
           backups, save the log sizes, allow lists and settings back as they were, reset the second factor of the

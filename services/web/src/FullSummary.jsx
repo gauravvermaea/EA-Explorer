@@ -106,6 +106,24 @@ export function StepTable({ s }) {
       <tr>{total.map((c, i) => <td key={i}><b>{c}</b></td>)}</tr></tbody></table>);
 }
 
+// memory and CPU through the run (D1233): every container on this computer, sampled by eax test full
+const gb = (mb) => (mb == null ? "-" : `${(Number(mb) / 1000).toFixed(1)} GB`);
+export function Resources({ r }) {
+  if (!r?.whole) return null;
+  const w = r.whole;
+  return (<section className="full-resources"><h3>Memory and CPU</h3>
+    <p><b>Peak memory {gb(w.peak_memory_mb)}</b> at {w.peak_memory_at}{w.peak_memory_step ? ` (during ${w.peak_memory_step})` : ""}
+      {" "}· the test container's peak {gb(w.test_peak_mb)} · <b>peak CPU {w.peak_cpu}%</b> at {w.peak_cpu_at},
+      average {w.average_cpu}%{w.cpus ? ` of ${w.cpus} CPUs` : ""}</p>
+    <p className="quiet small">Every container on this computer (this installation, the test runner, SonarQube and the
+      tests' own copies), sampled every {w.every_seconds ?? "?"} s: {w.samples} samples.</p>
+    {r.steps?.length > 0 && <table className="small full-steps"><thead><tr><th>Step</th><th>Peak memory</th>
+      <th>Test container</th><th>Peak CPU</th><th>Average CPU</th></tr></thead>
+      <tbody>{r.steps.map((x) => <tr key={x.title}><td>{x.title}</td><td>{gb(x.peak_memory_mb)}</td><td>{gb(x.test_peak_mb)}</td>
+        <td>{x.peak_cpu}%</td><td>{x.average_cpu}%</td></tr>)}</tbody></table>}
+  </section>);
+}
+
 export function Cards({ s, onOpen }) {
   const steps = Object.fromEntries((s.steps || []).map((x) => [x.kind, x]));
   const run = s.selftest || {}, cov = run.coverage || {}, sec = run.security, att = run.attack;
@@ -285,6 +303,7 @@ export default function FullSummary({ onOpen }) {
           {one.started_by ? ` · by ${one.started_by}` : ""} · <code>work/tests/{one.folder}/index.html</code>
           {one.files_deleted_at ? ` · detailed files deleted ${fmtDateTime(one.files_deleted_at)} by ${one.files_deleted_by}` : ""}</p>
         <StepTable s={s} />
+        <Resources r={s.resources} />
         <Cards s={s} onOpen={onOpen} />
       </>}
     </div>

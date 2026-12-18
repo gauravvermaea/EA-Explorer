@@ -36,7 +36,7 @@ from . import releasepack as P
 from . import releases as R
 from .command_tests import launcher
 from .core import ROOT, WORK, say, version
-from .release_test import Test, _last
+from .release_test import Test, _last, start_again
 from .upgrade_test import code_images, content, files, installed_there, remove_tree, there_eax
 
 PROJECT = "eaexplorer-pack-test"
@@ -200,8 +200,7 @@ def run(t: Test, n: str, published: list[str], packs: Path) -> None:
         t.sh("the test's containers removed", ["docker", "compose", "-p", PROJECT, "down", "-v", "--remove-orphans"],
              seconds=900)
         if stopped:
-            code, out = t.sh("this installation started again", [*launcher(), "up", "--wait-all"], seconds=3600)
-            t.rec("6 this installation started again", code == 0, _last(out))
+            start_again(t, "6 this installation started again", launcher())
 
 
 def write_report(t: Test, n: str) -> bool:

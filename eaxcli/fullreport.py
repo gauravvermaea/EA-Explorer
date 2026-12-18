@@ -241,9 +241,12 @@ def _newest(tests: Path, match, since: float) -> Path | None:
 
 
 def gather(tests: Path, since: float, steps: list[tuple[str, bool, str]], *, version: str = "", by: str = "",
-           now: float | None = None, times: dict | None = None) -> dict:
-    """The full test's summary from each step's own files (pure but for reading them)."""
+           now: float | None = None, times: dict | None = None, sonar_since: float | None = None,
+           resources: dict | None = None) -> dict:
+    """The full test's summary from each step's own files (pure but for reading them). sonar_since: when the SonarQube
+    scan began, when clean-restart-full-test made it before EA Explorer started (D1232), before the test itself began."""
     now = now or time.time()
+    sonar_from = (sonar_since - 60) if sonar_since else since - 60
     since = since - 60                                  # a folder named a moment before the clock was read
     out: dict = {"folder": "full-" + time.strftime("%Y%m%dT%H%M%SZ", time.gmtime(now)), "version": version, "by": by,
                  "started_at": time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime(since + 60)),
@@ -252,6 +255,8 @@ def gather(tests: Path, since: float, steps: list[tuple[str, bool, str]], *, ver
                  "passed": all(p for _t, p, _w in steps),
                  "steps": [{"title": t, "passed": p, "why": w, "kind": KINDS.get(t, "")} for t, p, w in steps],
                  "details": []}
+    if resources:                                       # memory and CPU through the run (D1233)
+        out["resources"] = resources
     dev = _newest(tests, lambda p: p.is_file() and p.name.startswith("dev-check-") and p.suffix == ".json", since)
     if dev:
         d = _json(dev) or {}
@@ -285,7 +290,7 @@ def gather(tests: Path, since: float, steps: list[tuple[str, bool, str]], *, ver
                          "failures": [str(c.get("name") or c.get("check") or "")[:160] for c in checks
                                       if isinstance(c, dict) and c.get("ok") is False][:10]}
         out["details"].append(br.name)
-    sq = _newest(tests, lambda p: p.is_dir() and p.name.startswith("sonar-"), since)
+    sq = _newest(tests, lambda p: p.is_dir() and p.name.startswith("sonar-"), min(since, sonar_from))
     if sq:
         s = _json(sq / "summary.json") or {}
         out["sonar"] = {"folder": sq.name, **{k: s.get(k) for k in ("passed", "to_fix", "issues", "hotspots", "accepted",
@@ -841,6 +846,9 @@ def console(s: dict, failures_file: str = "") -> list[str]:
     else:
         out.append("  no coverage figures were found (the self-test did not run, or did not measure)")
     out += upgrades_lines(s)
+    from .resource_watch import lines as resource_lines
+    if s.get("resources"):
+        out += resource_lines(s["resources"])
     if failures_file:
         out += ["", f"What failed, with where its logs are: {failures_file}"]
     return out
@@ -901,6 +909,25 @@ def failures_md(s: dict, tests: Path) -> str:
     return "\n".join(lines).rstrip() + "\n"
 
 
+def resources_html(r: dict | None) -> str:
+    """Memory and CPU through the run (D1233): the whole run's peaks, then each step's."""
+    if not r:
+        return ""
+    from .resource_watch import gb
+    w = r["whole"]
+    head = (f'<h2>Memory and CPU</h2><p><b>Peak memory {gb(w["peak_memory_mb"])}</b> at {html.escape(w["peak_memory_at"])}'
+            + (f' (during {html.escape(w["peak_memory_step"])})' if w.get("peak_memory_step") else "")
+            + f' · the test container\'s peak {gb(w["test_peak_mb"])} · <b>peak CPU {w["peak_cpu"]}%</b> at '
+            f'{html.escape(w["peak_cpu_at"])}, average {w["average_cpu"]}%' + (f' of {w["cpus"]} CPUs' if w.get("cpus") else "")
+            + f'</p><p class="quiet">Every container on this computer (this installation, the test runner, SonarQube and '
+            f'the tests\' own copies), sampled every {w.get("every_seconds") or "?"} s: {w["samples"]} samples.</p>')
+    rows = "".join(f'<tr><td>{html.escape(x["title"])}</td><td>{gb(x["peak_memory_mb"])}</td><td>{gb(x["test_peak_mb"])}</td>'
+                   f'<td>{x["peak_cpu"]}%</td><td>{x["average_cpu"]}%</td></tr>' for x in r.get("steps") or [])
+    table = ('<table class="steps"><tr><th>Step</th><th>Peak memory</th><th>Test container</th><th>Peak CPU</th>'
+             f'<th>Average CPU</th></tr>{rows}</table>') if rows else ""
+    return head + table
+
+
 def page(s: dict) -> str:
     """The whole page."""
     rows, total = step_rows(s.get("steps") or [], s.get("began_local") or "", s.get("ended_local") or "", s.get("minutes"))
@@ -912,7 +939,8 @@ def page(s: dict) -> str:
             f'<h1>EA Explorer full test {_state(s.get("passed"))}</h1>'
             f'<p class="quiet">Version {html.escape(s.get("version") or "?")} · began {html.escape(s.get("started_at") or "")} · '
             f'ended {html.escape(s.get("finished_at") or "")}' + (f' · by {html.escape(s["by"])}' if s.get("by") else "")
-            + '</p><table class="steps">' + steps + '</table>' + where_it_stands(s) + '<div class="grid">' + "".join(cards(s))
+            + '</p><table class="steps">' + steps + '</table>' + resources_html(s.get("resources")) + where_it_stands(s)
+            + '<div class="grid">' + "".join(cards(s))
             + gaps_card(s.get("gaps")) + '</div>'
             '<p class="quiet">The figures on this page stay when the detailed files are deleted (eax test prune, or System '
             'admin &gt; Self-test &gt; History); its links then no longer open.</p></body></html>')

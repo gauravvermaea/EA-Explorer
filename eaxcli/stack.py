@@ -553,6 +553,84 @@ def wait_for_self_test(say, minutes: int = 120, pause: float = 30, clock=time.ti
     return True
 
 
+COVERAGE_SWITCH = "coverage-on"      # work/coverage-on: the API measures code coverage from its next start (D1231)
+
+
+def coverage_switch(on: bool) -> None:
+    """work/coverage-on written (a test asked for code coverage) or taken away."""
+    f = WORK / COVERAGE_SWITCH
+    try:
+        if on:
+            f.write_text(f"asked {time.strftime('%Y-%m-%d %H:%M:%S')}\n", encoding="utf-8", newline="\n")
+        else:
+            f.unlink(missing_ok=True)
+    except OSError:
+        pass
+
+
+def coverage_for_this_run(restart: bool = True) -> None:
+    """Code coverage for this test (D1231; on by default since D1232, --no-coverage leaves it out). The switch is written and the API restarted, so it
+    measures from its start (a fresh clean restart needs no second one); the switch goes when the test ends. With
+    EAX_COVERAGE=on in the config file it is measured always and nothing is restarted."""
+    import atexit
+    if setting("EAX_COVERAGE", "off").strip().lower() in ("on", "1", "true", "yes"):
+        say("Code coverage: measured always here (EAX_COVERAGE=on in the config file).")
+        coverage_switch(False)       # one clean-restart-full-test wrote before up: not needed here (D1232)
+        return
+    coverage_switch(True)
+    atexit.register(coverage_switch, False)
+    if restart:
+        say("Code coverage (on by default): the API restarts to measure from its start (about a minute)...")
+        compose(["restart", "api"])
+        wait_core(10)
+    say("Code coverage is measured for this test (--no-coverage leaves it out).")
+
+
+COVERAGE_OFF = "coverage-off"      # work/coverage-off: the API does not measure from its next start (D1232)
+
+
+def coverage_refused(off: bool) -> None:
+    """work/coverage-off written (a test ran with --no-coverage) or taken away."""
+    f = WORK / COVERAGE_OFF
+    try:
+        if off:
+            f.write_text(f"--no-coverage {time.strftime('%Y-%m-%d %H:%M:%S')}\n", encoding="utf-8", newline="\n")
+        else:
+            f.unlink(missing_ok=True)
+    except OSError:
+        pass
+
+
+def _coverage_back() -> None:
+    """After a test run with --no-coverage: the switch taken away and the API restarted, so it measures again as the
+    config file says (D1232)."""
+    coverage_refused(False)
+    say("Code coverage back on: the API restarts to measure again (about a minute)...")
+    try:
+        compose(["restart", "api"])
+    except Exception as exc:  # noqa: BLE001 - said; the next eax up or restart measures again anyway
+        say(f"The API was not restarted ({exc}): it measures again from its next start.", "yellow")
+
+
+def coverage_off_for_this_run(restart: bool = True) -> None:
+    """--no-coverage (D1232; owner, 18 Dec 2026, 18:45: "keep code coverage on by default, we will switch it off with
+    switch please"): with EAX_COVERAGE=on the API is restarted without measuring for this test (a fresh clean restart
+    started it so already), and restarted measuring again once the test ends. With EAX_COVERAGE=off it is not measured
+    anyway and nothing is restarted."""
+    import atexit
+    if setting("EAX_COVERAGE", "off").strip().lower() not in ("on", "1", "true", "yes"):
+        say("Code coverage: not measured for this test (--no-coverage).")
+        coverage_refused(False)      # one clean-restart-full-test wrote before up: not needed here (D1232)
+        return
+    coverage_refused(True)
+    atexit.register(_coverage_back)
+    if restart:
+        say("Code coverage switched off (--no-coverage): the API restarts without measuring (about a minute)...")
+        compose(["restart", "api"])
+        wait_core(10)
+    say("Code coverage is not measured for this test (--no-coverage); it is again once the test ends.")
+
+
 def mark_full_test(on: bool) -> None:
     """The full test's mark, set at its start and taken away at its end however it ends."""
     mark = WORK / "tests" / FULL_MARK

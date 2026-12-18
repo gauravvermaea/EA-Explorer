@@ -176,20 +176,26 @@ def wait_for_api(page, limit: int = 300) -> int:
 
 def sweep(page, open_route: Callable[[str], None], ids: dict[str, str], record: Record, max_pages: int = MAX_PAGES,
           role: str = "super-admin", routes: list[str] | None = None, screens=None,
-          visited: list[str] | None = None) -> dict[str, int]:
+          visited: list[str] | None = None, renew=None, every: int = 0) -> dict[str, int]:
     """Opens every page reachable from the seeds through tab links, in scope; records one result per page
     ("page: <route>"). open_route(route) loads a route (the self-test's sign-in in the URL). Returns the counts.
     routes: these pages only, no links followed (a repeat of the failed pages, R2.36). screens: a
     screen_coverage.Collector given each page's controls (R14.5.1, D924). visited: given a list, the pages that opened
-    are added to it (the pop-up sweep opens each one's pop-ups after, D1010)."""
+    are added to it (the pop-up sweep opens each one's pop-ups after, D1010). renew: gives a new (page, open_route) in a
+    Chromium started afresh, asked for every `every` pages (D1231; owner, 18 Dec 2026, 18:37: "why cant we restart chrome
+    every 20-30 windows in sweep?")."""
     errors: list[str] = []
     mine: set[int] = set()            # the requests this page made: a late answer to the page before is not this one's (R12.2)
-    page.on("request", lambda q: mine.add(id(q)))
-    page.on("pageerror", lambda e: errors.append(f"script error: {str(e)[:200]}"))
-    page.on("console", lambda m: errors.append(f"blocked by the Content-Security-Policy: {m.text[:200]}")   # R3.12, D672
-            if csp_blocked(m.type, m.text) else None)
-    page.on("response", lambda r: errors.append(f"{r.request.method} {r.url.split('?')[0]}: {r.status}")
-            if "/api/" in r.url and r.status >= 500 and id(r.request) in mine else None)
+
+    def watch(p) -> None:
+        p.on("request", lambda q: mine.add(id(q)))
+        p.on("pageerror", lambda e: errors.append(f"script error: {str(e)[:200]}"))
+        p.on("console", lambda m: errors.append(f"blocked by the Content-Security-Policy: {m.text[:200]}")   # R3.12, D672
+             if csp_blocked(m.type, m.text) else None)
+        p.on("response", lambda r: errors.append(f"{r.request.method} {r.url.split('?')[0]}: {r.status}")
+             if "/api/" in r.url and r.status >= 500 and id(r.request) in mine else None)
+    watch(page)
+    opened = 0
     only = routes is not None
     queue = [norm(s) for s in (routes if only else seeds(ids))]
     seen: set[str] = set(queue)
@@ -205,6 +211,11 @@ def sweep(page, open_route: Callable[[str], None], ids: dict[str, str], record: 
         errors.clear()
         mine.clear()
         try:
+            if renew is not None and every and opened and opened % every == 0:   # Chromium afresh (D1231)
+                page, open_route = renew()
+                watch(page)
+                loaded = 0
+            opened += 1
             if loaded % 25 == 0:                                   # a fresh load now and then: nothing carries over
                 # R4.16: a page whose app died (a script error) and then failed took the next eleven with it: opening
                 # the same address with another #route is a move inside the page, never a load. A blank page first

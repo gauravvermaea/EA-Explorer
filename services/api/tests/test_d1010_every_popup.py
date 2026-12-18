@@ -114,8 +114,9 @@ def test_the_refusal_is_in_the_shape_the_screens_show_on_top():
 
 def test_the_sweep_answers_every_api_call_itself():
     src = (API / "testing/ui_popups.py").read_text(encoding="utf-8")
-    assert 'page.route("**/api/**", answer)' in src and "route.continue_()" in src and "route.fulfill(" in src
-    assert src.index('page.route("**/api/**", answer)') < src.index("for route in routes:")
+    # on every page the sweep is given, its first and each new one in a Chromium started afresh (watch, D1231)
+    assert 'p.route("**/api/**", answer)' in src and "route.continue_()" in src and "route.fulfill(" in src
+    assert src.index('p.route("**/api/**", answer)') < src.index("watch(page)") < src.index("for route in routes:")
 
 
 # ---------------------------------------------------------------- which buttons open a pop-up
@@ -224,13 +225,13 @@ def test_every_popup_of_the_code_gets_a_line_of_its_own():
 
 def test_the_sweep_runs_again_as_a_role_that_may_only_read():
     j = (API / "testing/ui_journeys.py").read_text(encoding="utf-8")
-    assert 'context("report-viewer", video=False, label="the pop-up sweep, read only")' in j
+    assert 'sweeping("report-viewer", "the pop-up sweep, read only")' in j          # its windows renewed (D1231)
     assert 'role="report-viewer",\n                        coverage=False, read_only=True' in j
 
 
 def test_a_new_tab_is_closed_and_a_confirm_box_is_noted():
     src = (API / "testing/ui_popups.py").read_text(encoding="utf-8")
-    assert 'ctx.on("page", lambda p: _shut(p))' in src and 'page.on("dialog", lambda d: state["asked"]' in src
+    assert 'ctx.on("page", lambda q: _shut(q))' in src and 'p.on("dialog", lambda d: state["asked"]' in src
     j = (API / "testing/ui_journeys.py").read_text(encoding="utf-8")
     # the context accepts it: the save is then the test's (a window.prompt answered with the journey's answer, D1222)
     assert 'page.on("dialog", lambda d: d.accept(page._eax_answer) if d.type == "prompt"' in j and "else d.accept())" in j

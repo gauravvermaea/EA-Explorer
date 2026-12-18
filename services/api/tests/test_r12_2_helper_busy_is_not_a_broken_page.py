@@ -64,7 +64,7 @@ def test_a_late_answer_to_the_page_before_is_not_counted_against_this_page():
     that page's."""
     src = (REPO / "services/api/eax/testing/ui_pages.py").read_text(encoding="utf-8")
     body = src.split("def sweep(", 1)[1]
-    assert 'page.on("request", lambda q: mine.add(id(q)))' in body
+    assert 'p.on("request", lambda q: mine.add(id(q)))' in body           # on each page of the sweep (watch, D1231)
     assert "and id(r.request) in mine else None" in body
     assert "errors.clear()\n        mine.clear()" in body
     errors, mine = [], set()

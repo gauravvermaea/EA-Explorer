@@ -26,6 +26,52 @@ def _csp(kind: str, text: str) -> bool:
 
 Record = Callable[..., None]
 
+# Chromium started afresh every BROWSER_EVERY journeys and between the sweeps and the journeys (D1231; owner, 18 Dec
+# 2026, 18:23: "Implement restarts"): over hours and a thousand pages it keeps memory it no longer needs (caches, pages
+# long closed). Every journey has a context of its own and signs in again, so a fresh browser changes nothing a journey
+# sees; never while a context is open. EAX_TEST_BROWSER_EVERY changes how often (0: never).
+BROWSER_EVERY = 25
+
+
+def browser_every() -> int:
+    """How many journeys (or tutorial chains) one Chromium runs before it is started afresh; 0: never."""
+    try:
+        return max(0, int(os.environ.get("EAX_TEST_BROWSER_EVERY") or BROWSER_EVERY))
+    except ValueError:
+        return BROWSER_EVERY
+
+
+class Browser:
+    """The run's Chromium, started afresh when asked and nothing is open in it (D1231)."""
+
+    def __init__(self, launch):
+        self._launch = launch
+        self.it = launch()
+        self.open: set = set()
+        self.restarts = 0
+
+    def new_context(self, **kw):
+        ctx = self.it.new_context(**kw)
+        if hasattr(ctx, "on"):                        # a stand-in without events (the unit tests) is never tracked
+            self.open.add(ctx)
+            ctx.on("close", lambda c=ctx: self.open.discard(c))
+        return ctx
+
+    def fresh(self) -> bool:
+        """A new Chromium in place of this one; False (kept) while a context is still open."""
+        if self.open:
+            return False
+        try:
+            self.it.close()
+        except Exception:  # noqa: BLE001 - already gone: started anew all the same
+            pass
+        self.it = self._launch()
+        self.restarts += 1
+        return True
+
+    def close(self) -> None:
+        self.it.close()
+
 
 def base_url() -> str:
     """The address the test's browser opens (EAX_TEST_BASE_URL, else the installation's)."""
@@ -159,9 +205,12 @@ def run_all(ids: dict[str, str], ticket: str, folder: Path, record: Record, role
     whole = not repeat and not journeys and not pages_only and howdoi != "only"
     screens = screen_coverage.Collector() if whole else None
     with sync_playwright() as pw:
-        browser = pw.chromium.launch(args=[f"--host-resolver-rules=MAP {host} {proxy}, MAP *.{host} {proxy}", "--disable-dev-shm-usage"],
-                                     **({"slow_mo": screencast.SLOW_MS} if live.get("slow") else {}))
-        version = f"Chromium {browser.version} (headless, on the server)"
+        browser = Browser(lambda: pw.chromium.launch(
+            args=[f"--host-resolver-rules=MAP {host} {proxy}, MAP *.{host} {proxy}", "--disable-dev-shm-usage"],
+            **({"slow_mo": screencast.SLOW_MS} if live.get("slow") else {})))
+        version = f"Chromium {browser.it.version} (headless, on the server)"
+        every = browser_every()
+        made = [0]
 
         def context(as_role: str, video: bool = True, label: str = ""):
             ctx = browser.new_context(ignore_https_errors=True, viewport={"width": 1400, "height": 900},
@@ -194,29 +243,46 @@ def run_all(ids: dict[str, str], ticket: str, folder: Path, record: Record, role
         def rec(name, outcome, detail="", ms=0, **kw):
             record(name, outcome, detail, ms, browser=version, **kw)
 
+        def sweeping(as_role: str, label: str):
+            """A sweep's page, and renew(): its window closed and a new one in a Chromium started afresh, every `every`
+            pages (D1231; owner, 18 Dec 2026, 18:37: "why cant we restart chrome every 20-30 windows in sweep?")."""
+            cur: dict = {}
+            cur["ctx"], cur["page"], cur["open"] = context(as_role, video=False, label=label)
+
+            def renew():
+                _close_caster(cur["page"])
+                cur["ctx"].close()
+                browser.fresh()
+                cur["ctx"], cur["page"], cur["open"] = context(as_role, video=False, label=label)
+                return cur["page"], cur["open"]
+
+            def done() -> None:
+                _close_caster(cur["page"])
+                cur["ctx"].close()
+            return cur["page"], cur["open"], renew, done
+
         if ((not repeat and not journeys) or (repeat and routes)) and howdoi != "only":   # the page sweep (or the failed pages again)
-            ctx, page, open_route = context(role if role else "super-admin", video=False, label="the page sweep")
+            page, open_route, renew, done = sweeping(role if role else "super-admin", "the page sweep")
             opened: list[str] = []
             counts.update({f"pages_{k}" if k != "pages" else k: v
                            for k, v in ui_pages.sweep(page, open_route, ids, rec, role=role or "super-admin",
                                                       routes=list(routes) if repeat else None, screens=screens,
-                                                      visited=opened).items()})
-            _close_caster(page)
-            ctx.close()
+                                                      visited=opened, renew=renew, every=every).items()})
+            done()
             if not repeat and not smoke:           # every pop-up of every page that opened, one line each (D1010); not in a smoke test
                 from . import ui_popups
-                ctx, page, open_route = context(role if role else "super-admin", video=False, label="the pop-up sweep")
+                browser.fresh()                    # a fresh Chromium after the page sweep's thousand pages (D1231)
+                page, open_route, renew, done = sweeping(role if role else "super-admin", "the pop-up sweep")
                 counts.update(ui_popups.sweep(page, open_route, ui_popups.routes_for(opened, ids), rec,
-                                              role=role or "super-admin"))
-                _close_caster(page)
-                ctx.close()
+                                              role=role or "super-admin", renew=renew, every=every))
+                done()
                 if not role:                       # again as a role that may only read: no save is offered (D1010)
-                    ctx, page, open_route = context("report-viewer", video=False, label="the pop-up sweep, read only")
+                    browser.fresh()                # and after the pop-up sweep (D1231)
+                    page, open_route, renew, done = sweeping("report-viewer", "the pop-up sweep, read only")
                     counts.update({f"viewer_{k}": v for k, v in ui_popups.sweep(
                         page, open_route, ui_popups.routes_for(opened, ids), rec, role="report-viewer",
-                        coverage=False, read_only=True).items()})
-                    _close_caster(page)
-                    ctx.close()
+                        coverage=False, read_only=True, renew=renew, every=every).items()})
+                    done()
             if (not repeat or "#/break-glass" in (routes or [])) and howdoi != "only":   # in a browser of its own (R3.13)
                 alone = browser.new_context(ignore_https_errors=True, viewport={"width": 1400, "height": 900})
                 ui_pages.break_glass_page(alone.new_page(), base, rec)
@@ -230,7 +296,12 @@ def run_all(ids: dict[str, str], ticket: str, folder: Path, record: Record, role
             _close_caster(page)
             ctx.close()
         if not pages_only and (not repeat or names):                      # the journeys
+            browser.fresh()                                               # the sweeps' memory left behind (D1231)
+
             def factory(as_role: str, name: str = ""):
+                if every and made[0] and made[0] % every == 0:
+                    browser.fresh()                                       # every `every` journeys, nothing open (D1231)
+                made[0] += 1
                 ctx, page, open_route = context(as_role, label=f"journey: {name}" if name else "")
                 if live.get("keep"):                     # a run started to be watched: its trace too (R5.20 (4))
                     try:
@@ -273,7 +344,9 @@ def run_all(ids: dict[str, str], ticket: str, folder: Path, record: Record, role
             jc = ui_flows.run(factory, js, keep)
             counts.update({f"journeys_{k}" if k != "journeys" else k: v for k, v in jc.items()})
             if howdoi in ("with", "only") and not repeat and not role:   # every How do I page (D1199)
+                browser.fresh()
                 counts.update(howdoi_pages(factory, ids, seen, rec))
+        counts["browser restarts"] = browser.restarts
         browser.close()
     if screens is not None:
         add_actions(screens, extra)

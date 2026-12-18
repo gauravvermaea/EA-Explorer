@@ -389,17 +389,13 @@ def repeat_routes(names: set[str]) -> list[str]:
 
 
 def sweep(page, open_route: Callable[[str], None], routes: list[str], record: Record, role: str = "super-admin",
-          max_popups: int = MAX_POPUPS, coverage: bool = True, read_only: bool = False) -> dict[str, int]:
+          max_popups: int = MAX_POPUPS, coverage: bool = True, read_only: bool = False, renew=None,
+          every: int = 0) -> dict[str, int]:
     """Every pop-up of these pages, one result each ("pop-up: …"), then (coverage) a line for every pop-up of the code
     and the count. read_only: the role may only read (report-viewer): a pop-up whose main button sends a save to it is
-    a warning (the screens offered what the API will refuse). Returns the counts."""
+    a warning (the screens offered what the API will refuse). renew: a new (page, open_route) in a Chromium started
+    afresh, asked for every `every` pages (D1231). Returns the counts."""
     state: dict = {"errors": [], "wrote": [], "field": {}, "asked": []}
-    page.on("pageerror", lambda e: state["errors"].append(f"script error: {str(e)[:200]}"))
-    # the browser's own confirm box: accepted by the context (ui_journeys), noted here; a new tab a button opens: closed
-    page.on("dialog", lambda d: state["asked"].append(getattr(d, "message", "")))
-    ctx = getattr(page, "context", None)
-    if ctx is not None and hasattr(ctx, "on"):
-        ctx.on("page", lambda p: _shut(p))
 
     def answer(route) -> None:
         q = route.request
@@ -410,7 +406,16 @@ def sweep(page, open_route: Callable[[str], None], routes: list[str], record: Re
         state["wrote"].append(f"{q.method} {got['path']}")
         route.fulfill(status=got["status"], content_type="application/json", body=json.dumps(got["body"]))
 
-    page.route("**/api/**", answer)
+    def watch(p) -> None:
+        p.on("pageerror", lambda e: state["errors"].append(f"script error: {str(e)[:200]}"))
+        # the browser's own confirm box: accepted by the context (ui_journeys), noted here; a new tab a button opens: closed
+        p.on("dialog", lambda d: state["asked"].append(getattr(d, "message", "")))
+        ctx = getattr(p, "context", None)
+        if ctx is not None and hasattr(ctx, "on"):
+            ctx.on("page", lambda q: _shut(q))
+        p.route("**/api/**", answer)
+    watch(page)
+    opened = 0
     counts = {"popups": 0, "popups_passed": 0, "popups_failed": 0, "popups_warning": 0}
     shown: list[str] = []
     once: set = set()                                    # (title, button) already checked this run
@@ -420,6 +425,10 @@ def sweep(page, open_route: Callable[[str], None], routes: list[str], record: Re
             record("pop-up sweep", "warning", f"stopped at {max_popups} pop-ups", 0)
             break
         try:
+            if renew is not None and every and opened and opened % every == 0:   # Chromium afresh (D1231)
+                page, open_route = renew()
+                watch(page)
+            opened += 1
             page.goto("about:blank")
             open_route(route)
             page.wait_for_selector("text=EA Explorer", timeout=60000)

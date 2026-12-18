@@ -153,19 +153,21 @@ def unit_coverage(path: Path) -> str:
         return ""
 
 
-def commands(quick: bool, local: bool, py: str = sys.executable, compose_args=None) -> list[tuple[str, list[str], Path]]:
+def commands(quick: bool, local: bool, py: str = sys.executable, compose_args=None,
+             measure: bool = False) -> list[tuple[str, list[str], Path]]:
     """The lint and test steps: here when this Python has the tools, else in the test runner (D794); the tests measured
-    (D807) when pytest-cov is there (always in the test runner)."""
+    (D807) unless --no-coverage (D1232) and when pytest-cov is there (always in the test runner)."""
     lint = ["-m", "ruff", "check", "eax", "tests", "../ops", "../../eaxcli", "../../testbench", "migrations"]
     # every test file collected even when one cannot be (owner's laptop, 07:09: one stale import stopped them all)
     # progress per test file, not per 72 tests (R14.27): pytest's ordinary output names each file as it runs it
     tests = ["-m", "pytest", "-p", "no:randomly", "--continue-on-collection-errors", "-rfE"] + (["-x"] if quick else [])
     if local:
-        measured = cover(str(ROOT / UNIT_COVERAGE)) if importlib.util.find_spec("pytest_cov") else []
+        measured = cover(str(ROOT / UNIT_COVERAGE)) if measure and importlib.util.find_spec("pytest_cov") else []
         return [("lint", [py, *lint], API), ("tests", [py, *tests, *measured], API)]
     # compose_args gives the whole command, docker compose included (owner's laptop, 06:45: "docker docker" refused)
     return [("lint", compose_args(in_runner([*lint, "--no-cache"])), ROOT),
-            ("tests", compose_args(in_runner([*tests, "-p", "no:cacheprovider", *cover(f"/repo/{UNIT_COVERAGE}")], copy=True)), ROOT)]
+            ("tests", compose_args(in_runner([*tests, "-p", "no:cacheprovider",
+                                              *(cover(f"/repo/{UNIT_COVERAGE}") if measure else [])], copy=True)), ROOT)]
 
 
 def makers(py: str = sys.executable, local_yaml: bool | None = None, compose_args=None) -> list[tuple[str, list[str], Path]]:
@@ -192,17 +194,18 @@ def main(rest: list[str]) -> int:
         print(__doc__)
         return 2
     quick, web = "--quick" in rest, "--web" in rest
+    measure = "--no-coverage" not in rest   # the unit tests' coverage, on by default; --no-coverage leaves it out (D1232)
     local = has_tools()
     results = []
     if local:
-        steps = commands(quick, True)
+        steps = commands(quick, True, measure=measure)
     else:
         say("This computer's Python has no ruff or pytest: lint and tests run in the test runner (Docker), with this "
               "folder mounted; nothing is installed here.")
         try:
             from .core import compose, compose_args
             compose(["--profile", "test", "build", "testrunner"])
-            steps = commands(quick, False, compose_args=compose_args)
+            steps = commands(quick, False, compose_args=compose_args, measure=measure)
         except Exception as exc:  # noqa: BLE001 - no config file or no Docker: said, and the documents still checked
             steps = []
             results += [("lint", False, f"no ruff here and the test runner could not start: {exc}"),
@@ -221,6 +224,8 @@ def main(rest: list[str]) -> int:
     measured = unit_coverage(ROOT / UNIT_COVERAGE)
     if measured and any(t == "tests" for t, _c, _w in steps):
         results.append(("coverage", True, measured))
+    elif not measure:
+        say("Coverage of the unit tests: not measured (--no-coverage, D1232).")
     say("\n== documents")
     probs = documents()
     for p in probs:

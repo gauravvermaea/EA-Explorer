@@ -48,7 +48,7 @@ from . import releases as R
 from . import upgrade_test as UT
 from .command_tests import launcher
 from .core import ROOT, WORK, say, version
-from .release_test import Test, _last, word
+from .release_test import Test, _last, start_again, word
 
 PROJECT = "eaexplorer-lifecycle"
 BACK = "eaexplorer-lifecycle-back"           # the copy rolled back to from the DR pack (L4)
@@ -311,8 +311,7 @@ def run(t: Test, n: str, scenarios=SCENARIOS) -> Life:
         t.sh("its containers and volumes removed", ["docker", "compose", "-p", PROJECT, "down", "-v", "--remove-orphans"], seconds=900)
         t.sh("the copy's containers and volumes removed", ["docker", "compose", "-p", BACK, "down", "-v", "--remove-orphans"], seconds=900)
         if stopped:
-            code, out = t.sh("this installation started again", [*launcher(), "up", "--wait-all"], seconds=3600)
-            t.rec("L10 this installation started again", code == 0, _last(out))
+            start_again(t, "L10 this installation started again", launcher())
     return life
 
 

@@ -22,13 +22,16 @@ def test_with_the_tools_here_lint_and_tests_run_here_as_before():
     assert steps[0][1][:4] == ["python", "-m", "ruff", "check"] and steps[0][2] == d.API
     # no -q: pytest names each test file as it runs it, progress per file (R14.27)
     assert steps[1][1][:5] == ["python", "-m", "pytest", "-p", "no:randomly"] and "-x" in steps[1][1]
-    # measured (D807) only when pytest-cov is here, its flags after the rest (dev check, 21 Nov 2026: -x was no longer last)
+    # measured (D807) unless --no-coverage (D1232; commands() measures only when told) and pytest-cov is here, its flags after the rest (dev
+    # check, 21 Nov 2026: -x was no longer last)
     import importlib.util
     cov = d.cover(str(ROOT / d.UNIT_COVERAGE))
+    assert "--cov" not in steps[1][1] and steps[1][1][-1] == "-x"
+    asked = d.commands(quick=True, local=True, py="python", measure=True)
     if importlib.util.find_spec("pytest_cov"):
-        assert steps[1][1][-len(cov):] == cov
+        assert asked[1][1][-len(cov):] == cov
     else:
-        assert "--cov" not in steps[1][1] and steps[1][1][-1] == "-x"
+        assert "--cov" not in asked[1][1] and asked[1][1][-1] == "-x"
 
 
 def test_without_them_lint_and_tests_run_in_the_test_runner_on_this_folder():

@@ -5,6 +5,9 @@ then build it").
                        own code run (coverage.py), from its start,
                        saved every 30 seconds into EAX_COVERAGE_DIR (default /tmp/eax-coverage, in the container)
   off (default)        nothing is measured; it costs nothing
+  work/coverage-on     asked for one test (D1231; owner, 18 Dec 2026, 18:23: "Have full test and code coverage as an
+                       option so that we enable it when needed"): eax test ... --coverage writes it and restarts the API,
+                       which then measures from its start as if EAX_COVERAGE were on; taken away when the test ends
 
 The self-test reads the report at its end (GET /api/v1/admin/coverage): the share of lines run, by file and by area, and
 keeps it in its run's folder (coverage.json and coverage.html) and as a result line. Measured since the API started, so
@@ -29,12 +32,33 @@ from pathlib import Path
 
 ON = ("on", "1", "true", "yes")
 PACKAGE = str(Path(__file__).resolve().parent)
+SWITCH = "/eax-work/coverage-on"        # work/coverage-on as the API container sees it (D1231)
+REFUSE = "/eax-work/coverage-off"       # work/coverage-off: a test ran with --no-coverage (D1232)
 _cov: dict = {"c": None}
 
 
+def asked() -> bool:
+    """Whether a test asked for coverage (eax test ... --coverage wrote work/coverage-on, D1231)."""
+    try:
+        return Path(os.environ.get("EAX_COVERAGE_SWITCH") or SWITCH).is_file()
+    except OSError:
+        return False
+
+
+def refused() -> bool:
+    """Whether a test switched coverage off (eax test ... --no-coverage wrote work/coverage-off, D1232)."""
+    try:
+        return Path(os.environ.get("EAX_COVERAGE_OFF_SWITCH") or REFUSE).is_file()
+    except OSError:
+        return False
+
+
 def enabled() -> bool:
-    """Whether code coverage is measured (EAX_COVERAGE on)."""
-    return (os.environ.get("EAX_COVERAGE") or "off").strip().lower() in ON
+    """Whether code coverage is measured: EAX_COVERAGE on, or a test asked for it (D1231), unless a test switched it off
+    (--no-coverage, D1232); a process that started measuring keeps saying so until it stops."""
+    if _cov["c"] is not None:
+        return True
+    return ((os.environ.get("EAX_COVERAGE") or "off").strip().lower() in ON or asked()) and not refused()
 
 
 def folder() -> Path:
@@ -269,7 +293,8 @@ def _wait_for_another(seconds: float = 170.0, step: float = 2.0) -> dict:
 def _build() -> dict:
     """The report made now."""
     if not enabled():
-        return {"on": False, "why": "Code coverage is off: set EAX_COVERAGE=on in the config file and restart (eax up)."}
+        return {"on": False, "why": "Code coverage is off: the test ran with --no-coverage, or EAX_COVERAGE=off in the "
+                                    "config file (set EAX_COVERAGE=on to measure; D1232)."}
     try:
         import coverage
     except ImportError:

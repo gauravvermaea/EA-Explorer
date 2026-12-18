@@ -65,15 +65,26 @@ class ScreenDoer:
         host = self.web.split("//", 1)[1].split("/")[0].split(":")[0]
         proxy = os.environ.get("EAX_TEST_PROXY_HOST", "proxy")
         self.pw = sync_playwright().start()
-        self.browser = self.pw.chromium.launch(args=[f"--host-resolver-rules=MAP {host} {proxy}, MAP *.{host} {proxy}",
-                                                     "--disable-dev-shm-usage"])
+        self._args = [f"--host-resolver-rules=MAP {host} {proxy}, MAP *.{host} {proxy}", "--disable-dev-shm-usage"]
+        self.browser = self.pw.chromium.launch(args=self._args)
         self.ctx = self.page = None
+        self.chains = self.restarts = 0
 
     # ------------------------------------------------------------ a chain: one recorded page
     def start_chain(self, chain: str, mid: str) -> None:
         """A new page for a chain (recorded when filmed), opened on its model's Download and upload screen."""
         video = ({"record_video_dir": str(self.out), "record_video_size": {"width": 1400, "height": 900}}
                  if self.filmed else {})
+        from .ui_journeys import browser_every
+        every = browser_every()
+        if every and self.chains and self.chains % every == 0 and self.ctx is None:   # Chromium afresh (D1231)
+            try:
+                self.browser.close()
+            except Exception:  # noqa: BLE001 - already gone
+                pass
+            self.browser = self.pw.chromium.launch(args=self._args)
+            self.restarts += 1
+        self.chains += 1
         self.ctx = self.browser.new_context(ignore_https_errors=True, viewport={"width": 1400, "height": 900}, **video)
         self.page = self.ctx.new_page()
         self.page.on("dialog", lambda d: d.accept())   # "Forget it" asks to be sure

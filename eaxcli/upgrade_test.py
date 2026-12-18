@@ -73,7 +73,7 @@ from pathlib import Path
 from . import releases as R
 from .command_tests import launcher
 from .core import ROOT, WORK, say, version
-from .release_test import Test, _last, basic_command
+from .release_test import Test, _last, basic_command, start_again
 
 PROJECT = "eaexplorer-upgrade-test"
 MARK = ".eax-upgrade-test"
@@ -640,8 +640,7 @@ def run_all(t: Test, starts: list[str], to: str, published: list[dict], also: li
             proved(t, frm, "straight to the latest", [frm, *path], straight, t, frm, to, path)
     finally:
         if stopped:
-            code, out = t.sh("this installation started again", [*launcher(), "up", "--wait-all"], seconds=3600)
-            t.rec("7 this installation started again", code == 0, _last(out))
+            start_again(t, "7 this installation started again", launcher())
 
 
 def run_all_to_code(t: Test, starts: list[str], published: list[dict], also: list[str] | None = None) -> None:
@@ -670,8 +669,7 @@ def run_all_to_code(t: Test, starts: list[str], published: list[dict], also: lis
             proved(t, frm, "straight to the latest", [frm, *path[:-1], here], straight, t, frm, CODE, path)
     finally:
         if stopped:
-            code, out = t.sh("this installation started again", [*launcher(), "up", "--wait-all"], seconds=3600)
-            t.rec("7 this installation started again", code == 0, _last(out))
+            start_again(t, "7 this installation started again", launcher())
 
 
 def run(t: Test, frm: str, to: str, own_ports: bool = True) -> None:
@@ -717,8 +715,7 @@ def run(t: Test, frm: str, to: str, own_ports: bool = True) -> None:
         # 7. what it made removed; this installation started again
         clear(t, env)
         if stopped:
-            code, out = t.sh("this installation started again", [*launcher(), "up", "--wait-all"], seconds=3600)
-            t.rec("7 this installation started again", code == 0, _last(out))
+            start_again(t, "7 this installation started again", launcher())
 
 
 def write_report(t: Test, frm: str, to: str, skipped: str) -> bool:
