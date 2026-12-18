@@ -1030,6 +1030,18 @@ if ($Command -in @("clean-run", "clean-debug", "clean-restart", "clean-restart-f
     # release in the release test's install, "Not every image could be pulled")
     try {
         foreach ($step in $steps) {
+            if ($fullTest -and $step[0] -eq "up") {
+                # code coverage set and SonarQube scanned before EA Explorer starts (D1232, D1238): the scan never runs
+                # beside it; test full reads the scan's result and does not scan again
+                $env:EAX_TYPED = ".\eax"
+                & (Join-Path $PSScriptRoot "eaxpy.ps1") before-full-up @RestArgs
+                $env:EAX_COVERAGE_FRESH = "1"
+                $sonarFile = Join-Path $WorkDir "sonar-before"
+                if (Test-Path $sonarFile) {
+                    $env:EAX_SONAR_BEFORE = (Get-Content $sonarFile -Raw).Trim()
+                    Remove-Item $sonarFile -ErrorAction SilentlyContinue
+                }
+            }
             Write-Host ""
             Write-Host "=== .\eax $($step -join ' ')" -ForegroundColor Cyan
             & $PSCommandPath @step
@@ -1051,7 +1063,10 @@ if ($Command -in @("clean-run", "clean-debug", "clean-restart", "clean-restart-f
         [string[]]$testArgs = @("test", "full") + @($RestArgs | Where-Object { "$_".StartsWith("--") -and $_ -notin @("--certificate", "--password") })
         Write-Host ""
         Write-Host "=== .\eax $($testArgs -join ' ')" -ForegroundColor Cyan
-        & $PSCommandPath @testArgs
+        try { & $PSCommandPath @testArgs }
+        finally {   # this window's, not the script's (D1159): a later test full scans again and measures afresh
+            Remove-Item Env:EAX_SONAR_BEFORE, Env:EAX_COVERAGE_FRESH -ErrorAction SilentlyContinue
+        }
         exit $LASTEXITCODE
     }
     exit 0

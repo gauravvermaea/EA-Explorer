@@ -889,6 +889,15 @@ case "$CMD" in
     fi
     export EAX_BUILD_PULL=1   # the last step builds on fresh base images (R3.12, D673)
     for step in "${steps[@]}"; do
+      if [ "$CMD" = clean-restart-full-test ] && [ "${step%% *}" = up ]; then
+        # code coverage set and SonarQube scanned before EA Explorer starts (D1232, D1238); test full does not scan again
+        EAX_TYPED=./eax.sh "$BASH" ./eaxpy.sh before-full-up "${@:2}" || true
+        export EAX_COVERAGE_FRESH=1
+        if [ -f "$WORK_DIR/sonar-before" ]; then
+          EAX_SONAR_BEFORE=$(tr -d '\r\n' < "$WORK_DIR/sonar-before"); export EAX_SONAR_BEFORE
+          rm -f "$WORK_DIR/sonar-before"
+        fi
+      fi
       echo; echo "=== ./eax.sh $step"
       # shellcheck disable=SC2086
       "$BASH" "./$(basename "${BASH_SOURCE[0]}")" $step || { err "./eax.sh $step failed; $CMD stopped there."; exit 1; }

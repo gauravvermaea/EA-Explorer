@@ -339,15 +339,8 @@ def _clean_steps(command: str, rest: list[str], steps: list[list[str]], full_tes
             watch.append(resource_watch.Watch(WORK / "tests" / resource_watch.FILE).start(fresh=True))
             os.environ["EAX_WATCH_KEEP"] = "1"     # test full below uses these samples and starts no watch of its own
         if full_test and step[0] == "up":
-            # code coverage on by default, --no-coverage switches it off (D1232; owner, 18 Dec 2026, 18:45): set before
-            # the API's first start, so the test full after it needs no restart of the API
-            if "--no-coverage" in rest:
-                stack.coverage_refused(True)
-            else:
-                stack.coverage_switch(True)
+            before_full_up(rest)
             os.environ["EAX_COVERAGE_FRESH"] = "1"
-            if sonar_first(rest):                    # the scan before EA Explorer starts (D1232)
-                scan_before_up()
         say("")
         say(f"=== {EAX} {' '.join(step)}", "cyan")
         code = run_self(step)
@@ -363,6 +356,32 @@ def _clean_steps(command: str, rest: list[str], steps: list[list[str]], full_tes
         say("")
         say(f"=== {EAX} {' '.join(step)}", "cyan")
         return run_self(step)
+    return 0
+
+
+BEFORE_FULL_UP = "before-full-up"     # called by .\eax and ./eax.sh only, so not in the help (D1238)
+SONAR_BEFORE_FILE = "sonar-before"    # the scan's "<exit code> <start> <end>" for .\eax and ./eax.sh to read (D1238)
+
+
+def before_full_up(rest: list[str], to_file: bool = False) -> int:
+    """What clean-restart-full-test does just before up (D1232): code coverage on (by default) or refused with
+    --no-coverage, set before the API's first start so test full needs no restart of the API; then the SonarQube scan
+    with nothing of EA Explorer running. The Python form keeps the scan's result in its environment for test full; the
+    launchers (eax.ps1 and eax.sh), which run the clean restart's steps themselves, call this as `before-full-up` and
+    read it from work/sonar-before (to_file), which they delete once read (D1238; owner, 18 Dec 2026, 20:07: "it looks
+    like its starting eax and not first running sonar")."""
+    if "--no-coverage" in rest:
+        stack.coverage_refused(True)
+    else:
+        stack.coverage_switch(True)
+    if not sonar_first(rest):
+        return 0
+    scan_before_up()
+    if to_file:
+        try:
+            (WORK / SONAR_BEFORE_FILE).write_text(os.environ.get(SONAR_BEFORE, ""), encoding="utf-8", newline="\n")
+        except OSError:
+            say("The scan's result could not be kept for test full: it scans again.", "yellow")
     return 0
 
 
@@ -1066,6 +1085,8 @@ def main(argv: list[str]) -> int:
     try:
         if command in ("clean-run", "clean-debug", "clean-restart", "clean-restart-full-test"):
             return clean(command, rest, wait_all)
+        if command == BEFORE_FULL_UP:           # not typed by people: the launchers' clean-restart-full-test calls it (D1238)
+            return before_full_up(rest, to_file=True)
         if command == "restart":
             return restart(wait_all)
         if command == "cleanup":
