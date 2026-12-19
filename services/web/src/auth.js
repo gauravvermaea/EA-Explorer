@@ -42,6 +42,8 @@ function loadBreakGlass() {
   return null;
 }
 
+const KEYCLOAK_WAIT = 15000;     // ms the screens wait for Keycloak before they say it is not reachable (D1243)
+
 export async function initAuth() {
   if (ST) {
     try {
@@ -66,14 +68,21 @@ export async function initAuth() {
     return signedIn();
   }
   breakGlass = loadBreakGlass();
-  if (!breakGlass) {
+  // The break-glass page is for when Keycloak is down, so it never waits for Keycloak; and nothing waits for it longer
+  // than KEYCLOAK_WAIT: a Keycloak that is slow or hangs (rather than refusing) kept every screen blank, the
+  // break-glass page with them (the full test of 19 Dec 2026, D1243)
+  const onBreakGlassPage = (window.location.hash || "").startsWith("#/break-glass");
+  if (!breakGlass && !onBreakGlassPage) {
     try {
-      await keycloak.init({
-        onLoad: "check-sso",
-        pkceMethod: "S256",
-        silentCheckSsoRedirectUri: `${window.location.origin}/silent-check-sso.html`,
-        checkLoginIframe: false,
-      });
+      await Promise.race([
+        keycloak.init({
+          onLoad: "check-sso",
+          pkceMethod: "S256",
+          silentCheckSsoRedirectUri: `${window.location.origin}/silent-check-sso.html`,
+          checkLoginIframe: false,
+        }),
+        new Promise((_ok, no) => setTimeout(() => no(new Error("Keycloak did not answer in time")), KEYCLOAK_WAIT)),
+      ]);
     } catch (err) {
       keycloakReachable = false;
       console.warn("Keycloak is not reachable", err);

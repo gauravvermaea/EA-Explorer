@@ -29,6 +29,7 @@ the TOGAF ADM to change it, and your own AI to work on it with you.
 | The deploy repository | [github.com/gauravvermaea/EA-Explorer-Deploy](https://github.com/gauravvermaea/EA-Explorer-Deploy) |
 | The tutorials' repository | [github.com/gauravvermaea/EA-Explorer-Tutorials](https://github.com/gauravvermaea/EA-Explorer-Tutorials) |
 | The videos | [youtube.com/@ea-explorer-os](https://www.youtube.com/@ea-explorer-os) |
+| The videos website: every video to watch in your browser, without YouTube | [gauravvermaea.github.io/EA-Explorer-Videos](https://gauravvermaea.github.io/EA-Explorer-Videos/) |
 | The videos to download (when YouTube cannot be reached) | [github.com/gauravvermaea/EA-Explorer-Videos](https://github.com/gauravvermaea/EA-Explorer-Videos) |
 
 ## What it does
@@ -106,7 +107,7 @@ Every command and the console: [docs/command-line-and-console.md](docs/command-l
   Bible. The same documentation is inside EA Explorer (**Documentation**, beside your name).
 - **Tutorials**: learn it by doing it on the sample data, a path for each role, each lesson with its files and answers
   ([the website's Tutorials](https://gauravvermaea.github.io/EA-Explorer/tutorials/index.html); their own repository,
-  [EA-Explorer-Tutorials](https://github.com/gauravvermaea/EA-Explorer-Tutorials), CC BY 4.0). Videos: [YouTube](https://www.youtube.com/@ea-explorer-os).
+  [EA-Explorer-Tutorials](https://github.com/gauravvermaea/EA-Explorer-Tutorials), CC BY 4.0). Videos: [YouTube](https://www.youtube.com/@ea-explorer-os), or without YouTube on [the videos website](https://gauravvermaea.github.io/EA-Explorer-Videos/).
 - **Common commands**, ready to copy (the maintenance page, restarts, a DR copy, DNS and certificates): [COMMON-COMMANDS.md](COMMON-COMMANDS.md).
 - **Every document in this repository**, with what each covers: [docs/index.md](docs/index.md).
 

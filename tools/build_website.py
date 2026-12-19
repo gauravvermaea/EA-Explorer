@@ -273,6 +273,10 @@ YOUTUBE = "https://www.youtube.com/@ea-explorer-os"
 # Every video also as a file, for machines that cannot reach YouTube (a DMS, an intranet), linked on the Videos page only
 # (owner, 14 Dec 2026, 17:27, 17:31: "Lets just have them linked to Videos page on our website for someone to download")
 VIDEO_FILES = "https://github.com/gauravvermaea/EA-Explorer-Videos"
+# the same videos on their own website, to watch in a browser without YouTube (owner, 19 Dec 2026, 06:59: "videos have
+# uploaded to git, please put the githubio website also on code github table and core website"; D1244): on the Videos
+# page and in every page's footer
+VIDEO_SITE = "https://gauravvermaea.github.io/EA-Explorer-Videos/"
 VIDEOS = ROOT / "docs" / "site" / "videos.json"   # a How do I page's video, once it is out: {"tag-a-model": "https://..."}
 GITHUB = "https://github.com/gauravvermaea/EA-Explorer"
 DEPLOY = "https://gauravvermaea.github.io/EA-Explorer-Deploy/"   # the deploy page (D977): writes the install script
@@ -1011,7 +1015,9 @@ def _videos_page(pages: list[Page]) -> str:
     1. the two-minute film and The Story; 2. Overview and 3. EA Explorer at work, four to a row; 4. Guides and 5. How do
     I, each a way to its own page (the printed guides with their Watch buttons, the How do I pages with their videos)."""
     data, named = SV.load(VIDEOS), _published()
-    no_youtube = (f'<p class="note video-files"><strong>Can\'t reach YouTube?</strong> Every video is also a file you can '
+    no_youtube = (f'<p class="note video-files"><strong>Can\'t reach YouTube?</strong> Watch every video in your browser on '
+                  f'the videos website: <a href="{VIDEO_SITE}" target="_blank" rel="noopener">{VIDEO_SITE[8:].rstrip("/")} ↗</a>. '
+                  f'Every video is also a file you can '
                   f'download, with its subtitles and transcript, to watch offline or put on your intranet or document '
                   f'management system: <a href="{VIDEO_FILES}" target="_blank" rel="noopener">{VIDEO_FILES[8:]} ↗</a> '
                   f'(Code › Download ZIP; CC BY 4.0).</p>')
@@ -1150,6 +1156,7 @@ def render(page: Page, pages: list[Page], sources: dict[str, str]) -> str:
   <span>EA Explorer: free and open source (AGPL-3.0).</span>
   <span class="site-build" data-version="{html.escape(version())}">Version {html.escape(version())}</span>
   <a href="{YOUTUBE}" target="_blank" rel="noopener">Videos on YouTube ↗</a>
+  <a href="{VIDEO_SITE}" target="_blank" rel="noopener">Videos without YouTube ↗</a>
   <a href="{DEPLOY}" target="_blank" rel="noopener">Install it: the deploy page ↗</a>
   <a href="{GITHUB}" target="_blank" rel="noopener">The code on GitHub ↗</a>
   <span class="printed-from">Printed from the EA Explorer website: {html.escape(page.out)}</span>

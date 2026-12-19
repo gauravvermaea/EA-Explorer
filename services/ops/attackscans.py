@@ -42,9 +42,12 @@ IMAGES = {     # always the newest (the owner: "We check for updates in every te
     "nuclei": os.environ.get("EAX_IMAGE_NUCLEI", "projectdiscovery/nuclei:latest"),
     "semgrep": os.environ.get("EAX_IMAGE_SEMGREP", "semgrep/semgrep:latest"),
     "gitleaks": os.environ.get("EAX_IMAGE_GITLEAKS", "ghcr.io/gitleaks/gitleaks:latest"),
-    "testssl": os.environ.get("EAX_IMAGE_TESTSSL", "drwetter/testssl.sh:latest"),
+    "testssl": os.environ.get("EAX_IMAGE_TESTSSL", "ghcr.io/testssl/testssl.sh:latest"),   # its own registry first (D1243)
     "trivy": os.environ.get("EAX_IMAGE_TRIVY_CONFIG", "aquasec/trivy:latest"),
 }
+# where else an image is published, tried in turn when the first cannot be pulled (the full test of 19 Dec 2026: testssl.sh
+# "not there and could not be pulled" from Docker Hub, so TLS was not looked at, D1243); a pinned image has none
+ALSO_AT = {"testssl": ["drwetter/testssl.sh:latest", "drwetter/testssl.sh:3.2"]}
 TESTSSL = ["--quiet", "--color", "0", "--warnings", "off", "--jsonfile", "/out/testssl.json", "https://proxy:443"]
 CONTAINERS_CONFIG = "containers-config.json"
 POWERFUL_CAPS = {"ALL", "SYS_ADMIN", "NET_ADMIN", "SYS_PTRACE", "SYS_MODULE", "DAC_READ_SEARCH", "SYS_RAWIO"}
@@ -140,11 +143,13 @@ def _run(args: list[str], timeout: int = TIMEOUT, env: dict | None = None) -> tu
 
 def pull(image: str, run=_run) -> dict:
     """The newest image, or the last one pulled when the network is away: {image, pulled, present, digest, note}."""
-    code, _out = run(["docker", "pull", "--quiet", image], 1800)
+    code, out = run(["docker", "pull", "--quiet", image], 1800)
     _code, got = run(["docker", "image", "inspect", "--format", "{{index .RepoDigests 0}}|{{.Created}}", image], 60)
     present = "|" in got and not got.lower().startswith("error")
     digest, _, made = got.strip().partition("|")
-    note = "the newest" if code == 0 else ("offline: the last one pulled" if present else "not there and could not be pulled")
+    why = (out or "").strip().splitlines()[-1][:200] if code != 0 and (out or "").strip() else ""
+    note = "the newest" if code == 0 else ("offline: the last one pulled" if present else
+                                           "not there and could not be pulled" + (f" ({why})" if why else ""))
     return {"image": image, "pulled": code == 0, "present": present, "digest": digest if present else "",
             "created": made if present else "", "note": note}
 
@@ -155,6 +160,14 @@ def versions(folder: str, say, run=_run) -> dict:
     for name, image in IMAGES.items():
         say(f"attack: updating {name} ({image})")
         got[name] = pull(image, run)
+        pinned = os.environ.get(f"EAX_IMAGE_{name.upper()}")
+        for alt in ([] if pinned else ALSO_AT.get(name, [])):
+            if got[name]["pulled"]:
+                break
+            say(f"attack: {name} could not be pulled from {image}: trying {alt}")
+            tried = pull(alt, run)
+            if tried["pulled"] or (tried["present"] and not got[name]["present"]):
+                got[name], IMAGES[name] = tried, alt
         if not got[name]["present"]:
             say(f"attack: {name} is not there and could not be pulled: left out ({got[name]['note']})")
         elif not got[name]["pulled"]:

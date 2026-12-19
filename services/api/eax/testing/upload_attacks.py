@@ -258,6 +258,21 @@ def entity_icons(base: str, token: str, model: str, entity: str, record: Callabl
         record(f"attack: upload: an entity's icon with {what}", outcome, why, int((time.time() - t0) * 1000))
 
 
+STORING_WAIT = 120     # seconds a check waits for Documents to finish storing a file just uploaded (D1243)
+
+
+def when_stored(base: str, path: str, token: str, wait: int = STORING_WAIT, sleep=time.sleep) -> tuple[int, dict, bytes]:
+    """A download of a file just uploaded: Documents stores it in the background and answers 409 "still storing this
+    file... try again in a moment" until it has (mayan.py); asked again until it answers otherwise, or the wait is over.
+    The full test of 19 Dec 2026 asked at once and judged the 409 (D1243)."""
+    end = time.time() + wait
+    while True:
+        s, headers, body = ask(base, "GET", path, token)
+        if s != 409 or b"still storing" not in body or time.time() > end:
+            return s, headers, body
+        sleep(3)
+
+
 def project_uploads(base: str, token: str, project: str, record: Callable) -> None:
     """A project's own uploads take any file by design: an HTML page or an SVG with a script must only ever download."""
     for what, name, content in (("an HTML page with a script", "attack.html",
@@ -274,7 +289,7 @@ def project_uploads(base: str, token: str, project: str, record: Callable) -> No
         elif not made:
             outcome, why = "failed", f"{s}: kept, but the answer names no upload to check"
         else:
-            gs, headers, _b = ask(base, "GET", f"/api/v1/projects/{project}/other-uploads/{made}/download", token)
+            gs, headers, _b = when_stored(base, f"/api/v1/projects/{project}/other-uploads/{made}/download", token)
             ok, said = downloaded_safely(headers)
             outcome, why = ("passed", f"kept, and only ever downloaded ({said})") if gs == 200 and ok else \
                 ("failed", f"kept, and served so a browser would show it ({gs}; {said})")

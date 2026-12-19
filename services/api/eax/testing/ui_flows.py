@@ -348,7 +348,8 @@ JOURNEYS: list[dict] = [
          {"open": "#/admin/wizards", "expect": "First-run setup"},
          # the card's title is "First-run setup", its button "Start…" (the full test of 24 Nov 2026 clicked the title)
          {"click": "Start", "within": '.wiz-card:has-text("First-run setup")', "opens": ".ed-dialog"},
-         {"expect": "Documents: read scanned pages (OCR) (optional)", "within": ".ed-dialog"},
+         # the step's name since D1237 (owner, 18 Dec 2026, 19:59: "Turn on OCR"; D1243)
+         {"expect": "Turn on OCR: read scanned pages (optional)", "within": ".ed-dialog"},
          {"expect": "Read scanned pages (OCR):", "within": ".ed-dialog"},
      ]},
     # System Admin in three levels (R13.1, R13.2, D898): a page shows its group's tabs only and where you are; a
@@ -1434,6 +1435,9 @@ BATCH_1_JOURNEYS: list[dict] = [
          {"expect": "Saved as metamodel version", "timeout": 30000},
          {"click": "Close", "exact": True, "within": DIALOG},
          {"click": "+ Rule", "opens": DIALOG},
+         # the rule's own dialog, not the one just closed or another "Rule" list on the page (the full test of 19 Dec 2026
+         # found a "Rule" with no "Mandatory": not the new rule's, D1243)
+         {"expect": "New rule on", "within": DIALOG, "timeout": 15000},
          {"select": "Checks", "option": "Self-test attribute {sid}", "within": DIALOG},
          {"select": "Rule", "option": "Mandatory", "within": DIALOG},
          {"fill": "Message shown when it fails", "value": "self_test_{sid} rule", "within": DIALOG},

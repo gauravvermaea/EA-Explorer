@@ -156,6 +156,25 @@ class Env:
                 *(["-p", self.project] if self.project else []),
                 "-f", "docker-compose.yml", "-f", f"deploy/compose/docker-compose.{kind}.yml", *args]
 
+    def switched_off(self) -> list[str]:
+        """The containers of the optional services switched off here, or not part of this kind of installation (D191,
+        D1236): an update leaves them as they were, not started (D1243; it started every service, ClamAV on a laptop
+        among them). The same rules as eaxcli/stack.py's service_on, read from this installation's own config file."""
+        from eaxcli import stack as st
+        kind = self.setting("EAX_DEPLOYMENT", "laptop").strip().lower()
+        out: list[str] = []
+        for name, (setting, containers) in st.SERVICES.items():
+            if containers[0] == "api":
+                continue
+            if kind in st.NOT_IN.get(name, ()):
+                out += containers
+                continue
+            default = (self.setting("EAX_MCP_ENABLED", "on") if name == "mcp"
+                       else "off" if name in st.OFF_BY_DEFAULT and kind == "laptop" else "on")
+            if self.setting(setting, default).strip().lower() in ("off", "false", "0", "no", "disabled"):
+                out += containers
+        return out
+
     def compose(self, args: list[str], log=None, timeout: int = 3600) -> None:
         """Runs docker compose for this installation."""
         code = self.run(self.compose_cmd(args), timeout=timeout, log=log)
@@ -577,7 +596,10 @@ class Updater:
                 self.images_for(ref.lstrip("v") if self.from_registry() else version,
                                 lambda s: self.log("  " + s) if s.strip() else None)
                 self.log("  starting everything (the API upgrades the databases as it starts)")
-                self.env.compose(["up", "-d", "--remove-orphans"], log=lambda s: self.log("  " + s) if s.strip() else None)
+                # everything switched on; the services switched off stay off (D1243)
+                off = getattr(self.env, "switched_off", lambda: [])()
+                self.env.compose(["up", "-d", "--remove-orphans", *[a for c in off for a in ("--scale", f"{c}=0")]],
+                                 log=lambda s: self.log("  " + s) if s.strip() else None)
                 self.maintenance(True, f"Updating EA Explorer to {self.state['to']}")   # a recreated proxy keeps showing it
                 self.log(f"  checking that EA Explorer answers at version {version}")
                 self.wait_healthy(version)

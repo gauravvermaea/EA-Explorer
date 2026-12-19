@@ -92,7 +92,7 @@ def test_the_helper_gives_every_look_its_time(monkeypatch):
     calls = []
     monkeypatch.setitem(hw.hooks, "me_image", lambda: "eaexplorer/ops:dev")
     monkeypatch.setitem(hw.hooks, "docker", lambda *a, **k: calls.append(a) or json.dumps({"found": [], "partial": False}))
-    monkeypatch.setattr(hw, "mounts", lambda: {"mounts": [{"id": "abc123abc123", "source": "eax_db", "warnings": []}]})
+    monkeypatch.setattr(hw, "mounts", lambda with_sizes=True: {"mounts": [{"id": "abc123abc123", "source": "eax_db", "warnings": []}]})
     hw.probe("abc123abc123", "search", {"name": "x"})
     assert json.loads(calls[0][-1]) == {"name": "x", "budget": hw.BUDGET} and 0 < hw.BUDGET < 60
 

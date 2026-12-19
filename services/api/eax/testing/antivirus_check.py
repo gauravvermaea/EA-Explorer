@@ -15,7 +15,7 @@ from __future__ import annotations
 import time
 from collections.abc import Callable
 
-from .upload_attacks import _json, ask
+from .upload_attacks import _json, ask, when_stored
 
 EICAR = (b"X5O!P%@AP[4\\PZX54(P^)7CC)7}$EICAR-STANDARD-ANTIVIRUS-TEST-FILE!$H+H*")
 WAIT = 15 * 60
@@ -104,7 +104,7 @@ def run(base: str, tokens: dict[str, str], ids: dict[str, str], record: Callable
             row = next((u for u in _json(raw).get("uploads") or [] if u.get("id") == made), {})
             record(f"{NAME}: a clean file is kept and marked", "passed" if row.get("scanned_by") else "failed",
                    f"scanned by {row.get('scanned_by')}" if row.get("scanned_by") else "kept, but not marked as scanned", 0)
-            ds, _h, body = ask(base, "GET", f"{base_up}/{made}/download", member)
+            ds, _h, body = when_stored(base, f"{base_up}/{made}/download", member)   # stored in the background (D1243)
             record(f"{NAME}: the scanned file downloads as it was sent", "passed" if ds == 200 and body == clean else "failed",
                    f"{ds}, {len(body)} bytes", 0)
         finally:

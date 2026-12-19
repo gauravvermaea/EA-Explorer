@@ -347,10 +347,13 @@ def adopt_named(repo, run_id: int, log=print) -> int:
 
 
 # ---------------------------------------------------------------- purging (D529; and at every run's end, R2.11)
+PLAN_STEPS = 6     # how far from core.models the purge follows references (4 until D1243)
+
+
 def _plan(conn) -> list[tuple[str, str]]:
     """(table, which of its rows go) for everything that refers to core.models, directly or through other rows (up to
-    four steps: change sets, then pending changes, then commit items...). Read from the catalogue, so a table added later
-    is purged too."""
+    six steps: change sets, then pending changes, then commit items...; four were too few for a separate copy moved to
+    the archive in the full test of 18 Dec 2026, D1243). Read from the catalogue, so a table added later is purged too."""
     fks = conn.execute(text("""
         SELECT c.conrelid::regclass::text AS child, a.attname AS col, c.confrelid::regclass::text AS parent, pa.attname AS pcol
           FROM pg_constraint c
@@ -359,7 +362,7 @@ def _plan(conn) -> list[tuple[str, str]]:
          WHERE c.contype = 'f' AND array_length(c.conkey, 1) = 1""")).mappings().all()
     where: dict[str, list[str]] = {"core.models": ["id = ANY(:ids)"]}
     frontier = ["core.models"]
-    for _depth in range(4):
+    for _depth in range(PLAN_STEPS):
         nxt = []
         for f in fks:
             if f["parent"] in frontier and f["child"] != f["parent"] and not f["child"].startswith("history."):
@@ -438,6 +441,7 @@ def _purge_models(conn, model_ids: list[int], by: str) -> int:
     conn.execute(text("SELECT set_config('eax.actor', :a, true), set_config('eax.user_roles', 'super-admin', true)"),
                  {"a": by})
     left = _plan(conn)
+    why: dict[str, str] = {}
     for _round in range(16):                       # tables refer to each other: delete what can go, again until done
         still = []
         for t, cond in left:
@@ -445,12 +449,14 @@ def _purge_models(conn, model_ids: list[int], by: str) -> int:
             try:
                 conn.execute(text(f"DELETE FROM {t} WHERE {cond}"), {"ids": model_ids})
                 sp.commit()
-            except Exception:  # noqa: BLE001 - something still refers to these rows: next round
+            except Exception as exc:  # noqa: BLE001 - something still refers to these rows: next round
                 sp.rollback()
                 still.append((t, cond))
+                why[t] = str(getattr(exc, "orig", exc)).splitlines()[0][:300]
         left = still
         if not left:
             break
+
     for mid in sorted(model_ids, reverse=True):    # children (made later) first
         conn.execute(text("UPDATE core.models SET parent_model_id = NULL, source_model_id = NULL WHERE id = :i"), {"i": mid})
     # anything else still built on them (found by neither the fixtures nor _children_of_ours) loses only the link, so
@@ -461,7 +467,18 @@ def _purge_models(conn, model_ids: list[int], by: str) -> int:
                  {"ids": model_ids})
     from .. import personal
     personal.forget_models(conn, model_ids)       # notifications, favourites, views about them (no FK crosses, D632)
-    conn.execute(text("DELETE FROM core.models WHERE id = ANY(:ids)"), {"ids": model_ids})
+    sp = conn.begin_nested()
+    try:
+        conn.execute(text("DELETE FROM core.models WHERE id = ANY(:ids)"), {"ids": model_ids})
+        sp.commit()
+    except Exception as exc:
+        sp.rollback()
+        # what still holds the models, said plainly with the database's own reason for each, rather than only its
+        # refusal on core.models (D1243)
+        from ..metamodel_edit import EditError
+        held = "; ".join(f"{t}: {why.get(t, 'refused')}" for t, _c in left[:5]) or "nothing the purge could see"
+        raise EditError(f"The models could not be removed ({str(getattr(exc, 'orig', exc)).splitlines()[0][:200]}). "
+                        f"Still referring to them: {held}", 409) from exc
     conn.execute(text("ALTER TABLE history.row_versions DISABLE TRIGGER row_versions_no_change"))
     n = conn.execute(text("DELETE FROM history.row_versions WHERE model_id = ANY(:ids)"), {"ids": model_ids})
     conn.execute(text("ALTER TABLE history.row_versions ENABLE TRIGGER row_versions_no_change"))

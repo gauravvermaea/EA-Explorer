@@ -198,15 +198,16 @@ def _mid(source: str) -> str:
     return hashlib.sha1(source.encode()).hexdigest()[:12]
 
 
-def mounts() -> dict:
-    """Every volume and bind mount of the installation, with sizes."""
+def mounts(with_sizes: bool = True) -> dict:
+    """Every volume and bind mount of the installation, with sizes (with_sizes: Docker's own count of each volume's
+    size, `docker system df`, which takes tens of seconds on a busy laptop; a look into one mount does not need it)."""
     d = hooks["docker"]
     rows = hooks["containers"]()
     try:
         inspected = json.loads(d("inspect", *[r["id"] for r in rows], timeout=60) or "[]") if rows else []
     except Exception as exc:  # noqa: BLE001
         return {"mounts": [], "error": str(exc)}
-    sizes = hooks["volume_sizes"]() or {}
+    sizes = (hooks["volume_sizes"]() or {}) if with_sizes else {}
     by: dict[str, dict] = {}
     svc = {r["id"][:12]: r.get("key") or r["service"] for r in rows}
     for c in inspected:
@@ -232,8 +233,12 @@ def mounts() -> dict:
 
 # A look into a mount stops after BUDGET seconds and says so (D1230): the full test of 18 Dec 2026 found a mount's look
 # and search unanswered after 60 s (every file of a large folder shared from the host walked through, on a busy laptop).
-# What was seen by then is answered, "partial" with how many seconds; nothing is guessed for the rest.
-BUDGET = 40
+# What was seen by then is answered, "partial" with how many seconds; nothing is guessed for the rest. The full test
+# of 19 Dec 2026 still found both unanswered after 96 to 102 s (D1243): finding the mount asked Docker for every
+# volume's size first (tens of seconds, not needed to look into one), and a folder with many sub-folders and few files
+# was walked without looking at the clock. Now the mount is found without the sizes, the clock is read at every folder,
+# and the budget is 25 s, so an answer comes well inside the API's and the tests' waits.
+BUDGET = 25
 
 PROBE = r'''
 import json, os, sys, time
@@ -241,8 +246,11 @@ mode, root, arg = sys.argv[1], "/m", json.loads(sys.argv[2])
 budget, began = float(arg.get("budget") or 0), time.time()
 def late():
     return bool(budget) and time.time() - began > budget
+stopped = []
 def walk(top):
     for d, dirs, files in os.walk(top):
+        if late():
+            stopped.append(d); return
         for f in files:
             p = os.path.join(d, f)
             try:
@@ -260,6 +268,7 @@ if mode == "summary":
         if len(files) > 200000: break
         if n % 500 == 0 and late():
             partial = True; break
+    partial = partial or bool(stopped)
     big = sorted(files, reverse=True)[:15]
     new = sorted(files, key=lambda x: -x[1])[:10]
     old = sorted(files, key=lambda x: x[1])[:10]
@@ -293,12 +302,13 @@ else:
         if s.st_size < mb * 1e6 or s.st_mtime < since: continue
         out.append({"path": rel(p), "bytes": s.st_size, "modified": s.st_mtime})
         if len(out) >= 500: break
+    partial = partial or bool(stopped)
     print(json.dumps({"found": out, "partial": partial, "seconds": round(time.time() - began, 1)}))
 '''
 
 
 def _mount(mid: str) -> dict:
-    for m in mounts().get("mounts") or []:
+    for m in mounts(with_sizes=False).get("mounts") or []:   # the sizes are not needed to look into one (D1243)
         if m["id"] == mid:
             return m
     raise FileNotFoundError(f"No mount {mid}.")

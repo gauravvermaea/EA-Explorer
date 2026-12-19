@@ -236,7 +236,7 @@ def test_the_gate_reads_them_and_a_laptops_own_certificate_is_not_a_failure(tmp_
     found = security_gate.collect(tmp_path)
     by = {f["id"]: f for f in found if f["source"] in ("testssl", "dockerfiles", "containers")}
     assert by["testssl:cert_chain_of_trust"]["severity"] == "medium" and by["testssl:SSLv3"]["severity"] == "high"
-    assert "testssl:cipher_order" not in by and by["dockerfile:DS002"]["where"] == "ops/Dockerfile"
+    assert "testssl:cipher_order" not in by and by["dockerfile:DS-0002"]["where"] == "ops/Dockerfile"   # one form (D1243)
     g = security_gate.gate(found, security_gate.accepted())
     failing = {f["id"] for f in g["failing"]}
     assert failing == {"testssl:SSLv3"}                         # the socket and ops' root are accepted, by design (D183)

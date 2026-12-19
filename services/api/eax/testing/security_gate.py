@@ -167,6 +167,13 @@ def from_testssl(data) -> list[dict]:
     return out
 
 
+def check_id(raw: str) -> str:
+    """One form for a Trivy check's name: DS-0002, whether Trivy says DS002 (as it did when D1235 accepted two) or
+    DS-0002 (as it says now: the accepted ones did not match and the gate failed, the full test of 19 Dec 2026, D1243)."""
+    m = re.fullmatch(r"([A-Za-z]+)-?0*(\d+)", (raw or "").strip())
+    return f"{m.group(1).upper()}-{int(m.group(2)):04d}" if m else (raw or "?")
+
+
 def from_dockerfiles(data: dict | None) -> list[dict]:
     """Trivy's configuration scan of the Dockerfiles (D1235): each rule a Dockerfile fails."""
     out = []
@@ -174,7 +181,7 @@ def from_dockerfiles(data: dict | None) -> list[dict]:
         for m in r.get("Misconfigurations") or []:
             if str(m.get("Status") or "FAIL").upper() != "FAIL":
                 continue
-            out.append(finding("dockerfiles", f"dockerfile:{m.get('ID') or m.get('AVDID') or '?'}", m.get("Severity", "low"),
+            out.append(finding("dockerfiles", f"dockerfile:{check_id(m.get('ID') or m.get('AVDID') or '?')}", m.get("Severity", "low"),
                                str(m.get("Title") or m.get("Message") or ""), str(r.get("Target") or "")))
     return out
 

@@ -2461,17 +2461,29 @@ def draft_edit(conn, user, draft: Any, action: str, section: str | None = None, 
     return draft_out(_draft(conn, d["guid"]))
 
 
-def draft_apply(conn, user, draft: Any, actor: str, p: dict) -> dict:
-    """A person applies a draft after reviewing it (D115): a root draft becomes a new root metamodel
-    (under Root, or a copy of its base); a changes draft becomes one new metamodel version of its model
-    (remove_missing also retires what the draft leaves out). Optionally a project model is created
-    from a new root (create_model: its name)."""
+def draft_may_apply(conn, user, draft: Any) -> dict:
+    """Whether this person may apply this draft now, checked before the work is handed to the background (D1243): the
+    full test of 18 Dec 2026 found that someone with no role on the draft's model was answered "started" (the refusal
+    came only inside the background task). The same checks draft_apply makes before it changes anything."""
     d = _draft(conn, draft)
     _may_review(conn, user, d)
     if d["status"] == "returned":
         raise EditError("This draft was sent back for changes: resubmit it before applying it.", 409)
     if d["status"] != "draft":
         raise EditError(f"This draft was already {d['status']}.", 409)
+    if d["kind"] == "root":
+        _may_draft(user, "root", conn, None)
+    else:
+        _may_draft(user, "changes", conn, repo.get_model(conn, str(d["target_guid"])))
+    return d
+
+
+def draft_apply(conn, user, draft: Any, actor: str, p: dict) -> dict:
+    """A person applies a draft after reviewing it (D115): a root draft becomes a new root metamodel
+    (under Root, or a copy of its base); a changes draft becomes one new metamodel version of its model
+    (remove_missing also retires what the draft leaves out). Optionally a project model is created
+    from a new root (create_model: its name)."""
+    d = draft_may_apply(conn, user, draft)
     spec = d["spec"]
     errors = [c for c in validate_spec(conn, spec) if c["level"] == "error"]
     if errors:

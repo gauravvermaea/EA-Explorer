@@ -32,7 +32,8 @@ export default function BreakGlass() {
             <button type="submit" className="danger" disabled={busy || !password} title={(busy) ? "Wait: it is still working." : (!password) ? "Fill in the password first." : ""}>Sign in with break-glass</button>
           </>
         )}
-        <p className="small-note"><a href="#/">Back to normal sign-in</a></p>
+        {/* the page started without Keycloak (D1243): back to the normal sign-in starts the screens again, with it */}
+        <p className="small-note"><a href="#/" onClick={(ev) => { ev.preventDefault(); window.location.hash = "#/"; window.location.reload(); }}>Back to normal sign-in</a></p>
       </form>
     </div>
   );

@@ -684,6 +684,12 @@ class DraftApply(MethodView):
         """Apply a reviewed draft (D115): a new root metamodel (and optionally a model from it), or one new
         metamodel version of the model it changes. In the background (D273)"""
         if not waiting():
+            # refused here, not only inside the background task, when this person may not apply it (D1243)
+            with get_engine().connect() as conn:
+                try:
+                    mo.draft_may_apply(conn, g.user, draft_id)
+                except EditError as exc:
+                    abort(exc.status, message=str(exc))
             return start("draft.applied", None, "Apply a metamodel draft", {"draft": str(draft_id), "data": data},
                          "#/metamodel/drafts")
         out = _write(lambda conn: mo.draft_apply(conn, g.user, draft_id, g.user.username, data), "draft.applied", draft_id, data)

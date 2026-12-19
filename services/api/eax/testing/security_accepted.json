@@ -296,14 +296,14 @@
       "by": "D1235"
     },
     {
-      "id": "dockerfile:DS002",
+      "id": "dockerfile:DS-0002",
       "where": "ops/Dockerfile",
       "reason": "The operations helper runs as root inside its container to use the Docker socket (D183, above). Found by Trivy's configuration scan (D1235); looked at again by the date.",
       "until": "2027-06-30",
       "by": "D1235"
     },
     {
-      "id": "dockerfile:DS002",
+      "id": "dockerfile:DS-0002",
       "where": "backup/Dockerfile",
       "reason": "The backup helper is PostgreSQL's own image, which starts as root and reads the volumes it backs up. Found by Trivy's configuration scan (D1235): to look at whether it can run as postgres by the date.",
       "until": "2027-03-31",
