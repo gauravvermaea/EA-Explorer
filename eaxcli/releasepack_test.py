@@ -37,7 +37,15 @@ from . import releases as R
 from .command_tests import launcher
 from .core import ROOT, WORK, say, version
 from .release_test import Test, _last, start_again
-from .upgrade_test import code_images, content, files, installed_there, remove_tree, there_eax
+from .upgrade_test import (
+    code_images,
+    content,
+    drop_volumes,
+    files,
+    installed_there,
+    remove_tree,
+    there_eax,
+)
 
 PROJECT = "eaexplorer-pack-test"
 MARK = ".eax-pack-test"
@@ -170,6 +178,7 @@ def run(t: Test, n: str, published: list[str], packs: Path) -> None:
                 return
             t.sh("an earlier test's containers removed", ["docker", "compose", "-p", PROJECT, "down", "-v",
                                                           "--remove-orphans"], seconds=900)
+            drop_volumes(t, PROJECT)             # those compose did not make itself too (D1250)
             if not remove_tree(f):
                 t.rec("4 the earlier test's folder removed", False, f"{f} could not be removed: delete it by hand")
                 return
@@ -199,6 +208,7 @@ def run(t: Test, n: str, published: list[str], packs: Path) -> None:
         # 6. what it made removed; this installation started again
         t.sh("the test's containers removed", ["docker", "compose", "-p", PROJECT, "down", "-v", "--remove-orphans"],
              seconds=900)
+        drop_volumes(t, PROJECT)
         if stopped:
             start_again(t, "6 this installation started again", launcher())
 

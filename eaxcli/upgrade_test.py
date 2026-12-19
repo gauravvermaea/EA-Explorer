@@ -339,7 +339,23 @@ def back_from_pack(t: Test, env: dict, pack: Path, frm: str, state: Path, label:
              seconds=900)
         t.sh("its containers and volumes removed", ["docker", "compose", "-p", BACK, "down", "-v", "--remove-orphans"],
              seconds=900)
+        drop_volumes(t, BACK)
         remove_tree(back)
+
+
+def drop_volumes(t: Test, project: str) -> list[str]:
+    """Every volume of the test's compose project removed, those compose did not make itself too (D1250; the full test of
+    19 Dec 2026: "docker compose down -v" left eaexplorer-upgrade-test_eax-docs and _eax-superset-home, "already exists but
+    was not created by Docker Compose", so the next release installed there found Documents' old files with a new,
+    empty database: Mayan never made its administrator, "Mayan has no administrator 'admin' yet: it is still setting
+    itself up", and every older release's own smoke test failed on Documents). Only names that start with
+    "<project>_": never this installation's own volumes or another project's. Returns what it removed."""
+    code, out = t.sh(f"{project}'s volumes listed", ["docker", "volume", "ls", "-q", "--filter", f"name={project}_"],
+                     seconds=120)
+    names = [n.strip() for n in (out or "").splitlines() if n.strip().startswith(project + "_")] if code == 0 else []
+    if names:
+        t.sh(f"{project}'s volumes left by docker compose removed", ["docker", "volume", "rm", "-f", *names], seconds=600)
+    return names
 
 
 def set_setting(env_file: Path, name: str, value: str) -> None:
@@ -435,6 +451,7 @@ def fresh(t: Test, frm: str, label: str = "2") -> bool:
         return False
     if f.exists():
         t.sh("an earlier test's containers removed", ["docker", "compose", "-p", PROJECT, "down", "-v", "--remove-orphans"], seconds=900)
+        drop_volumes(t, PROJECT)
         if not remove_tree(f):
             t.rec(f"{label} the earlier test's folder removed", False,
                   f"{f} could not be removed (a file in it still open?): close what uses it, or delete it by hand")
@@ -622,6 +639,7 @@ def clear(t: Test, env: dict, start: int | None = None, name: str = "") -> None:
     if f.exists():
         t.sh("the DR copy removed", [*there_eax(f), "drill", "remove-copy", "eaexplorer-dr"], cwd=f, env=env, seconds=900)
     t.sh("its containers and volumes removed", ["docker", "compose", "-p", PROJECT, "down", "-v", "--remove-orphans"], seconds=900)
+    drop_volumes(t, PROJECT)
 
 
 def straight(t: Test, frm: str, to: str, path: list[str]) -> None:

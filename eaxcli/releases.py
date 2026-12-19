@@ -216,9 +216,48 @@ def _get_json(url: str, timeout: int = 20):
         raise ReleaseError(f"GitHub cannot be reached ({exc}): nothing is offered.") from exc
 
 
+# the published releases read once for a whole test run (D1252; the full test of 19 Dec 2026: "GitHub refused: its limit
+# on calls without a sign-in is reached until 10:38 UTC", so the release pack and lifecycle tests could not start after
+# the upgrade test). Only when the full test sets it: a site's updater and the operations helper always ask GitHub.
+MEMO = "EAX_RELEASES_MEMO"
+MEMO_HOURS = 24
+
+
+def _memo_read(url: str) -> list[dict] | None:
+    path = os.environ.get(MEMO, "")
+    if not path:
+        return None
+    try:
+        got = json.loads(Path(path).read_text(encoding="utf-8")).get(url) or {}
+    except (OSError, ValueError, AttributeError):
+        return None
+    if not isinstance(got.get("releases"), list) or time.time() - float(got.get("at") or 0) > MEMO_HOURS * 3600:
+        return None
+    return got["releases"]
+
+
+def _memo_write(url: str, rel: list[dict]) -> None:
+    path = os.environ.get(MEMO, "")
+    if not path:
+        return
+    try:
+        p = Path(path)
+        old = json.loads(p.read_text(encoding="utf-8")) if p.is_file() else {}
+        old[url] = {"at": time.time(), "releases": rel}
+        p.parent.mkdir(parents=True, exist_ok=True)
+        p.write_text(json.dumps(old, indent=1), encoding="utf-8")
+    except (OSError, ValueError, TypeError):
+        pass
+
+
 def github_releases(url: str, fetcher=None) -> list[dict]:
     """The repository's published releases, newest first: {tag, version, title, notes, date, prerelease}. Drafts and
-    tags that are not versions are left out."""
+    tags that are not versions are left out. During a full test (EAX_RELEASES_MEMO set) they are read from GitHub once
+    and kept for the run's other tests (D1252)."""
+    if fetcher is None:
+        kept = _memo_read(url)
+        if kept is not None:
+            return kept
     owner, name = github_repo(url)
     get = fetcher or _get_json
     out: list[dict] = []
@@ -236,6 +275,8 @@ def github_releases(url: str, fetcher=None) -> list[dict]:
         if len(rows) < 100:
             break
     out.sort(key=lambda x: parse(x["version"]), reverse=True)
+    if fetcher is None:
+        _memo_write(url, out)
     return out
 
 

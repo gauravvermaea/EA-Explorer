@@ -134,6 +134,8 @@ def plan(settings, with_sample: bool) -> list[tuple[str, object]]:
     if samples:
         steps.append(("Sample architecture project", sample_project))
         steps.append(("Sample projects, one per project template", sample_projects))
+        steps.append(("Sample projects at each stage: just started, vision agreed, in development, planning the move, "
+                      "complete (D1251)", sample_stages))
         steps.append(("Sample content: governance, people, calendars, sheets, the board", sample_content))
         steps.append(("Sample key questions in every sample project", sample_questions))
         steps.append(("Sample Business Model Canvases", sample_canvases))
@@ -209,6 +211,14 @@ def sample_projects() -> None:
     joins a project: referred to, added, a separate copy (now or at a tag), a child, a new empty model."""
     from . import sample_projects as sp
     for line in sp.run():
+        _say(line)
+
+
+def sample_stages() -> None:
+    """Laptop (owner, 19 Dec 2026, 12:02, D1251): five projects, one at each stage of completion, run by their Project
+    Manager, made once (eax/seed/sample_stages.py)."""
+    from . import sample_stages as ss
+    for line in ss.run():
         _say(line)
 
 

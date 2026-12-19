@@ -995,6 +995,10 @@ def dispatch(command: str, rest: list[str], wait_all: bool) -> None:
                 stopped_tests = not part and not (no_release and no_upgrade and no_packs and no_lifecycle)
                 if stopped_tests:
                     os.environ[KEEP_STOPPED] = "1"
+                    # GitHub's published releases read once for these tests, not by each (D1252: its limit on calls
+                    # without a sign-in stopped the release pack and lifecycle tests on 19 Dec 2026)
+                    from .releases import MEMO
+                    os.environ[MEMO] = str(WORK / "tests" / f"published-releases-{time.strftime('%Y%m%dT%H%M%SZ', time.gmtime())}.json")
                 if not no_release and not part:   # the release images and the basic install, as people get them (D980)
                     from . import release_test
                     steps.append(full_step("release test", lambda: release_test.main([])))
@@ -1009,6 +1013,7 @@ def dispatch(command: str, rest: list[str], wait_all: bool) -> None:
                     steps.append(full_step("lifecycle test", lambda: lifecycle_test.main([])))
                 if stopped_tests:
                     os.environ.pop(KEEP_STOPPED, None)
+                    os.environ.pop(MEMO, None)
                     steps.append(start_once())
                 _sonar.after_tests()               # SonarQube stops once the tests are done (D1011)
                 stack.mark_full_test(False)

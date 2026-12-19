@@ -123,6 +123,7 @@ def l1_install(life: Life) -> None:
         return
     if f.exists():
         t.sh("an earlier test's containers removed", ["docker", "compose", "-p", PROJECT, "down", "-v", "--remove-orphans"], seconds=900)
+        UT.drop_volumes(t, PROJECT)              # D1250
         if not UT.remove_tree(f):
             t.rec("L1 the earlier test's folder removed", False, f"{f} could not be removed (a file in it still open?)")
             return
@@ -309,7 +310,9 @@ def run(t: Test, n: str, scenarios=SCENARIOS) -> Life:
         if life.f.exists():
             t.sh("the drill's DR copy removed", [*life.eax, "drill", "remove-copy", DR_COPY], cwd=life.f, env=life.env, seconds=900)
         t.sh("its containers and volumes removed", ["docker", "compose", "-p", PROJECT, "down", "-v", "--remove-orphans"], seconds=900)
+        UT.drop_volumes(t, PROJECT)              # those compose did not make itself too (D1250)
         t.sh("the copy's containers and volumes removed", ["docker", "compose", "-p", BACK, "down", "-v", "--remove-orphans"], seconds=900)
+        UT.drop_volumes(t, BACK)
         if stopped:
             start_again(t, "L10 this installation started again", launcher())
     return life

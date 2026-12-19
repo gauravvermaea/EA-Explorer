@@ -11,6 +11,7 @@ settings and passwords), only the three report folders, and at most KEEP_MB; tes
 from __future__ import annotations
 
 import importlib.util
+import re
 import sys
 from pathlib import Path
 
@@ -128,3 +129,44 @@ def test_every_step_up_goes_through_went_up_and_the_last_smoke_test_does_not_sto
     assert body.rstrip().endswith("return True          # upgraded and started: the checks after still run when only the smoke test failed (D1249)")
     rep = src[src.index("def write_report("):src.index("def main(")]
     assert "warning" in rep and '"warnings": sum(' in src
+
+
+# ---------------------------------------------------------------- D1250: no volume left for the next install
+def test_every_volume_of_the_test_project_goes_and_no_other(tmp_path):
+    """The full test of 19 Dec 2026: down -v left eaexplorer-upgrade-test_eax-docs ("not created by Docker Compose"), so
+    the next release found Documents' old files with an empty database and Mayan never made its administrator."""
+    t = _T(tmp_path / "f", tmp_path / "r")
+    calls = []
+
+    def sh(what, cmd, **k):
+        calls.append(cmd)
+        if cmd[:3] == ["docker", "volume", "ls"]:
+            return 0, ("eaexplorer-upgrade-test_eax-docs\neaexplorer-upgrade-test_eax-superset-home\n"
+                       "eaexplorer_eax-docs\neaexplorer-upgrade-test-back_eax-db\nmy-eaexplorer-upgrade-test_x\n")
+        return 0, ""
+    t.sh = sh
+    gone = U.drop_volumes(t, U.PROJECT)
+    assert gone == ["eaexplorer-upgrade-test_eax-docs", "eaexplorer-upgrade-test_eax-superset-home"]   # never this installation's
+    assert calls[-1] == ["docker", "volume", "rm", "-f", *gone]
+    calls.clear()
+    t.sh = lambda what, cmd, **k: calls.append(cmd) or (0, "eaexplorer_eax-docs\n")
+    assert U.drop_volumes(t, U.PROJECT) == [] and len(calls) == 1                  # nothing of ours: nothing removed
+    t.sh = lambda what, cmd, **k: (1, "docker not running")
+    assert U.drop_volumes(t, U.PROJECT) == []
+
+
+def test_each_down_of_the_test_projects_is_followed_by_drop_volumes():
+    src = (REPO / "eaxcli/upgrade_test.py").read_text(encoding="utf-8")
+    downs = [m.start() for m in re.finditer(r'"down", "-v", "--remove-orphans"\]', src)]
+    assert len(downs) == 3
+    for i in downs:
+        assert "drop_volumes(t, " in src[i:i + 300], src[i - 200:i + 300]
+
+
+def test_the_release_pack_and_lifecycle_tests_drop_their_volumes_too():
+    for f, _projects in (("eaxcli/releasepack_test.py", ("PROJECT",)), ("eaxcli/lifecycle_test.py", ("PROJECT", "BACK"))):
+        src = (REPO / f).read_text(encoding="utf-8")
+        downs = [m.start() for m in re.finditer(r'"down", "-v",\s*"--remove-orphans"\]', src)]
+        assert len(downs) == 2 if f.endswith("releasepack_test.py") else 3, f
+        for i in downs:
+            assert "drop_volumes(t, " in src[i:i + 300], (f, src[i - 200:i + 300])
