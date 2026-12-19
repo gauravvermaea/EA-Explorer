@@ -711,7 +711,7 @@ and IT Admins.
           smoke test, the content and counts checked; the code is checked against GitHub's main (commit and push
           first). --from <version> alone: that published release all the way up to this code (main), through every
           release after it, straight and one release at a time. Skipped (not failed) only when nothing is published to
-          upgrade from. For now also from the newest 18 (D1197), straight to the latest. Each release's own test runner
+          upgrade from. Also from 19.0.0, the first of 19 (D1253), straight to the latest. Each release's own test runner
           is pulled first (a release installation has none to build); this code's is built with its images. On
           Windows a release before 19.5.0 is updated with this code's updater on the computer itself (eax update-here
           --bootstrap --root <folder> --to <version>), as its own helper cannot run the updater there, after the DR

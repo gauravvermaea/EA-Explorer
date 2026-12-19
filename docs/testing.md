@@ -59,7 +59,7 @@ before we publish it"; "last 2 releases and whatever is on main branch"):
    switch off any backup schedule the fresh start made (System Admin, and `eax schedule list`), then `eax test full`.
    The full test runs the dev check, the self-test, the security gate, the attack test, the backup and restore test,
    SonarQube, the release test, the **upgrade test** (the last two published releases installed from GitHub and
-   upgraded to this code (main), straight and one release at a time; for now the newest 18 too, straight), the
+   upgraded to this code (main), straight and one release at a time; also from 19.0.0, the first of 19, straight, D1253), the
    **release pack test** and the **lifecycle test** (D1198). Its Summary (Self-test › Summary, and
    `eax test summary`) has the table **The upgrades proved: to main (version, commit), from …**, one row per start.
 4. **The Lab, from the release**: launch it from the website (Launch the Lab), wait for the first start (15 to 20

@@ -82,9 +82,10 @@ DEPLOY_REPO = "https://github.com/gauravvermaea/EA-Explorer-Deploy"
 STARTS = 3                       # the releases upgraded from (D1194)
 STARTS_TO_CODE = 2               # before a release is published: the two newest, then this code (D1195)
 CODE = "code"                    # the path's last stop when it is this code (D1195)
-# for now, also from the newest release of these (owner, 15 Dec 2026, 09:33: "In upgrade tests also for now add from 18
-# to latest as a part of the testing"; D1197): straight to the latest only, through every release on the way
-ALSO_FROM = ("18",)
+# also from the first release of these, straight to the latest only, through every release on the way (D1197; owner,
+# 15 Dec 2026, 09:33: "In upgrade tests also for now add from 18 to latest"; 19 Dec 2026, 14:27: "The test we do from 18
+# to latest make that 19 to latest", D1253): from 19.0.0, the first of Release 19; nothing more while it is a start already
+ALSO_FROM = ("19",)
 # the first release whose eax update runs the updater on a Windows computer itself (D1197): an installation of an older
 # release on Windows is updated with this code's updater (eaxcli/hostupdate.py --bootstrap), as its release notes say
 HOST_UPDATE_FROM = "19.5.0"
@@ -125,14 +126,14 @@ def starts_for(published: list[dict], ver: str, n: int = STARTS) -> list[str]:
 
 
 def also_from(published: list[dict], ver: str, starts: list[str], majors: tuple[str, ...] = ALSO_FROM) -> list[str]:
-    """The newest published release of each of majors (18: 18.0.1, say) that can be upgraded and is not a start already
-    (pure, D1197)."""
+    """The first published release of each of majors (19: 19.0.0) that can be upgraded and is not a start already
+    (pure, D1197, D1253: the first, so the whole of that release line is upgraded through to the latest)."""
     finals = sorted({r["version"] for r in published if not R.is_rc(r["version"]) and R.parse(r["version"])}, key=R.parse)
     out = []
     for m in majors:
         mine = [x for x in finals if x.split(".")[0] == m and R.parse(x) < R.parse(R.base(ver)) and not R.below_floor(x)]
-        if mine and mine[-1] not in starts and mine[-1] not in out:
-            out.append(mine[-1])
+        if mine and mine[0] not in starts and mine[0] not in out:
+            out.append(mine[0])
     return out
 
 
