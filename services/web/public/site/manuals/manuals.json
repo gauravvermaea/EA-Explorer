@@ -16,10 +16,10 @@
    "title": "System architecture and platform developer guide",
    "audience": "Platform developers who change EA Explorer itself, and architects who review how it is built",
    "purpose": "How EA Explorer is built (its containers, services, databases and code layout) and how a developer gets the code, runs it, changes it, tests it and releases it.",
-   "file": "EA-Explorer-02-architecture-and-platform-developer-v4.pdf",
-   "bytes": 552268,
-   "version": 4,
-   "date": "9 Dec 2026"
+   "file": "EA-Explorer-02-architecture-and-platform-developer-v5.pdf",
+   "bytes": 554943,
+   "version": 5,
+   "date": "19 Dec 2026"
   },
   {
    "id": "03-install",
@@ -76,10 +76,10 @@
    "title": "Administrator guide for projects",
    "audience": "Project Admins",
    "purpose": "Setting up and running architecture projects: kinds of projects, templates and bases, the ADM cycle, charters, people, governance, deliverables and sign-off, surveys and maturity, with a step-by-step How do I for each task.",
-   "file": "EA-Explorer-08-project-admin-v5.pdf",
-   "bytes": 10522851,
-   "version": 5,
-   "date": "16 Dec 2026"
+   "file": "EA-Explorer-08-project-admin-v6.pdf",
+   "bytes": 10532936,
+   "version": 6,
+   "date": "19 Dec 2026"
   },
   {
    "id": "09-architects",
@@ -146,10 +146,10 @@
    "title": "EAX command guide",
    "audience": "Anyone who runs EA Explorer from the machine",
    "purpose": "The eax command, in full: how it is used, what each group of commands does, and every command with its options and examples, as `eax help` gives them.",
-   "file": "EA-Explorer-15-eax-commands-v6.pdf",
-   "bytes": 648130,
-   "version": 6,
-   "date": "16 Dec 2026"
+   "file": "EA-Explorer-15-eax-commands-v7.pdf",
+   "bytes": 654352,
+   "version": 7,
+   "date": "19 Dec 2026"
   },
   {
    "id": "16-jenkins",
@@ -176,10 +176,10 @@
    "title": "Guide to testing the installation",
    "audience": "IT Admins and Super Admins checking an installation works",
    "purpose": "Testing an installation from the inside and from outside: the self-test and its suites, watching a test, reading the results, cleaning up, and the test bench.",
-   "file": "EA-Explorer-18-testing-the-installation-v3.pdf",
-   "bytes": 848501,
-   "version": 3,
-   "date": "15 Dec 2026"
+   "file": "EA-Explorer-18-testing-the-installation-v4.pdf",
+   "bytes": 849269,
+   "version": 4,
+   "date": "19 Dec 2026"
   },
   {
    "id": "19-testing-backup-and-dr",
@@ -256,10 +256,10 @@
    "title": "Security and performance testing guide",
    "audience": "Super Admins and IT Admins who test that EA Explorer is safe and quick, and developers who fix what they find",
    "purpose": "The four tests that check EA Explorer is safe and quick: the security suite, the attack test that tries to break it with tools kept up to date, the SonarQube scan of the code, and the benchmark under load; how to run each, read its results, fix or accept a finding in writing, and run it again.",
-   "file": "EA-Explorer-26-security-and-performance-testing-v6.pdf",
-   "bytes": 558210,
-   "version": 6,
-   "date": "16 Dec 2026"
+   "file": "EA-Explorer-26-security-and-performance-testing-v7.pdf",
+   "bytes": 559660,
+   "version": 7,
+   "date": "19 Dec 2026"
   },
   {
    "id": "27-project-types",

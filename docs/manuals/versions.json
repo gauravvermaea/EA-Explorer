@@ -17,19 +17,19 @@
    ]
   },
   "02-architecture-and-platform-developer": {
-   "version": 4,
-   "date": "9 Dec 2026",
-   "for": "17.1.1",
-   "fingerprint": "eeed40a9d5385d08038dd3bebf36dd52437e4f655877ecf701ea41cf1ef0398c",
+   "version": 5,
+   "date": "19 Dec 2026",
+   "for": "19.5.0",
+   "fingerprint": "37ae89f31cb7c45658ff093bcce423ee77c7776035116ac0c5b7a27a6f483912",
    "chapters": {
     "Your role": "39c28f8af25b6eff869d2f768c7f8b8f3e4c1cba5dec33d3647e8315385504ec",
     "How EA Explorer is built": "6a93ba84c84c145b5e302b16362c812cadbcc1f330fa9c18dd315eb70b9ab5c6",
-    "The repository database": "30b91baba50348113026682c0812c09a9b674921f01a7337e3e21cc27da4a3df",
+    "The repository database": "054b9238db2fd577a5ca4a1c782555edf798a430502f8690801593548053e944",
     "Working on the platform": "c65a4d8ba5ac459825adb084d5b11a256b4f5b54c73f80093928d9db7a26244c",
     "Contributing and releasing": "57da87f324b5b5fe7d1b2ed64263f0d9898c5913e0709c59ccf7a07c60e3931e"
    },
    "changed": [
-    "Contributing and releasing"
+    "The repository database"
    ]
   },
   "03-install": {
@@ -125,19 +125,18 @@
    ]
   },
   "08-project-admin": {
-   "version": 5,
-   "date": "16 Dec 2026",
+   "version": 6,
+   "date": "19 Dec 2026",
    "for": "19.5.0",
-   "fingerprint": "760c57a55ec3a6dd7fbbca7e8a06aa9aecd529541762e77bff1fe0d76bf65900",
+   "fingerprint": "7c0129932bf914ad7fe3f73dad36bece2bccbb21ee92c56420f6e216755e01ae",
    "chapters": {
     "Your role": "7d6fc404f42719210972df5ac0d7f4ef5bee3af89785c69f0a9aebc34a159f37",
     "Starting a project": "8072ed2a5e30844e4a54fc5b7f2a00a97748de1bfd68b33eb18cefd956c631e8",
     "The ADM and its steps": "4b7dbd3204c6023450dd5c0a3d76de4d5c38d06699c75c9e6e6b7a9b171189c6",
-    "Governance and sign-off": "b028b3031e25f8bdb0c86ceee4fb6ea51c6b412ba9d0a5edb8725692254f4e2b",
+    "Governance and sign-off": "53f11d7a8efd06153d8bbdd0eb805810e0bf6b4fff8c615842cdf2da16831de4",
     "Surveys and maturity": "f4d7dbe91df737a0602ddc84550ef29db409496c6e99b258f20829d7d673d4eb"
    },
    "changed": [
-    "Starting a project",
     "Governance and sign-off"
    ]
   },
@@ -244,13 +243,13 @@
    ]
   },
   "15-eax-commands": {
-   "version": 6,
-   "date": "16 Dec 2026",
+   "version": 7,
+   "date": "19 Dec 2026",
    "for": "19.5.0",
-   "fingerprint": "dc05910c33e9a0e949b639744007a5ecbb5fd8d240ee6bdfffc95892ff5b9685",
+   "fingerprint": "219df72fa170a34b7f1dacccc5dab4da77d42ecc4add80826e8358fa63530a3f",
    "chapters": {
     "The command line and the console": "28bda8eeb2b3defa5f748ae3249101eb6551fcb13c05e8fe35ffe31a681bb8a8",
-    "Every command": "4d77852da6e6fc38d8add31865f736bb3a18608df9824644a5ccd39d8f86b0d8"
+    "Every command": "3f019448ea247b478016ab0bebdcfb3ac603d65afb40d57820459473d525e399"
    },
    "changed": [
     "Every command"
@@ -298,20 +297,18 @@
    ]
   },
   "18-testing-the-installation": {
-   "version": 3,
-   "date": "15 Dec 2026",
+   "version": 4,
+   "date": "19 Dec 2026",
    "for": "19.5.0",
-   "fingerprint": "008816d96fe1da4d0593067f793a95b8b3d93db1d0dc746cd4d09c1c0a0a2f5a",
+   "fingerprint": "e610775ef100110b10d554eac1512e1c0df7cbf4922c025f4fb1b8db05aa2889",
    "chapters": {
-    "Testing EA Explorer": "a70ac1ee29049291249c24ea8b705e13c83472e20523cf3a9ba4fc2ef0a8744c",
+    "Testing EA Explorer": "5aa2a3f80564b22035a8435ff6fa8d73e56f035d3ea5df82fa50c452464f0e7c",
     "Running and reading a test": "b52d115e4369226b471aa9e28c507096087f9b55ccf775dfa465e53db837109e",
     "Testing a release and its upgrades": "f82dd1d32ab09cb5e59f543f98d8cc01180b7bfac7762da92ebc26a86f4b718d",
     "The test bench": "4ce8b5fefe897dea9c3ffc82dcd4756a63033539f0ea0144ef8ee1391682d11b"
    },
    "changed": [
-    "Testing EA Explorer",
-    "Running and reading a test",
-    "Testing a release and its upgrades"
+    "Testing EA Explorer"
    ]
   },
   "19-testing-backup-and-dr": {
@@ -427,14 +424,14 @@
    ]
   },
   "26-security-and-performance-testing": {
-   "version": 6,
-   "date": "16 Dec 2026",
+   "version": 7,
+   "date": "19 Dec 2026",
    "for": "19.5.0",
-   "fingerprint": "1a4c12331dc908b5fd95314078531561cfc5b001c66494355e84115c2b685cec",
+   "fingerprint": "48ece64c531d81c950ae21219b974728d8d9b93c74c227bb5a1487212d2e7fad",
    "chapters": {
     "Security and performance testing": "356af49251e157cecad3e51f83a29594c7c2c862b83c380ee60bc3035bec7c17",
     "Running and watching a test": "8913aeaa01348b2612d4bf504c6ce3c3246fb6dbe8d3f1411fa8631320999f03",
-    "The commands": "719eb99368396b2931d49192aa1590927e5051d3aea1165ced052254613a4252"
+    "The commands": "b2212454c5f8af8cb67432a350e0299f17c1ca0cec20eecc6dc096e1a44a7141"
    },
    "changed": [
     "The commands"
