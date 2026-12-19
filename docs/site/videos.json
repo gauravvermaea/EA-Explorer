@@ -42,6 +42,16 @@
   "bring-a-model-back-from-the-archive": "https://www.youtube.com/watch?v=lM5gT40ud20",
   "bring-data-in-with-the-guide": "https://www.youtube.com/watch?v=gMnFzhFnEZE",
   "build-a-metamodel-in-excel": "https://www.youtube.com/watch?v=fGfoptNUkUg",
+  "build-a-projects-repository": "https://www.youtube.com/watch?v=x9vuPt_9j3M",
+  "build-your-own-report": "https://www.youtube.com/watch?v=cz7yEOrDBK8",
+  "call-the-rest-api": "https://www.youtube.com/watch?v=gKQe1MRqwZY",
+  "change-a-project-template": "https://www.youtube.com/watch?v=H2bHPNpU7VI",
+  "change-your-profile-and-skills": "https://www.youtube.com/watch?v=o-9cO_3RNPI",
+  "check-a-backup-restores": "https://www.youtube.com/watch?v=I_0_5UrpjE4",
+  "check-a-document-in": "https://www.youtube.com/watch?v=rZhuUqVaUHQ",
+  "check-a-document-out": "https://www.youtube.com/watch?v=YpNER0ajA7Q",
+  "check-database-integrity": "https://www.youtube.com/watch?v=VJwDCISC1W4",
+  "choose-a-projects-base": "https://www.youtube.com/watch?v=PX4lrqQtwnQ",
   "try-ea-explorer-in-the-lab": "https://www.youtube.com/watch?v=lZHBs1GXwKI"
  },
  "guides": {
@@ -652,6 +662,56 @@
    "title": "How do I build a metamodel in Excel",
    "url": "https://www.youtube.com/watch?v=fGfoptNUkUg",
    "id": "fGfoptNUkUg"
+  },
+  "build-a-projects-repository": {
+   "title": "How do I build a project's repository now",
+   "url": "https://www.youtube.com/watch?v=x9vuPt_9j3M",
+   "id": "x9vuPt_9j3M"
+  },
+  "build-your-own-report": {
+   "title": "How do I build your own report",
+   "url": "https://www.youtube.com/watch?v=cz7yEOrDBK8",
+   "id": "cz7yEOrDBK8"
+  },
+  "call-the-rest-api": {
+   "title": "How do I call the REST API",
+   "url": "https://www.youtube.com/watch?v=gKQe1MRqwZY",
+   "id": "gKQe1MRqwZY"
+  },
+  "change-a-project-template": {
+   "title": "How do I change a project template",
+   "url": "https://www.youtube.com/watch?v=H2bHPNpU7VI",
+   "id": "H2bHPNpU7VI"
+  },
+  "change-your-profile-and-skills": {
+   "title": "How do I change your profile and skills",
+   "url": "https://www.youtube.com/watch?v=o-9cO_3RNPI",
+   "id": "o-9cO_3RNPI"
+  },
+  "check-a-backup-restores": {
+   "title": "How do I check a backup restores",
+   "url": "https://www.youtube.com/watch?v=I_0_5UrpjE4",
+   "id": "I_0_5UrpjE4"
+  },
+  "check-a-document-in": {
+   "title": "How do I check a document in",
+   "url": "https://www.youtube.com/watch?v=rZhuUqVaUHQ",
+   "id": "rZhuUqVaUHQ"
+  },
+  "check-a-document-out": {
+   "title": "How do I check a document out",
+   "url": "https://www.youtube.com/watch?v=YpNER0ajA7Q",
+   "id": "YpNER0ajA7Q"
+  },
+  "check-database-integrity": {
+   "title": "How do I check the database's integrity",
+   "url": "https://www.youtube.com/watch?v=VJwDCISC1W4",
+   "id": "VJwDCISC1W4"
+  },
+  "choose-a-projects-base": {
+   "title": "How do I choose a project's base",
+   "url": "https://www.youtube.com/watch?v=PX4lrqQtwnQ",
+   "id": "PX4lrqQtwnQ"
   },
   "try-ea-explorer-in-the-lab": {
    "title": "How do I try EA Explorer in the Lab",
