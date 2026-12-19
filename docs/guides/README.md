@@ -5,6 +5,7 @@ Windows: `.\eax`. macOS and Linux: `./eax.sh`.
 
 | Guide | What it is for |
 |---|---|
+| [Common commands (PDF)](https://github.com/gauravvermaea/EA-Explorer/blob/main/COMMON-COMMANDS.pdf) | Every eax command on one sheet, with examples, and the recipes for a DR copy, DNS and certificates (D1245) |
 | [A laptop](laptop.md) | EA Explorer on your own computer, to try it or to work alone |
 | [A server](server.md) | EA Explorer for a team, on a Linux server with Docker |
 | [Any server over SSH](remote.md) | EA Explorer put on another machine from this one (no cloud-specific code, D746) |
