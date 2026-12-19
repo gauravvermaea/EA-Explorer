@@ -304,6 +304,10 @@
    "guide:08-project-admin",
    "guide:27-project-types"
   ],
+  "roles/project-manager.html": [
+   "05-for-project-admin",
+   "guide:08-project-admin"
+  ],
   "roles/system-admin.html": [
    "08-for-system-admin",
    "EA Explorer for Admins",

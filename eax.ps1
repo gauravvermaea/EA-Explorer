@@ -707,7 +707,8 @@ function Show-Logins {
         @("user_global_architect", "eax-user", "Architect on every model"),
         @("user_project_admin", "eax-user", "Project Admin of the sample architecture project (runs its setup and people)"),
         @("user_lead_architect", "eax-user", "Lead Architect of the sample architecture project"),
-        @("user_stakeholder", "eax-user", "Stakeholder of the sample architecture project (reads; approves documents in 13.1)")
+        @("user_stakeholder", "eax-user", "Stakeholder of the sample architecture project (reads; approves documents in 13.1)"),
+        @("user_project_manager", "eax-user", "Project Manager of the sample and demo projects (plan, tasks, people, sign-off; no model content)")
     )
     foreach ($t in $tests) { $rows += ,@("Test user ($($t[1]))", $t[0], $testPw, $t[2]) }
     # Write-Host, never Write-Log: no password goes in a log (D975)

@@ -1,7 +1,7 @@
 """Project management for an architecture project (Release 12, R12.4; D879, D884, D889; TOGAF Series Guide: Project
 Management and the ADM, G188): what the project's Project plan tab shows and does.
 
-* **Settings**, chosen at setup and changed later by the Project Admin or Lead Architect:
+* **Settings**, chosen at setup and changed later by the Project Admin, Lead Architect or Project Manager (D1247):
   - how the project records who is Responsible, Accountable, Consulted and Informed (RACI): not at all, per phase, per
     deliverable or per step (D884: "User chooses during project setup, they may choose not to have RACI");
   - the **approval gates**: the phases, chosen by the architect, that may only be marked complete once each of their
@@ -115,7 +115,7 @@ def from_wizard(pc, p: dict, user, d: dict | None) -> None:
 def set_settings(pc, project: Any, user, d: dict) -> dict:
     """Changes the settings (Project Admin or Lead Architect). Changing how RACI is recorded keeps what was recorded
     the other way (it shows again if the project goes back)."""
-    p = _project(pc, project, user, "admin")
+    p = _project(pc, project, user, "plan")
     s = _checked(pc, p, d, settings(pc, p))
     _save(pc, p, user, s)
     return {"message": "The project plan's settings are saved.", "settings": settings(pc, p)}
@@ -146,7 +146,7 @@ def check_gate(pc, p: dict, phase: str) -> None:
 # ---------------------------------------------------------------- the plan of the phases
 def set_phase_plan(pc, project: Any, user, phase: str, d: dict) -> dict:
     """A phase's planned start and end ({starts_on, ends_on}); both empty: no plan for it."""
-    p = _project(pc, project, user, "admin")
+    p = _project(pc, project, user, "plan")
     if phase not in {r["code"] for r in _phases(pc, p)}:
         raise EditError(f"The project does not run phase {phase}.", 404)
     s, e = _date(d.get("starts_on"), "The start", optional=True), _date(d.get("ends_on"), "The end", optional=True)
@@ -173,8 +173,9 @@ def _milestone(pc, p: dict, m: Any) -> dict:
 
 
 def add_milestone(pc, project: Any, user, d: dict) -> dict:
-    """Adds a milestone ({name, due_on, phase, note}) to the project; anyone who contributes may."""
-    p = _project(pc, project, user, "contribute")
+    """Adds a milestone ({name, due_on, phase, note}) to the project; anyone who contributes, or the Project Manager
+    (D1247), may."""
+    p = _project(pc, project, user, "manage")
     name = _text(d.get("name"), 200)
     if not name:
         raise EditError("Give the milestone a name.")
@@ -187,7 +188,7 @@ def add_milestone(pc, project: Any, user, d: dict) -> dict:
 
 def change_milestone(pc, project: Any, user, m: Any, d: dict) -> dict:
     """A milestone's name, date, phase or note, or marked done ({done: true}) or not done."""
-    p = _project(pc, project, user, "contribute")
+    p = _project(pc, project, user, "manage")
     r = _milestone(pc, p, m)
     name = _text(d.get("name", r["name"]), 200) or r["name"]
     due = _date(d["due_on"], "The milestone's date") if "due_on" in d else r["due_on"]
@@ -203,7 +204,7 @@ def change_milestone(pc, project: Any, user, m: Any, d: dict) -> dict:
 
 def delete_milestone(pc, project: Any, user, m: Any) -> dict:
     """Removes a milestone (the Project Admin or Lead Architect)."""
-    p = _project(pc, project, user, "admin")
+    p = _project(pc, project, user, "plan")
     r = _milestone(pc, p, m)
     pc.execute(text("DELETE FROM proj.milestones WHERE id = :i"), {"i": r["id"]})
     return {"message": f"Milestone {r['name']} is removed."}
@@ -236,7 +237,7 @@ def _ref_of(r: dict, scope: str, by_value: dict) -> str | None:
 def set_raci(pc, project: Any, user, ref: str, assignments: dict) -> dict:
     """Who is R, A, C and I for one phase, deliverable or step, as the project records RACI: {username: [letters]}.
     Everyone named is one of the project's people; there is at most one Accountable."""
-    p = _project(pc, project, user, "admin")
+    p = _project(pc, project, user, "plan")
     mode = settings(pc, p)["raci"]
     if mode == "none":
         raise EditError("The project does not record RACI: choose per phase, per deliverable or per step in the plan's settings first.", 409)
@@ -272,7 +273,7 @@ def set_raci(pc, project: Any, user, ref: str, assignments: dict) -> dict:
 # ---------------------------------------------------------------- status
 def add_status(pc, project: Any, user, d: dict) -> dict:
     """Records how the project stands: red, amber or green, a summary and the next steps."""
-    p = _project(pc, project, user, "contribute")
+    p = _project(pc, project, user, "manage")
     rag = str(d.get("rag") or "").lower()
     if rag not in RAG:
         raise EditError("The status is green, amber or red.")
@@ -325,7 +326,7 @@ def overview(pc, project: Any, user) -> dict:
     return {"settings": s, "raci_modes": RACI_MODES, "letters": LETTERS, "phases": phases, "milestones": miles, "raci": raci,
             "status": status, "people": people,
             "late": sum(1 for x in phases if x["late"]) + sum(1 for m in miles if m["late"]),
-            "may_change": bool(pj.my_roles(pc, p, user) & pj.ADMINS) or pj._super(user)}
+            "may_change": bool(pj.my_roles(pc, p, user) & pj.PLANNERS) or pj._super(user)}   # D1247: the Project Manager too
 
 
 def count(pc, p: dict) -> dict:

@@ -2,7 +2,8 @@
 
 Two kinds of role:
   * Global roles, given in Keycloak: Super Admin, IT Admin, User Admin, Keycloak Admin, Model Creator,
-    Library Admin (curates the model library, D118), and User (everyone who may sign in). Keycloak roles map to them in core.role_mappings
+    Library Admin (curates the model library, D118), and Architect (everyone who may sign in; called User before
+    Release 19.7, D1247: its code stays "user", so every mapping, row and token keeps working). Keycloak roles map to them in core.role_mappings
     (eax-super-admin to super-admin and so on by default; any Keycloak role can be mapped).
   * Model roles, given per model in EA Explorer (core.model_users): Model Admin, Architect, Model Sub
     Admin, Report Viewer. One person can be Architect on one model and Model Admin on another.
@@ -25,6 +26,9 @@ from sqlalchemy import text
 # global roles (Keycloak, D92, D96)
 SUPER_ADMIN, IT_ADMIN, USER_ADMIN, KEYCLOAK_ADMIN = "super-admin", "it-admin", "user-admin", "keycloak-admin"
 MODEL_CREATOR, LIBRARY_ADMIN, USER = "model-creator", "library-admin", "user"
+# the global role "user" is shown as Architect (Release 19.7, D1247; owner, 17 Dec 2026, 19:53: "architect (currently
+# user)"): the same rights; Keycloak's eax-user and the new eax-architect both map to it (migration 0150)
+ROLE_LABELS = {USER: "Architect"}
 # the Auditor (R5.22, D693; owner, 15 Nov 2026: "this role can view everything like a super admin but can not make any
 # changes"): no permission of its own. A read (GET, or one of READ_POSTS) is answered as for a Super Admin; a change
 # is judged by the person's other roles only (eax/auth.py auditor_view), so it adds sight, never a change
@@ -132,11 +136,14 @@ TEST_USERS = [
     ("user_project_admin", "eax-user", {}),
     ("user_lead_architect", "eax-user", {}),
     ("user_stakeholder", "eax-user", {}),
+    # Release 19.7 (D1247): the Project Manager runs the sample and demo projects, with no model content
+    ("user_project_manager", "eax-user", {}),
 ]
 # Laptop only (phase 13): the people of the sample architecture project and their project roles
 PROJECT_TEST_ROLES = [("user_project_admin", "project-admin"), ("user_lead_architect", "lead-architect"),
                       ("user_architect", "architect"), ("user_model_admin", "model-admin"),
-                      ("user_model_sub_admin", "model-sub-admin"), ("user_stakeholder", "stakeholder")]
+                      ("user_model_sub_admin", "model-sub-admin"), ("user_stakeholder", "stakeholder"),
+                      ("user_project_manager", "project-manager")]
 
 
 @dataclass(frozen=True)

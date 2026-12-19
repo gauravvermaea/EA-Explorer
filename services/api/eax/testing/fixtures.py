@@ -38,7 +38,8 @@ from . import store
 DESCRIPTION = "Made by the EA Explorer self-test, run {run} ({guid}). Removed from System admin > Self-test > Test fixtures."
 
 # what the run's project members are, per test role (D583): the architect works on it, the report viewer only reads it
-PROJECT_TEST_ROLES = {"architect": "architect", "report-viewer": "stakeholder"}
+PROJECT_TEST_ROLES = {"architect": "architect", "report-viewer": "stakeholder",
+                      "project-manager": "project-manager"}   # runs the project, no model content (D1247)
 # the key of the key:value the drawn-view journey sets on a line (a text attribute on Association in self_test_<id>_1)
 LINE_ATTRIBUTE = "Protocol"
 

@@ -43,7 +43,7 @@ def _may_add(conn, p, user) -> None:
         if not pj._super(user):
             raise EditError("The organisation's calendar is kept by Super Admins.", 403)
     else:
-        pj._need(conn, p, user, "contribute")
+        pj._need(conn, p, user, "manage")
 
 
 def _may_change(conn, p, user, ev: dict) -> None:
@@ -51,9 +51,9 @@ def _may_change(conn, p, user, ev: dict) -> None:
         return
     if p is not None:
         roles = pj._need(conn, p, user, "read")
-        if roles & (pj.ADMINS | {"super-admin"}):
+        if roles & (pj.PLANNERS | {"super-admin"}):
             return
-        raise EditError("Only whoever made it, the Project Admin or the Lead Architect change it.", 403)
+        raise EditError("Only whoever made it, the Project Admin, the Lead Architect or the Project Manager change it.", 403)
     raise EditError("The organisation's calendar is kept by Super Admins.", 403)
 
 

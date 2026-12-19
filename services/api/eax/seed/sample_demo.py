@@ -83,6 +83,10 @@ def _mark(conn, pg, sa) -> str:
                      {"d": f"{MARK} (the one to demo, signed in as {DEMO_USER}). " + (p.get("description") or ""), "i": p["id"]})
     conn.execute(text("""INSERT INTO proj.members (project_id, username, role, added_by) VALUES (:p, :u, 'project-admin', 'user_super_admin')
                          ON CONFLICT DO NOTHING"""), {"p": p["id"], "u": DEMO_USER})
+    # Release 19.7 (D1247): the laptop's Project Admin and Project Manager run the demo project too, as on the sample one
+    for u, r in (("user_project_admin", "project-admin"), ("user_project_manager", "project-manager")):
+        conn.execute(text("""INSERT INTO proj.members (project_id, username, role, added_by) VALUES (:p, :u, :r, 'user_super_admin')
+                             ON CONFLICT DO NOTHING"""), {"p": p["id"], "u": u, "r": r})
     return ""
 
 

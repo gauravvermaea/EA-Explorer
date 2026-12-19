@@ -134,7 +134,7 @@ def listing(conn, project: Any, user) -> dict:
 
 def _may_edit(conn, p: dict, user) -> bool:
     try:
-        pj._need(conn, p, user, "contribute")
+        pj._need(conn, p, user, "manage")
         return True
     except EditError:
         return False
@@ -174,7 +174,7 @@ def _write(conn, p: dict, user, vals: dict, sid: int | None = None) -> int:
 def add(conn, project: Any, user, d: dict) -> dict:
     """Adds a stakeholder to a project."""
     p = pj.project_row(conn, project)
-    pj._need(conn, p, user, "contribute")
+    pj._need(conn, p, user, "manage")
     ids, _ = _items(conn, p)
     new = _write(conn, p, user, clean(d, ids))
     g = conn.execute(text("SELECT guid::text FROM proj.stakeholders WHERE id = :i"), {"i": new}).scalar()
@@ -184,7 +184,7 @@ def add(conn, project: Any, user, d: dict) -> dict:
 def update(conn, project: Any, user, sid: str, d: dict) -> dict:
     """Changes a stakeholder."""
     p = pj.project_row(conn, project)
-    pj._need(conn, p, user, "contribute")
+    pj._need(conn, p, user, "manage")
     r = _row(conn, p, sid)
     ids, _ = _items(conn, p)
     merged = {**{k: r[k] for k in _COLS if k != "items"}, **d}       # fields left out stay as they are
@@ -198,7 +198,7 @@ def update(conn, project: Any, user, sid: str, d: dict) -> dict:
 def delete(conn, project: Any, user, sid: str) -> dict:
     """Removes a stakeholder."""
     p = pj.project_row(conn, project)
-    pj._need(conn, p, user, "contribute")
+    pj._need(conn, p, user, "manage")
     r = _row(conn, p, sid)
     conn.execute(text("DELETE FROM proj.stakeholders WHERE id = :i"), {"i": r["id"]})
     return {"message": f"{r['name']} taken out of the stakeholders (with its discussion notes)."}
@@ -207,7 +207,7 @@ def delete(conn, project: Any, user, sid: str) -> dict:
 def reorder(conn, project: Any, user, order: list[str]) -> dict:
     """Puts the stakeholders in the order given."""
     p = pj.project_row(conn, project)
-    pj._need(conn, p, user, "contribute")
+    pj._need(conn, p, user, "manage")
     for n, g in enumerate(order or []):
         conn.execute(text("UPDATE proj.stakeholders SET sort_order = :n WHERE project_id = :p AND guid = CAST(:g AS uuid)"),
                      {"n": n, "p": p["id"], "g": g})
@@ -241,7 +241,7 @@ def _note_vals(d: dict) -> dict:
 def add_note(conn, project: Any, user, sid: str, d: dict) -> dict:
     """Adds a note to a stakeholder."""
     p = pj.project_row(conn, project)
-    pj._need(conn, p, user, "contribute")
+    pj._need(conn, p, user, "manage")
     r = _row(conn, p, sid)
     v = _note_vals(d)
     g = conn.execute(text("""INSERT INTO proj.stakeholder_notes (stakeholder_id, held_on, title, html, by_user)
@@ -260,7 +260,7 @@ def _note(conn, p: dict, nid: str) -> dict:
 def update_note(conn, project: Any, user, nid: str, d: dict) -> dict:
     """Changes a stakeholder's note."""
     p = pj.project_row(conn, project)
-    pj._need(conn, p, user, "contribute")
+    pj._need(conn, p, user, "manage")
     n = _note(conn, p, nid)
     v = _note_vals({"held_on": str(n["held_on"]), "title": n["title"], "html": n["html"], **d})
     conn.execute(text("UPDATE proj.stakeholder_notes SET held_on = :h, title = :t, html = :x, modified_at = now() WHERE id = :i"),
@@ -271,7 +271,7 @@ def update_note(conn, project: Any, user, nid: str, d: dict) -> dict:
 def delete_note(conn, project: Any, user, nid: str) -> dict:
     """Deletes a stakeholder's note."""
     p = pj.project_row(conn, project)
-    pj._need(conn, p, user, "contribute")
+    pj._need(conn, p, user, "manage")
     n = _note(conn, p, nid)
     conn.execute(text("DELETE FROM proj.stakeholder_notes WHERE id = :i"), {"i": n["id"]})
     return {"message": "Discussion note deleted."}
@@ -337,7 +337,7 @@ def to_model(conn, project: Any, user, model: str | None = None, ids: list[str] 
     from . import repository as repo
     from .project_work import _tag
     p = pj.project_row(conn, project)
-    pj._need(conn, p, user, "contribute")
+    pj._need(conn, p, user, "manage")
     mine = {str(r["g"]) for r in _rows(conn, "SELECT model_guid AS g FROM proj.project_models WHERE project_id = :p", p=p["id"])}
     model = str(model or p.get("home_model") or "")
     if not model or model not in mine:

@@ -143,7 +143,7 @@ export function roles() {
 }
 
 const ROLE_NAMES = { "super-admin": "Super Admin", "it-admin": "IT Admin", "user-admin": "User Admin", "keycloak-admin": "Keycloak Admin", auditor: "Auditor",
-  "model-creator": "Model Creator", "library-admin": "Library Admin", user: "User",
+  "model-creator": "Model Creator", "library-admin": "Library Admin", user: "Architect",
   "model-admin": "Model Admin", architect: "Architect", "model-sub-admin": "Model Sub Admin", "report-viewer": "Report Viewer",
   committer: "Committer", "history-viewer": "History Viewer" };
 export const MODEL_ROLES = ["model-admin", "model-sub-admin", "committer", "architect", "history-viewer", "report-viewer"];

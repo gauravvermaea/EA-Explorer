@@ -244,7 +244,7 @@ def record(conn, user, rid: str, write: bool = False) -> tuple[dict, dict]:
             raise EditError("Only the Architecture Board (or a Super Admin) changes the organisation's Governance Log.", 403)
         return r, ORG
     p = _one(conn, "SELECT * FROM proj.projects WHERE id = :i", i=r["project_id"])
-    pj._need(conn, p, user, "contribute" if write else "read")
+    pj._need(conn, p, user, "manage" if write else "read")   # the Project Manager too (D1247)
     return r, p
 
 

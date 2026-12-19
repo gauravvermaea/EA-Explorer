@@ -7,7 +7,7 @@ import { apiFetch } from "./auth";
 import { filledPath, pathParams } from "./apiPaths";
 
 const ROLES = ["super-admin", "it-admin", "model-creator", "library-admin", "model-admin", "model-sub-admin", "committer",
-  "architect", "history-viewer", "report-viewer", "no-role"];
+  "architect", "history-viewer", "report-viewer", "project-manager", "no-role"];
 
 export default function ApiHarness() {
   const [eps, setEps] = useState(null);

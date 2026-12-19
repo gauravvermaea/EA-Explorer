@@ -113,8 +113,10 @@ def clean_suites(suites: list[str] | str | None) -> list[str]:
 # (on the run's first model), and someone with no role at all (D529)
 GLOBAL_TEST_ROLES = ["super-admin", "it-admin", "model-creator", "library-admin"]
 MODEL_TEST_ROLES = ["model-admin", "model-sub-admin", "committer", "architect", "history-viewer", "report-viewer"]
+# a role on the run's project only (Release 19.7, D1247): the Project Manager, an Architect globally with no model role
+PROJECT_ONLY_TEST_ROLES = ["project-manager"]
 NO_ROLE = "no-role"
-TEST_ROLES = GLOBAL_TEST_ROLES + MODEL_TEST_ROLES + [NO_ROLE]
+TEST_ROLES = GLOBAL_TEST_ROLES + MODEL_TEST_ROLES + PROJECT_ONLY_TEST_ROLES + [NO_ROLE]
 
 
 def clean_options(level: str = "smoke", role: str = "", area: str = "") -> tuple[str, str, str]:

@@ -858,6 +858,17 @@ PROJECT_JOURNEYS: list[dict] = [
          {"click": "🗑", "row": "self_test_{sid} task {role}"},
          {"expect": "Task deleted: self_test_{sid} task {role}"},          # the screen's own message
      ]},
+    # the Project Manager runs the tasks (Release 19.7, D1247): a role on the project only, no model role
+    {"name": "project tasks as the Project Manager: add one, delete it", "smoke": False, "roles": ["project-manager"],
+     "refused": {"role": _RV, "open": "#/projects/{p}/tasks", "disabled_or_absent": "＋ Add", "exact": True},
+     "steps": [
+         {"open": "#/projects/{p}/tasks", "expect": "a scratchpad, not a plan"},
+         {"fill": "A new task", "value": "self_test_{sid} task {role}"},
+         {"click": "＋ Add", "exact": True},
+         {"expect": "self_test_{sid} task {role}"},
+         {"click": "🗑", "row": "self_test_{sid} task {role}"},
+         {"expect": "Task deleted: self_test_{sid} task {role}"},
+     ]},
     {"name": "project key questions: ask one, take it out", "smoke": False, "roles": ["architect"],
      "refused": {"role": _RV, "open": "#/projects/{p}/questions", "disabled_or_absent": "+ Add a key question"},
      "steps": [

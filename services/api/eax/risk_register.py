@@ -116,7 +116,7 @@ def log(pc, project: Any, user, d: dict) -> dict:
     """Logs a risk Assessment of the project's models in the Governance log: a Risk record with its name and owner,
     linked to it ("describes"). Refused when a record describes it already."""
     p = pj.project_row(pc, project)
-    pj._need(pc, p, user, "contribute")
+    pj._need(pc, p, user, "manage")
     model, element = str(d.get("model") or ""), str(d.get("element") or "")
     if model not in _models(pc, p):
         raise EditError("That model is not one of the project's.", 404)

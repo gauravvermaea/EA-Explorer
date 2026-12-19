@@ -1714,13 +1714,14 @@ class Finish(MethodView):
 
 @blp.route("/projects/<string:project>/people")
 class People(MethodView):
-    """/api/v1/projects/{project}/people: PUT the people and who signs off (Project Admin, Lead Architect)."""
+    """/api/v1/projects/{project}/people: PUT the people and who signs off (Project Admin, Lead Architect; the Project
+    Manager gives or takes away Project Manager, Architect and Stakeholder for others, D1247)."""
     @blp.doc(security=SECURITY)
     @blp.arguments(FreeIn)
     @blp.response(200, Free)
     @require_auth()
     def put(self, data, project):
-        """The people and who signs off (Project Admin, Lead Architect)"""
+        """The people and who signs off (Project Admin, Lead Architect; the Project Manager in part)"""
         return _run(lambda c: pj.set_people(c, project, g.user, (data or {}).get("members") or [], (data or {}).get("signoff") or {},
                                             (data or {}).get("signoff_quorum", "keep")),
                     write=True, action="project.people", obj=project)

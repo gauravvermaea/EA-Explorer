@@ -222,6 +222,7 @@ PAGES: dict[str, dict] = {
     "set-the-projects-scope": _screen("#/projects/{p}/charter", "super-admin"),
     "add-models-to-a-project": _j("new project's model from scratch: Create empty"),
     "give-people-roles-on-a-project": _by_hand("13-05"),
+    "run-a-project-as-its-project-manager": _j("project tasks as the Project Manager: add one, delete it"),   # D1247
     "add-a-task": _j("project tasks: add one, change its status, delete it"),
     "set-task-statuses": _screen("#/projects/{p}/tasks", "super-admin"),
     "add-key-questions": _j("project key questions: ask one, take it out"),

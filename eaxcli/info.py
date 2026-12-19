@@ -165,6 +165,7 @@ TEST_USERS = [
     ("user_project_admin", "eax-user", "Project Admin of the sample architecture project (runs its setup and people)"),
     ("user_lead_architect", "eax-user", "Lead Architect of the sample architecture project"),
     ("user_stakeholder", "eax-user", "Stakeholder of the sample architecture project (reads; approves documents in 13.1)"),
+    ("user_project_manager", "eax-user", "Project Manager of the sample and demo projects (plan, tasks, people, sign-off; no model content)"),
 ]
 
 

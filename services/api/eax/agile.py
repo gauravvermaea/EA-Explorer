@@ -88,7 +88,7 @@ def priority_rule(pc, p: dict) -> str:
 
 def set_priority_rule(pc, project: Any, user, rule: str) -> dict:
     """How the project prioritises its backlog: value, risk, slice or easy (the guide's four, D883)."""
-    p = _project(pc, project, user, "admin")
+    p = _project(pc, project, user, "plan")
     if rule not in PRIORITY_RULES:
         raise EditError(f"Prioritise by one of: {', '.join(PRIORITY_RULES)}.")
     pc.execute(text("""INSERT INTO proj.agile_settings (project_id, sprint_days, priority_rule, changed_by)
@@ -106,7 +106,7 @@ def sprint_days(pc, p: dict) -> int:
 
 def set_sprint_days(pc, project: Any, user, days: Any) -> dict:
     """The project's usual sprint length, 1 to 90 days; each sprint can still change its own dates."""
-    p = _project(pc, project, user, "admin")
+    p = _project(pc, project, user, "plan")
     try:
         n = int(days)
     except (TypeError, ValueError) as exc:
@@ -152,7 +152,7 @@ def offered(pc, project: Any, user) -> list[dict]:
 def add_to_backlog(pc, project: Any, user, d: dict) -> dict:
     """Adds to the backlog: requirements from the project's models (entities: their guids, as offered lists them), a
     deliverable of the project (item: its id), or an item by its title alone."""
-    p = _project(pc, project, user, "contribute")
+    p = _project(pc, project, user, "manage")
     added = []
     priority = int(d.get("priority") or 0)
     if d.get("entities"):
@@ -185,7 +185,7 @@ def _insert(pc, p: dict, user, kind: str, title: str, priority: int, model=None,
 
 def prioritise(pc, project: Any, user, item: str, priority: Any) -> dict:
     """Sets a backlog item's priority (higher comes first)."""
-    p = _project(pc, project, user, "contribute")
+    p = _project(pc, project, user, "manage")
     r = _one(pc, """UPDATE proj.backlog_items SET priority = :pr WHERE project_id = :p AND guid = CAST(:g AS uuid) RETURNING *""",
              p=p["id"], g=str(item), pr=int(priority))
     if not r:
@@ -195,7 +195,7 @@ def prioritise(pc, project: Any, user, item: str, priority: Any) -> dict:
 
 def remove_from_backlog(pc, project: Any, user, item: str) -> dict:
     """Takes an item out of the backlog (only while it waits in the backlog, never once a sprint has it)."""
-    p = _project(pc, project, user, "contribute")
+    p = _project(pc, project, user, "manage")
     r = _one(pc, """DELETE FROM proj.backlog_items WHERE project_id = :p AND guid = CAST(:g AS uuid) AND status = 'backlog'
                     RETURNING title""", p=p["id"], g=str(item))
     if not r:
@@ -242,7 +242,7 @@ def plan(pc, project: Any, user, d: dict) -> dict:
     """A new sprint: its goal (obligatory, G210), its dates (from the usual length unless given), the ADM phases it
     runs, the steps and deliverables agreed, who accepts them, and the backlog items it picks. The project's first sprint
     may be Sprint zero, the strategic sprint ({zero: true}): the foundation for the rest, numbered 0 (G210, 3.3.4)."""
-    p = _project(pc, project, user, "contribute")
+    p = _project(pc, project, user, "manage")
     if _one(pc, "SELECT 1 AS x FROM proj.sprints WHERE project_id = :p AND status <> 'reviewed'", p=p["id"]):
         raise EditError("A sprint is still open in this project: review it first.", 409)
     goal = _text(d.get("goal"), 2000)
@@ -301,7 +301,7 @@ def plan(pc, project: Any, user, d: dict) -> dict:
 
 def change_dates(pc, project: Any, user, sprint: Any, starts_on: Any = None, ends_on: Any = None) -> dict:
     """A sprint's own dates, while it is open."""
-    p = _project(pc, project, user, "contribute")
+    p = _project(pc, project, user, "manage")
     s = _sprint(pc, p, sprint)
     if s["status"] == "reviewed":
         raise EditError("A reviewed sprint keeps its dates.", 409)
@@ -319,7 +319,7 @@ def _may_accept(pc, p: dict, user, s: dict) -> None:
     members = {r["u"] for r in _rows(pc, "SELECT lower(username) AS u FROM proj.members WHERE project_id = :p", p=p["id"])}
     who = s["accepter"].strip().lower()
     if who in members and user.username.lower() != who:
-        pj._need(pc, p, user, "admin")
+        pj._need(pc, p, user, "plan")
 
 
 def review(pc, project: Any, user, sprint: Any, decisions: dict, note: str = "", demo: str = "", retrospective: str = "") -> dict:
@@ -327,7 +327,7 @@ def review(pc, project: Any, user, sprint: Any, decisions: dict, note: str = "",
     accepted or not (the outcome: {item: true|false} or {item: {accepted, note}}; every item needs a decision; what is
     not accepted, or not finished, goes back to the backlog), how the team worked and what it changes (retrospective);
     planning is the next sprint's plan."""
-    p = _project(pc, project, user, "contribute")
+    p = _project(pc, project, user, "manage")
     s = _sprint(pc, p, sprint)
     if s["status"] == "reviewed":
         raise EditError(f"Sprint {s['seq']} was reviewed already.", 409)

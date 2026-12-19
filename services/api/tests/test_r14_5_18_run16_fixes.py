@@ -44,12 +44,13 @@ def test_the_library_is_opened_without_waiting_for_a_placeholder():
 
 
 def test_the_charter_is_changed_by_the_super_admin():
-    """The charter's ✎ Change is for the Project Admin and the Lead Architect: the Architect never saw it."""
+    """The charter's ✎ Change is for the Project Admin and the Lead Architect (and the Project Manager, D1247): the Architect
+    never saw it."""
     more = _steps("project tabs that show more: choose, open a change and cancel, a phase, download")
     assert not any(s.get("open") == "#/projects/{p}/charter" for s in more)
     j = JOURNEYS["project tabs that show the charter: a section opened for a change and cancelled"]
     assert j["roles"] == ["super-admin"] and {"click": "✎ Change"} in j["steps"]
-    assert '"may_edit": _may(conn, p, user, "admin")' in (API / "eax/governance.py").read_text(encoding="utf-8")
+    assert '"may_edit": _may(conn, p, user, "plan")' in (API / "eax/governance.py").read_text(encoding="utf-8")
 
 
 def test_the_models_step_is_opened_on_a_kind_of_project():

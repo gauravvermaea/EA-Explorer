@@ -46,8 +46,8 @@ def test_every_role_has_its_guide_and_its_tasks():
         page = made[f"roles/{code}.html"]
         assert "How do I: your tasks" in page, code
         assert f'data-pane="{code}"' in made["how-do-i/index.html"], code
-    assert {c for c, _n, _l in W.ROLES} == {"system-admin", "model-admin", "project-admin", "user", "industry-modeller",
-                                            "developer", "executive", "platform-developer"}
+    assert {c for c, _n, _l in W.ROLES} == {"system-admin", "model-admin", "project-admin", "project-manager", "user",
+                                            "industry-modeller", "developer", "executive", "platform-developer"}   # D1247
     assert W.ROLE_NAME["user"] == "Practising architects"   # the owner, 18 Nov 2026, 16:36
 
 

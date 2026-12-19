@@ -60,7 +60,7 @@ def yearly_ref(conn, prefix: str, on: date | None = None) -> str:
     return f"{prefix}-{y}-{int(n) + 1:03d}"
 
 
-def _may(conn, p: dict, user, what: str = "contribute") -> bool:
+def _may(conn, p: dict, user, what: str = "manage") -> bool:
     try:
         pj._need(conn, p, user, what)
         return True
@@ -157,7 +157,7 @@ def _vals(conn, p: dict, d: dict) -> dict:
 def add(conn, project: Any, user, d: dict) -> dict:
     """Adds a governance record to a project."""
     p = pj.project_row(conn, project)
-    pj._need(conn, p, user, "contribute")
+    pj._need(conn, p, user, "manage")
     v = _vals(conn, p, d)
     if v["kind"] in YEARLY:
         ref = yearly_ref(conn, v["prefix"], v["raised_on"])
@@ -190,7 +190,7 @@ def _row(conn, p: dict, rid: str) -> dict:
 def update(conn, project: Any, user, rid: str, d: dict) -> dict:
     """Changes a governance record (its history kept)."""
     p = pj.project_row(conn, project)
-    pj._need(conn, p, user, "contribute")
+    pj._need(conn, p, user, "manage")
     r = _row(conn, p, rid)
     base = {k: r[k] for k in ("kind", "title", "html", "status", "owner", "raised_on", "expires_on", "related", "phase",
                               "record_type", "sponsor", "fields")}
@@ -219,7 +219,7 @@ def update(conn, project: Any, user, rid: str, d: dict) -> dict:
 def delete(conn, project: Any, user, rid: str) -> dict:
     """Deletes a governance record (a Project Admin)."""
     p = pj.project_row(conn, project)
-    pj._need(conn, p, user, "admin")
+    pj._need(conn, p, user, "plan")
     r = _row(conn, p, rid)
     conn.execute(text("DELETE FROM proj.gov_records WHERE id = :i"), {"i": r["id"]})
     return {"message": f"{r['ref']} taken out of the governance log."}
@@ -228,7 +228,7 @@ def delete(conn, project: Any, user, rid: str) -> dict:
 def add_kind(conn, project: Any, user, d: dict) -> dict:
     """A kind of record of the project's own (its own tab), with its statuses."""
     p = pj.project_row(conn, project)
-    pj._need(conn, p, user, "contribute")
+    pj._need(conn, p, user, "manage")
     name = " ".join((d.get("name") or "").split())[:60]
     if not name:
         raise EditError("Give the kind a name.")
@@ -245,7 +245,7 @@ def add_kind(conn, project: Any, user, d: dict) -> dict:
 def delete_kind(conn, project: Any, user, name: str) -> dict:
     """Removes one of the project's own kinds of record (not a standard one)."""
     p = pj.project_row(conn, project)
-    pj._need(conn, p, user, "contribute")
+    pj._need(conn, p, user, "manage")
     if name in KINDS:
         raise EditError(f"{name} is a standard kind: it stays.", 409)
     used = (_one(conn, "SELECT count(*) AS n FROM proj.gov_records WHERE project_id = :p AND kind = :k", p=p["id"], k=name) or {"n": 0})["n"]
@@ -274,7 +274,7 @@ def charter(conn, project: Any, user) -> dict:
         got = json.loads(got)
     return {"sections": [{"key": s["key"], "title": s["title"], "html": got.get(s["key"], "")} for s in _sections()],
             "state": (r or {}).get("state") or "Draft", "approved_by": (r or {}).get("approved_by"), "approved_at": (r or {}).get("approved_at"),
-            "modified_by": (r or {}).get("modified_by"), "modified_at": (r or {}).get("modified_at"), "may_edit": _may(conn, p, user, "admin")}
+            "modified_by": (r or {}).get("modified_by"), "modified_at": (r or {}).get("modified_at"), "may_edit": _may(conn, p, user, "plan")}
 
 
 def charter_from_wizard(conn, p: dict, user, sections: dict | None) -> None:
@@ -300,7 +300,7 @@ def charter_from_wizard(conn, p: dict, user, sections: dict | None) -> None:
 def save_charter(conn, project: Any, user, d: dict) -> dict:
     """Sections changed ({sections: {key: html}}) and/or approve ({approve: true}). A change after approval: draft again."""
     p = pj.project_row(conn, project)
-    pj._need(conn, p, user, "admin")
+    pj._need(conn, p, user, "plan")
     keys = {s["key"] for s in _sections()}
     r = _one(conn, "SELECT * FROM proj.charters WHERE project_id = :p", p=p["id"])
     got = (r or {}).get("sections") or {}
@@ -382,7 +382,7 @@ def send_for_approval(conn, project: Any, user, rid: str, note: str = "") -> dic
     """Asks the project's sign-off people to approve the record; each is told in the application."""
     from . import notify
     p = pj.project_row(conn, project)
-    pj._need(conn, p, user, "contribute")
+    pj._need(conn, p, user, "manage")
     r = _row(conn, p, rid)
     conn.execute(text("SELECT 1 FROM proj.gov_records WHERE id = :i FOR UPDATE"), {"i": r["id"]})
     if r["approval"] == "Approved":
@@ -454,7 +454,7 @@ def approve_with_evidence(conn, project: Any, user, rid: str, reason: str = "", 
     """Anyone who contributes marks the record approved, with evidence (a file: minutes, an email) or a reason; an open
     request for approval is withdrawn."""
     p = pj.project_row(conn, project)
-    pj._need(conn, p, user, "contribute")
+    pj._need(conn, p, user, "manage")
     r = _row(conn, p, rid)
     reason = (reason or "").strip()
     if not reason and not evidence:

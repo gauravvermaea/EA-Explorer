@@ -1115,6 +1115,12 @@
   "file": "run-a-gap-analysis-between-models.png"
  },
  {
+  "page": "run-a-project-as-its-project-manager",
+  "title": "Run a project as its Project Manager",
+  "screen": "#/projects/{p}/projectplan",
+  "file": "run-a-project-as-its-project-manager.png"
+ },
+ {
   "page": "run-a-restore-drill",
   "title": "Run a restore drill",
   "screen": "#/admin/disaster-recovery",

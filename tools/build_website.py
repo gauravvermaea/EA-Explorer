@@ -277,6 +277,9 @@ VIDEO_FILES = "https://github.com/gauravvermaea/EA-Explorer-Videos"
 # uploaded to git, please put the githubio website also on code github table and core website"; D1244): on the Videos
 # page and in every page's footer
 VIDEO_SITE = "https://gauravvermaea.github.io/EA-Explorer-Videos/"
+# every eax command on one sheet, a PDF at the top of the code repository (owner, 19 Dec 2026, 07:36: "Put this as a pdf in
+# the root folder as common commands ... It should be linked to core website and deploy website"; D1245): every footer
+COMMANDS_PDF = "https://github.com/gauravvermaea/EA-Explorer/blob/main/COMMON-COMMANDS.pdf"
 VIDEOS = ROOT / "docs" / "site" / "videos.json"   # a How do I page's video, once it is out: {"tag-a-model": "https://..."}
 GITHUB = "https://github.com/gauravvermaea/EA-Explorer"
 DEPLOY = "https://gauravvermaea.github.io/EA-Explorer-Deploy/"   # the deploy page (D977): writes the install script
@@ -298,6 +301,7 @@ ROLES = [   # (code, the name people know it by, one line)
     ("system-admin", "System Admin", "Run the installation: people, security, backups, updates, health"),
     ("model-admin", "Model Admin", "Look after models and their metamodels: people, quality, versions, merges"),
     ("project-admin", "Project Admin", "Run architecture projects: templates, phases, deliverables, sign-off"),
+    ("project-manager", "Project Manager", "Run a project's plan, tasks, people and sign-off, without its model content"),
     ("user", "Practising architects", "Find, change, draw, report and commit the architecture"),
     ("industry-modeller", "Industry model makers", "Build reference models and metamodels for an industry"),
     ("developer", "Developers", "Bring data in and take it out: the API, feeds, formats, scripts, AI"),
@@ -1158,6 +1162,7 @@ def render(page: Page, pages: list[Page], sources: dict[str, str]) -> str:
   <a href="{YOUTUBE}" target="_blank" rel="noopener">Videos on YouTube ↗</a>
   <a href="{VIDEO_SITE}" target="_blank" rel="noopener">Videos without YouTube ↗</a>
   <a href="{DEPLOY}" target="_blank" rel="noopener">Install it: the deploy page ↗</a>
+  <a href="{COMMANDS_PDF}" target="_blank" rel="noopener">Common commands (PDF) ↗</a>
   <a href="{GITHUB}" target="_blank" rel="noopener">The code on GitHub ↗</a>
   <span class="printed-from">Printed from the EA Explorer website: {html.escape(page.out)}</span>
 </footer>

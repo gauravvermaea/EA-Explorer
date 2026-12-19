@@ -36,6 +36,7 @@ ZERO = "00000000-0000-0000-0000-000000000000"        # an id nothing has
 Record = Callable[..., None]
 Register = Callable[[str, str, str], None]
 SU, IT, MA, AR, RV, NR = "super-admin", "it-admin", "model-admin", "architect", "report-viewer", "no-role"
+PM = "project-manager"      # the run's Project Manager: on its project only, no model role (Release 19.7, D1247)
 NOBODY = "nobody"           # a call with no sign-in at all: a calendar application reading a published link
 
 
@@ -2284,6 +2285,43 @@ def catalogue(ids: dict[str, str]) -> list[dict]:
                "action is send, approve or reject", who=RV),
            gone("nothing refused was logged", G, f"{t} never", AR)],
        kept=kept_project)
+
+    # ======================================================= the Project Manager (Release 19.7, D1247)
+    t = T("AS-140")
+    sc("AS-140", "Project › Plan, Tasks, Stakeholders", "the Project Manager runs the project: a task, a stakeholder, a "
+       "milestone", "positive",
+       "As the project's Project Manager (a role on the project only, no role on its models): the project page says they "
+       "manage and plan it; a task added and moved to Done; a stakeholder added; a milestone added on the Project plan "
+       "tab and read back. Then each taken out.",
+       [st("the project page: may manage and plan, may not contribute content", "get", b, PM,
+           has={"may_manage": True, "may_plan": True, "may_contribute": False}),
+        st("add a task", "post", f"{b}/tasks", PM, {"title": f"{t} task", "notes_html": "<p>run by the manager</p>"}, save="task"),
+        st("move it to Done", "put", f"{b}/tasks/{{task}}", PM, {"status": "Done"}, ok={200}),
+        st("the list holds it Done", "get", f"{b}/tasks", PM, finds={"title": f"{t} task", "status": "Done"}),
+        st("add a stakeholder", "post", f"{b}/stakeholders", PM, {"name": f"{t} claims office", "power": "High",
+                                                                     "interest": "High"}, save="sh"),
+        st("the matrix holds it", "get", f"{b}/stakeholders", PM, finds={"name": f"{t} claims office"}),
+        st("add a milestone", "post", f"{b}/plan/milestones", PM, {"name": f"{t} go-live", "due_on": "2030-06-30"}, save="ms"),
+        st("the Project plan tab holds it", "get", f"{b}/plan", PM, shows=f"{t} go-live")],
+       [st("delete the task", "delete", f"{b}/tasks/{{task}}", SU, ok={200, 204}),
+        st("take the stakeholder out", "delete", f"{b}/stakeholders/{{sh}}", SU, ok={200, 204}),
+        st("take the milestone out", "delete", f"{b}/plan/milestones/{{ms}}", SU, ok={200, 204}),
+        gone("the tasks no longer hold it", f"{b}/tasks", f"{t} task", SU)], needs=("project",))
+    t = T("AS-141")
+    sc("AS-141", "Project › People, Principles, Standards, Models", "the Project Manager may not change content or raise "
+       "anyone's rights", "negative",
+       "As the project's Project Manager: a principle and a standard (architecture content) are refused; an entity on "
+       "the run's model is refused (no model role); making themselves Project Admin on the People step is refused with "
+       "why. Nothing refused is saved.",
+       [no("add a principle", "post", f"{b}/principles", PM, {"name": f"{t} never", "statement": "<p>x</p>"}),
+        no("add a standard", "post", f"{b}/standards", PM, {"name": f"{t} never", "area": "Technology"}),
+        no("add an entity to the run's model", "post", f"{M}/content/entities", PM,
+           {"entity_type": "ApplicationComponent", "name": f"{t} never"}),
+        bad("make themselves Project Admin", "put", f"{b}/people", {"members": [
+            {"username": f"svc-self-test-{sid}-{PM}", "role": "project-admin"}]},
+            "A Project Manager", who=PM, status={403}),
+        gone("no principle was saved", b, f"{t} never", SU),
+        gone("no standard was saved", f"{b}/standards", f"{t} never", SU)], needs=("project", "model"))
     return out
 
 

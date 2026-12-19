@@ -78,7 +78,7 @@ def test_the_accepter_decides_when_a_member():
         ag._may_accept(PC(), {"id": 1}, types.SimpleNamespace(username="po"), {"accepter": "PO"})
         assert calls == []                                   # the accepter themself
         ag._may_accept(PC(), {"id": 1}, types.SimpleNamespace(username="other"), {"accepter": "po"})
-        assert calls == ["admin"]                            # someone else needs to be a project admin
+        assert calls == ["plan"]                             # someone else needs to be a project admin (or the manager, D1247)
         calls.clear()
         ag._may_accept(PC(), {"id": 1}, types.SimpleNamespace(username="other"), {"accepter": "The product owner"})
         assert calls == []                                   # a named person outside: a contributor records it

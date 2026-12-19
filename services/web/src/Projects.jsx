@@ -57,7 +57,7 @@ import PageNav from "./PageNav";
 import { PROJECT_WIZARDS, wizardAsked } from "./wizardLists";
 import { liteOk, NOT_IN_LITE } from "./lite";
 
-const ROLE_NAMES = { "project-admin": "Project Admin", "lead-architect": "Lead Architect", architect: "Architect",
+const ROLE_NAMES = { "project-admin": "Project Admin", "lead-architect": "Lead Architect", "project-manager": "Project Manager", architect: "Architect",
   "model-admin": "Model Admin", "model-sub-admin": "Model Sub Admin", stakeholder: "Stakeholder" };
 const REPO = { pending: ["amber", "waiting for Documents"], building: ["amber", "being built"], ready: ["green", "ready"], failed: ["red", "not built yet"] };
 const STATUS = { active: ["green", "active"], finishing: ["amber", "finishing"], frozen: ["off", "frozen, read only"], merged: ["off", "merged, read only"], closed: ["off", "closed"] };
@@ -1953,7 +1953,7 @@ function ProjectPage({ id, tab, sub }) {
           Supports: {({ strategy: "Strategy", portfolio: "Portfolio", project: "Project", solution: "Solution" })[p.purpose] || p.purpose}</span>}
         <span style={{ marginLeft: "auto" }} />
         {p.may_admin && !p.frozen && <a className="button" href={`#/projects/${id}/edit`} title="Change the project: the set-up wizard again">✎ Edit</a>}
-        {p.may_admin && !p.frozen && <button title={p.completion?.completed_at ? "Open it again: completion goes back to its phases" : "Mark the whole project complete (it can be opened again at any time)"}
+        {p.may_plan && !p.frozen && <button title={p.completion?.completed_at ? "Open it again: completion goes back to its phases" : "Mark the whole project complete (it can be opened again at any time)"}
           onClick={async () => { try { const r = await apiFetch(`/api/v1/projects/${id}/complete`, { method: "POST", body: JSON.stringify({ complete: !p.completion?.completed_at }) });
             setMsg(r.message); refreshAll(); } catch (e) { setMsg(e.message); } }}>{p.completion?.completed_at ? "↺ Reopen the project" : "✔ Mark the project complete"}</button>}
         {p.may_finish && <button onClick={() => setFinish(true)}>Finish the project…</button>}
@@ -2208,7 +2208,7 @@ function PhaseDone({ p, codes }) {
   const have = codes.filter((c) => p.steps.some((s) => s.phase === c));
   const list = have.length ? have : codes;
   const done = list.length > 0 && list.every((c) => p.phases_done?.[c]);
-  const can = p.may_contribute && !p.frozen;
+  const can = p.may_manage && !p.frozen;   // the Project Manager too (D1247)
   async function go() {
     try {
       let r;
@@ -2316,7 +2316,7 @@ function About({ p }) {
           {" "}{chosen.filter((i) => i.placeholder).length} placeholders), {p.items.length - chosen.length} not_for_use, {p.documents.length} documents.</p>
       </section>
       <section>
-        <div className="row-gap"><h3 style={{ margin: 0 }}>People</h3>{p.may_admin && <button className="linkish" onClick={() => setEdit(!edit)}>{edit ? "Close" : "Change"}</button>}</div>
+        <div className="row-gap"><h3 style={{ margin: 0 }}>People</h3>{p.may_plan && <button className="linkish" onClick={() => setEdit(!edit)}>{edit ? "Close" : "Change"}</button>}</div>
         {edit ? <PeopleEdit p={p} onDone={() => setEdit(false)} /> : (
           <>
             <table className="grid-table small"><tbody>
@@ -2395,6 +2395,7 @@ function PeopleEdit({ p, onDone }) {
           <button className="linkish" onClick={() => setMembers(members.filter((_x, j) => j !== i))}>Remove</button>
         </div>
       ))}
+      {!p.may_admin && <p className="small quiet">As the Project Manager you give or take away Project Manager, Architect and Stakeholder, for others; the other roles, and your own, are changed by the Project Admin or Lead Architect.</p>}
       <button onClick={() => setMembers([...members, { username: "", role: "architect" }])}>+ Add a person</button>
       <h4>Signs off (whole project)</h4>
       {users.map((u) => <label key={u} className="choice small"><input type="checkbox" checked={(sign[""] || []).includes(u)}
@@ -3140,7 +3141,7 @@ function StepList({ p, list, phase }) {
   const [adding, setAdding] = useState(null);       // {parent?: step} the add form
   const top = list.filter((x) => !x.parent);
   const subsOf = (x) => list.filter((y) => y.parent === x.id);
-  const can = p.may_contribute;
+  const can = p.may_manage;   // the Project Manager too (D1247)
   async function call(path, body, method = "POST") {
     setMsg("");
     try { const r = await apiFetch(path, { method, body: body ? JSON.stringify(body) : undefined }); setMsg(r.message); refreshAll(); return true; }
@@ -3304,7 +3305,7 @@ function NotSignedOff({ p, onSent }) {
   const docs = p.documents.filter((d) => d.kind === "Deliverable" && !["Approved", "Accepted"].includes(d.state) && !d.signoff
     && (!d.item_id || itemOf[d.item_id]?.chosen));
   const empty = p.items.filter((i) => i.chosen && i.kind === "Deliverable" && !p.documents.some((d) => d.item_id === i.id));
-  const can = p.may_contribute && !p.frozen;
+  const can = p.may_manage && !p.frozen;   // the Project Manager too (D1247)
   async function send(d) {
     setMsg("");
     try {
@@ -3355,7 +3356,7 @@ function SignoffTab({ p }) {
     try { const out = await apiFetch(`/api/v1/projects/${p.id}/signoffs/${r.id}/decide`, { method: "POST", body: JSON.stringify({ decision, comment }) }); setMsg(out.message); refreshAll(); }
     catch (e) { setMsg(e.message); }
   }
-  const mayRecord = (r) => r.state === "open" && p.may_contribute && (p.may_admin || r.raised_by.toLowerCase() === (p.me || "").toLowerCase());
+  const mayRecord = (r) => r.state === "open" && p.may_manage && (p.may_plan || r.raised_by.toLowerCase() === (p.me || "").toLowerCase());
   return (
     <div>
       <p className="quiet small">Documents sent for approval to the phase's sign-off people. Each is told in the application and approves, or

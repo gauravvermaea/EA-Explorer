@@ -91,7 +91,7 @@ def listing(conn, project: Any, user) -> dict:
     return {"tasks": tasks, "statuses": statuses(conn, p), "iteration": cur, "standard": list(STANDARD),
             "finished": list(FINISHED), "people": sorted(_members(conn, p)), "me": user.username.lower(),
             "steps": [{"id": s["id"], "phase": s["phase"], "name": s["name"], "parent": s["parent_name"] or ""} for s in steps],
-            "may_add": _may(conn, p, user, "contribute"), "may_admin": _may(conn, p, user, "admin")}
+            "may_add": _may(conn, p, user, "manage"), "may_admin": _may(conn, p, user, "plan")}
 
 
 def _row(conn, p: dict, tid: str) -> dict:
@@ -127,7 +127,7 @@ def _tell(conn, p: dict, user, title: str, who: str) -> None:
 def add(conn, project: Any, user, d: dict) -> dict:
     """Adds a task to a project."""
     p = pj.project_row(conn, project)
-    pj._need(conn, p, user, "contribute")
+    pj._need(conn, p, user, "manage")
     v = _clean(conn, p, d)
     g = conn.execute(text("""INSERT INTO proj.tasks (project_id, step_id, title, notes_html, status, assigned_to, created_by)
                              VALUES (:p, :step_id, :title, :notes_html, :status, :assigned_to, :u) RETURNING guid::text"""),
@@ -141,7 +141,7 @@ def update(conn, project: Any, user, tid: str, d: dict) -> dict:
     p = pj.project_row(conn, project)
     pj._need(conn, p, user, "read")
     r = _row(conn, p, tid)
-    if not _may(conn, p, user, "contribute"):
+    if not _may(conn, p, user, "manage"):
         if p.get("status") in READ_ONLY:
             raise EditError(f"{p['name']} is {p['status']}: it is read only.", 409)
         if r["assigned_to"] != user.username.lower() or set(d) - {"status", "notes_html"}:
@@ -165,9 +165,9 @@ def update(conn, project: Any, user, tid: str, d: dict) -> dict:
 def delete(conn, project: Any, user, tid: str) -> dict:
     """Deletes a task."""
     p = pj.project_row(conn, project)
-    pj._need(conn, p, user, "contribute")
+    pj._need(conn, p, user, "manage")
     r = _row(conn, p, tid)
-    if r["created_by"].lower() != user.username.lower() and not _may(conn, p, user, "admin"):
+    if r["created_by"].lower() != user.username.lower() and not _may(conn, p, user, "plan"):
         raise EditError("The person who made the task, a Project Admin or a Lead Architect deletes it.", 403)
     conn.execute(text("DELETE FROM proj.tasks WHERE id = :i"), {"i": r["id"]})
     return {"message": f"Task deleted: {r['title']}"}
@@ -176,7 +176,7 @@ def delete(conn, project: Any, user, tid: str) -> dict:
 def add_status(conn, project: Any, user, name: str) -> dict:
     """Adds a task status of the project's own."""
     p = pj.project_row(conn, project)
-    pj._need(conn, p, user, "contribute")
+    pj._need(conn, p, user, "manage")
     name = " ".join((name or "").split())[:40]
     if not name:
         raise EditError("Give the status a name.")
@@ -191,7 +191,7 @@ def add_status(conn, project: Any, user, name: str) -> dict:
 def delete_status(conn, project: Any, user, name: str) -> dict:
     """Removes one of the project's own task statuses (not a standard one)."""
     p = pj.project_row(conn, project)
-    pj._need(conn, p, user, "contribute")
+    pj._need(conn, p, user, "manage")
     if name in STANDARD:
         raise EditError(f"{name} is a standard status: it stays.")
     used = (_one(conn, "SELECT count(*) AS n FROM proj.tasks WHERE project_id = :p AND status = :s", p=p["id"], s=name) or {"n": 0})["n"]

@@ -4,7 +4,7 @@ What each screen or workflow does, as the API calls it makes in order, run by th
 without a browser (`eax test api-scenario`, and part of the full test; D1019). Made from
 `services/api/eax/testing/api_scenarios.py` by `python -m eax.testing.api_scenarios`; a test keeps the two in step.
 
-139 scenarios: 77 positive, 62 negative. Each makes its own data, named
+141 scenarios: 78 positive, 63 negative. Each makes its own data, named
 `self_test_<run>_<scenario>`, and removes it in its clean-up, which runs even when a step fails. Positive scenarios
 read back what they saved and check it field by field, and after a removal check it is gone. Negative scenarios
 check the status, the words of the message, and that nothing was saved.
@@ -153,6 +153,8 @@ Placeholders: `{model}`, `{other_model}` and `{project}` are the run's own test 
 | AS-137 | Project › Governance | a risk rejected with a reason, changed and sent again, then approved | positive |
 | AS-138 | Project › Governance | a dispensation accepted through the project's sign-off | positive |
 | AS-139 | Project › Governance | who may do what: the Stakeholder only reads, someone with no role sees nothing, nothing is decided before it is asked | negative |
+| AS-140 | Project › Plan, Tasks, Stakeholders | the Project Manager runs the project: a task, a stakeholder, a milestone | positive |
+| AS-141 | Project › People, Principles, Standards, Models | the Project Manager may not change content or raise anyone's rights | negative |
 
 ## AS-01 Models: make a model from scratch, find it in the list, delete it (positive)
 
@@ -2477,3 +2479,35 @@ Kept for the run's end: the project and its model (no delete in the API; removed
 | 11 | and sends it again while it waits | `POST /api/v1/projects/{proj}/governance/{rec}/approval` `{"action": "send"}` | architect | 409 | says "already waiting for approval" |
 | 12 | a decision that is not approve or reject | `POST /api/v1/projects/{proj}/governance/{rec}/approval` `{"action": "maybe"}` | report-viewer | 400 | says "action is send, approve or reject" |
 | 13 | nothing refused was logged | `GET /api/v1/projects/{proj}/governance` | architect | 200 | does not hold "self_test_<run>_as139 never" |
+
+## AS-140 Project › Plan, Tasks, Stakeholders: the Project Manager runs the project: a task, a stakeholder, a milestone (positive)
+
+As the project's Project Manager (a role on the project only, no role on its models): the project page says they manage and plan it; a task added and moved to Done; a stakeholder added; a milestone added on the Project plan tab and read back. Then each taken out.
+
+| # | Step | Call | As | Passes on | Checks |
+|---|---|---|---|---|---|
+| 1 | the project page: may manage and plan, may not contribute content | `GET /api/v1/projects/{project}` | project-manager | 200 | may_manage = true; may_plan = true; may_contribute = false |
+| 2 | add a task | `POST /api/v1/projects/{project}/tasks` `{"title": "self_test_<run>_as140 task", "notes_html": "<p>run by the manager</p>"}` | project-manager | 200, 201 | keeps {task} |
+| 3 | move it to Done | `PUT /api/v1/projects/{project}/tasks/{task}` `{"status": "Done"}` | project-manager | 200 |  |
+| 4 | the list holds it Done | `GET /api/v1/projects/{project}/tasks` | project-manager | 200 | an item with title = "self_test_<run>_as140 task", status = "Done" |
+| 5 | add a stakeholder | `POST /api/v1/projects/{project}/stakeholders` `{"name": "self_test_<run>_as140 claims office", "power": "High", "interest": "High"}` | project-manager | 200, 201 | keeps {sh} |
+| 6 | the matrix holds it | `GET /api/v1/projects/{project}/stakeholders` | project-manager | 200 | an item with name = "self_test_<run>_as140 claims office" |
+| 7 | add a milestone | `POST /api/v1/projects/{project}/plan/milestones` `{"name": "self_test_<run>_as140 go-live", "due_on": "2030-06-30"}` | project-manager | 200, 201 | keeps {ms} |
+| 8 | the Project plan tab holds it | `GET /api/v1/projects/{project}/plan` | project-manager | 200 | holds "self_test_<run>_as140 go-live" |
+| 9 | clean-up: delete the task | `DELETE /api/v1/projects/{project}/tasks/{task}` | super-admin | 200, 204 |  |
+| 10 | clean-up: take the stakeholder out | `DELETE /api/v1/projects/{project}/stakeholders/{sh}` | super-admin | 200, 204 |  |
+| 11 | clean-up: take the milestone out | `DELETE /api/v1/projects/{project}/plan/milestones/{ms}` | super-admin | 200, 204 |  |
+| 12 | clean-up: the tasks no longer hold it | `GET /api/v1/projects/{project}/tasks` | super-admin | 200 | does not hold "self_test_<run>_as140 task" |
+
+## AS-141 Project › People, Principles, Standards, Models: the Project Manager may not change content or raise anyone's rights (negative)
+
+As the project's Project Manager: a principle and a standard (architecture content) are refused; an entity on the run's model is refused (no model role); making themselves Project Admin on the People step is refused with why. Nothing refused is saved.
+
+| # | Step | Call | As | Passes on | Checks |
+|---|---|---|---|---|---|
+| 1 | add a principle | `POST /api/v1/projects/{project}/principles` `{"name": "self_test_<run>_as141 never", "statement": "<p>x</p>"}` | project-manager | refused (401, 403, 404) |  |
+| 2 | add a standard | `POST /api/v1/projects/{project}/standards` `{"name": "self_test_<run>_as141 never", "area": "Technology"}` | project-manager | refused (401, 403, 404) |  |
+| 3 | add an entity to the run's model | `POST /api/v1/models/{model}/content/entities` `{"entity_type": "ApplicationComponent", "name": "self_test_<run>_as141 never"}` | project-manager | refused (401, 403, 404) |  |
+| 4 | make themselves Project Admin | `PUT /api/v1/projects/{project}/people` `{"members": [{"username": "svc-self-test-<run>-project-manager", "role": "project-admin"}]}` | project-manager | 403 | says "A Project Manager" |
+| 5 | no principle was saved | `GET /api/v1/projects/{project}` | super-admin | 200 | does not hold "self_test_<run>_as141 never" |
+| 6 | no standard was saved | `GET /api/v1/projects/{project}/standards` | super-admin | 200 | does not hold "self_test_<run>_as141 never" |

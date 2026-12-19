@@ -33,15 +33,30 @@ from .metamodel_edit import EditError
 
 log = logging.getLogger(__name__)
 
-ROLES = ("project-admin", "lead-architect", "architect", "model-admin", "model-sub-admin", "stakeholder")
-ROLE_NAMES = {"project-admin": "Project Admin", "lead-architect": "Lead Architect", "architect": "Architect",
-              "model-admin": "Model Admin", "model-sub-admin": "Model Sub Admin", "stakeholder": "Stakeholder"}
+# the Project Manager (Release 19.7, D1247; owner, 17 Dec 2026, 19:53: "add new roles - Model admin, Project admin, architect
+# (currently user) and project manager"): runs the project, never its model content
+PROJECT_MANAGER = "project-manager"
+ROLES = ("project-admin", "lead-architect", PROJECT_MANAGER, "architect", "model-admin", "model-sub-admin", "stakeholder")
+ROLE_NAMES = {"project-admin": "Project Admin", "lead-architect": "Lead Architect", PROJECT_MANAGER: "Project Manager",
+              "architect": "Architect", "model-admin": "Model Admin", "model-sub-admin": "Model Sub Admin",
+              "stakeholder": "Stakeholder"}
 CONTRIBUTORS = {"project-admin", "lead-architect", "architect", "model-admin", "model-sub-admin"}
 ADMINS = {"project-admin", "lead-architect"}
 UNDO_CHECKOUT = {"project-admin", "lead-architect", "model-admin"}
+# what the Project Manager does (D1247): "manage" is the project's running (its plan, phases and steps, tasks, sprints,
+# risks, stakeholders, organisation, calendar, governance and sign-off) by anyone who contributes and the Project Manager;
+# "plan" is what only the Project Admin and Lead Architect did there before (the plan's settings, the sprints' set-up,
+# the charter, people, marking the project complete), now the Project Manager's too. Documents, models, views, principles,
+# standards, key questions, canvases and journeys stay "contribute": no model or architecture content for the manager
+MANAGERS = CONTRIBUTORS | {PROJECT_MANAGER}
+PLANNERS = ADMINS | {PROJECT_MANAGER}
+# the roles a Project Manager (who is not also a Project Admin or Lead Architect) may give or take away (D1247): never one
+# that gives a model role above Architect, never their own roles, so they cannot raise themselves or anyone to admin
+MANAGER_MAY_GIVE = {PROJECT_MANAGER, "architect", "stakeholder"}
 # the model role a member gets on the models the project creates or derives (D261); added models keep their own people
 MODEL_ROLE_FOR = {"project-admin": perms.MODEL_ADMIN, "lead-architect": perms.MODEL_ADMIN, "model-admin": perms.MODEL_ADMIN,
-                  "model-sub-admin": perms.MODEL_SUB_ADMIN, "architect": perms.ARCHITECT, "stakeholder": perms.REPORT_VIEWER}
+                  "model-sub-admin": perms.MODEL_SUB_ADMIN, "architect": perms.ARCHITECT, "stakeholder": perms.REPORT_VIEWER,
+                  PROJECT_MANAGER: perms.REPORT_VIEWER}
 LIBRARY_DIR = Path(os.environ.get("EAX_LIBRARY_MOUNT", "/data/library"))   # EAX_LIBRARY_DIR is the host folder
 EA_TEMPLATES_DIR = Path(os.environ.get("EAX_EA_TEMPLATES_MOUNT", "/data/ea-explorer-templates"))   # EA Explorer's own (D264)
 NOT_FOR_USE = "not_for_use"
@@ -195,12 +210,16 @@ def _need(conn, p: dict, user, what: str) -> set[str]:
             raise EditError(f"{p['name']} is {p['status']}: it is read only.", 409)
         return roles | {"super-admin"}
     ok = {"read": bool(roles), "contribute": bool(roles & CONTRIBUTORS), "admin": bool(roles & ADMINS),
-          "undo": bool(roles & UNDO_CHECKOUT)}[what]
+          "undo": bool(roles & UNDO_CHECKOUT), "manage": bool(roles & MANAGERS), "plan": bool(roles & PLANNERS)}[what]
     if ok and what != "read" and p.get("status") in ("finishing", "frozen", "merged", "closed"):
         raise EditError(f"{p['name']} is {p['status']}: it is read only.", 409)
     if not ok:
-        need = {"read": "a role on this project", "contribute": "a contributing role (not Stakeholder)",
-                "admin": "Project Admin or Lead Architect", "undo": "Lead Architect, Model Admin or Project Admin"}[what]
+        need = {"read": "a role on this project",
+                "contribute": "a contributing role (not Stakeholder or Project Manager)" if PROJECT_MANAGER in roles
+                else "a contributing role (not Stakeholder)",
+                "admin": "Project Admin or Lead Architect", "undo": "Lead Architect, Model Admin or Project Admin",
+                "manage": "a contributing role or Project Manager (not Stakeholder)",
+                "plan": "Project Admin, Lead Architect or Project Manager"}[what]
         raise EditError(f"Not allowed on {p['name']}: needs {need}.", 403)
     return roles
 
@@ -232,10 +251,10 @@ def completion(conn, ids: list[int]) -> dict[int, dict]:
 
 
 def mark_project(conn, project: Any, user, complete: bool) -> dict:
-    """The project marked complete, or open again, at any time (owner, 8 Nov 2026): a Project Admin or Lead Architect.
-    Not finishing it (freezing or merging stays in Finish the project)."""
+    """The project marked complete, or open again, at any time (owner, 8 Nov 2026): a Project Admin, Lead Architect or
+    the Project Manager (D1247). Not finishing it (freezing or merging stays in Finish the project)."""
     p = project_row(conn, project)
-    _need(conn, p, user, "admin")
+    _need(conn, p, user, "plan")
     conn.execute(text("UPDATE proj.projects SET completed_at = CASE WHEN :c THEN now() END, completed_by = CASE WHEN :c THEN :u END WHERE id = :p"),
                  {"c": complete, "u": user.username, "p": p["id"]})
     return {"message": f"{p['name']} is {'complete' if complete else 'open again'}."}
@@ -248,9 +267,10 @@ def phases_done(conn, p: dict) -> dict[str, dict]:
 
 
 def mark_phase(conn, project: Any, user, phase: str, complete: bool, note: str = "") -> dict:
-    """A phase marked complete (or reopened) by anyone who contributes (owner, 8 Nov 2026); completion counts phases."""
+    """A phase marked complete (or reopened) by anyone who contributes or the Project Manager (owner, 8 Nov 2026; D1247);
+    completion counts phases."""
     p = project_row(conn, project)
-    _need(conn, p, user, "contribute")
+    _need(conn, p, user, "manage")
     _iter.guard(conn, p, phase)               # ADM iteration (D572): frozen phases are read only
     name = (_one(conn, "SELECT name FROM proj.lib_phases WHERE code = :c", c=phase) or {}).get("name")
     if not name:
@@ -319,7 +339,9 @@ def detail(conn, project: Any, user) -> dict:
     out = {k: p[k] for k in ("name", "purpose", "description", "cycle", "status", "repo_state", "repo_note", "created_by", "created_at")}
     out.update(id=str(p["guid"]), me=user.username, parent_id=p["parent_guid"], parent_name=p["parent_name"], my_roles=sorted(roles),
                may_admin=bool(roles & (ADMINS | {"super-admin"})), may_contribute=bool(roles & (CONTRIBUTORS | {"super-admin"})),
-               may_undo=bool(roles & (UNDO_CHECKOUT | {"super-admin"})))
+               may_undo=bool(roles & (UNDO_CHECKOUT | {"super-admin"})),
+               # the Project Manager's (D1247): the project's running, and its plan and people
+               may_manage=bool(roles & (MANAGERS | {"super-admin"})), may_plan=bool(roles & (PLANNERS | {"super-admin"})))
     out["members"] = _rows(conn, "SELECT username, role, added_by, added_at FROM proj.members WHERE project_id = :p ORDER BY role, username",
                            p=p["id"])
     out["signoff"] = _rows(conn, "SELECT phase, username FROM proj.signoff WHERE project_id = :p ORDER BY phase, username", p=p["id"])
@@ -833,7 +855,7 @@ def placed(ids: list[int], step: int, where: Any) -> list[int]:
 def move_step(conn, project: Any, user, step_id: int, d: dict) -> dict:
     """A step moved within its phase (contributors; not in a phase the iteration leaves out); recorded on the step."""
     p = project_row(conn, project)
-    _need(conn, p, user, "contribute")
+    _need(conn, p, user, "manage")   # the Project Manager too (D1247)
     s = _step(conn, p, step_id)
     _iter.guard(conn, p, s["phase"])
     where = d.get("after") if d.get("after") not in (None, "") else d.get("to")
@@ -931,15 +953,36 @@ def set_quorum(conn, p: dict, q: Any) -> None:
     conn.execute(text("UPDATE proj.projects SET signoff_quorum = :q WHERE id = :p"), {"q": q, "p": p["id"]})
 
 
+def manager_may_change(now: set[tuple[str, str]], wanted: set[tuple[str, str]], me: str) -> None:
+    """What a Project Manager who is not a Project Admin or Lead Architect may change in the people (D1247): give or take
+    away Project Manager, Architect and Stakeholder, for anyone but themselves. Anything else is refused (403), so a
+    manager cannot make themselves or anyone else Project Admin, Lead Architect, Model Admin or Model Sub Admin (each
+    gives a model role above Architect on the project's models), nor change their own roles.
+    What can be abused here: a manager raising their own rights; refused, with the change named."""
+    changed = now ^ wanted
+    me = (me or "").lower()
+    if any(u == me for u, _r in changed):
+        raise EditError("A Project Manager does not change their own roles: ask the Project Admin or Lead Architect.", 403)
+    other = sorted({ROLE_NAMES.get(r, r) for _u, r in changed if r not in MANAGER_MAY_GIVE})
+    if other:
+        raise EditError(f"A Project Manager gives or takes away Project Manager, Architect and Stakeholder only; "
+                        f"{', '.join(other)} is given by the Project Admin or Lead Architect.", 403)
+
+
 def set_people(conn, project: Any, user, members: list[dict], signoff: dict, quorum: Any = "keep") -> dict:
-    """The people and who signs off, changed after setup (Project Admin, Lead Architect)."""
+    """The people and who signs off, changed after setup (Project Admin, Lead Architect; the Project Manager within
+    manager_may_change, D1247)."""
     p = project_row(conn, project)
-    _need(conn, p, user, "admin")
+    roles = _need(conn, p, user, "plan")
     rows = {((m.get("username") or "").strip().lower(), m.get("role")) for m in members if (m.get("username") or "").strip()}
     if any(r not in ROLES for _u, r in rows):
         raise EditError(f"Each person has one of the roles {', '.join(ROLES)}.")
     if not any(r == "project-admin" for _u, r in rows):
         raise EditError("A project keeps at least one Project Admin.")
+    if not roles & (ADMINS | {"super-admin"}):
+        now = {(r["username"].lower(), r["role"]) for r in _rows(conn, "SELECT username, role FROM proj.members WHERE project_id = :p",
+                                                                 p=p["id"])}
+        manager_may_change(now, rows, user.username)
     conn.execute(text("DELETE FROM proj.members WHERE project_id = :p"), {"p": p["id"]})
     for u, r in sorted(rows):
         conn.execute(text("INSERT INTO proj.members (project_id, username, role, added_by) VALUES (:p, :u, :r, :b)"),
@@ -1676,7 +1719,7 @@ def mark_step(conn, project: Any, user, step_id: int, done: bool, note: str = ""
     completed on its own: completing it never completes the step; someone marks the step done (owner, 8 Nov 2026).
     Not done again: the step's completion record made by marking it is taken back."""
     p = project_row(conn, project)
-    _need(conn, p, user, "contribute")
+    _need(conn, p, user, "manage")   # the Project Manager too (D1247)
     s = _step(conn, p, step_id)
     _iter.guard(conn, p, s["phase"])
     note = (note or "").strip()[:1000]
@@ -1713,7 +1756,7 @@ def mark_step(conn, project: Any, user, step_id: int, done: bool, note: str = ""
 def add_step(conn, project: Any, user, d: dict) -> dict:
     """A step of the project's own, added at any time to a phase (anyone who contributes; owner, 7 Nov 2026)."""
     p = project_row(conn, project)
-    _need(conn, p, user, "contribute")
+    _need(conn, p, user, "manage")   # the Project Manager too (D1247)
     name = (d.get("name") or "").strip()
     if not name:
         raise EditError("Give the step a name.")
@@ -1743,7 +1786,7 @@ def add_substep(conn, project: Any, user, step_id: int, d: dict) -> dict:
     """"+ sub step": the step is to be done again; the sub step is opened now and completed later, and the step is open
     until someone marks it done again (owner, 7 and 8 Nov 2026)."""
     p = project_row(conn, project)
-    _need(conn, p, user, "contribute")
+    _need(conn, p, user, "manage")   # the Project Manager too (D1247)
     s = _step(conn, p, step_id)
     _iter.guard(conn, p, s["phase"])
     if s["parent_step_id"]:
@@ -1778,7 +1821,7 @@ def add_substep(conn, project: Any, user, step_id: int, d: dict) -> dict:
 def delete_substep(conn, project: Any, user, step_id: int) -> dict:
     """An open sub step taken away again (a completed one is reopened with Not done instead)."""
     p = project_row(conn, project)
-    _need(conn, p, user, "contribute")
+    _need(conn, p, user, "manage")   # the Project Manager too (D1247)
     s = _step(conn, p, step_id)
     if not s["parent_step_id"]:
         raise EditError("Only a sub step is taken away; a step of the library is removed in the wizard (with the reason).")

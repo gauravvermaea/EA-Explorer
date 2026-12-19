@@ -18,7 +18,7 @@ const OPS = { equals: "is", not_equals: "is not", includes: "includes", answered
 const STATUS = { draft: "Draft", open: "Open", closed: "Closed" };
 const RKINDS = { user: "A person", role: "Everyone with a global role", model: "Everyone on a model", project: "Everyone on a project" };
 const ROLE_NAMES = { "super-admin": "Super Admin", "it-admin": "IT Admin", "user-admin": "User Admin", "keycloak-admin": "Keycloak Admin",
-  "model-creator": "Model Creator", "library-admin": "Library Admin", user: "User", "model-admin": "Model Admin", "model-sub-admin": "Model Sub Admin",
+  "model-creator": "Model Creator", "library-admin": "Library Admin", user: "Architect", "model-admin": "Model Admin", "model-sub-admin": "Model Sub Admin",
   committer: "Committer", architect: "Architect", "history-viewer": "History Viewer", "report-viewer": "Report Viewer" };
 
 const go = (h) => { window.location.hash = h; };

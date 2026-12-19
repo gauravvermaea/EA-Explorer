@@ -101,8 +101,9 @@ def test_projects_need_sign_in(client):
 
 
 def test_roles_and_test_users():
-    assert set(pj.ROLES) == {"project-admin", "lead-architect", "architect", "model-admin", "model-sub-admin", "stakeholder"}
-    assert "stakeholder" not in pj.CONTRIBUTORS and pj.ADMINS <= pj.CONTRIBUTORS
+    assert set(pj.ROLES) == {"project-admin", "lead-architect", "project-manager", "architect", "model-admin", "model-sub-admin",
+                             "stakeholder"}                                     # the Project Manager (D1247)
+    assert "stakeholder" not in pj.CONTRIBUTORS and "project-manager" not in pj.CONTRIBUTORS and pj.ADMINS <= pj.CONTRIBUTORS
     assert pj.UNDO_CHECKOUT == {"project-admin", "lead-architect", "model-admin"}
     assert set(pj.MODEL_ROLE_FOR) == set(pj.ROLES)
     assert pj.MODEL_ROLE_FOR["stakeholder"] == perms.REPORT_VIEWER                # stakeholders read the models

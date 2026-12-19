@@ -641,10 +641,10 @@ def _request(conn, p: dict, request: str) -> dict:
 
 def raise_signoff(conn, project: Any, user, doc: str, note: str = "") -> dict:
     """Asks the signers of the document's phase (or of the whole project) to sign off its current version; each is told
-    in the application (email comes in a later phase)."""
+    in the application (email comes in a later phase). Anyone who contributes, or the Project Manager (D1247)."""
     from . import notify
     p = pj.project_row(conn, project)
-    need(conn, p, user, "contribute")
+    need(conn, p, user, "manage")
     d = pj._doc(conn, p, doc)
     pj._iter.guard_doc(conn, p, d)                # ADM iteration (D572)
     if not d["mayan_document_id"] and not (d.get("link_url") or d.get("link_project")):
@@ -736,14 +736,16 @@ def decide_signoff(conn, project: Any, user, request: str, decision: str, commen
 def record_signoff(conn, project: Any, user, request: str, signer: str, decision: str, comment: str,
                    evidence_name: str, evidence: bytes) -> dict:
     """Records a signer's decision given outside the application (an email, a signed page): by the person who raised it,
-    the Project Admin or the Lead Architect, with the evidence uploaded (kept in 00_Project/Sign-off evidence)."""
+    the Project Admin, the Lead Architect or the Project Manager (D1247), with the evidence uploaded (kept in
+    00_Project/Sign-off evidence)."""
     p = pj.project_row(conn, project)
-    roles = need(conn, p, user, "contribute")
+    roles = need(conn, p, user, "manage")
     r = _request(conn, p, request)
     if r["state"] != "open":
         raise EditError(f"This sign-off is {r['state']}.", 409)
-    if user.username.lower() != r["raised_by"].lower() and not roles & (pj.ADMINS | {"super-admin"}):
-        raise EditError("Recording a decision needs the person who raised it, the Project Admin or the Lead Architect.", 403)
+    if user.username.lower() != r["raised_by"].lower() and not roles & (pj.PLANNERS | {"super-admin"}):
+        raise EditError("Recording a decision needs the person who raised it, the Project Admin, the Lead Architect or the "
+                        "Project Manager.", 403)
     who = (signer or "").strip().lower()
     if who not in [s.lower() for s in r["signers"]]:
         raise EditError(f"{signer} is not one of its signers.")

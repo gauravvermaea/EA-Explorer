@@ -19,13 +19,14 @@ _rows, _one = pj._rows, pj._one
 ROLES = ("Sponsor", "Project Manager", "Lead Architect", "Enterprise Architect", "Business Architect", "Data Architect",
          "Application Architect", "Technology Architect", "Security Architect", "Solution Architect", "Business Analyst",
          "Subject Matter Expert", "Reviewer", "Architecture Board member")
-MEMBER_ROLE = {"project-admin": "Project Admin", "lead-architect": "Lead Architect", "architect": "Architect",
+MEMBER_ROLE = {"project-admin": "Project Admin", "lead-architect": "Lead Architect", "project-manager": "Project Manager",
+               "architect": "Architect",
                "model-admin": "Model Admin", "model-sub-admin": "Model Sub Admin", "stakeholder": "Stakeholder"}
 
 
 def _may(conn, p: dict, user) -> bool:
     try:
-        pj._need(conn, p, user, "contribute")
+        pj._need(conn, p, user, "manage")
         return True
     except EditError:
         return False
@@ -66,7 +67,7 @@ def _clean(conn, p: dict, d: dict) -> dict:
 def add(conn, project: Any, user, d: dict) -> dict:
     """Adds a person to the project's organisation."""
     p = pj.project_row(conn, project)
-    pj._need(conn, p, user, "contribute")
+    pj._need(conn, p, user, "manage")
     v = _clean(conn, p, d)
     n = conn.execute(text("SELECT coalesce(max(sort_order), 0) + 1 FROM proj.org_people WHERE project_id = :p"), {"p": p["id"]}).scalar()
     g = conn.execute(text("""INSERT INTO proj.org_people (project_id, name, role, username, skills, sort_order, created_by, stakeholder_id)
@@ -85,7 +86,7 @@ def _row(conn, p: dict, pid: str) -> dict:
 def update(conn, project: Any, user, pid: str, d: dict) -> dict:
     """Changes a person in the project's organisation."""
     p = pj.project_row(conn, project)
-    pj._need(conn, p, user, "contribute")
+    pj._need(conn, p, user, "manage")
     r = _row(conn, p, pid)
     v = _clean(conn, p, {**{k: r[k] for k in ("name", "role", "username", "skills")}, **d})
     conn.execute(text("""UPDATE proj.org_people SET name = :name, role = :role, username = :username, skills = CAST(:skills AS text[]),
@@ -97,7 +98,7 @@ def update(conn, project: Any, user, pid: str, d: dict) -> dict:
 def delete(conn, project: Any, user, pid: str) -> dict:
     """Removes a person from the project's organisation."""
     p = pj.project_row(conn, project)
-    pj._need(conn, p, user, "contribute")
+    pj._need(conn, p, user, "manage")
     r = _row(conn, p, pid)
     conn.execute(text("DELETE FROM proj.org_people WHERE id = :i"), {"i": r["id"]})
     return {"message": f"{r['name']} taken out of the project's organisation."}
@@ -106,7 +107,7 @@ def delete(conn, project: Any, user, pid: str) -> dict:
 def add_members(conn, project: Any, user) -> dict:
     """The project's members not listed yet, each with their role on the project in EA Explorer."""
     p = pj.project_row(conn, project)
-    pj._need(conn, p, user, "contribute")
+    pj._need(conn, p, user, "manage")
     listed = {r["u"] for r in _rows(conn, "SELECT lower(username) AS u FROM proj.org_people WHERE project_id = :p AND username <> ''", p=p["id"])}
     roles: dict[str, list[str]] = {}
     for m in _rows(conn, "SELECT lower(username) AS u, role FROM proj.members WHERE project_id = :p ORDER BY username", p=p["id"]):
@@ -123,7 +124,7 @@ def add_members(conn, project: Any, user) -> dict:
 def reorder(conn, project: Any, user, order: list[str]) -> dict:
     """Puts the project's organisation in the order given."""
     p = pj.project_row(conn, project)
-    pj._need(conn, p, user, "contribute")
+    pj._need(conn, p, user, "manage")
     for n, g in enumerate(order or []):
         conn.execute(text("UPDATE proj.org_people SET sort_order = :n WHERE project_id = :p AND guid = CAST(:g AS uuid)"),
                      {"n": n, "p": p["id"], "g": g})
@@ -133,7 +134,7 @@ def reorder(conn, project: Any, user, order: list[str]) -> dict:
 def add_stakeholders(conn, project: Any, user, ids: list[str] | None = None) -> dict:
     """Stakeholders of the matrix into the organisation (all those not listed yet, or the ones given), with their role."""
     p = pj.project_row(conn, project)
-    pj._need(conn, p, user, "contribute")
+    pj._need(conn, p, user, "manage")
     rows = _rows(conn, """SELECT s.id, s.guid::text AS g, s.name, s.role_title, s.organisation FROM proj.stakeholders s
                            WHERE s.project_id = :p AND NOT EXISTS (SELECT 1 FROM proj.org_people o WHERE o.stakeholder_id = s.id)
                            ORDER BY s.sort_order, s.id""", p=p["id"])

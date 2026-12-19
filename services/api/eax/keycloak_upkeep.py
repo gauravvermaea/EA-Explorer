@@ -31,6 +31,9 @@ LATER_ROLES = (
                                                       "architecture decision records and dispensations (R5.5.1)"},
     {"name": "eax-discovery-admin", "description": "EA Explorer Discovery Admin: sets up discovery projects and their "
                                                    "sources, for any model (R5.5)"},
+    # Release 19.7 (D1247): the global role User is shown as Architect; eax-architect gives it too (eax-user still does)
+    {"name": "eax-architect", "description": "EA Explorer Architect: may sign in and works on the models and projects where "
+                                             "they are given a role (the same as eax-user, D1247)"},
 )
 
 

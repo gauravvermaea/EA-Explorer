@@ -25,7 +25,7 @@ function Settings({ p, plan, onSaved, onError }) {
     <details className="ba-box">
       <summary><b>Settings</b> <span className="small quiet">RACI {plan.raci_modes[s.raci].toLowerCase()} · {s.gates.length ? `gates at the end of ${s.gates.join(", ")}` : "no approval gates"}
         {s.roadmap_from || s.roadmap_to ? ` · roadmap ${s.roadmap_from || "…"} to ${s.roadmap_to || "…"}` : ""}</span></summary>
-      {!plan.may_change && <p className="quiet small">The Project Admin or Lead Architect changes these.</p>}
+      {!plan.may_change && <p className="quiet small">The Project Admin, Lead Architect or Project Manager changes these.</p>}
       <fieldset disabled={!plan.may_change}>
         <label className="field">RACI <select value={d.raci} onChange={(e) => setD({ ...d, raci: e.target.value })} aria-label="How RACI is recorded">
           {Object.entries(plan.raci_modes).map(([k, l]) => <option key={k} value={k}>{l}</option>)}</select></label>
@@ -107,10 +107,10 @@ function Milestones({ p, plan, onSaved, onError }) {
           <tbody>{plan.milestones.map((m) => (
             <tr key={m.id}><td><b>{m.name}</b>{m.note && <div className="quiet">{m.note}</div>}</td>
               <td>{fmtDate(m.due_on)} {m.late && <span className="rag bad">late</span>}</td><td>{m.phase || <span className="quiet">–</span>}</td>
-              <td><label><input type="checkbox" checked={!!m.done_at} disabled={!p.may_contribute} onChange={(e) => call(`${base}/${m.id}`, "PATCH", { done: e.target.checked })} />
+              <td><label><input type="checkbox" checked={!!m.done_at} disabled={!p.may_manage} onChange={(e) => call(`${base}/${m.id}`, "PATCH", { done: e.target.checked })} />
                 {m.done_at && <span className="quiet"> {m.done_by}, {fmtDate(m.done_at)}</span>}</label></td>
               <td>{plan.may_change && <button className="linkish" onClick={() => call(`${base}/${m.id}`, "DELETE")}>remove</button>}</td></tr>))}</tbody></table>}
-      {p.may_contribute && <div className="toolbar small">
+      {p.may_manage && <div className="toolbar small">
         <input value={d.name} placeholder="A new milestone" onChange={(e) => setD({ ...d, name: e.target.value })} aria-label="Milestone name" />
         <input type="date" value={d.due_on} onChange={(e) => setD({ ...d, due_on: e.target.value })} aria-label="Milestone date" />
         <select value={d.phase} onChange={(e) => setD({ ...d, phase: e.target.value })} aria-label="Milestone phase"><option value="">no phase</option>
@@ -164,7 +164,7 @@ function Status({ p, plan, onSaved, onError }) {
   return (
     <section className="ba-box">
       <h4>Status</h4>
-      {p.may_contribute && <div className="small">
+      {p.may_manage && <div className="small">
         <select value={d.rag} onChange={(e) => setD({ ...d, rag: e.target.value })} aria-label="Status"><option value="green">Green</option><option value="amber">Amber</option><option value="red">Red</option></select>{" "}
         <input value={d.summary} placeholder="How the project stands" onChange={(e) => setD({ ...d, summary: e.target.value })} aria-label="Status summary" size={50} />{" "}
         <input value={d.next_steps} placeholder="Next steps" onChange={(e) => setD({ ...d, next_steps: e.target.value })} aria-label="Next steps" size={30} />{" "}

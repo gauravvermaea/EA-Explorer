@@ -420,6 +420,9 @@ const TILES = [
   { id: "dr", guides: ["backups-and-dr.md", "catastrophe", "rebuild", "dr-site", "switch-to-dr", "dns", "pairings"], title: "Disaster recovery", blurb: "Test DR with the automated drill, make a DR pack to keep safe, or rebuild EA Explorer on a new machine from a pack.", tabs: ["drill", "drpack", "recover"] },
   { id: "upgrade", guides: ["upgrades", "release-packs", "move"], title: "Upgrade", blurb: "One release up, the safe way: a DR copy made and tested first, then the upgrade and its database scripts, then a test of the upgraded installation. One release at a time, from 14.8.0. No internet? A release pack, made where there is internet, installs or upgrades where there is none.", tabs: ["upgrade"] },
   { id: "cloud", guides: ["cloud.md"], title: "AWS and Azure", blurb: "EA Explorer in AWS (ECS on Fargate) or Azure (Container Apps) as native containers, no servers: the managed database and file storage, your domain with the cloud's certificate, backups, tests and upgrades from your command line.", tabs: ["cloud"] },
+  // every eax command on one sheet, a PDF in the code repository (owner, 19 Dec 2026, 07:36 and 07:37: "In deploy it should be
+  // one of the cards"; D1245): a card that opens it, no wizard
+  { id: "cheatsheet", href: "https://github.com/gauravvermaea/EA-Explorer/blob/main/COMMON-COMMANDS.pdf", title: "Common commands (PDF)", blurb: "Every eax command on one sheet: what it does and two or three examples each, plus the recipes for a DR copy, DNS and certificates. Opens the PDF.", tabs: [] },
   { id: "commands", guides: ["passwords.md", "forgotten", "db-checks", "security"], title: "Commands", blurb: "The everyday admin commands: status, the passwords, someone locked out, maintenance, restarting, updating.", tabs: ["admin"] },
   { id: "jenkins", guides: ["jenkins.md", "jenkins"], title: "Jenkins", blurb: "Start Jenkins and open it in your browser: every eax command as a pipeline, with a history of each run.", tabs: ["jenkins"] },
   { id: "console", title: "Docker console", blurb: "Sign in to the machine and look at the containers: their state, one container's log, restart one, open a shell in one or in the database.", tabs: ["console", "shell"] },
@@ -513,7 +516,9 @@ function render() {
   window.scrollTo(0, 0);
   if (!tile) {
     $("#main").innerHTML = `<h2>What do you want to do?</h2><p class="lead">Pick one: a few questions, then a script made for your case.</p>
-      <div class="tiles">${TILES.filter((t) => !(IN_APP && t.web)).map((t, i) => `<button class="tile${i === 0 ? " first" : ""}" data-tile="${t.id}">${t.tag ? `<em class="tag">${esc(t.tag)}</em>` : ""}<b>${esc(t.title)}</b><span>${esc(t.blurb)}</span></button>`).join("")}</div>`;
+      <div class="tiles">${TILES.filter((t) => !(IN_APP && t.web)).map((t, i) => t.href
+        ? `<a class="tile" href="${esc(t.href)}" target="_blank" rel="noopener">${t.tag ? `<em class="tag">${esc(t.tag)}</em>` : ""}<b>${esc(t.title)} ↗</b><span>${esc(t.blurb)}</span></a>`
+        : `<button class="tile${i === 0 ? " first" : ""}" data-tile="${t.id}">${t.tag ? `<em class="tag">${esc(t.tag)}</em>` : ""}<b>${esc(t.title)}</b><span>${esc(t.blurb)}</span></button>`).join("")}</div>`;
     $("#main").querySelectorAll("[data-tile]").forEach((b) => b.onclick = () => {
       tile = b.dataset.tile; const t = TILES.find((x) => x.id === tile);
       tab = t.tabs.length === 1 ? TAB(t.tabs[0]) : null; step = 0; render();
