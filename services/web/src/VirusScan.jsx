@@ -12,5 +12,5 @@ export function ScannedMark({ by, at }) {
 export function VirusScanOff({ scan }) {
   if (!scan || scan.on) return null;
   return <p className="small status warn virus-scan-off">⚠ Virus scanning is switched off: uploaded files are not checked for
-    viruses. An IT Admin switches it on under System Admin › Services › Virus scan.</p>;
+    viruses. An IT Admin switches it on under System Admin › Settings › Antivirus.</p>;
 }

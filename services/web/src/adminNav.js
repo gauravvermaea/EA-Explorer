@@ -38,6 +38,9 @@ export const ADMIN_GROUPS = [
     { key: "licences", label: "Licences", ok: any, roles: null },
     // Documents' OCR: on or off, its window and its progress (owner, 23 Nov 2026, 22:53: "Create a new tab", D903)
     { key: "documents", label: "Documents", ok: () => ops() || can("settings.manage"), roles: IT },
+    // virus scanning: on or off, ClamAV's state, what happens while it does not answer, what it found (owner, 18 Dec
+    // 2026, 22:08: "antivurus need its own tab", D1242)
+    { key: "antivirus", label: "Antivirus", ok: () => ops() || can("settings.manage"), roles: IT },
   ] },
   { key: "access", label: "People and access", icon: "⚿", pages: [
     { key: "users", label: "Users and roles", ok: () => can("users.read"), roles: ["user-admin", "super-admin"],

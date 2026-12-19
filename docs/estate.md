@@ -21,6 +21,7 @@ in draw.io); System Admin › Estate draws them for the running installation.
 | Keycloak | sign-in and the global roles | Platform |
 | Reports (Superset) | dashboards and charts on the report views | Platform |
 | Documents (Mayan) | project documents and files | Platform |
+| Virus scan (ClamAV) | every uploaded file checked for viruses before it is kept; off by default (D1236) | Platform |
 | Operations helper | backups, restores, updates, logs, the Command centre, the self-test | Operations |
 | Backup service | dumps and restores every database and file set | Operations |
 | Test runner | the self-test: API, browser, database, security, backups | Operations |
@@ -68,6 +69,7 @@ in draw.io); System Admin › Estate draws them for the running installation.
 | Test runner | Code scan (SonarQube) | reads the issues |
 | Front door (nginx) | Files and folders | web log (R5.6) |
 | Operations helper | Files and folders | container logs |
+| API and job runner | Virus scan (ClamAV) | uploads checked (clamd) |
 
 ## Physical: the containers
 
@@ -86,9 +88,10 @@ in draw.io); System Admin › Estate draws them for the running installation.
 | sonar-scanner (on demand) | `sonarsource/sonar-scanner-cli:latest` | backend | - | . → /usr/src, eax-sonar-cache → /opt/sonar-scanner/.sonar/cache |
 | testrunner-service (on demand) | `eaexplorer/testrunner:dev` | frontend, backend | - | - |
 | ops | `eaexplorer/ops:dev` | backend, terminal | - | /var/run/docker.sock → /var/run/docker.sock, ./work → /eax-work, ./persist → /eax-persist, ./logs → /eax-logs, ./work/backups → /backups, ./docker-compose.yml → /eax-repo/docker-compose.yml, ./deploy → /eax-repo/deploy, ./eaxcli → /eax-repo/eaxcli, ./services/api/version.toml → /eax-repo/services/api/version.toml |
-| db | `postgres:17-alpine` | backend | - | eax-pgdata → /var/lib/postgresql/data, ./deploy/postgres/initdb → /docker-entrypoint-initdb.d |
+| db | `postgres:17-alpine` | backend | - | eax-pgdata → /var/lib/postgresql/data, ./deploy/postgres/initdb → /docker-entrypoint-initdb.d, ./deploy/postgres/start → /eax-pg-start, ./work/db → /eax-db |
 | dms-broker | `valkey/valkey:8-alpine` | backend | - | - |
 | keycloak | `quay.io/keycloak/keycloak:26.0` | frontend, backend | - | eax-kc-import → /opt/keycloak/data/import, ./deploy/secrets → /eax-secrets |
+| clamav | `clamav/clamav:stable` | backend, frontend | - | eax-clamav → /var/lib/clamav |
 | drawio | `eaexplorer/drawio:dev` | frontend | - | - |
 | reports-init (runs once at start) | `eaexplorer/superset:dev` | backend | - | ./deploy/superset → /app/eax, eax-rendered → /rendered, eax-superset-home → /app/superset_home |
 | reports | `eaexplorer/superset:dev` | frontend, backend | - | ./deploy/superset → /app/eax, eax-rendered → /rendered, eax-superset-home → /app/superset_home |

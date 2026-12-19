@@ -20,6 +20,7 @@ export const LITE_FROZEN_ADMIN = [
   "hosts", "mounts", "databases", "db-maintenance", "persist", "scaling",   // running the platform (SQL is kept)
   "disaster-recovery", "pairings",                                 // DR and site pairing
   "setup", "self-test", "jenkins",                                 // deploying, self-test and its runner
+  "antivirus",                                                     // the computer's own antivirus checks files (D1236, D1242)
 ];
 
 // System Admin pages the Lab also does not offer: backups and restores, updates and upgrades (D1171)

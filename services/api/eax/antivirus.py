@@ -98,7 +98,7 @@ def status(connect=socket.create_connection) -> dict:
     if not on():
         return {"on": False, "answering": False, "engine": "",
                 "warning": "Virus scanning is switched off: uploaded files are not checked for viruses (System Admin › "
-                           "Services › Virus scan)."}
+                           "Settings › Antivirus)."}
     got = engine(connect)
     down = ("uploads are refused until it does" if when_down() == "refuse" else
             "files are kept unchecked, without the mark, until it does")
@@ -120,7 +120,7 @@ def scan(content: bytes, name: str = "", connect=socket.create_connection) -> di
     except OSError as exc:
         if when_down() == "refuse":
             raise EditError("Virus scanning is on but ClamAV is not answering, so the file was not kept: try again in a "
-                            "minute (it may be loading its signatures), or ask an IT Admin (System Admin › Services).",
+                            "minute (it may be loading its signatures), or ask an IT Admin (System Admin › Settings › Antivirus).",
                             503) from exc
         log.warning("ClamAV is not answering: %s kept unchecked (antivirus_unavailable is keep)", name)
         return {"scanned": False, "sha256": sha, "why": "ClamAV is not answering: kept unchecked"}
@@ -165,6 +165,24 @@ def record(document_id, name: str, result: dict) -> None:
                   "clean" if result.get("scanned") else "not scanned", "", result.get("engine") or "")
     except Exception:  # noqa: BLE001
         log.warning("the scan of %s was not recorded", name)
+
+
+def summary(conn) -> dict:
+    """What the Antivirus tab shows (D1242; owner, 18 Dec 2026, 22:08: "antivurus need its own tab"): the switch and
+    ClamAV's state, the setting for while it does not answer, how many files were scanned clean, kept unchecked and refused
+    with a virus, when the last was scanned, and the newest viruses found (the file's name, the virus, when; never the
+    file itself, which was not kept)."""
+    from sqlalchemy import text
+    out = {**status(), "used": services.used("antivirus"), "when_down": when_down()}
+    counts = {"clean": 0, "not scanned": 0, "infected": 0}
+    for r in conn.execute(text("SELECT result, count(*) AS n FROM core.file_scans GROUP BY result")).mappings():
+        counts[r["result"]] = int(r["n"])
+    out["counts"] = {"clean": counts["clean"], "unchecked": counts["not scanned"], "infected": counts["infected"]}
+    out["last_scan_at"] = conn.execute(text("SELECT max(scanned_at) FROM core.file_scans WHERE result <> 'not scanned'")).scalar()
+    out["found"] = [dict(r) for r in conn.execute(text(
+        """SELECT file_name, virus, scanned_at FROM core.file_scans WHERE result = 'infected'
+           ORDER BY id DESC LIMIT 20""")).mappings()]
+    return out
 
 
 MARK_SQL = """(SELECT CASE WHEN s.result = 'clean' THEN s.engine END FROM core.file_scans s

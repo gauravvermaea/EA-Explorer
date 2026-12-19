@@ -307,11 +307,26 @@ $Services = [ordered]@{
     "backups"    = @("EAX_SERVICE_BACKUPS", @("backup"))
     "library"    = @("EAX_SERVICE_LIBRARY", @("library"))
     "views"      = @("EAX_SERVICE_VIEWS", @("views"))
+    "antivirus"  = @("EAX_SERVICE_ANTIVIRUS", @("clamav"))      # virus scanning (D1236, D1241)
 }
+# virus scanning: off on a laptop unless switched on, and not part of Lite or the Lab at all (D1236; as
+# eaxcli/stack.py and services/api/eax/services.py; owner, 18 Dec 2026, 21:14: "why is clamav up by default?", D1241)
+$OffByDefault = @{ "antivirus" = @("laptop") }
+$NotIn = @{ "antivirus" = @("lite") }
+function Get-Kind { return (Get-Setting "EAX_DEPLOYMENT" "laptop").ToLower() }
+function Test-ServiceUsed([string]$Name) { return -not ($NotIn.ContainsKey($Name) -and (Get-Kind) -in $NotIn[$Name]) }
 function Test-ServiceOn([string]$Name) {
-    $default = if ($Name -eq "mcp") { Get-Setting "EAX_MCP_ENABLED" "on" } else { "on" }
+    if (-not (Test-ServiceUsed $Name)) { return $false }
+    $default = if ($Name -eq "mcp") { Get-Setting "EAX_MCP_ENABLED" "on" }
+               elseif ($OffByDefault.ContainsKey($Name) -and (Get-Kind) -in $OffByDefault[$Name]) { "off" } else { "on" }
     $v = (Get-Setting $Services[$Name][0] $default).ToLower()
     return -not ($v -in @("off", "false", "0", "no", "disabled"))
+}
+# the containers this kind of installation does not have at all: never made, started or pulled (D1236, D1241)
+function Get-UnusedContainers {
+    $unused = @()
+    foreach ($n in $Services.Keys) { if (-not (Test-ServiceUsed $n)) { $unused += $Services[$n][1] } }
+    return $unused
 }
 # work\services.env: the switches only (no secrets), read by the api container
 function Write-ServicesFile {
@@ -322,7 +337,9 @@ function Write-ServicesFile {
 # compose services of the switched-off optional services (not the api, which stays on)
 function Get-OffContainers {
     $off = @()
-    foreach ($n in $Services.Keys) { if (-not (Test-ServiceOn $n) -and $Services[$n][1][0] -ne "api") { $off += $Services[$n][1] } }
+    foreach ($n in $Services.Keys) {
+        if ((Test-ServiceUsed $n) -and -not (Test-ServiceOn $n) -and $Services[$n][1][0] -ne "api") { $off += $Services[$n][1] }
+    }
     return $off
 }
 # up (all services): starts everything but the switched-off services; those are created, not started, so the
@@ -361,7 +378,8 @@ function Get-Tiers {
     if ($all.Count -eq 0) {   # not known: the core still starts; the rest is said not started (Invoke-Later), never skipped silently
         return @{ First = @($CoreServices); Later = @(); Off = @(); Unknown = $true }
     }
-    $on = @($all | Where-Object { $_ -notin $off })
+    $unused = @(Get-UnusedContainers)
+    $on = @($all | Where-Object { $_ -notin $off -and $_ -notin $unused })
     return @{ First = @($on | Where-Object { $_ -in $CoreServices }); Later = @($on | Where-Object { $_ -notin $CoreServices }); Off = $off; Unknown = $false }
 }
 # one look at the containers failed because Windows could not start docker.exe (out of memory: "The paging file is too
@@ -440,7 +458,11 @@ function Invoke-Up([string[]]$Names, [switch]$NoThrow) {
         if ($LASTEXITCODE -ne 0) { if ($NoThrow) { return 1 }; throw "Not every image could be pulled (see above)." }
     } elseif ($env:EAX_BUILD_PULL -eq "1") {   # a clean rebuild: fresh base images, with their fixes (R3.12, D673)
         Write-Log "Fetching the current base images and building on them (a clean rebuild)..." "Cyan"
-        Invoke-Compose @("pull", "--ignore-buildable", "--quiet") -NoThrow | Out-Null
+        $unused = @(Get-UnusedContainers)
+        if ($unused.Count -gt 0) {   # not ClamAV's image in Lite or the Lab (D1241)
+            $wanted = @(Get-ServiceNames | Where-Object { $_ -notin $unused })
+            Invoke-Compose (@("pull", "--ignore-buildable", "--quiet") + $wanted) -NoThrow | Out-Null
+        } else { Invoke-Compose @("pull", "--ignore-buildable", "--quiet") -NoThrow | Out-Null }
         # --no-cache too (D951): an unchanged base image kept the Debian fixes' layer built before, without newer fixes
         $code = Invoke-Compose @("build", "--pull", "--no-cache") -NoThrow:$NoThrow
         if ($code -ne 0) { return $code }
@@ -550,6 +572,7 @@ function Show-Services {
 function Set-Service([string]$Name, [string]$Value) {
     if (-not $Services.Contains($Name)) { throw "Unknown service '$Name'. One of: $($Services.Keys -join ', ')" }
     if ($Value -notin @("on", "off")) { throw "Say on or off: .\eax service $Name on" }
+    if (-not (Test-ServiceUsed $Name)) { throw "This kind of installation ($(Get-Kind)) has no $Name (D1236): your own computer's antivirus checks files here." }
     $history = Join-Path $WorkDir "config-history"
     New-Item -ItemType Directory -Force -Path $history | Out-Null
     $copy = "eaexplorer.env.$((Get-Date).ToUniversalTime().ToString('yyyyMMdd-HHmmss')).$($env:USERNAME -replace '[^A-Za-z0-9_.-]', '-').$Name-$Value"

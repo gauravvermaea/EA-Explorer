@@ -40,7 +40,7 @@ STEPS = [
     ("antivirus", "Turn on antivirus: check uploaded files for viruses (ClamAV)", "Off on a laptop unless you choose it. "
      "On: every uploaded file is checked by ClamAV and marked Scanned; a file with a virus is refused and logged. The "
      "first start downloads ClamAV's virus list in the background (a few minutes); uploads keep working meanwhile.",
-     "#/admin/system"),
+     "#/admin/antivirus"),
     ("backups", "When backups run", "The infrastructure and application backups, and how many are kept.", "#/admin/backups"),
     # the owner, 18 Nov 2026, 10:21: "The user needs to be able to enable the key rotation and all these schedules as one
     # of the initial configuration tasks": what can take EA Explorer down for a moment is off until chosen here

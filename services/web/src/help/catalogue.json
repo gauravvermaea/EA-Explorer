@@ -447,6 +447,15 @@
       "Open, download or add documents."
     ]
   },
+  "tab:Antivirus": {
+    "what": "Virus scanning of every uploaded file with ClamAV: on or off, whether ClamAV is answering, what happens to an upload while it is not, and what it has found.",
+    "how": [
+      "Switch Check uploads for viruses on or off (Super Admins). On a laptop it is off unless you switch it on; ClamAV uses about 1 to 1.5 GB of memory.",
+      "The first start downloads ClamAV's virus list in the background (a few minutes); uploads keep working meanwhile, without the Scanned mark.",
+      "Choose what happens to an upload while ClamAV is not answering: kept unchecked (the default) or refused.",
+      "Read how many files were scanned clean, kept unchecked and refused, and the newest viruses found (each is also in the audit trail)."
+    ]
+  },
   "tab:ER diagram": {
     "what": "The metamodel as an entity-relationship diagram: types and the relationships allowed between them.",
     "how": [
@@ -867,6 +876,7 @@
   "button:Plan the sprint": "Starts the next sprint with the items, phases and accepter chosen. Only one sprint is open at a time: review it before planning the next.",
   "button:Record the review": "Records each item of the sprint as accepted, or sends it back to the backlog. Every item needs a decision; when the accepter is a member of the project, only they or a project admin record it.",
   "button:Take into the backlog": "Adds the ticked requirements, epics and features from the project's models to the backlog.",
+  "field:While ClamAV is not answering": "What happens to an upload while virus scanning is on but ClamAV is not answering (starting, or loading its virus list): kept unchecked, without the Scanned mark (the default), or refused until it answers.",
   "field:Add an item by its title": "A backlog item that is not in a model: a piece of architecture work by its title.",
   "field:Who accepts its deliverables": "Named for each sprint: a member's username (then only they, or a project admin, record the review) or the name of someone outside the application.",
   "field:a member's username, or a name": "Who accepts the sprint's deliverables: a member's username, or a person's name.",

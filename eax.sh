@@ -357,20 +357,29 @@ run_compose() {
 }
 
 # ------------------------------------------------------------------ optional services (D191)
-SERVICE_NAMES="reports documents drawio mcp change_log backups library views"
+SERVICE_NAMES="reports documents drawio mcp change_log backups library views antivirus"
 service_setting() {
   case "$1" in reports) echo EAX_SERVICE_REPORTS ;; documents) echo EAX_SERVICE_DOCUMENTS ;; drawio) echo EAX_SERVICE_DRAWIO ;;
     mcp) echo EAX_SERVICE_MCP ;; change_log) echo EAX_SERVICE_CHANGE_LOG ;; backups) echo EAX_SERVICE_BACKUPS ;;
-    library) echo EAX_SERVICE_LIBRARY ;; views) echo EAX_SERVICE_VIEWS ;; *) return 1 ;; esac
+    library) echo EAX_SERVICE_LIBRARY ;; views) echo EAX_SERVICE_VIEWS ;; antivirus) echo EAX_SERVICE_ANTIVIRUS ;; *) return 1 ;; esac
+}
+# virus scanning: off on a laptop unless switched on, not part of Lite or the Lab at all (D1236, D1241)
+service_used() { [ "$1" != antivirus ] || [ "$(kind | tr '[:upper:]' '[:lower:]')" != lite ]; }
+unused_containers() {
+  local n out=""
+  for n in $SERVICE_NAMES; do service_used "$n" || out="$out $(service_containers "$n")"; done
+  echo "$out"
 }
 # compose services in start order (mcp and change_log run inside the api container)
 service_containers() {
   case "$1" in reports) echo "reports-init reports" ;; documents) echo "dms-broker dms" ;; drawio) echo drawio ;;
-    mcp|change_log) echo api ;; backups) echo backup ;; library) echo library ;; views) echo views ;; esac
+    mcp|change_log) echo api ;; backups) echo backup ;; library) echo library ;; views) echo views ;; antivirus) echo clamav ;; esac
 }
 service_on() {
   local d=on v
+  service_used "$1" || return 1
   [ "$1" = mcp ] && d=$(setting EAX_MCP_ENABLED on)
+  [ "$1" = antivirus ] && [ "$(kind | tr '[:upper:]' '[:lower:]')" = laptop ] && d=off
   v=$(setting "$(service_setting "$1")" "$d" | tr '[:upper:]' '[:lower:]')
   case "$v" in off|false|0|no|disabled) return 1 ;; *) return 0 ;; esac
 }
@@ -386,6 +395,7 @@ off_containers() {
   local n out=""
   for n in $SERVICE_NAMES; do
     service_on "$n" && continue
+    service_used "$n" || continue
     [ "$(service_containers "$n")" = api ] && continue
     out="$out $(service_containers "$n")"
   done
@@ -407,9 +417,10 @@ api_servers() {
 CORE_SERVICES="db setup proxy web keycloak api"
 tiers() {  # sets FIRST, LATER and OFF
   local s
+  local unused; unused=$(unused_containers)
   OFF=$(off_containers); FIRST=""; LATER=""
   for s in $(compose config --services); do
-    case " $OFF " in *" $s "*) continue ;; esac
+    case " $OFF $unused " in *" $s "*) continue ;; esac
     case " $CORE_SERVICES " in *" $s "*) FIRST="$FIRST $s" ;; *) LATER="$LATER $s" ;; esac
   done
 }
@@ -493,7 +504,14 @@ up_services() {
     "$BASH" ./eaxpy.sh images pull $([ "${EAX_BUILD_PULL:-}" = 1 ] || echo --missing) || return 1
   elif [ "${EAX_BUILD_PULL:-}" = 1 ]; then   # a clean rebuild: fresh base images, with their fixes (R3.12, D673)
     echo "Fetching the current base images and building on them (a clean rebuild)..."
-    compose pull --ignore-buildable --quiet || true
+    if [ -n "$(unused_containers | tr -d ' ')" ]; then   # not ClamAV's image in Lite or the Lab (D1241)
+      local unused wanted="" s; unused=$(unused_containers)
+      for s in $(compose config --services); do case " $unused " in *" $s "*) ;; *) wanted="$wanted $s" ;; esac; done
+      # shellcheck disable=SC2086
+      compose pull --ignore-buildable --quiet $wanted || true
+    else
+      compose pull --ignore-buildable --quiet || true
+    fi
     # --no-cache too (D951): an unchanged base image kept the Debian fixes' layer built before, without newer fixes
     compose build --pull --no-cache || return 1
   fi
@@ -537,6 +555,7 @@ set_service() {
   local n="${1:-}" v="${2:-}" key copy
   key=$(service_setting "$n") || { err "unknown service '$n'. One of: $SERVICE_NAMES"; exit 1; }
   case "$v" in on|off) ;; *) err "say on or off: ./eax.sh service $n on"; exit 1 ;; esac
+  service_used "$n" || { err "this kind of installation ($(kind)) has no $n (D1236): your own computer's antivirus checks files here"; exit 1; }
   mkdir -p "$WORK_DIR/config-history"
   copy="eaexplorer.env.$(date -u +%Y%m%d-%H%M%S).$(echo "${USER:-eax}" | tr -c 'A-Za-z0-9_.\n-' '-').$n-$v"
   cp -p "$ENV_FILE" "$WORK_DIR/config-history/$copy"

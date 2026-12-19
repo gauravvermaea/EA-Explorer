@@ -613,6 +613,23 @@ class Antivirus(MethodView):
         return antivirus.status()
 
 
+@blp.route("/admin/antivirus")
+class AntivirusAdmin(MethodView):
+    """/api/v1/admin/antivirus: GET what System admin › Settings › Antivirus shows (IT and Super Admins, D1242): on or
+    off, ClamAV answering and its version, the setting for while it does not answer, the files scanned clean, kept
+    unchecked and refused, and the newest viruses found. The switch is PUT /api/v1/admin/services/antivirus, the setting
+    PUT /api/v1/admin/settings {antivirus_unavailable}."""
+    @blp.doc(security=SECURITY)
+    @blp.response(200, Free)
+    @require_auth("system.operate")
+    def get(self):
+        """What the Antivirus tab shows (IT and Super Admins): the switch, ClamAV's state, the setting, the counts and the
+        newest viruses found"""
+        from .. import antivirus
+        with get_engine().connect() as conn:
+            return antivirus.summary(conn)
+
+
 @blp.route("/admin/services/health")
 class ServicesHealth(MethodView):
     """/api/v1/admin/services/health: GET each service's health now (IT and Super Admins): its health check with the
