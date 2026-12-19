@@ -403,6 +403,23 @@
     "versions/0146_release_19_0_1.py": "7f5a0d9ce9a4a4677474b624c75bf065c06162fe0da431057a37d9308a7c6fed",
     "sql/0146_release_19_0_1.sql": "057d477131b3239674e5ca060b2f4f6d6cf6e247c45dd9b4d6e0e50e5109475e"
    }
+  },
+  {
+   "version": "19.5.0",
+   "from": "19.0.1",
+   "head": "0151_release_19_5_0",
+   "files": {
+    "versions/0147_release_19_0_2.py": "02712fb92eb6e621d8345a3357e9de47f45196ea829dee3570726cbd6295966b",
+    "versions/0148_release_19_5_0.py": "95f68ad3a9a654ef8c9fe269c7d2b1dddfc5fd5ca02f0e970835fb996aeaadec",
+    "versions/0149_virus_scans.py": "8b8b3ffd22d838eee068ea40426a91b7f0af8b2f163a384ebc8ad4c19c62f845",
+    "versions/0150_r19_7_roles.py": "f443df03a63bde07d505d2aceaffd252a3cb3ab2a774b3b8fb9a0c57dae7bedc",
+    "versions/0151_release_19_5_0.py": "8a3e957efea8846976449c95828fa9008d819156f632fc53efab341dc6ac1d2f",
+    "sql/0147_release_19_0_2.sql": "bed94c74791f8b6b40c1e2a54f2a72bcc66f27f7263ec666f54e999e0894ae00",
+    "sql/0148_release_19_5_0.sql": "f1323c780e1b58e62b74ce06fa8ba3f037a02e21e919aae80f2cd8d3d8aa0884",
+    "sql/0149_virus_scans.sql": "e751a09c484fbd518b7548fa048cb5d0ea9214476eb2871f9dc90c23c24b8e65",
+    "sql/0150_r19_7_roles.sql": "f9b612828ad5412f5d24b1f25b51c8fa0a52af97185eff3ce3198e45ee4f6995",
+    "sql/0151_release_19_5_0.sql": "71f6e62785d5e5e4b900a13632d737f88ec7b0139abb4e681269c1fdd822c70a"
+   }
   }
  ]
 }
