@@ -64,6 +64,7 @@ from __future__ import annotations
 
 import json
 import os
+import re
 import shutil
 import stat
 import sys
@@ -73,7 +74,7 @@ from pathlib import Path
 from . import releases as R
 from .command_tests import launcher
 from .core import ROOT, WORK, say, version
-from .release_test import Test, _last, basic_command, start_again
+from .release_test import WARN, Test, _last, basic_command, start_again
 
 PROJECT = "eaexplorer-upgrade-test"
 MARK = ".eax-upgrade-test"
@@ -212,7 +213,8 @@ def to_code(t: Test, label: str, cur: str, env: dict) -> bool:
     (f / "work" / "updates" / "installed.json").write_text(json.dumps({"version": version(), "channel": "code"}),
                                                            encoding="utf-8")
     code, out = t.sh("the smoke test there", [*there_eax(f), "test", "smoke"], cwd=f, env=env, seconds=3600)
-    return bool(t.rec(f"{label}: the smoke test on {code_label()}", code == 0, _last(out)))
+    t.rec(f"{label}: the smoke test on {code_label()}", code == 0, _last(out))
+    return True          # upgraded and started: the checks after still run when only the smoke test failed (D1249)
 
 
 def leftover(folder: Path) -> bool:
@@ -475,8 +477,15 @@ def install(t: Test, frm: str, env: dict, label: str = "2") -> bool:
     if not runner_for(t, frm, label):
         return False
     code, out = t.sh("the basic install of the release before", basic_command(f), cwd=f, env=env, seconds=2 * 3600)
-    if not t.rec(f"{label} {frm} installed by the basic install (silent), its smoke test passed",
-                 code == 0 and "READY: the smoke test passed" in out, _last(out)):
+    name = f"{label} {frm} installed by the basic install (silent), its smoke test passed"
+    if "READY, but the smoke test failed" in out:
+        # installed and started, only its own smoke test failed: a warning, and the path goes on (D1249; owner, 19 Dec
+        # 2026, 10:10: "if upgrade tests fail due to smoke test failing the next upgrade should still be done"); its
+        # reports kept now, before anything after changes them (D1248)
+        where = keep_reports(t, f"{label} {frm} install")
+        t.rec(name, WARN, f"installed and started, but {frm}'s own smoke test failed: a warning, the path goes on"
+                          + (f"; its reports: {where.name}" if where else ""))
+    elif not t.rec(name, code == 0 and "READY: the smoke test passed" in out, _last(out)):
         return False
     set_setting(f / "work" / "eaexplorer.env", "EAX_UPDATE_RC", "on")          # the candidate is a pre-release
     return True
@@ -522,7 +531,10 @@ def step_up(t: Test, cur: str, nxt: str, env: dict) -> tuple[int, str]:
     if needs_bootstrap(cur):
         code, out = dr_check(t, cur, env)
         if code != 0:
-            return code, f"the DR check on {cur} failed, so nothing was upgraded: {_last(out)}"
+            # the DR check is a smoke test on a copy: when it fails the upgrade still goes on, a warning (D1249)
+            where = keep_reports(t, f"{cur} DR check")
+            t.rec(f"the DR check on {cur} before {cur} -> {nxt}", WARN,
+                  f"failed: a warning, the upgrade goes on (D1249): {_last(out)}" + (f"; its reports: {where.name}" if where else ""))
         code, out = t.sh(f"the upgrade {cur} -> {nxt} (this code's updater, on Windows)",
                          [sys.executable, str(ROOT / "eaxcli" / "hostupdate.py"), "--bootstrap", "--root", str(f),
                           "--to", nxt, "--channel", "rc"], cwd=f, env=env, seconds=4 * 3600)
@@ -533,6 +545,22 @@ def step_up(t: Test, cur: str, nxt: str, env: dict) -> tuple[int, str]:
                                                "--dr-test", "smoke", "--test", "smoke", "--yes"], cwd=f, env=env, seconds=4 * 3600)
 
 
+def went_up(t: Test, name: str, code: int, out: str, nxt: str) -> bool:
+    """One step up recorded. Passed: true. Failed but the installation is on nxt (the upgrade went in; what failed was
+    its smoke test after): a warning, its reports kept, and true, so the path goes on (D1249; owner, 19 Dec 2026, 10:10:
+    "if upgrade tests fail due to smoke test failing the next upgrade should still be done, the 19.01 path that failed
+    should have continued"). Not on nxt: a failure, false (nothing more can be upgraded from there)."""
+    if code == 0:
+        return t.rec(name, True, _last(out))
+    now = installed_there(t.folder)
+    if nxt and now == nxt:
+        where = keep_reports(t, name)
+        t.rec(name, WARN, f"upgraded to {nxt}, but a test after it failed: a warning, the path goes on: {_last(out)}"
+                          + (f"; its reports: {where.name}" if where else ""))
+        return True
+    return t.rec(name, False, _last(out))
+
+
 def knows_latest(t: Test, env: dict) -> bool:
     """Whether the eax installed there has eax upgrade latest (D1194; the releases before it do not)."""
     f = t.folder
@@ -540,9 +568,57 @@ def knows_latest(t: Test, env: dict) -> bool:
     return code == 0 and "upgrade latest" in out
 
 
-def clear(t: Test, env: dict) -> None:
-    """The DR copy and the test's containers and volumes removed (the folder is emptied by the next install)."""
+# what an installation there wrote about itself, kept when one of its steps failed (D1248)
+KEPT = (("work", "tests"), ("work", "updates"), ("logs",))
+
+
+def keep_reports(t: Test, name: str) -> Path | None:
+    """The installation's own reports (work/tests, work/updates, logs) copied into this test's report folder, under
+    there-<name>, before the folder is emptied (D1248; the full test of 19 Dec 2026, 09:52: "19.0.1 installed by the
+    basic install (silent): READY, but the smoke test failed: its report is in ...work/tests", and the next install
+    had emptied that folder before anyone could read it). Never the settings (work/eaexplorer.env holds passwords),
+    never more than KEEP_MB. Returns where they went, or None when there was nothing to keep."""
     f = t.folder
+    if not f.exists() or not getattr(t, "dir", None):
+        return None
+    to = Path(t.dir) / ("there-" + re.sub(r"-{2,}", "-", re.sub(r"[^A-Za-z0-9._-]+", "-", name)).strip("-")[:80])
+    budget = KEEP_MB * 1024 * 1024
+    kept = 0
+    for parts in KEPT:
+        src = f.joinpath(*parts)
+        if not src.is_dir():
+            continue
+        for p in sorted(src.rglob("*")):
+            if not p.is_file() or p.name.endswith(".env"):
+                continue
+            size = p.stat().st_size
+            if kept + size > budget:
+                continue
+            dest = to.joinpath(*parts, p.relative_to(src))
+            try:
+                dest.parent.mkdir(parents=True, exist_ok=True)
+                shutil.copy2(p, dest)
+                kept += size
+            except OSError:
+                continue
+    return to if kept else None
+
+
+KEEP_MB = 200
+
+
+def failed_since(t: Test, start: int) -> bool:
+    """Whether a step recorded since start failed (not a warning or a skip)."""
+    return any((r.get("ok") if isinstance(r, dict) else r[1] if len(r) > 1 else None) is False for r in t.results[start:])
+
+
+def clear(t: Test, env: dict, start: int | None = None, name: str = "") -> None:
+    """The DR copy and the test's containers and volumes removed (the folder is emptied by the next install). With start:
+    when a step recorded since then failed, the installation's own reports are kept first (keep_reports, D1248)."""
+    f = t.folder
+    if start is not None and failed_since(t, start):
+        where = keep_reports(t, name or "upgrade")
+        say(f"  the installation's own reports kept in {where}" if where else "  the installation there wrote no reports")
     if f.exists():
         t.sh("the DR copy removed", [*there_eax(f), "drill", "remove-copy", "eaexplorer-dr"], cwd=f, env=env, seconds=900)
     t.sh("its containers and volumes removed", ["docker", "compose", "-p", PROJECT, "down", "-v", "--remove-orphans"], seconds=900)
@@ -552,6 +628,7 @@ def straight(t: Test, frm: str, to: str, path: list[str]) -> None:
     """Test 1 (D1194): frm installed, content made, upgraded to the latest, the smoke test, the content checked once."""
     env, f = test_env(), t.folder
     tag = f"{frm} straight to {code_label() if to == CODE else to}"
+    start = len(t.results)
     try:
         if not (fresh(t, frm, tag) and install(t, frm, env, tag) and content(t, env, tag)):
             return
@@ -563,7 +640,7 @@ def straight(t: Test, frm: str, to: str, path: list[str]) -> None:
                         return
                     break
                 code, out = step_up(t, cur, nxt, env)
-                if not t.rec(f"{tag}: on the way, {cur} -> {nxt}", code == 0, _last(out)):
+                if not went_up(t, f"{tag}: on the way, {cur} -> {nxt}", code, out, nxt):
                     return
                 cur = installed_there(f) or nxt
             checked(t, f"{tag}: at {code_label()}", frm, version(), env, True)
@@ -571,19 +648,19 @@ def straight(t: Test, frm: str, to: str, path: list[str]) -> None:
         if not needs_bootstrap(frm) and knows_latest(t, env):
             code, out = t.sh("eax upgrade latest", [*there_eax(f), "upgrade", "latest", "--channel", "rc", "--dr-test", "smoke",
                                                     "--test", "smoke", "--yes"], cwd=f, env=env, seconds=len(path) * 4 * 3600)
-            if not t.rec(f"{tag}: eax upgrade latest ({' -> '.join([frm, *path])}), the smoke test after", code == 0, _last(out)):
+            if not went_up(t, f"{tag}: eax upgrade latest ({' -> '.join([frm, *path])}), the smoke test after", code, out, path[-1]):
                 return
         else:
             cur = frm
             for nxt in path:
                 code, out = step_up(t, cur, nxt, env)
-                if not t.rec(f"{tag}: on the way, {cur} -> {nxt} (its eax moves one release at a time, with its smoke test)",
-                             code == 0, _last(out)):
+                if not went_up(t, f"{tag}: on the way, {cur} -> {nxt} (its eax moves one release at a time, with its smoke test)",
+                               code, out, nxt):
                     return
                 cur = installed_there(f) or nxt
         checked(t, f"{tag}: at {to}", frm, to, env, True)
     finally:
-        clear(t, env)
+        clear(t, env, start, tag)
 
 
 def one_at_a_time(t: Test, frm: str, to: str, path: list[str]) -> None:
@@ -591,6 +668,7 @@ def one_at_a_time(t: Test, frm: str, to: str, path: list[str]) -> None:
     and the counts checked; what the releases brought checked at the latest."""
     env = test_env()
     tag = f"{frm} one release at a time to {code_label() if to == CODE else to}"
+    start = len(t.results)
     try:
         if not (fresh(t, frm, tag) and install(t, frm, env, tag) and content(t, env, tag)):
             return
@@ -602,12 +680,12 @@ def one_at_a_time(t: Test, frm: str, to: str, path: list[str]) -> None:
                 checked(t, f"{tag}: at {code_label()}", frm, version(), env, True)
                 return
             code, out = step_up(t, cur, nxt, env)
-            if not t.rec(f"{tag}: {cur} -> {nxt}, the smoke test after", code == 0, _last(out)):
+            if not went_up(t, f"{tag}: {cur} -> {nxt}, the smoke test after", code, out, nxt):
                 return
             checked(t, f"{tag}: at {nxt}", frm, nxt, env, nxt == path[-1])
             cur = nxt
     finally:
-        clear(t, env)
+        clear(t, env, start, tag)
 
 
 def proved(t: Test, frm: str, how: str, route: list[str], fn, *args) -> None:
@@ -618,7 +696,8 @@ def proved(t: Test, frm: str, how: str, route: list[str], fn, *args) -> None:
     fn(*args)
     got = t.results[start:]
     t.upgrades.append({"from": frm, "how": how, "route": " -> ".join(route),
-                       "passed": bool(got) and not any(r["ok"] is False for r in got)})
+                       "passed": bool(got) and not any(r["ok"] is False for r in got),
+                       "warnings": sum(1 for r in got if r["ok"] == WARN)})          # a smoke test that failed (D1249)
 
 
 def run_all(t: Test, starts: list[str], to: str, published: list[dict], also: list[str] | None = None) -> None:
@@ -680,6 +759,7 @@ def run(t: Test, frm: str, to: str, own_ports: bool = True) -> None:
     env = test_env()
     eax = there_eax(f)
     state, before, after = files(f)
+    start = len(t.results)
     try:
         # 2. the release before, installed beside this one
         if not fresh(t, frm):
@@ -698,7 +778,7 @@ def run(t: Test, frm: str, to: str, own_ports: bool = True) -> None:
         if pack is None:
             return
         code, out = step_up(t, frm, to, env)
-        upgraded = t.rec(f"4 eax upgrade {frm} -> {to}: the DR check, the upgrade, the smoke test after", code == 0, _last(out))
+        upgraded = went_up(t, f"4 eax upgrade {frm} -> {to}: the DR check, the upgrade, the smoke test after", code, out, to)
         # 5. checked
         now = installed_there(f)
         t.rec(f"5 the version there is {to}", now == to, f"it is {now or 'unknown'}")
@@ -712,8 +792,8 @@ def run(t: Test, frm: str, to: str, own_ports: bool = True) -> None:
         # 6. back from the DR pack (D1200: there is no other rollback)
         back_from_pack(t, env, pack, frm, state)
     finally:
-        # 7. what it made removed; this installation started again
-        clear(t, env)
+        # 7. what it made removed (its own reports kept first when a step failed); this installation started again
+        clear(t, env, start, f"{frm} to {to}")
         if stopped:
             start_again(t, "7 this installation started again", launcher())
 
@@ -732,11 +812,17 @@ def write_report(t: Test, frm: str, to: str, skipped: str) -> bool:
            f"{'PASSED' if passed else 'FAILED'} in {rep['minutes']} minutes: from {frm} to {to}, in {t.folder}."), "",
           *([f"## The upgrades proved: to {to}, from {', '.join(dict.fromkeys(u['from'] for u in ups))}", "",
              "| From | How | Route | Result |", "|---|---|---|---|",
-             *[f"| {u['from']} | {u['how']} | {u['route']} | {'passed' if u['passed'] else 'FAILED'} |" for u in ups], ""]
+             *[f"| {u['from']} | {u['how']} | {u['route']} | {'passed' if u['passed'] else 'FAILED'}"
+               f"{' (' + str(u['warnings']) + ' warning' + ('s' if u['warnings'] != 1 else '') + ')' if u.get('warnings') else ''} |"
+               for u in ups], ""]
             if ups else []),
           "| Step | Result | Detail |", "|---|---|---|"]
     md += [f"| {r['name']} | {'pass' if r['ok'] is True else 'warn' if r['ok'] == 'warn' else 'skip' if r['ok'] is None else 'FAIL'} | "
            f"{str(r['detail']).replace('|', '/')[:300]} |" for r in t.results]
+    kept = sorted(p.name for p in t.dir.glob("there-*") if p.is_dir())
+    if kept:                                       # an installation's own reports, kept when its step failed (D1248)
+        md += ["", "## The installations' own reports, kept where a step failed", "",
+               *[f"- [{k}]({k}/): its work/tests, work/updates and logs" for k in kept]]
     md += ["", "## The commands run", "", "| What | Exit | Seconds |", "|---|---|---|"]
     md += [f"| {c['what']} | {c['exit']} | {c['seconds']} |" for c in t.commands]
     (t.dir / "report.md").write_text("\n".join(md) + "\n", encoding="utf-8")

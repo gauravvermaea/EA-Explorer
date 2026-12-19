@@ -48,7 +48,9 @@ def test_the_pdf_holds_no_ones_own_folders():
 
 def test_the_readme_links_the_pdf_twice_and_never_the_old_file():
     text = (REPO / "README.md").read_text(encoding="utf-8")
-    assert text.count("[COMMON-COMMANDS.pdf](COMMON-COMMANDS.pdf)") == 2        # the links table and Learn more
+    assert text.count("[COMMON-COMMANDS.pdf](COMMON-COMMANDS.pdf)") == 3        # the links table, Important commands, Learn more
+    important = text[text.index("### Important commands"):text.index("## Learn it")]
+    assert "[COMMON-COMMANDS.pdf](COMMON-COMMANDS.pdf)" in important           # owner, 19 Dec 2026, 09:28 (D1245)
     assert "COMMON-COMMANDS.md" not in text
 
 

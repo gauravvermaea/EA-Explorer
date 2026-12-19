@@ -98,7 +98,8 @@ Everything, area by area: [docs/capabilities.md](docs/capabilities.md), and the
 | `.\eax deploy` | Deploy to another server, or a new machine in the cloud |
 | `.\eax help` | Every command by group; `.\eax help <command>` shows one in full |
 
-Every command and the console: [docs/command-line-and-console.md](docs/command-line-and-console.md).
+Every command and the console: [docs/command-line-and-console.md](docs/command-line-and-console.md). Every command on
+one sheet, with examples and the recipes for a DR copy, DNS and certificates: [COMMON-COMMANDS.pdf](COMMON-COMMANDS.pdf).
 
 ## Learn it
 

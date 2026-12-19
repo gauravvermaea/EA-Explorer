@@ -268,9 +268,11 @@ def test_the_step_up_on_windows_runs_this_codes_updater_then_the_smoke_test(monk
     assert not any("upgrade" in c and "--from" in c for c in seen)
 
 
-def test_the_step_up_on_windows_makes_the_dr_check_first_and_stops_when_it_fails(monkeypatch, tmp_path):
+def test_the_step_up_on_windows_makes_the_dr_check_first_and_goes_on_when_it_fails(monkeypatch, tmp_path):
     """D1200: an older release's own eax upgrade would make the DR check first; its update by this code's updater must
-    too, with the same options (strict, the smoke test on the DR copy, then back)."""
+    too, with the same options (strict, the smoke test on the DR copy, then back). D1249 (owner, 19 Dec 2026, 10:10:
+    "if upgrade tests fail due to smoke test failing the next upgrade should still be done"): a DR check that fails is a
+    warning and the upgrade goes on."""
     t = UT.Test(tmp_path / "f", tmp_path / "rep", True, run=None)
     seen = []
     t.run_ = lambda cmd, cwd, env, seconds: seen.append(cmd) or (0, "ok")
@@ -287,8 +289,9 @@ def test_the_step_up_on_windows_makes_the_dr_check_first_and_stops_when_it_fails
     seen.clear()
     t.run_ = lambda cmd, cwd, env, seconds: seen.append(cmd) or ((1, "copy did not start") if "eax-drill" in " ".join(cmd)
                                                                   else (0, "ok"))
-    code, why = UT.step_up(t, "19.0.0", "19.0.1", {})
-    assert code == 1 and "nothing was upgraded" in why and not any("hostupdate.py" in " ".join(c) for c in seen)
+    code, _why = UT.step_up(t, "19.0.0", "19.0.1", {})
+    assert code == 0 and any("hostupdate.py" in " ".join(c) for c in seen)
+    assert any(r["ok"] == UT.WARN and "the DR check on 19.0.0" in r["name"] for r in t.results)
 
 
 def test_the_upgrade_test_goes_back_only_from_a_dr_pack():
