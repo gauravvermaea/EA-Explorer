@@ -52,6 +52,16 @@
   "check-a-document-out": "https://www.youtube.com/watch?v=YpNER0ajA7Q",
   "check-database-integrity": "https://www.youtube.com/watch?v=VJwDCISC1W4",
   "choose-a-projects-base": "https://www.youtube.com/watch?v=PX4lrqQtwnQ",
+  "choose-the-adm-cycle": "https://www.youtube.com/watch?v=3PK4wRN1igg",
+  "choose-the-stencil": "https://www.youtube.com/watch?v=UquQYp9UUBw",
+  "choose-update-channels": "https://www.youtube.com/watch?v=QBI2hJwZAns",
+  "clear-test-data": "https://www.youtube.com/watch?v=pdfU7cLGFwo",
+  "collect-data-from-people": "https://www.youtube.com/watch?v=xepgH0m_CJ8",
+  "colour-a-view-as-a-heat-map": "https://www.youtube.com/watch?v=87mPLDo-y0o",
+  "comment-on-an-entity": "https://www.youtube.com/watch?v=h1se8S6DlIM",
+  "commit-your-changes": "https://www.youtube.com/watch?v=Lf-at-m_ZCc",
+  "compare-business-scenarios": "https://www.youtube.com/watch?v=gsWPidxt5fM",
+  "compare-two-models": "https://www.youtube.com/watch?v=GymmZYA48rI",
   "try-ea-explorer-in-the-lab": "https://www.youtube.com/watch?v=lZHBs1GXwKI"
  },
  "guides": {
@@ -712,6 +722,56 @@
    "title": "How do I choose a project's base",
    "url": "https://www.youtube.com/watch?v=PX4lrqQtwnQ",
    "id": "PX4lrqQtwnQ"
+  },
+  "choose-the-adm-cycle": {
+   "title": "How do I choose the project's ADM cycle",
+   "url": "https://www.youtube.com/watch?v=3PK4wRN1igg",
+   "id": "3PK4wRN1igg"
+  },
+  "choose-the-stencil": {
+   "title": "How do I choose the shapes on the stencil",
+   "url": "https://www.youtube.com/watch?v=UquQYp9UUBw",
+   "id": "UquQYp9UUBw"
+  },
+  "choose-update-channels": {
+   "title": "How do I choose where releases come from",
+   "url": "https://www.youtube.com/watch?v=QBI2hJwZAns",
+   "id": "QBI2hJwZAns"
+  },
+  "clear-test-data": {
+   "title": "How do I clear the self-test's data",
+   "url": "https://www.youtube.com/watch?v=pdfU7cLGFwo",
+   "id": "pdfU7cLGFwo"
+  },
+  "collect-data-from-people": {
+   "title": "How do I collect data from people",
+   "url": "https://www.youtube.com/watch?v=xepgH0m_CJ8",
+   "id": "xepgH0m_CJ8"
+  },
+  "colour-a-view-as-a-heat-map": {
+   "title": "How do I colour a view as a heat map",
+   "url": "https://www.youtube.com/watch?v=87mPLDo-y0o",
+   "id": "87mPLDo-y0o"
+  },
+  "comment-on-an-entity": {
+   "title": "How do I comment on an entity",
+   "url": "https://www.youtube.com/watch?v=h1se8S6DlIM",
+   "id": "h1se8S6DlIM"
+  },
+  "commit-your-changes": {
+   "title": "How do I commit your changes",
+   "url": "https://www.youtube.com/watch?v=Lf-at-m_ZCc",
+   "id": "Lf-at-m_ZCc"
+  },
+  "compare-business-scenarios": {
+   "title": "How do I compare business scenarios",
+   "url": "https://www.youtube.com/watch?v=gsWPidxt5fM",
+   "id": "gsWPidxt5fM"
+  },
+  "compare-two-models": {
+   "title": "How do I compare two models or two moments",
+   "url": "https://www.youtube.com/watch?v=GymmZYA48rI",
+   "id": "GymmZYA48rI"
   },
   "try-ea-explorer-in-the-lab": {
    "title": "How do I try EA Explorer in the Lab",
