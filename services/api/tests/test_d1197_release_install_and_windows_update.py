@@ -306,6 +306,8 @@ def test_the_upgrade_test_goes_back_only_from_a_dr_pack():
     for name in ("eaxcli/upgrade_test.py", "eaxcli/lifecycle_test.py"):
         src = _text(name)
         assert '"rollback"' not in src and "eax rollback --yes" not in src, name
+    # the way back is proved by the lifecycle test (L2, L4), no longer by the upgrade test too (D1260)
     src = _text("eaxcli/upgrade_test.py")
-    assert src.index("pack = way_back(t, env)") < src.index("code, out = step_up(t, frm, to, env)") < \
-        src.index("back_from_pack(t, env, pack, frm, state)")
+    assert "way_back(" not in src and "back_from_pack(" not in src
+    life = _text("eaxcli/lifecycle_test.py")
+    assert "dr-pack" in life and "eax-dr" in life

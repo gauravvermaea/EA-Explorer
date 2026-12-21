@@ -197,8 +197,9 @@ def test_the_upgrade_test_runs_every_step_and_starts_this_installation_again(mon
     words = [" ".join(c) for c in seen]
     order = [next(i for i, w in enumerate(words) if k in w) for k in
              ("git clone", "eax stop", "--silent", "drill content ", "upgrade --from 14.8.0 --to 15.0.0-rc.1",
-              "drill content-check", "eax-dr.sh --pack", "down -v", "eax up --wait-all")]
+              "drill content-check", "down -v", "eax up --wait-all")]
     assert order == sorted(order)
+    assert not any("dr-pack" in w or "eax-dr.sh --pack" in w for w in words)     # the way back is the lifecycle test's (D1260)
     assert "EAX_UPDATE_RC=on" in (folder / "work" / "eaexplorer.env").read_text()
     assert (folder / "work" / "compose-project").read_text().strip() == UT.PROJECT
 

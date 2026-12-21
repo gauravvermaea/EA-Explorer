@@ -138,10 +138,11 @@ def test_the_full_upgrade_test_runs_both_paths_from_the_older_releases(monkeypat
     for stop in ("18.0.1", "19.0.0", "19.0.1-rc.1"):                          # test 2 checks at every release
         assert any(n.startswith(f"18.0.0 one release at a time to 19.0.1-rc.1: at {stop}: the content reads back") for n in names)
     assert not any(n.startswith("18.0.0 straight to 19.0.1-rc.1: at 18.0.1") for n in names)    # test 1 checks only at the end
-    # the newest goes up and back, and back only from the DR pack made before (D1200): never eax rollback
+    # the newest goes one release up; the way back from a DR pack is the lifecycle test's (D1260): never eax rollback,
+    # and no DR pack made or restored here
     assert not any(" rollback" in w for w in words)
-    assert words.index(next(w for w in words if " dr-pack " in w)) < words.index(next(w for w in words if "upgrade --from 19.0.0" in w))
-    assert any(r["name"].startswith("6 the copy from the DR pack runs 19.0.0") and r["ok"] for r in t.results)
+    assert not any(" dr-pack " in w for w in words) and not any(w.endswith(("eax-dr.sh", "eax-dr.ps1")) for w in words)
+    assert not any(r["name"].startswith("6 ") for r in t.results)
 
 
 def test_a_release_whose_eax_knows_latest_uses_it(monkeypatch, tmp_path):

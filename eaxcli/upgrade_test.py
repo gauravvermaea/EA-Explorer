@@ -1,5 +1,5 @@
 """eax test upgrade (and in eax test full, after the release test): the upgrade as a site does it, from the release
-before to this release's candidate, with its data, and back (Release 22, R22.12, D982).
+before to this release's candidate, with its data (Release 22, R22.12, D982).
 
 How the automated test works (owner, 29 Nov 2026, 07:34: "I am just note sure how we will do automated testing of
 this"): it uses only what is published, as a site would: the release before (its deploy repository tag and images)
@@ -13,19 +13,18 @@ the deploy repository tagged the same). Nothing is built here.
      ports), the basic install run silently there (its images pulled, its smoke test).
   3. Content made there and counted: a test project, models and content of every kind (eax drill content), and every
      table and file's fingerprint (eax drill fingerprint).
-  4. The way back made first: eax dr-pack beside the folder (D1200: there is no other rollback). Then the upgrade there,
-     as a site runs it: eax upgrade --from <before> --to <candidate> --channel rc, the DR check with the smoke test, the
+  4. The upgrade there, as a site runs it: eax upgrade --from <before> --to <candidate> --channel rc, the DR check with the smoke test, the
      upgrade, the smoke test after; nobody asked (a failure is left as it is).
   5. Checked: the version there is the candidate; the content reads back the same (eax drill content-check); the
      fingerprints compared (a difference is a warning, as in the DR drill); the database at the newest migration, and
      what each release after the one upgraded from brought made, used and removed there (D1109; owner, 6 Dec 2026,
      10:17: "this is a good case for it with code, tests and DB updating": Release 17's operating models, made in the
      test's project after the upgrade from 16.5.0; the API's features command, FEATURES in eax/testing/backup_restore.py).
-  6. Back from the DR pack (D1200; owner, 15 Dec 2026, 10:40: "As we had agreed we will do a dr to rollback not anything
-     else"): the upgraded installation stopped, dr/eax-dr --pack into a new folder beside it (its own Docker project);
-     the version there the release before and the content the same; that copy removed. eax rollback is never used.
-  7. Everything it made removed (its containers and volumes, the DR copy's; the folder kept for reading, emptied next
-     time); this installation started again.
+  6. (No longer here, D1260; owner, 21 Dec 2026, 08:28: "When we test upgrade why do we also test back is that needed? We
+     test DR seperately".) The way back, a DR pack made before the upgrade and restored after (D1200: there is no other
+     rollback; eax rollback is never used), is proved by eax test lifecycle (L2, L4) and the DR drill (L8).
+  7. Everything it made removed (its containers and volumes, the DR check's copy's; the folder kept for reading, emptied
+     next time); this installation started again.
 
 It runs whatever release this installation is on (owner, 6 Dec 2026, 10:18: "Even when any other release is running
 this upgrade can be tested"): the upgrade is between published releases in a folder and Docker project of its own;
@@ -33,8 +32,8 @@ this installation is only stopped for the ports and started again at the end. --
 
 From the last three releases, by both paths (D1194; owner, 14 Dec 2026, 16:48: "in the full test test upgrades from last 3
 releases"; "They need to be updated in each release"): the three newest published releases before this one, read from
-GitHub Releases every time it runs, so each release tests its own three. The newest of them goes one release up and back
-(the steps above). The two older ones each go to this release twice, each time from a fresh install with its own content:
+GitHub Releases every time it runs, so each release tests its own three. The newest of them goes one release up (the
+steps above). The two older ones each go to this release twice, each time from a fresh install with its own content:
   Test 1, straight to the latest: installed, content made and counted, upgraded to this release (eax upgrade latest when
      that release's eax knows it, else one eax upgrade per release on the way: an older eax moves one at a time and runs
      its smoke test after each), the smoke test, the content and the counts checked once, at the end.
@@ -89,7 +88,6 @@ ALSO_FROM = ("19",)
 # the first release whose eax update runs the updater on a Windows computer itself (D1197): an installation of an older
 # release on Windows is updated with this code's updater (eaxcli/hostupdate.py --bootstrap), as its release notes say
 HOST_UPDATE_FROM = "19.5.0"
-BACK = "eaexplorer-upgrade-test-back"     # the copy restored from the DR pack (D1200)
 
 
 def upgrade_folder(root: Path = ROOT) -> Path:
@@ -255,7 +253,7 @@ def there_eax(folder: Path) -> list[str]:
 
 
 def beside(f: Path, what: str) -> Path:
-    """A folder beside the test's installation (the DR pack, the copy rolled back to, the drill's folders)."""
+    """A folder beside the test's installation (the DR check's folders)."""
     return f.parent / f"{f.name}-{what}"
 
 
@@ -295,53 +293,6 @@ def dr_check(t: Test, cur: str, env: dict) -> tuple[int, str]:
             remove_tree(d)
     return t.sh(f"the DR check on {cur} (dr/eax-drill: strict, smoke-tested on a DR copy, then back)",
                 dr_tool(f, "eax-drill", drill_args(f)), cwd=f, env=env, seconds=4 * 3600)
-
-
-def way_back(t: Test, env: dict, label: str = "4") -> Path | None:
-    """The DR pack made before the upgrade (D1200: the only way back); its folder, or None when it could not be made."""
-    f = t.folder
-    pack = beside(f, "drpack")
-    if pack.exists() and not remove_tree(pack):
-        t.rec(f"{label} the earlier DR pack removed", False, f"{pack} could not be removed")
-        return None
-    code, out = t.sh("the DR pack (the way back)", [*there_eax(f), "dr-pack", str(pack)], cwd=f, env=env, seconds=2 * 3600)
-    ok = t.rec(f"{label} eax dr-pack before the upgrade (the way back)", code == 0 and (pack / "PACK.sha256").is_file(),
-               _last(out))
-    return pack if ok else None
-
-
-def back_from_pack(t: Test, env: dict, pack: Path, frm: str, state: Path, label: str = "6") -> None:
-    """Back from the DR pack (D1200): the upgraded installation stopped, dr/eax-dr --pack into a new folder beside it,
-    its version and content checked, then that copy removed and its folder emptied."""
-    f = t.folder
-    back = beside(f, "back")
-    if back.exists() and not remove_tree(back):
-        t.rec(f"{label} the earlier copy's folder removed", False, f"{back} could not be removed")
-        return
-    code, out = t.sh("the upgraded installation stopped (the copy uses the same ports)", [*there_eax(f), "stop"], cwd=f,
-                     env=env, seconds=900)
-    t.rec(f"{label} the upgraded installation stopped (its data kept)", code == 0, _last(out))
-    benv = {**env, "COMPOSE_PROJECT_NAME": BACK}
-    try:
-        code, out = t.sh("back from the DR pack", dr_tool(f, "eax-dr", ["--pack", str(pack), "--install", str(back),
-                                                                         "--project", BACK]),
-                         cwd=f, env=benv, seconds=3 * 3600)
-        if t.rec(f"{label} dr/eax-dr from the DR pack into a new folder: built, restored, checked against the pack",
-                 code == 0, _last(out)):
-            there = there_eax(back)
-            code, out = t.sh("the version there", [*there, "drill", "info"], cwd=back, env=benv, seconds=300)
-            got = json_line(out).get("version") or installed_there(back)
-            t.rec(f"{label} the copy from the DR pack runs {frm}", got == frm, f"it runs {got or 'unknown'}")
-            code, out = t.sh("its content", [*there, "drill", "content-check", str(state)], cwd=back, env=benv,
-                             seconds=1800)
-            t.rec(f"{label} the content there is as it was before the upgrade", code == 0, _last(out))
-    finally:
-        t.sh("the copy from the DR pack removed", [*there_eax(f), "drill", "remove-copy", BACK], cwd=f, env=env,
-             seconds=900)
-        t.sh("its containers and volumes removed", ["docker", "compose", "-p", BACK, "down", "-v", "--remove-orphans"],
-             seconds=900)
-        drop_volumes(t, BACK)
-        remove_tree(back)
 
 
 def drop_volumes(t: Test, project: str) -> list[str]:
@@ -543,6 +494,7 @@ def step_up(t: Test, cur: str, nxt: str, env: dict) -> tuple[int, str]:
     the DR check that release's eax upgrade would make (D1200), this code's updater on the computer itself
     (eaxcli/hostupdate.py --bootstrap), then the smoke test."""
     f = t.folder
+    hop(t, cur, nxt)
     code, out = pull_runner(t, nxt) if R.parse(nxt) else (0, "")
     if code != 0:
         return code, f"the test runner of {nxt} could not be pulled: {_last(out)}"
@@ -665,6 +617,8 @@ def straight(t: Test, frm: str, to: str, path: list[str]) -> None:
             checked(t, f"{tag}: at {code_label()}", frm, version(), env, True)
             return
         if not needs_bootstrap(frm) and knows_latest(t, env):
+            say(f"  ---- {frm} ===> {path[-1]} with eax upgrade latest (it goes {' => '.join([frm, *path])} by itself) ----",
+                "cyan")
             code, out = t.sh("eax upgrade latest", [*there_eax(f), "upgrade", "latest", "--channel", "rc", "--dr-test", "smoke",
                                                     "--test", "smoke", "--yes"], cwd=f, env=env, seconds=len(path) * 4 * 3600)
             if not went_up(t, f"{tag}: eax upgrade latest ({' -> '.join([frm, *path])}), the smoke test after", code, out, path[-1]):
@@ -707,20 +661,58 @@ def one_at_a_time(t: Test, frm: str, to: str, path: list[str]) -> None:
         clear(t, env, start, tag)
 
 
+def arrow(route: list[str]) -> str:
+    """A path as people read it (owner, 21 Dec 2026, 08:25: "19.0.0 ===> 19.0.5 with steps 19.0.1 => 19.0.2 and so on"):
+    19.0.0 ===> 19.5.0, and its steps 19.0.0 => 19.0.1 => 19.5.0 when it has more than one."""
+    head = f"{route[0]} ===> {route[-1]}"
+    return head if len(route) <= 2 else f"{head}   steps: {' => '.join(route)}"
+
+
+def plan(t: Test, paths: list[tuple[str, str, list[str]]]) -> None:
+    """Every path this run will test, said before the first starts, numbered as the banners are (D1259)."""
+    t.path_total, t.path_no = len(paths), 0
+    say("")
+    say(f"The upgrade paths this run tests ({len(paths)}):", "cyan")
+    for i, (_frm, how, route) in enumerate(paths, 1):
+        say(f"  {i}. {arrow(route)}   ({how})", "cyan")
+
+
+def banner(t: Test, frm: str, how: str, route: list[str]) -> None:
+    """The start of one path, so the log says plainly which upgrade is under test (D1259)."""
+    of = f" of {t.path_total}" if getattr(t, "path_total", 0) else ""
+    say("")
+    say("=" * 100, "cyan")
+    say(f"  UPGRADE PATH {t.path_no}{of}: {arrow(route)}   ({how})", "cyan")
+    say("=" * 100, "cyan")
+
+
+def hop(t: Test, cur: str, nxt: str) -> None:
+    """One release up within a path: its own heading, with which step of the path it is when known (D1259)."""
+    route = getattr(t, "route", [])
+    if cur in route and nxt in route and route.index(nxt) == route.index(cur) + 1:
+        n, total = route.index(nxt), len(route) - 1
+        say(f"  ---- step {n} of {total}: {cur} ===> {nxt} ----", "cyan")
+    else:
+        say(f"  ---- {cur} ===> {nxt} ----", "cyan")
+
+
 def proved(t: Test, frm: str, how: str, route: list[str], fn, *args) -> None:
     """One upgrade path run and its result kept for the reports (D1194; owner, 14 Dec 2026, 17:04: "Ensure both the
     command line and the website tests show that last 3 release upgrades were tested"): passed when it recorded something
     and nothing it recorded failed."""
+    t.path_no = getattr(t, "path_no", 0) + 1
+    banner(t, frm, how, route)
+    t.route = route
     start = len(t.results)
     fn(*args)
     got = t.results[start:]
-    t.upgrades.append({"from": frm, "how": how, "route": " -> ".join(route),
+    t.upgrades.append({"from": frm, "how": how, "route": " -> ".join(route), "no": t.path_no, "path": arrow(route),
                        "passed": bool(got) and not any(r["ok"] is False for r in got),
                        "warnings": sum(1 for r in got if r["ok"] == WARN)})          # a smoke test that failed (D1249)
 
 
 def run_all(t: Test, starts: list[str], to: str, published: list[dict], also: list[str] | None = None) -> None:
-    """Every start (D1194): the newest one release up and back (run), the older ones by both paths; this installation
+    """Every start (D1194): the newest one release up (run), the older ones by both paths; this installation
     stopped once for all of them (they share its ports) and started again whatever happens."""
     stopped = False
     t.upgrades = []
@@ -728,14 +720,17 @@ def run_all(t: Test, starts: list[str], to: str, published: list[dict], also: li
         code, out = t.sh("this installation stopped", [*launcher(), "stop"], seconds=900)
         stopped = True
         t.rec("this installation stopped (its data kept)", code == 0, _last(out))
-        proved(t, starts[0], "one release up and back", [starts[0], to, starts[0]], run, t, starts[0], to, False)
+        todo = [(starts[0], "one release up", [starts[0], to], run, (t, starts[0], to, False))]
         for frm in starts[1:]:
             path = path_from(published, frm, to)
-            proved(t, frm, "straight to the latest", [frm, *path], straight, t, frm, to, path)
-            proved(t, frm, "one release at a time", [frm, *path], one_at_a_time, t, frm, to, path)
+            todo.append((frm, "straight to the latest", [frm, *path], straight, (t, frm, to, path)))
+            todo.append((frm, "one release at a time", [frm, *path], one_at_a_time, (t, frm, to, path)))
         for frm in also or []:                            # for now, from 18 too (D1197)
             path = path_from(published, frm, to)
-            proved(t, frm, "straight to the latest", [frm, *path], straight, t, frm, to, path)
+            todo.append((frm, "straight to the latest", [frm, *path], straight, (t, frm, to, path)))
+        plan(t, [(frm, how, route) for frm, how, route, _fn, _a in todo])
+        for frm, how, route, fn, a in todo:
+            proved(t, frm, how, route, fn, *a)
     finally:
         if stopped:
             start_again(t, "7 this installation started again", launcher())
@@ -754,17 +749,21 @@ def run_all_to_code(t: Test, starts: list[str], published: list[dict], also: lis
         stopped = True
         t.rec("this installation stopped (its data kept)", code == 0, _last(out))
         here = code_label()
+        todo = []
         for frm in starts:
             path = path_from(published, frm, CODE)
             route = [frm, *path[:-1], here]
             if len(path) == 1:                            # the newest release: one step, both paths the same
-                proved(t, frm, "straight to this code", route, one_at_a_time, t, frm, CODE, path)
+                todo.append((frm, "straight to this code", route, one_at_a_time, (t, frm, CODE, path)))
                 continue
-            proved(t, frm, "straight to the latest", route, straight, t, frm, CODE, path)
-            proved(t, frm, "one release at a time", route, one_at_a_time, t, frm, CODE, path)
+            todo.append((frm, "straight to the latest", route, straight, (t, frm, CODE, path)))
+            todo.append((frm, "one release at a time", route, one_at_a_time, (t, frm, CODE, path)))
         for frm in also or []:                            # for now, from 18 too (D1197): straight to this code only
             path = path_from(published, frm, CODE)
-            proved(t, frm, "straight to the latest", [frm, *path[:-1], here], straight, t, frm, CODE, path)
+            todo.append((frm, "straight to the latest", [frm, *path[:-1], here], straight, (t, frm, CODE, path)))
+        plan(t, [(frm, how, route) for frm, how, route, _fn, _a in todo])
+        for frm, how, route, fn, a in todo:
+            proved(t, frm, how, route, fn, *a)
     finally:
         if stopped:
             start_again(t, "7 this installation started again", launcher())
@@ -792,10 +791,8 @@ def run(t: Test, frm: str, to: str, own_ports: bool = True) -> None:
         # 3. content made and counted
         if not content(t, env):
             return
-        # 4. the way back made first (D1200), then the upgrade, as a site runs it
-        pack = way_back(t, env)
-        if pack is None:
-            return
+        # 4. the upgrade, as a site runs it (the DR check before it is the site's own, so it stays). No DR pack made and
+        # no way back from it here: eax test lifecycle proves that (L2, L4), so the upgrade test does not again (D1260)
         code, out = step_up(t, frm, to, env)
         upgraded = went_up(t, f"4 eax upgrade {frm} -> {to}: the DR check, the upgrade, the smoke test after", code, out, to)
         # 5. checked
@@ -808,8 +805,6 @@ def run(t: Test, frm: str, to: str, own_ports: bool = True) -> None:
             code, out = t.sh("compared", [*eax, "drill", "compare", str(before), str(after)], cwd=f, env=env, seconds=600)
             t.rec("5 the counts compared with before (a difference is a warning)", True if code == 0 else None, _last(out))
             check_features(t, features_there(f, state, frm, env), frm, to, newest_migration())
-        # 6. back from the DR pack (D1200: there is no other rollback)
-        back_from_pack(t, env, pack, frm, state)
     finally:
         # 7. what it made removed (its own reports kept first when a step failed); this installation started again
         clear(t, env, start, f"{frm} to {to}")
@@ -902,7 +897,7 @@ def main(args: list[str], published=None) -> int:
     starts = [frm] if opt("--from") else (starts_for(rel, version(), n) or [frm])
     also = [] if opt("--from") else also_from(rel, version(), starts)
     t.rec(f"1 which upgrades: from {', '.join(starts + also)} to {to}", True)
-    say(f"The upgrade test, to {to} from {', '.join(starts)} (D1194): {starts[0]} one release up and back; "
+    say(f"The upgrade test, to {to} from {', '.join(starts)} (D1194): {starts[0]} one release up; "
         + ("; ".join(f"{s} straight to {to}, then one release at a time ({' -> '.join([s, *path_from(rel, s, to)])})"
                      for s in starts[1:]) or "no older release")
         + f". Each from a fresh install in {t.folder}, with content made and checked; then removed and this installation "
@@ -924,7 +919,7 @@ def say_upgrades(t: Test, to: str) -> None:
         return
     say(f"The upgrades proved: to {to}, from {', '.join(dict.fromkeys(u['from'] for u in ups))}", "cyan")
     for u in ups:
-        say(f"  {'passed' if u['passed'] else 'FAILED'}  {u['from']} to {to}, {u['how']}: {u['route']}",
+        say(f"  {u.get('no', '')}. {'passed' if u['passed'] else 'FAILED':6}  {u.get('path') or u['route']}   ({u['how']})",
             "green" if u["passed"] else "red")
 
 

@@ -158,7 +158,7 @@ def test_every_volume_of_the_test_project_goes_and_no_other(tmp_path):
 def test_each_down_of_the_test_projects_is_followed_by_drop_volumes():
     src = (REPO / "eaxcli/upgrade_test.py").read_text(encoding="utf-8")
     downs = [m.start() for m in re.finditer(r'"down", "-v", "--remove-orphans"\]', src)]
-    assert len(downs) == 3
+    assert len(downs) == 2                    # the copy back from a DR pack is no longer the upgrade test's (D1260)
     for i in downs:
         assert "drop_volumes(t, " in src[i:i + 300], src[i - 200:i + 300]
 

@@ -12,6 +12,7 @@ import io
 import sys
 from pathlib import Path
 
+import pytest
 import yaml
 
 REPO = Path(__file__).resolve().parents[3]
@@ -44,6 +45,17 @@ def test_its_volumes_are_the_test_runner_s_own():
 
 
 # ---------------------------------------------------------------- the date and time on every line
+@pytest.fixture(autouse=True)
+def _core_as_it_was():
+    """eaxcli.core put back as it was after each test: a reload makes a new Failure class, and the modules imported
+    before (packs, sonar) raise the old one, so a later test's pytest.raises(core.Failure) caught nothing (the full
+    test of 21 Dec 2026's dev check, D1261: test_packs_ocr_command, test_r14_bugs, test_r8_sonar)."""
+    saved = dict(core.__dict__)
+    yield
+    core.__dict__.clear()
+    core.__dict__.update(saved)
+
+
 def _fresh(monkeypatch, tty=True):
     m = importlib.reload(core)
     out = io.StringIO()
@@ -83,7 +95,12 @@ def test_not_on_the_help_nor_when_not_in_a_console(monkeypatch):
     monkeypatch.setenv("EAX_NO_STAMPS", "1")
     m.say("x")
     assert out.getvalue() == "x\n"
-    importlib.reload(core)
+
+
+def test_a_reload_here_leaves_core_as_the_other_modules_know_it():
+    """After the tests above, core.Failure is the class packs and sonar raise (D1261)."""
+    from eaxcli import packs
+    assert core.Failure is packs.Failure and core.Failure is sonar.Failure
 
 
 def test_main_keeps_the_help_plain():
