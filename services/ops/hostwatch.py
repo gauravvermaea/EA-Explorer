@@ -307,15 +307,44 @@ else:
 '''
 
 
+# The mounts found, and each look's answer, kept a short while (D1254): the full test of 19 to 20 Dec 2026 still found
+# GET /admin/mounts/{mid} unanswered for the second role and its search for both, though each look stops at BUDGET: every
+# ask found the mounts again (docker ps and inspect of every container) and started a container to look, one after
+# another, on a laptop busy with the test. The same look asked again within LOOK_SECONDS is answered from the last one
+# (it says when it was made); the mounts are found again after MOUNTS_SECONDS.
+MOUNTS_SECONDS = 30
+LOOK_SECONDS = 60
+_kept: dict[str, tuple[float, object]] = {}
+_kept_lock = threading.Lock()
+
+
+def _keep(key: str, seconds: int, make):
+    with _kept_lock:
+        hit = _kept.get(key)
+        if hit and time.time() - hit[0] < seconds:
+            return hit[1]
+    value = make()
+    with _kept_lock:
+        _kept[key] = (time.time(), value)
+    return value
+
+
 def _mount(mid: str) -> dict:
-    for m in mounts(with_sizes=False).get("mounts") or []:   # the sizes are not needed to look into one (D1243)
+    # the sizes are not needed to look into one (D1243)
+    for m in _keep("mounts", MOUNTS_SECONDS, lambda: mounts(with_sizes=False)).get("mounts") or []:
         if m["id"] == mid:
             return m
     raise FileNotFoundError(f"No mount {mid}.")
 
 
 def probe(mid: str, mode: str, arg: dict | None = None) -> dict:
-    """Looks into a mount with this helper's own image, the mount attached read only at /m (nothing can change)."""
+    """Looks into a mount with this helper's own image, the mount attached read only at /m (nothing can change); the
+    same look within LOOK_SECONDS is answered from the last one (D1254)."""
+    key = f"look|{mid}|{mode}|{json.dumps(arg or {}, sort_keys=True)}"
+    return dict(_keep(key, LOOK_SECONDS, lambda: _probe(mid, mode, arg)))
+
+
+def _probe(mid: str, mode: str, arg: dict | None = None) -> dict:
     m = _mount(mid)
     out = hooks["docker"]("run", "--rm", "--network", "none", "--entrypoint", "python3", "-v", f"{m['source']}:/m:ro",
                           hooks["me_image"](), "-c", PROBE, mode, json.dumps({**(arg or {}), "budget": BUDGET}), timeout=180)

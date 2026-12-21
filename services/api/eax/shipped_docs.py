@@ -62,6 +62,9 @@ def root() -> Path:
 CACHE_SECONDS = 300
 _cache: dict[tuple[str, str], tuple[float, tuple, object]] = {}
 _cache_lock = threading.RLock()                  # the list's build finds the documents through it too
+_state_lock = threading.Lock()
+_refreshing: set[tuple[str, str]] = set()        # made again in the background now
+_building = threading.local()                    # this thread is making one (the inner finds are made, not kept stale)
 
 
 def _signature(base: Path) -> tuple:
@@ -75,14 +78,48 @@ def _signature(base: Path) -> tuple:
 
 
 def _cached(what: str, base: Path, make):
+    """what's value, made by make() once and kept (D1230). Older than CACHE_SECONDS with nothing changed, the kept one is
+    answered at once and made again in the background (the full test of 19 to 20 Dec 2026 still found GET
+    /documentation unanswered after 60 s: every few minutes one visitor rebuilt the list through the folder shared from
+    the host while the others waited on the lock, D1254). A folder changed, or nothing kept yet: made now, the others
+    waiting for it. Inside a build (the list finds the documents through here too) always made now."""
     key, sig = (what, str(base)), _signature(base)
+    hit = _cache.get(key)
+    if hit and hit[1] == sig:
+        if time.monotonic() - hit[0] < CACHE_SECONDS or getattr(_building, "on", False):
+            return hit[2]
+        with _state_lock:
+            start = key not in _refreshing
+            _refreshing.add(key)
+        if start:
+            threading.Thread(target=_refresh, args=(key, base, make), name="eax-docs-refresh", daemon=True).start()
+        return hit[2]
     with _cache_lock:
         hit = _cache.get(key)
-        if hit and hit[1] == sig and time.monotonic() - hit[0] < CACHE_SECONDS:
+        if hit and hit[1] == sig:                  # made by another visitor while this one waited
             return hit[2]
+        return _make(key, base, make)
+
+
+def _make(key: tuple, base: Path, make):
+    was, _building.on = getattr(_building, "on", False), True
+    try:
         value = make()
-        _cache[key] = (time.monotonic(), sig, value)
-        return value
+    finally:
+        _building.on = was
+    _cache[key] = (time.monotonic(), _signature(base), value)
+    return value
+
+
+def _refresh(key: tuple, base: Path, make) -> None:
+    try:
+        with _cache_lock:
+            _make(key, base, make)
+    except Exception:  # noqa: BLE001 - the kept one stays; the next visitor tries again
+        pass
+    finally:
+        with _state_lock:
+            _refreshing.discard(key)
 
 
 def warm() -> None:

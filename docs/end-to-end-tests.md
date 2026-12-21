@@ -55,7 +55,7 @@ Rules the story keeps:
 
 ## The API scenarios
 
-139 scenarios: 77 positive, 62 negative, over the models, model content, projects and their tabs, governance,
+141 scenarios: 78 positive, 63 negative, over the models, model content, projects and their tabs, governance,
 reports, imports, surveys, the service desk, operating models, industry packs from GitHub, and the admin screens'
 own calls.
 

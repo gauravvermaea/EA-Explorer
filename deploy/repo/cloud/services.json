@@ -7,6 +7,7 @@
     "reports-init"
   ],
   "left_out": {
+    "clamav": "virus scanning is not in the cloud yet: uploads there are not checked, and the screens say so (D1236)",
     "k6": "the test profile only (the benchmark is not run in the cloud)",
     "ops": "needs the Docker socket; in the cloud the cloud script does its work (updates, restarts, the self-test)",
     "sonar-scanner": "the test profile only",
@@ -278,6 +279,11 @@
           "path": "repo/deploy/secrets",
           "ro": true,
           "target": "/eax-secrets"
+        },
+        {
+          "path": "work/dms",
+          "ro": true,
+          "target": "/eax-dms"
         }
       ],
       "ports": [
@@ -916,6 +922,7 @@
     "superset-home",
     "tls",
     "work",
+    "work/dms",
     "work/jenkins",
     "work/packs",
     "work/proxy",

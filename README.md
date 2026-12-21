@@ -125,9 +125,5 @@ How it is built: [docs/architecture.md](docs/architecture.md) and [AGENTS.md](AG
 Contributions are welcome. Read [CONTRIBUTING.md](CONTRIBUTING.md) first: an issue before a pull request, every
 commit signed off (Developer Certificate of Origin), contributions under AGPL-3.0, and the rules every change keeps.
 Everyone taking part follows the [code of conduct](CODE_OF_CONDUCT.md); report security problems privately
-([SECURITY.md](SECURITY.md)).
-
-## Licence
-
-AGPL-3.0 (see [LICENSE](LICENSE)). The open-source products it runs keep their own licences
-([docs/licences.md](docs/licences.md)).
+([SECURITY.md](SECURITY.md)). **Licence**: AGPL-3.0 (see [LICENSE](LICENSE)); the open-source products it runs keep
+their own licences ([docs/licences.md](docs/licences.md)).

@@ -31,6 +31,13 @@ def main(rest: list[str], ask=input) -> int:
         if "--then-clear" in rest:         # clean-run and clean-restart (R5.6: "Logs get cleaned in clean-run")
             logkeep.clear(base)
             print("The container logs and the web log are deleted (the backup above keeps them).")
+            try:                           # the test reports kept too, the last 3 runs' (D1258)
+                kept = logkeep.keep_tests(base, ROOT / "work" / "tests", tag)
+                if kept["folder"]:
+                    print(f"The test reports kept: {logkeep.kept_backups(base) / kept['folder']} (the last "
+                          f"{logkeep.TESTS_KEPT} runs' are kept).")
+            except Exception as exc:  # noqa: BLE001 - never stops the reset
+                print(f"The test reports could not be kept: {exc}")
         return 0
     days = logkeep.default_keep_days(persist._config_value(ROOT, "EAX_DEPLOYMENT") or "laptop")
     if "--older-than" in rest:

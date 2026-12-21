@@ -351,6 +351,30 @@ def clean(base: Path, own_logs: Path, zips: Path, days: int, now: float | None =
     return {"deleted": sorted(gone), "kept_days": int(days)}
 
 
+TESTS_KEPT = 3      # the test reports of the last 3 runs kept by a reset (D1258)
+
+
+def keep_tests(base: Path, tests: Path, tag: str = "", keep: int = TESTS_KEPT) -> dict:
+    """work/tests (every test's reports) moved into the logs folder's backups/ before a reset deletes work/, as
+    tests-<time>[-tag]; only the newest `keep` such folders stay. The full test of 20 Dec 2026 died in its upgrade test,
+    and the clean restart for the next run deleted its reports, the upgrade test's kept installation logs among them
+    (D1258). A move, not a copy: instant on the same drive, and nothing is read twice."""
+    import shutil
+    dest = kept_backups(base)
+    out: dict = {"folder": "", "removed": []}
+    if tests.is_dir() and any(tests.iterdir()):
+        dest.mkdir(parents=True, exist_ok=True)
+        name = "tests-" + datetime.now(UTC).strftime("%Y%m%dT%H%M%SZ") + (f"-{re.sub(r'[^a-z0-9-]', '', tag.lower())}" if tag else "")
+        shutil.move(str(tests), str(dest / name))
+        out["folder"] = name
+    if dest.is_dir():
+        olds = sorted((p for p in dest.iterdir() if p.is_dir() and p.name.startswith("tests-")), key=lambda p: p.name)
+        for p in olds[:-keep] if keep > 0 else olds:
+            shutil.rmtree(p, ignore_errors=True)
+            out["removed"].append(p.name)
+    return out
+
+
 def kept_backups(base: Path) -> Path:
     """Where the log backups taken before a reset go: inside the logs folder, which no reset empties (R2.30)."""
     return base / "backups"

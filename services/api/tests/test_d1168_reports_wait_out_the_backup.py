@@ -73,4 +73,5 @@ def test_the_result_says_it_waited_for_a_backup():
 
 def test_every_document_still_makes_a_pdf_from_its_start_within_the_time_limit():
     t = (API / "tests/test_r5_6_documents_as_pdf.py").read_text()
-    assert "LINES = 1500" in t and 't = "\\n".join(t.splitlines()[:LINES])' in t
+    # the first LINES lines, and at most CHARS of them (D1230): _start
+    assert "LINES = 1500" in t and "CHARS = 120_000" in t and "t = _start(t)" in t and "text.splitlines()[:LINES]" in t

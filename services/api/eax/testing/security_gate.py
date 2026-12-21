@@ -169,8 +169,9 @@ def from_testssl(data) -> list[dict]:
 
 def check_id(raw: str) -> str:
     """One form for a Trivy check's name: DS-0002, whether Trivy says DS002 (as it did when D1235 accepted two) or
-    DS-0002 (as it says now: the accepted ones did not match and the gate failed, the full test of 19 Dec 2026, D1243)."""
-    m = re.fullmatch(r"([A-Za-z]+)-?0*(\d+)", (raw or "").strip())
+    DS-0002 (as it says now: the accepted ones did not match and the gate failed, the full test of 19 Dec 2026, D1243).
+    The number's leading zeros go with int(), not the pattern: a "0*" before the digits can backtrack (SonarQube S8786, D1258)."""
+    m = re.fullmatch(r"([A-Za-z]+)-?(\d+)", (raw or "").strip())
     return f"{m.group(1).upper()}-{int(m.group(2)):04d}" if m else (raw or "?")
 
 

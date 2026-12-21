@@ -1,6 +1,6 @@
 ---
 title: SR-20 Cost by capability
-summary: Application and technology annual cost rolled up to the capabilities they support.
+summary: Application and technology annual cost rolled up to the capabilities they support. A shared cost is counted in full under every capability it supports, so the capabilities' costs add up to more than the total spend.
 group: Standard
 roles: user, executive
 ---
@@ -28,7 +28,7 @@ Use it to see what each capability costs, through the applications and technolog
 
 ## How to read it
 
-Costs roll up from applications and technology; a capability with high cost and low maturity or value is a candidate for review. Missing costs make a capability look cheaper than it is.
+Costs roll up from applications and technology; a capability with high cost and low maturity or value is a candidate for review. Missing costs make a capability look cheaper than it is. A shared cost (an application or technology supporting several capabilities) is counted in full under each of them, not split: compare capabilities with each other, and do not add them up to get the total spend (owner, 19 Dec 2026).
 
 **What good looks like:** The most expensive capabilities are the most important ones.
 

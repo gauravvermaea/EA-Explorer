@@ -1446,8 +1446,8 @@ BATCH_1_JOURNEYS: list[dict] = [
          {"expect": "Saved as metamodel version", "timeout": 30000},
          {"click": "Close", "exact": True, "within": DIALOG},
          {"click": "+ Rule", "opens": DIALOG},
-         # the rule's own dialog, not the one just closed or another "Rule" list on the page (the full test of 19 Dec 2026
-         # found a "Rule" with no "Mandatory": not the new rule's, D1243)
+         # the rule's own dialog, not the one just closed (D1243); its "Rule" found by the label's own words, not Checks,
+         # whose options hold "use the rule Has relationship" (the full test of 20 Dec 2026, D1254)
          {"expect": "New rule on", "within": DIALOG, "timeout": 15000},
          {"select": "Checks", "option": "Self-test attribute {sid}", "within": DIALOG},
          {"select": "Rule", "option": "Mandatory", "within": DIALOG},
@@ -3034,9 +3034,48 @@ def _enabled(el, wait_ms: int = 30000) -> bool:
         time.sleep(0.25)
 
 
+# A label's own words: its text without what sits inside it (a drop-down's options, a box's text, the * of a required
+# field, the ⓘ, a rule's ✓ or warning, help lines), as the person reads it. The full test of 20 Dec 2026 (D1254): the
+# rule dialog's labels hold their drop-downs, so no label was exactly "Rule" ("Rule*Choose...Mandatory: ..."), and the
+# first label merely holding the word was Checks, whose options say "use the rule Has relationship": its list was
+# searched for "Mandatory".
+_OWN_LABEL_JS = r"""(labels, want) => labels.map((l, i) => {
+  const inside = "select, option, textarea, input, button, small, .req, .tip, .live-ok, .sev, .q-weight, .was-value, "
+    + ".similar-list, .similar-names, [role=note]";
+  const w = document.createTreeWalker(l, NodeFilter.SHOW_TEXT, { acceptNode: (t) => {
+    const x = t.parentElement && t.parentElement.closest(inside);
+    return x && x !== l && l.contains(x) ? NodeFilter.FILTER_REJECT : NodeFilter.FILTER_ACCEPT; } });
+  let s = "";
+  while (w.nextNode()) s += w.currentNode.nodeValue;
+  return s.replace(/[*\u24d8\u25cf]/g, " ").replace(/\s+/g, " ").trim().toLowerCase() === want ? i : -1;
+}).filter((i) => i >= 0)"""
+
+
+def _by_own_label(page, label: str) -> list:
+    """The fields whose label's own words are exactly these (case aside): the field inside the label, or the one its
+    for= names."""
+    labels = page.locator("label")
+    try:
+        found = labels.evaluate_all(_OWN_LABEL_JS, " ".join(label.split()).lower())
+    except Exception:  # noqa: BLE001 - a page still loading: the other ways below
+        return []
+    out = []
+    for i in found[:10]:
+        lab = labels.nth(i)
+        inner = lab.locator("select, input, textarea, [contenteditable=true]")
+        if inner.count():
+            out.append(inner.first)
+            continue
+        target = lab.get_attribute("for") or ""
+        if re.fullmatch(r"[\w:.-]+", target):
+            out.append(page.locator(f'[id="{target}"]').first)
+    return out
+
+
 def _field(page, label: str, last: bool = False):
-    """The first visible field to type into with this label or placeholder: an exact label first, and never a checkbox,
-    radio or button whose label merely starts the same ("Person" is not "Personal details", R2.0.1)."""
+    """The first visible field to type into with this label or placeholder: a label whose own words are these first,
+    then an exact label, and never a checkbox, radio or button whose label merely starts the same ("Person" is not
+    "Personal details", R2.0.1)."""
     def fillable(el) -> bool:
         try:
             return el.evaluate("e => e.isContentEditable || e.tagName === 'TEXTAREA' || e.tagName === 'SELECT' || "
@@ -3045,6 +3084,10 @@ def _field(page, label: str, last: bool = False):
             return False
     # last, a field inside a <label> that starts with the words ("<label>Kind of project <select>"): the label's name
     # then holds the options too, and run 14 found no "Kind of project" and no "Source (baseline)" that way
+    own = _by_own_label(page, label)
+    for el in (reversed(own) if last else own):
+        if _visible(el) and fillable(el):
+            return el
     inside = page.locator("label").filter(has_text=label).locator("select, input, textarea")
     for loc in (page.get_by_label(label, exact=True), page.get_by_label(label, exact=False),
                 page.get_by_placeholder(label, exact=False), inside):
@@ -3113,6 +3156,56 @@ def with_vars(o, vars_: dict[str, str]):
     return o
 
 
+def _list_says(page) -> str:
+    """What the screen's list held when the row waited for never came: its first rows, or the line said instead (the
+    full test of 20 Dec 2026, D1254: the archive never showed the copy just moved there, and the report could not say
+    whether the list was empty, still loading or held other models)."""
+    try:
+        rows = [" ".join(r.split())[:80] for r in page.locator("main table tbody tr").all_inner_texts() if r.strip()]
+        if rows:
+            more = f", and {len(rows) - 5} more" if len(rows) > 5 else ""
+            return f"its list: {len(rows)} rows, the first: " + "; ".join(rows[:5]) + more
+        quiet = [" ".join(q.split())[:100] for q in page.locator("main p.quiet, main p:has-text('Loading')").all_inner_texts()]
+        return "no list; it said: " + " / ".join(q for q in quiet[-2:] if q) if quiet else "no list on the screen"
+    except Exception:  # noqa: BLE001 - the page is gone
+        return "the page could not be read"
+
+
+def _field_state(el) -> str:
+    """What a field was when it could not be filled: its tag, id, label, and whether it is disabled, read only or gone."""
+    try:
+        return el.evaluate("e => [e.tagName, e.id || e.name || '', (e.labels && e.labels[0] ? '\"' + "
+                           "e.labels[0].innerText.split(/\\s+/).join(' ').slice(0, 60) + '\"' : ''), "
+                           "e.disabled ? 'disabled' : '', e.readOnly ? 'read only' : '', "
+                           "e.closest('[inert], [aria-disabled=true], fieldset[disabled]') ? 'inside a part switched off' : '', "
+                           "e.isConnected ? '' : 'gone from the page'].filter(Boolean).join(' ')").strip()
+    except Exception:  # noqa: BLE001
+        return "no longer on the page"
+
+
+def _fill(page, s: dict, el, timeout: int) -> None:
+    """Types the value into the field, in rounds of up to 10 seconds: after a round that could not, the field is found
+    again in the pop-up as it is now (a pop-up drawn afresh, the form swapped in for its "Loading...", holds a new
+    field), until the step's time is up. The full test of 20 Dec 2026 (D1254): Description in an entity's edit dialog
+    timed out after 30 seconds on a field that stayed empty, twice. A field that really cannot be typed into still fails,
+    said with what it was."""
+    end = time.time() + max(timeout, 10000) / 1000
+    rounds = 0
+    while True:
+        rounds += 1
+        try:
+            el.fill(s["value"], timeout=int(min(10000, max(1000, (end - time.time()) * 1000))))
+            return
+        except Exception as exc:  # noqa: BLE001 - found again, or said with what the field was
+            if time.time() >= end:
+                raise RuntimeError(f"{str(exc).splitlines()[0]} (the field found: {_field_state(el)}; {rounds} "
+                                   f"tr{'y' if rounds == 1 else 'ies'})") from exc
+        root = _root(page, s) if (s.get("within") or s.get("row")) else page
+        again = _in_modal_first(page, root or page, s, lambda w: _field(w, s["fill"], bool(s.get("last"))))
+        if again is not None:
+            el = again
+
+
 def step(page, s: dict, open_route: Callable[..., None], state: dict | None = None) -> str:
     """Runs one step; returns "" when done, or why it could not be done (an optional step is then skipped). state keeps
     the role pages open as ("as") and what was remembered."""
@@ -3143,9 +3236,9 @@ def step(page, s: dict, open_route: Callable[..., None], state: dict | None = No
                     else:
                         _shows(page, s["expect"], 8000)
                     break
-                except Exception:  # noqa: BLE001
+                except Exception as exc:  # noqa: BLE001
                     if time.time() > end:
-                        raise
+                        raise RuntimeError(f"{str(exc).splitlines()[0]} ({_list_says(page)})") from exc
                     # a real reload: opening the same address again only moves to its #fragment in the same page, which
                     # fetches nothing, so the page never saw the background task finish (the full self-test, 13 Nov
                     # 2026: child merge, step 18, 180 seconds on the request as it was before the merge)
@@ -3232,7 +3325,7 @@ def step(page, s: dict, open_route: Callable[..., None], state: dict | None = No
             el = _in_modal_first(page, root, s, lambda w: _field(w, s["fill"], bool(s.get("last"))))
         if el is None:
             return f"no field \"{s['fill']}\""
-        el.fill(s["value"])
+        _fill(page, s, el, timeout)
     elif "select" in s:
         # wait for the drop-down and its choices: they come with what the page loads (the entity types of the model's
         # metamodel), later on a slower machine (R2.0.1, the laptop's smoke run)
@@ -3253,8 +3346,10 @@ def step(page, s: dict, open_route: Callable[..., None], state: dict | None = No
             page.wait_for_timeout(300)
         if el is None:
             return f"no drop-down \"{s['select']}\""
-        if pick is None:
-            return f"\"{s['select']}\" has no option \"{s['option']}\""
+        if pick is None:   # what it did show, so the next run says which list was found (the full test of 20 Dec 2026, D1254)
+            seen = [o.strip() for o in el.locator("option").all_inner_texts() if o.strip()][:8]
+            where = el.get_attribute("id") or el.get_attribute("name") or "?"
+            return f"\"{s['select']}\" has no option \"{s['option']}\" (the list found, {where}, shows: {'; '.join(seen) or 'nothing'})"
         el.select_option(label=pick)
     elif "press" in s:
         page.keyboard.press(s["press"])
@@ -3530,7 +3625,9 @@ def _page_says(page) -> str:
     try:
         said = page.evaluate("""() => {
             const t = (sel) => [...document.querySelectorAll(sel)].map((e) => (e.innerText || "").trim()).filter(Boolean);
-            return { at: location.hash || location.pathname, h1: t("h1").slice(0, 1),
+            // the screen's own heading: the top bar's "EA Explorer" is an h1 too, and was all the full test of 20 Dec
+            // 2026 said of #/archive (D1254)
+            return { at: location.hash || location.pathname, h1: (t("main h1").length ? t("main h1") : t("h1")).slice(0, 1),
                      status: t(".status, .rag, .error, [role=alert]").slice(0, 3),
                      dialog: [...document.querySelectorAll("[role=dialog]")].filter((e) => e.offsetParent !== null)
                        .map((e) => (e.innerText || "").split(/\\s+/).join(" ").trim().slice(0, 200)).pop() || "",
@@ -3548,7 +3645,8 @@ def _page_says(page) -> str:
                        .split(/\\s+/).join(" ").trim().slice(0, 160) };
         }""")
         parts = [f"at {said['at']}"] + [f"heading \"{x[:80]}\"" for x in said["h1"]] + [f"\"{x[:100]}\"" for x in said["status"]]
-        if not said["h1"] and not said["status"]:
+        # what it held, a list or "Loading..." (D1254), unless that is only its heading again
+        if not said["status"] and (not said["h1"] or (said.get("text") or "").strip() != said["h1"][0].strip()):
             parts.append(f"its first words \"{said.get('text') or ''}\"" if said.get("text") else "a blank page")
         if said.get("dialog"):                         # what an open pop-up said (R3.14: "Sending…", an error, nothing)
             parts.append(f"the open dialog: \"{said['dialog']}\"")

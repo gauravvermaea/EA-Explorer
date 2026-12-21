@@ -63,8 +63,11 @@ def test_dev_check_measures_the_unit_tests_and_says_the_figure(tmp_path):
     if str(ROOT) not in sys.path:
         sys.path.insert(0, str(ROOT))
     from eaxcli import dev_cli as D
-    steps = dict((t, c) for t, c, _w in D.commands(False, False, compose_args=lambda a: ["docker", "compose", *a]))
+    steps = dict((t, c) for t, c, _w in D.commands(False, False, compose_args=lambda a: ["docker", "compose", *a],
+                                                     measure=True))
     assert steps["tests"][-3:] == ["--cov", "--cov-report", "json:/repo/work/tests/unit-coverage.json"]
+    plain = dict((t, c) for t, c, _w in D.commands(False, False, compose_args=lambda a: ["docker", "compose", *a]))
+    assert "--cov" not in plain["tests"]                                     # measured only when asked (D1232)
     assert "--cov" not in steps["lint"]
     f = tmp_path / "u.json"
     f.write_text(json.dumps({"totals": {"percent_covered": 63.25, "num_statements": 1000}}), encoding="utf-8")

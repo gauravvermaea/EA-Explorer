@@ -742,7 +742,8 @@ def run_sequence(level: str, suites: list[str], role: str = "", area: str = "", 
         os.chmod(f"{WORK}/tests/{folder}", 0o777)
         current["folder"] = folder
         say = helper_log(f"{WORK}/tests/{folder}", say)   # the helper's own lines kept on disk too (R12.1)
-        left = _attackscans().sweep()                       # test containers left by an earlier run (owner, 14:40)
+        # test containers left by an earlier run (owner, 14:40), never those of a run still going (its heartbeat, D1254)
+        left = _attackscans().sweep(alive=still_going)
         if left:
             say(f"removed {len(left)} test container(s) left by an earlier run: {', '.join(left)}")
         beating = keep_beating(f"{WORK}/tests/{folder}")   # this run is being run, scans and collect included (R2.64)
@@ -883,6 +884,15 @@ def memory_watch(folder: str, run_id: int, level: str, suites: list[str]):
 # "being run" (R2.64): the same heartbeat as services/api/eax/testing/alive.py (this helper does not import it): .alive in
 # the run's folder every 20 seconds; the API closes a running run as stopped when it is older than 3 minutes
 BEAT_FILE, BEAT_EVERY = ".alive", 20
+
+
+def still_going(folder: str) -> bool:
+    """Whether a run's folder had its heartbeat lately (three beats): its run, from here or from eax test full on the
+    machine, is still going (D1254)."""
+    try:
+        return time.time() - os.path.getmtime(os.path.join(WORK, "tests", os.path.basename(folder), BEAT_FILE)) < 3 * BEAT_EVERY
+    except OSError:
+        return False
 
 
 def keep_beating(folder: str) -> threading.Event:

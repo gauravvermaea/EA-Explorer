@@ -228,7 +228,9 @@ class _API:
 
 def _run(monkeypatch, api, wait=1.0):
     from eax.testing import antivirus_check as C
+    from eax.testing import upload_attacks as U
     monkeypatch.setattr(C, "ask", api)
+    monkeypatch.setattr(U, "ask", api)      # when_stored asks through upload_attacks (D1243; D1254)
     got = []
     C.run("http://api", {"super-admin": "SA", "architect": "AR"}, {"project": "P1"}, lambda *a: got.append(a[:2]), wait=wait,
           sleep=lambda s: None)

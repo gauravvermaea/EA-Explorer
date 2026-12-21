@@ -1576,6 +1576,8 @@ NOT_NEEDED = {  # named volume: why it is not in a backup
     "eax-sonar-data": "SonarQube's own database and index for eax test sonar; the next scan makes it again",
     "eax-sonar-extensions": "SonarQube's plugins, downloaded again by the next eax test sonar when missing",
     "eax-sonar-cache": "the SonarQube scanner's downloaded analysers, fetched again by the next scan",
+    # virus scanning (D1236): nothing of EA Explorer in it (D1254: the full test of 19 Dec 2026's dev check)
+    "eax-clamav": "ClamAV's virus signatures, downloaded again by its own freshclam when the volume is new",
 }
 RESTORE_WHAT = {   # what a restore puts back: config file, databases (None: every one), file sets
     "full": {"config": True, "dbs": None, "files": ["documents", "tls", "reports", "imports", "exports", "persist"],

@@ -19,7 +19,8 @@ def test_the_clean_commands_ask_for_fresh_bases_in_every_form():
 
 def test_up_then_pulls_and_builds_on_them_in_every_form():
     py = (REPO / "eaxcli/stack.py").read_text()
-    assert 'compose(["pull", "--ignore-buildable", "--quiet"], no_throw=True)' in py and 'compose(["build", "--pull", "--no-cache"]' in py
+    # only what this installation has is pulled (D1236): the list of services after the options
+    assert 'compose(["pull", "--ignore-buildable", "--quiet", *wanted], no_throw=True)' in py and 'compose(["build", "--pull", "--no-cache"]' in py
     ps1 = (REPO / "eax.ps1").read_text()
     assert '@("pull", "--ignore-buildable", "--quiet")' in ps1 and '@("build", "--pull", "--no-cache")' in ps1
     sh = (REPO / "eax.sh").read_text()

@@ -106,6 +106,7 @@ def test_a_purge_that_works_is_unchanged(monkeypatch):
 def _hw():
     sys.path.insert(0, str(REPO / "services" / "ops"))
     import hostwatch as hw
+    hw._kept.clear()                                # what an earlier test kept (the mounts and looks, D1254)
     return hw
 
 

@@ -175,6 +175,17 @@ class Env:
                 out += containers
         return out
 
+    def compose_services(self) -> set[str] | None:
+        """The services the compose files in place now define (docker compose config --services); None when they cannot
+        be read. An update steps through older releases whose files lack a service this updater knows (the full test of
+        20 Dec 2026, D1257: 19.0.0 -> 19.0.1 stopped at "no such service: clamav", ClamAV coming in 19.5)."""
+        try:
+            p = subprocess.run(self.compose_cmd(["config", "--services"]), cwd=self.root, capture_output=True, text=True,
+                               timeout=300)
+        except (OSError, subprocess.TimeoutExpired):
+            return None
+        return {s.strip() for s in p.stdout.splitlines() if s.strip()} if p.returncode == 0 else None
+
     def compose(self, args: list[str], log=None, timeout: int = 3600) -> None:
         """Runs docker compose for this installation."""
         code = self.run(self.compose_cmd(args), timeout=timeout, log=log)
@@ -491,14 +502,28 @@ class Updater:
         return m.group(1) if m else ""
 
     # ------------------------------------------------------------ the operations helper
+    def _ask_ops(self, method: str, path: str) -> dict:
+        """A question to the helper while it works (a backup or restore running): a missed answer is asked again, every
+        5 seconds for up to 3 minutes, before the update gives up. The full test of 20 Dec 2026 (D1257): one missed
+        answer, 2 minutes into the backup before 19.0.1 -> 19.5.0, ended the update."""
+        for tries in range(37):
+            try:
+                return self.env.ops(method, path)
+            except UpdateError as exc:
+                if "not reachable" not in str(exc) or tries == 36:
+                    raise
+                self.env.sleep(5)
+        return {}
+
     def backup(self, tag: str, version: str) -> str:
         """An infrastructure backup through the helper, pinned; waits for it; its name."""
         self.env.ops("POST", "/backups/backup", {"tag": tag, "by": self.state.get("by", "updater"), "kind": "update",
                                                   "version": version, "pinned": True})
+        self.backup_asked = True
         t0 = time.time()
         while True:
             self.env.sleep(3)
-            st = self.env.ops("GET", "/backups").get("state") or {}
+            st = self._ask_ops("GET", "/backups").get("state") or {}
             if not st.get("busy"):
                 res = st.get("result") or {}
                 if res.get("status") != "ok":
@@ -514,7 +539,7 @@ class Updater:
         rid = r.get("restore")
         while True:
             self.env.sleep(5)
-            d = self.env.ops("GET", f"/restores/{rid}?tail=20")
+            d = self._ask_ops("GET", f"/restores/{rid}?tail=20")
             st = d.get("status") or (d.get("record") or {}).get("status")
             if st and st not in ("running", "started", "waiting"):
                 if st != "ok":
@@ -561,7 +586,10 @@ class Updater:
             self._copy_code_into_backup()
             self.log(f"full backup taken and pinned: {self.state['backup']}")
         except Exception as exc:  # noqa: BLE001 - nothing changed yet: the update simply did not start
-            self.state.update(status="not-started", error=f"Not started, nothing changed: {exc}", finished=now())
+            # said truly: a backup asked for may still be running, and finishes on its own (D1257)
+            what = ("Not started: the backup before it was begun and may still finish; nothing else changed"
+                    if getattr(self, "backup_asked", False) else "Not started, nothing changed")
+            self.state.update(status="not-started", error=f"{what}: {exc}", finished=now())
             self.log(self.state["error"], "done")
             self.history_add(self.summary())
             self.current_path.unlink(missing_ok=True)
@@ -598,6 +626,9 @@ class Updater:
                 self.log("  starting everything (the API upgrades the databases as it starts)")
                 # everything switched on; the services switched off stay off (D1243)
                 off = getattr(self.env, "switched_off", lambda: [])()
+                here = getattr(self.env, "compose_services", lambda: None)()
+                if here is not None:                 # only the services this release has (D1257)
+                    off = [c for c in off if c in here]
                 self.env.compose(["up", "-d", "--remove-orphans", *[a for c in off for a in ("--scale", f"{c}=0")]],
                                  log=lambda s: self.log("  " + s) if s.strip() else None)
                 self.maintenance(True, f"Updating EA Explorer to {self.state['to']}")   # a recreated proxy keeps showing it

@@ -51,6 +51,7 @@ class Browser:
         self.restarts = 0
 
     def new_context(self, **kw):
+        """A browser context of this Chromium, kept track of until it closes (a fresh browser waits for none open)."""
         ctx = self.it.new_context(**kw)
         if hasattr(ctx, "on"):                        # a stand-in without events (the unit tests) is never tracked
             self.open.add(ctx)
@@ -70,6 +71,7 @@ class Browser:
         return True
 
     def close(self) -> None:
+        """This Chromium closed, at the end of the journeys."""
         self.it.close()
 
 

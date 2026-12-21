@@ -31,6 +31,7 @@ PASSED_ON = {
     "--remove-orphans": "docker compose down", "--services": "docker compose config and ps", "--filter": "docker ps",
     "--format": "docker and git", "--tail": "docker logs", "--timestamps": "docker logs",
     "--no-cache": "docker build", "--ignore-buildable": "docker compose pull",
+    "--no-stream": "docker stats (the full test's resource samples, eaxcli/resource_watch.py, D1233)",
     "--follow": "docker logs (the screen only refuses a typed -f or --follow; eax logs follows by itself)",
     # git
     "--porcelain": "git status", "--untracked-files": "git status", "--bare": "git init",

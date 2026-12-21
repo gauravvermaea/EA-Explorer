@@ -75,7 +75,7 @@ def test_a_mount_is_looked_into_read_only(hw):
     hw.hooks.update(me_image=lambda: "eaexplorer/ops:dev",
                     docker=lambda *a, **k: calls.append(a) or json.dumps({"files": 2, "bytes": 10, "disk_total": 100, "disk_free": 5,
                                                                           "largest": [], "newest": [], "oldest": [], "folders": []}))
-    hw.mounts = lambda: {"mounts": [{"id": "abc123abc123", "source": "eax_db", "warnings": []}]}
+    hw.mounts = lambda **k: {"mounts": [{"id": "abc123abc123", "source": "eax_db", "warnings": []}]}   # with_sizes (D1243)
     out = hw.probe("abc123abc123", "summary")
     assert "eax_db:/m:ro" in calls[0] and "--network" in calls[0] and "none" in calls[0]
     assert out["files"] == 2 and "nearly full" in out["warnings"][0]

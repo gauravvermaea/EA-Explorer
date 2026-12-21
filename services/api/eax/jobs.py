@@ -749,8 +749,10 @@ def security_weekly(timestamp: int) -> None:
     if not st.values().get("security_test_weekly", True):
         return
     with store.engine().begin() as tc:
+        # any run going in the last day: the full test's self-test runs for 9 hours and more, and on Sunday 20 Dec 2026
+        # this one started 7 hours into it and removed its scanner (D1254; it looked back 3 hours)
         busy = tc.execute(text("SELECT id FROM tests.test_runs WHERE state IN ('queued', 'running') "
-                               "AND queued_at > now() - interval '3 hours' LIMIT 1")).scalar()
+                               "AND queued_at > now() - interval '24 hours' LIMIT 1")).scalar()
         if busy:
             lg.info("weekly security test: self-test %s is going on: next week", busy)
             return

@@ -101,5 +101,7 @@ def test_the_page_sweep_and_journeys_fail_a_page_the_policy_breaks():
                                          "Content Security Policy directive: \"script-src 'self'\"")
     assert not ui_pages.csp_blocked("warning", "Content Security Policy")
     assert not ui_pages.csp_blocked("error", "Failed to fetch")
-    assert 'page.on("console"' in (REPO / "services/api/eax/testing/ui_pages.py").read_text()
+    # the sweep's page is p since its browser is started again every so often (D1231)
+    assert re.search(r'\b\w+\.on\("console", lambda m: errors\.append\(f"blocked by the Content-Security-Policy',
+                     (REPO / "services/api/eax/testing/ui_pages.py").read_text())
     assert "_csp(m.type, m.text)" in (REPO / "services/api/eax/testing/ui_journeys.py").read_text()

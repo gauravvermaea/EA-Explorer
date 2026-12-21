@@ -96,6 +96,7 @@ class Watch:
         self.ncpu = 0
 
     def start(self, fresh: bool = True) -> Watch:
+        """Sampling started in the background (fresh: the file emptied first); itself, to keep and stop later."""
         self.path.parent.mkdir(parents=True, exist_ok=True)
         if fresh:
             self.path.write_text("", encoding="utf-8")
@@ -105,6 +106,7 @@ class Watch:
         return self
 
     def once(self) -> dict | None:
+        """One sample taken and added to the file; the sample, or None when Docker gave none or it could not be kept."""
         s = sample(self.run, self.ncpu)
         if s is not None:
             s["cpus"] = self.ncpu
@@ -121,6 +123,7 @@ class Watch:
             self._stop.wait(self.seconds)
 
     def stop(self) -> None:
+        """Sampling ended (waits up to 5 s for the thread)."""
         self._stop.set()
         if self._thread is not None:
             self._thread.join(timeout=5)

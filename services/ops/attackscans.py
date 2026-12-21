@@ -111,17 +111,24 @@ def remove(name: str) -> None:
             pass
 
 
-def sweep(folder: str | None = None) -> list[str]:
-    """Every test container still there (one run's with its folder, every run's without), removed; their names."""
+def sweep(folder: str | None = None, alive=None) -> list[str]:
+    """Every test container still there (one run's with its folder, every run's without), removed; their names. alive
+    (folder -> bool): a run still going, whose containers are left alone (D1254: the weekly security test of Sunday
+    20 Dec 2026 started while the full test's self-test was still scanning, and removed its Semgrep, "exit 137")."""
     want = f"label={LABEL}" + (f"={folder}" if folder else "")
+    shown = "{{.Names}}" + ("" if alive is None else "|{{.Label \"" + LABEL + "\"}}")
     try:
-        p = subprocess.run(["docker", "ps", "-a", "--filter", want, "--format", "{{.Names}}"], capture_output=True,
-                           text=True, timeout=60, check=False)
+        p = subprocess.run(["docker", "ps", "-a", "--filter", want, "--format", shown],
+                           capture_output=True, text=True, timeout=60, check=False)
     except (OSError, subprocess.TimeoutExpired):
         return []
-    names = [n.strip() for n in (p.stdout or "").splitlines() if n.strip()]
-    for n in names:
-        remove(n)
+    names = []
+    for line in (p.stdout or "").splitlines():
+        name, _bar, owner = line.strip().partition("|")
+        if not name or (alive is not None and owner and owner != folder and alive(owner)):
+            continue
+        remove(name)
+        names.append(name)
     return names
 
 

@@ -56,7 +56,8 @@ REPORTS: list[dict[str, str]] = [
     _r("SR-19", "Portfolio", "Criticality against technical health", "sr18_application_fit",
        "Business criticality against technical fit for every application."),
     _r("SR-20", "Portfolio", "Cost by capability", "sr20_cost_by_capability",
-       "Application and technology annual cost rolled up to the capabilities they support."),
+       "Application and technology annual cost rolled up to the capabilities they support. A shared cost is counted in "
+       "full under every capability it supports, so the capabilities' costs add up to more than the total spend."),
     _r("SR-21", "Portfolio", "Vendor concentration", "sr21_vendors",
        "Applications and technology per vendor, with their cost."),
     _r("SR-22", "Risk and impact", "Impact analysis", "sr22_impact",

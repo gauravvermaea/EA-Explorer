@@ -4054,6 +4054,7 @@
   "field:Scheduled jobs": "How many scheduled jobs each API server works on at once.",
   "button:Fewer: *": "One job slot fewer on each API server (Save, then Apply now).",
   "button:More: *": "One job slot more on each API server (Save, then Apply now).",
+  "button:Less: *": "One step less on the number beside it (the database's cache memory, D1254); Save to keep it.",
   "button:Delete job history": "Deletes the finished jobs (done, failed, cancelled, stopped) from the history: all, or those older than the days given. Waiting and running jobs stay.",
   "field:Delete the finished jobs that ended more than": "How many days of finished jobs to keep; 0 deletes every finished job. Waiting and running jobs are never deleted.",
   "field:Since": "Only lines from this time, in UTC (two hours behind South African time); empty: from the start of the day.",

@@ -41,6 +41,7 @@ LEFT_OUT = {
     "k6": "the test profile only (the benchmark is not run in the cloud)",
     "sonarqube": "the test profile only (SonarQube runs on the developer's machine)",
     "sonar-scanner": "the test profile only",
+    "clamav": "virus scanning is not in the cloud yet: uploads there are not checked, and the screens say so (D1236)",
 }
 JOBS = ("setup", "reports-init")          # run once per deploy or upgrade, to the end, before the services start
 # each container's size in the cloud (CPU units of 1024 = 1 vCPU, memory in MiB): Fargate's and Container Apps' sizes
@@ -72,6 +73,7 @@ SHARE = [
     (r"^\$\{EAX_LIBRARY_DIR:-\./library\}$", "repo/library"),
     (r"^\./work/proxy$", "work/proxy"),
     (r"^\./work/tests$", "work/tests"),
+    (r"^\./work/dms$", "work/dms"),                                # Documents' processes (D1228): work/dms/workers.env
     (r"^\./work$", "work"),
     (r"^\./deploy/proxy/templates$", "repo/cloud/proxy/templates"),   # the cloud's copy (proxy_for_cloud)
     (r"^\./manual-tests$", "repo/manual-tests"),                    # the manual test pack (Self-test > Manual tests)

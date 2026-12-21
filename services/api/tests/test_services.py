@@ -13,6 +13,8 @@ import pytest
 from eax import health
 from eax import services as sv
 
+OFF_BY_DEFAULT = {"antivirus"}   # virus scanning: off unless switched on, on in the server template (D1236)
+
 ROOT = Path(__file__).resolve().parents[1]
 REPO = ROOT.parents[1]
 WEB = ROOT.parent / "web" / "src"
@@ -31,7 +33,8 @@ def test_everything_is_on_by_default(tmp_path, monkeypatch):
     for k in sv.SERVICES:
         monkeypatch.delenv(sv.SERVICES[k][0], raising=False)
     monkeypatch.delenv("EAX_MCP_ENABLED", raising=False)
-    assert all(sv.switches().values())
+    on = sv.switches()
+    assert all(v for k, v in on.items() if k not in OFF_BY_DEFAULT) and not any(on[k] for k in OFF_BY_DEFAULT)
     (tmp_path / "services.env").write_text("EAX_SERVICE_REPORTS=off\nEAX_SERVICE_MCP=false\n")
     sw = sv.switches()
     assert sw["reports"] is False and sw["mcp"] is False and sw["documents"] is True
@@ -41,8 +44,9 @@ def test_everything_is_on_by_default(tmp_path, monkeypatch):
 def test_templates_have_every_switch_on():
     for kind in ("laptop", "server"):
         text = (REPO / f"deploy/templates/eaexplorer.{kind}.env").read_text()
-        for setting, *_ in sv.SERVICES.values():
-            assert f"\n{setting}=on\n" in text, (kind, setting)   # on, and no comment on the line (parsed as a value)
+        for key, (setting, *_) in sv.SERVICES.items():
+            want = "off" if key in OFF_BY_DEFAULT and kind == "laptop" else "on"   # virus scanning: on a server only
+            assert f"\n{setting}={want}\n" in text, (kind, setting)   # and no comment on the line (parsed as a value)
         assert "EAX_MCP_ENABLED" not in text
 
 

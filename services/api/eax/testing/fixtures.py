@@ -516,6 +516,28 @@ def model_backups_gone(guids: list[str], notes: list[str]) -> int:
     return n
 
 
+def _remove_project_tree(pc, project_id: int, sid: str, notes: list) -> int:
+    """A test project removed with the projects under it (proj.projects.parent_id), the deepest first: the full test of
+    20 Dec 2026 could not remove run 6's data ("projects_parent_id_fkey ... Key (id)=(31) is still referenced"), a
+    journey's sub-project still pointing at its parent. A project under it that is not this run's is never deleted: it is
+    detached (no parent) and noted. Returns how many were removed."""
+    rows = pc.execute(text("""WITH RECURSIVE t(id, name, depth) AS (
+                                  SELECT id, name, 0 FROM proj.projects WHERE id = :i
+                                  UNION ALL
+                                  SELECT c.id, c.name, t.depth + 1 FROM proj.projects c JOIN t ON c.parent_id = t.id
+                                   WHERE t.depth < 50)
+                              SELECT id, name, depth FROM t ORDER BY depth DESC"""), {"i": project_id}).mappings().all()
+    removed = 0
+    for r in rows:
+        if r["id"] != project_id and not ours(r["name"], sid):
+            pc.execute(text("UPDATE proj.projects SET parent_id = NULL WHERE id = :i"), {"i": r["id"]})
+            notes.append(f"kept project {r['name']}: not this run's, now without its test parent")
+            continue
+        pc.execute(text("DELETE FROM proj.projects WHERE id = :i"), {"i": r["id"]})
+        removed += 1
+    return removed
+
+
 def purge(conn, run_id: int, by: str, kinds: list[str] | None = None, fixture_ids: list[int] | None = None,
           progress=None) -> dict[str, Any]:
     """Hard-deletes a run's fixtures (all, or the kinds or fixture ids chosen): only what tests.test_fixtures lists for
@@ -567,8 +589,7 @@ def purge(conn, run_id: int, by: str, kinds: list[str] | None = None, fixture_id
                         mayan.delete_cabinet(p["mayan_cabinet_id"])     # its folders and template copies (D1020)
                     except Exception as exc:  # noqa: BLE001 - Documents may be off: noted, the project still goes
                         counts["notes"].append(f"Documents kept {p['name']}'s folder: {exc}")
-                pc.execute(text("DELETE FROM proj.projects WHERE id = :i"), {"i": p["id"]})
-                counts["projects"] += 1
+                counts["projects"] += _remove_project_tree(pc, p["id"], sid, counts["notes"])
     say(50, "projects removed")
     if not kinds and not fixture_ids:            # Release 5.5's self-test data, named for the run (discovery_projects_check)
         n = conn.execute(text("DELETE FROM core.discovery_projects WHERE name LIKE :n"), {"n": f"self\\_test\\_{sid}\\_%"})

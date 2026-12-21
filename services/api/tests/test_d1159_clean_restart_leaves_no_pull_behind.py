@@ -17,7 +17,7 @@ sys.path.insert(0, str(ROOT))
 def test_the_clean_restart_takes_the_pull_away_again():
     ps = (ROOT / "eax.ps1").read_text(encoding="utf-8-sig")
     at = ps.index('$env:EAX_BUILD_PULL = "1"')
-    block = ps[at:at + 1500]
+    block = ps[at:at + 2600]                 # the steps grew with the scan before the full test's start (D1232, D1254)
     assert "try {" in block and "} finally {" in block
     assert "if (-not $fullTest) { Remove-Item Env:EAX_BUILD_PULL" in block
 

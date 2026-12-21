@@ -22,6 +22,7 @@ export const PURPOSE = {
   db: "PostgreSQL: the database (models, projects, settings, sign-in, reports, documents' index)",
   "db-standby": "A copy of the database kept in step, ready to take over (scale-out)",
   "dms-broker": "Valkey: the queue Documents uses for its background work",
+  clamav: "ClamAV: checks every upload for viruses (optional, off on a laptop, D1236)",
   keycloak: "Keycloak: sign-in, users and roles",
   api: "The EA Explorer API and its job runner: everything the screens, MCP and eax ask for",
   operations: "The operations service: housekeeping, deployments and updates (/api/v1/operations)",

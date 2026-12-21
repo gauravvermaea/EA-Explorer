@@ -92,7 +92,7 @@ def test_memory_settings_for_documents_and_keycloak():
     assert svc["keycloak"]["environment"]["JAVA_OPTS_KC_HEAP"] == "${EAX_KEYCLOAK_HEAP:--Xms64m -Xmx512m}"
     laptop = (REPO / "deploy/templates/eaexplorer.laptop.env").read_text()
     server = (REPO / "deploy/templates/eaexplorer.server.env").read_text()
-    assert "EAX_MAYAN_WORKER_CONCURRENCY=1" in laptop and "EAX_MAYAN_WORKER_CONCURRENCY=2" in server
+    assert "EAX_MAYAN_WORKER_CONCURRENCY=1" in laptop and "EAX_MAYAN_WORKER_CONCURRENCY=4" in server   # D1228
     assert "EAX_KEYCLOAK_HEAP=-Xms64m -Xmx512m" in laptop and "EAX_KEYCLOAK_HEAP=-Xms256m -Xmx1024m" in server
 
 

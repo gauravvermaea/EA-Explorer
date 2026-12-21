@@ -110,7 +110,11 @@ def test_every_chromium_the_tests_start_keeps_off_the_small_shared_memory():
     for f in sorted((API / "eax/testing").glob("*.py")):
         for m in re.finditer(r"chromium\.launch\((.*?)\)\n", _read(f), re.S):
             launches += 1
-            assert "--disable-dev-shm-usage" in m.group(1), f.name
+            args = m.group(1)
+            if re.fullmatch(r"args=self\._\w+", args.strip()):          # its arguments kept for a new browser (tutorials_film)
+                kept = args.strip().split("=", 1)[1]
+                args = re.search(rf"{re.escape(kept)} = (\[[^\n]*\])", _read(f)).group(1)
+            assert "--disable-dev-shm-usage" in args, f.name
     assert launches >= 4
 
 

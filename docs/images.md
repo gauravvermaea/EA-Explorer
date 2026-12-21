@@ -47,6 +47,7 @@ How they are built: [deploy/release/docker-bake.hcl](../deploy/release/docker-ba
 | `grafana/k6:0.54.0` | Load tests (`eax test performance`) | the test scripts |
 | `sonarqube:community`, `sonarsource/sonar-scanner-cli:latest` | Code analysis (`eax test sonar`; developers only) | none |
 | `alpine/socat:1.8.0.0` | With an external database on another server (scale-out) | none |
+| `clamav/clamav:stable` | Virus scanning of every upload (D1236): off on a laptop, on on a server | its limits, set in `docker-compose.yml` |
 
 Each of these can be changed in the case file (`EAX_IMAGE_POSTGRES`, `EAX_IMAGE_KEYCLOAK` and the others) when a site
 must use another version; the versions above are the ones each release is tested with.

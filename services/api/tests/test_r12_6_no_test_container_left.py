@@ -78,7 +78,7 @@ def test_a_runs_containers_are_swept(monkeypatch):
 
 def test_the_helper_sweeps_at_the_start_and_end_of_every_run_and_tags_its_own_scans():
     src = (REPO / "services/ops/testruns.py").read_text(encoding="utf-8")
-    assert "left = _attackscans().sweep()" in src and "left = _attackscans().sweep(folder)" in src
+    assert "left = _attackscans().sweep(alive=still_going)" in src and "left = _attackscans().sweep(folder)" in src
     for tool in ('"zap-baseline"', '"zap-api"', '"k6"', 'f"trivy-{short}"'):
         assert tool in src
     assert 'subprocess.run(check=False, args=["docker", "run"' not in src       # no untagged scanner left

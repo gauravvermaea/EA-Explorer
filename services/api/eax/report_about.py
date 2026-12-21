@@ -71,7 +71,9 @@ G: dict[str, tuple[str, str]] = {
               "size shows cost where it is known."),
     "SR-20": ("Use it to see what each capability costs, through the applications and technology that support it.",
               "Costs roll up from applications and technology; a capability with high cost and low maturity or value is a "
-              "candidate for review. Missing costs make a capability look cheaper than it is."),
+              "candidate for review. Missing costs make a capability look cheaper than it is. A shared cost (an application "
+              "or technology supporting several capabilities) is counted in full under each of them, not split: compare "
+              "capabilities with each other, and do not add them up to get the total spend (owner, 19 Dec 2026)."),
     "SR-21": ("Use it to see dependence on each vendor, for sourcing and risk discussions.",
               "A vendor with many applications or a large share of the cost is a concentration risk and a negotiation lever."),
     "SR-22": ("Use it before changing or retiring something: choose the entity in the filter to see everything that depends on it.",

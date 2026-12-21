@@ -43,11 +43,14 @@ def _was_on(base: str, admin: str) -> bool | str | None:
 
 
 def switch(base: str, admin: str, on: bool) -> tuple[int, str]:
+    """Virus scanning switched on or off as the Super Admin (System Admin › Services); the answer's status and words."""
     s, _h, raw = ask(base, "PUT", "/api/v1/admin/services/antivirus", admin, {"on": on}, timeout=120)
     return s, raw.decode("utf-8", "replace")[:300]
 
 
 def wait_answering(base: str, token: str, wait: float = WAIT, pause: float = 15.0, clock=time.time, sleep=time.sleep) -> dict:
+    """ClamAV's status asked every pause seconds until it is on and answering, or wait is over (its first start
+    downloads its signatures); the last status seen."""
     until = clock() + wait
     got = {}
     while clock() < until:
@@ -60,6 +63,7 @@ def wait_answering(base: str, token: str, wait: float = WAIT, pause: float = 15.
 
 def run(base: str, tokens: dict[str, str], ids: dict[str, str], record: Callable, wait: float = WAIT,
         sleep=time.sleep) -> None:
+    """The check itself (steps 1 to 5 above), one result each through record; switched off again whatever happens."""
     admin, member, project = tokens.get("super-admin"), tokens.get("architect") or tokens.get("super-admin"), ids.get("project")
     if not (admin and member and project):
         record(NAME, "skipped", "no Super Admin, Architect or test project in this run", 0)

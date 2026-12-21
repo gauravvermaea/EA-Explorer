@@ -52,8 +52,41 @@ def test_a_new_document_shows_at_once_and_an_old_list_is_built_again(tmp_path, m
     calls = []
     real = D._build_listing
     monkeypatch.setattr(D, "_build_listing", lambda base: calls.append(base) or real(base))
-    D.listing()
-    assert calls == [tmp_path]                                  # older than CACHE_SECONDS: built again
+    kept = D.listing()
+    assert kept["documents"]                                    # older than CACHE_SECONDS: the kept one at once (D1254)
+    for _ in range(100):                                        # and built again in the background
+        if calls:
+            break
+        __import__("time").sleep(0.05)
+    assert calls == [tmp_path]
+
+
+def test_a_rebuild_never_keeps_the_others_waiting(tmp_path, monkeypatch):
+    """D1254: the full test of 19 to 20 Dec 2026 found GET /documentation unanswered after 60 s again: an old list is
+    answered at once while one thread makes it again; only the very first build (or a changed folder) is waited for."""
+    import threading
+    import time as t
+
+    from eax import shipped_docs as D
+    D._cache.clear()
+    gate = threading.Event()
+    made = []
+    monkeypatch.setattr(D, "_signature", lambda base: ("same",))
+    D._cache[("w", str(tmp_path))] = (t.monotonic() - D.CACHE_SECONDS - 5, ("same",), "old")
+
+    def slow():
+        gate.wait(5)
+        made.append(1)
+        return "new"
+    began = t.monotonic()
+    assert D._cached("w", tmp_path, slow) == "old" and D._cached("w", tmp_path, slow) == "old"
+    assert t.monotonic() - began < 1                            # nobody waited for the slow build
+    gate.set()
+    for _ in range(100):
+        if D._cache[("w", str(tmp_path))][2] == "new":
+            break
+        t.sleep(0.05)
+    assert D._cache[("w", str(tmp_path))][2] == "new" and made == [1]   # made once, not once per visitor
 
 
 def test_the_list_is_ready_before_its_first_visitor():
@@ -89,6 +122,7 @@ def test_a_large_mount_is_looked_into_for_a_time_then_it_says_so(tmp_path):
 def test_the_helper_gives_every_look_its_time(monkeypatch):
     sys.path.insert(0, str(REPO / "services" / "ops"))
     import hostwatch as hw
+    hw._kept.clear()                                # nothing an earlier test kept (D1254)
     calls = []
     monkeypatch.setitem(hw.hooks, "me_image", lambda: "eaexplorer/ops:dev")
     monkeypatch.setitem(hw.hooks, "docker", lambda *a, **k: calls.append(a) or json.dumps({"found": [], "partial": False}))
