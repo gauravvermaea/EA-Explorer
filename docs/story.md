@@ -111,7 +111,18 @@ The people are the run's own test accounts: the admin (`super-admin`), the model
 12. **The admin**: The admin, who runs the service desk, looks at the queue (`#/service-desk/queue`)
 13. **The project lead**: The project lead marks the project complete (`#/projects/{id}`)
 
-## Part 8: Wrap-up
+## Part 8: Northwind sets up its EA capability
+
+1. **The project lead**: Northwind's own architecture practice: the project lead chooses Establish or evolve the EA capability (`#/projects/new`)
+2. **The project lead**: The EA practice to be: a new model from the EA capability model template
+3. **The project lead**: The kind of project suggests twelve key questions: what the capability supports, its parts, the type of team, how success is measured
+4. **The project lead**: Named, reviewed and made
+5. **The project lead**: Its home warns: twelve questions this kind of project should settle, and nothing is blocked (`#/projects/{id}`)
+6. **The project lead**: The type of team is answered: strategy-centric, reporting to the strategy office (`#/projects/{id}/questions`)
+7. **The project lead**: The CIO agreed in the steering meeting: the project lead records the acceptance
+8. **The project lead**: The home now lists eleven questions left to settle (`#/projects/{id}`)
+
+## Part 9: Wrap-up
 
 1. **The stakeholder**: The stakeholder reads the project: its report, downloaded for Excel (`#/projects/{id}/report`)
 2. **The stakeholder**: The canvas, the key question and the board meeting the team made (`#/projects/{id}/canvas`, `#/projects/{id}/questions`, `#/projects/{id}/calendar`)
@@ -132,4 +143,4 @@ The people are the run's own test accounts: the admin (`super-admin`), the model
 - `#/break-glass`: the emergency sign-in, in a browser of its own: the page sweep opens it
 - `#/notifications/requests`: one request's own page, opened from its notification: the story makes no such request
 
-97 scenes in 8 parts; 182 screens opened.
+105 scenes in 9 parts; 182 screens opened.

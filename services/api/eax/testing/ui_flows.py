@@ -2444,6 +2444,9 @@ _BLANK = "self_test_{sid} blank {role}"
 _TPL = "self_test_{sid} as-is {role}"
 _DERIVED = "self_test_{sid} derived {role}"
 _PLAN = "self_test_{sid} plan gaps {role}"
+_EACAP = "self_test_{sid} EA capability {role}"
+_EA_PRACTICE = 'section.goal-box:has(h3:text-is("The EA practice to be"))'
+_EA_TEAM = '.kq-card:has-text("How will the EA team be organised")'
 
 BATCH_6_JOURNEYS: list[dict] = [
     # Projects.jsx (Wizard: Models, PickModels, RoleSelect "Its role in the project", Basics, Scope's depth, Review,
@@ -2705,6 +2708,48 @@ BATCH_6_JOURNEYS: list[dict] = [
      ]},
 ]
 JOURNEYS += BATCH_6_JOURNEYS
+
+
+# the EA capability kind of project (D1262; owner, 21 Dec 2026, 21:27: "make new tests for this"): no How do I page yet,
+# so a list of its own, not a batch's
+EA_CAPABILITY_JOURNEYS: list[dict] = [
+    # Projects.jsx (the EA capability template, D1262: RoleSlots' + New model… in "The EA practice to be", NewModel's Create
+    # empty from the EA capability model template; the Key questions step started with the template's twelve, each
+    # marked suggested; TemplateChecks on the project home), KeyQuestions.jsx (✎ Answer it, Answer it; Record the
+    # stakeholder's decision…, Who decided, Record it)
+    {"name": "EA capability project: its twelve key questions suggested, the home's warning, one accepted",
+     "smoke": False, "roles": ["super-admin"],
+     "why_no_refusal": "making a project needs a global role that makes projects (the API suite refuses it to others)",
+     "headless_only": True, "why_headless": "the target section and the question's card are found by a :has selector",
+     "steps": [
+         {"open": "#/projects/new?template=ea-capability", "expect": "Establish or evolve the EA capability", "timeout": 30000},
+         {"click": "+ New model…", "within": _EA_PRACTICE, "opens": DIALOG},
+         {"click": "Create empty", "within": DIALOG},
+         {"select": "Its metamodel comes from", "option": "EA capability model template", "within": DIALOG},
+         {"fill": "Name", "value": "self_test_{sid} EA practice to be {role}", "within": DIALOG},
+         {"click": "Add the model", "within": DIALOG},
+         {"expect": "self_test_{sid} EA practice to be {role}"},
+         _to_step("Key questions"),
+         {"expect": "Which work will the EA capability support: strategy, portfolio, projects or solutions"},
+         {"expect": "How will the EA team be organised: function-centric, strategy-centric or IT-centric?"},
+         {"expect": "Which parts of the EA capability are in place today"},
+         {"expect": "How will success be measured?"},
+         {"expect": "suggested"},
+         *_basics(_EACAP), *_create(_EACAP),
+         {"expect": "12 of 12 key questions suggested for this kind of project", "timeout": 60000},
+         {"expect": "nothing is blocked"},
+         {"open": "#/projects/{$pid}/questions", "expect": "How will the EA team be organised", "timeout": 30000},
+         {"click": "✎ Answer it", "within": _EA_TEAM},
+         {"type": "self_test_{sid} strategy-centric, reporting to the strategy office", "into": ".kq-answer-form .rich-edit", "then": ""},
+         {"click": "Answer it", "exact": True, "within": ".kq-answer-form"},
+         {"click": "Record the stakeholder's decision…", "within": _EA_TEAM},
+         {"fill": "Who decided", "value": "self_test_{sid} CIO"},
+         {"click": "Record it", "exact": True},
+         {"open": "#/projects/{$pid}", "expect": "11 of 12 key questions suggested for this kind of project", "reload": True,
+          "timeout": 60000},
+     ]},
+]
+JOURNEYS += EA_CAPABILITY_JOURNEYS
 
 # their How do I pages, moved from "opened" to these once the owner has seen them pass (D1212)
 BATCH_6 = {

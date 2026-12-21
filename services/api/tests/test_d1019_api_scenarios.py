@@ -54,7 +54,9 @@ def test_paths_stay_in_the_runs_fixtures_or_its_own_model(sc):
     for s in sc["steps"] + sc["cleanup"]:
         for _kind, ident in re.findall(r"/api/v1/(models|projects|calendars|tracking-sheets)/([^/?]+)", s["path"]):
             made = ident.startswith("{") and ident.endswith("}")           # made by the scenario itself
-            assert made or ident in (IDS["model"], IDS["other_model"], IDS["project"], a.ZERO, "org"), (sc["id"], s["path"])
+            # "templates": the kinds of project (/api/v1/projects/templates), a list read, never a project (D1262)
+            assert made or ident in (IDS["model"], IDS["other_model"], IDS["project"], a.ZERO, "org") or \
+                (ident == "templates" and s["method"] == "get"), (sc["id"], s["path"])
 
 
 @pytest.mark.parametrize("sc", CAT, ids=[s["id"] for s in CAT])

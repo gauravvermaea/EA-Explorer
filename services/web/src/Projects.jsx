@@ -476,6 +476,11 @@ function applyTemplate(x, t, lib) {
     views: s.views || x.views,
     goals: s.goals === false ? [] : x.goals,
     stakeholders: (s.stakeholders || []).map((r) => ({ ...r })),     // the kind of project's suggested stakeholders (D294)
+    // its suggested key questions (D1262): each keeps the suggestion's key, so the project home can warn while one is not
+    // accepted; questions already written are kept as they are
+    key_questions: (x.key_questions || []).some((q) => (q.question || "").trim()) ? x.key_questions
+      : (s.key_questions || []).map((q) => ({ key: newKey(), question: q.question, asked_by: q.asked_by || "", approach: q.approach || "",
+        views: [], template_key: q.key })),
   };
 }
 
@@ -646,7 +651,7 @@ function fromProject(p, lib, derive) {
     views: p.views.filter((v) => !v.own).map((v) => v.code), libraries: p.libraries.map((l) => l.id),
     // the questions the work answers and the views answering each (owner, 9 Nov 2026); a derived project gets them as new
     key_questions: (p.key_questions || []).map((q) => ({ ...(derive ? { key: newKey() } : { id: q.id, status: q.status }), question: q.question, asked_by: q.asked_by,
-      approach: q.approach, views: q.views })),
+      approach: q.approach, views: q.views, template_key: q.template_key || "" })),
     placeholder_views: (p.placeholder_views || []).map((x) => ({ code: x.code, existing: !derive, key: x.code, name: x.name,
       description: x.description, kind: x.kind, file_type: x.file_type, file_name: derive ? "" : x.file_name })),
   };
@@ -1927,6 +1932,22 @@ const hasScenarios = (p) => (p?.models || []).some((m) => m.role === "scenario")
 const projectTabOf = (tab) => (["about", "overview", ""].includes(tab || "") ? "home" : ["repository", "steps"].includes(tab) ? "phases"
   : tab === "reference" ? "library" : ["gaps", "compare"].includes(tab) ? "analysis" : tab);
 
+// the kind of project's suggested key questions not yet accepted (D1262; owner, 21 Dec 2026: warn only, nothing is blocked)
+const CHECK_STATE = { removed: "taken out of the project", open: "not answered yet", answered: "answered, waiting for acceptance" };
+function TemplateChecks({ p, id }) {
+  const c = p.template_checks;
+  if (!c || !(c.open || []).length) return null;
+  return (
+    <div className="status warn" role="status" style={{ margin: "8px 0" }}>
+      <b>{c.open.length} of {c.total} key questions suggested for this kind of project ({c.template}) are not accepted yet.</b>
+      <span className="small"> A warning only: nothing is blocked. <a href={`#/projects/${id}/questions`}>Key questions</a></span>
+      <ul className="small" style={{ margin: "6px 0 0", paddingLeft: 18 }}>
+        {c.open.map((q) => <li key={q.key}>{q.question} <span className="quiet">({CHECK_STATE[q.state] || q.state})</span></li>)}
+      </ul>
+    </div>
+  );
+}
+
 function ProjectPage({ id, tab, sub }) {
   const { data: p, error } = useApi(`/api/v1/projects/${id}`);
   const [msg, setMsg] = useState("");
@@ -1962,6 +1983,7 @@ function ProjectPage({ id, tab, sub }) {
       </div>
       {msg && <p className="small quiet">{msg}</p>}
       <IterationControl p={p} />
+      <TemplateChecks p={p} id={id} />
       {p.frozen && <div className="lock-banner">{p.status === "merged" ? <>Merged into <a href={`#/projects/${p.merged_into?.id}`}>{p.merged_into?.name}</a></> : "Frozen"}
         {" "}on {fmtDateTime(p.finished_at)} by {p.finished_by}: read only. {p.finish_note}</div>}
       <BaseBanner p={p} />
@@ -3689,6 +3711,9 @@ function TemplateView({ t, roles, may, onClose, onChange }) {
           <Row label="Goals and outcomes">{s.goals ? `yes, into the ${roles?.[s.primary] || s.primary || "project's"} model` : "no"}</Row>
           <Row label="Views">{list(s.views)}</Row>
           <Row label="Steps left out">{list(s.skip)}</Row>
+          <Row label="Suggested key questions">{(s.key_questions || []).length
+            ? <ol style={{ margin: 0, paddingLeft: 18 }}>{(s.key_questions || []).map((q) => <li key={q.key}>{q.question}{q.asked_by ? <span className="quiet"> ({q.asked_by})</span> : null}</li>)}</ol>
+            : <span className="quiet">none</span>}</Row>
           <Row label="Suggested stakeholders">{(s.stakeholders || []).length ? (s.stakeholders || []).map((x) => `${x.name}${x.role_title ? ` (${x.role_title})` : ""}`).join(", ") : <span className="quiet">none</span>}</Row>
           <Row label="Reference links">{(s.reference || []).length ? (s.reference || []).map((r, i) => <div key={i}>{r.title || r.url} <span className="quiet">{r.url}</span></div>) : <span className="quiet">none</span>}</Row>
           <Row label="When finished">{s.finish || <span className="quiet">–</span>}</Row>

@@ -45,6 +45,7 @@ export function KeyQuestionsStep({ d, set, names }) {
         <div key={q.id || q.key} className="goal-box kq-box">
           <div className="own-row">
             <b>Q{i + 1}</b>{q.status && q.status !== "open" && <span className="small quiet" title="Answered and accepted on the Key questions tab">{q.status}</span>}
+            {q.template_key && <span className="chip" title="Suggested by the kind of project: the project home warns while it is not accepted (warn only); change its words or remove it as you need">suggested</span>}
             <input className="wide" placeholder={`The question, e.g. ${EXAMPLES[i % EXAMPLES.length]}`} value={q.question}
               onChange={(e) => upd(i, "question", e.target.value)} aria-label={`Question ${i + 1}`} />
             <button className="linkish" disabled={i === 0} onClick={() => move(i, -1)} title="Up">↑</button>

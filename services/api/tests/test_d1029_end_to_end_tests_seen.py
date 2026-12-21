@@ -72,7 +72,7 @@ def test_the_plan_names_the_screens_and_what_is_left_out():
 
 def test_the_plan_reads_as_a_story_json_would_for_the_captions():
     text = story.captions(story.plan())
-    assert text.startswith(story.TITLE) and "Part 8: Wrap-up" in text and "[planned]" in text and "[passed]" not in text
+    assert text.startswith(story.TITLE) and "Part 9: Wrap-up" in text and "[planned]" in text and "[passed]" not in text
 
 
 # ---------------------------------------------------------------- the API scenarios, with and without a run
@@ -81,7 +81,7 @@ def test_overview_has_every_scenario_not_run_without_results():
     cat = api_scenarios.catalogue(api_scenarios.DOC_IDS)
     assert [r["id"] for r in rows] == [s["id"] for s in cat]
     assert {r["outcome"] for r in rows} == {"not run"} and all(r["steps"] and r["roles"] for r in rows)
-    assert sum(r["kind"] == "positive" for r in rows) == 78 and sum(r["kind"] == "negative" for r in rows) == 63
+    assert sum(r["kind"] == "positive" for r in rows) == 79 and sum(r["kind"] == "negative" for r in rows) == 64   # AS-142, AS-143 (D1262)
 
 
 def test_overview_takes_each_scenarios_outcome_by_its_id():

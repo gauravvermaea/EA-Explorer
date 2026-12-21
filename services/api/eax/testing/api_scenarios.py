@@ -86,6 +86,10 @@ def own_model(t: str, key: str = "own", suffix: str = "model") -> tuple[list[dic
     return setup, cleanup
 
 
+# the EA capability template's suggested key questions as the wizard sends them (D1262): each with the suggestion's key
+EA_QUESTIONS = [{"question": q["question"], "asked_by": q["asked_by"], "approach": q["approach"], "views": [], "template_key": q["key"]}
+                for t in json.loads((Path(__file__).resolve().parents[1] / "seed" / "project_templates.json").read_text(encoding="utf-8"))["templates"]
+                if t["code"] == "ea-capability" for q in t.get("key_questions") or []]
 FIRST_ADMIN = (os.environ.get("EAX_FIRST_ADMIN_USER") or "eaadmin").strip().lower()   # a person always in Keycloak (D1046)
 
 
@@ -2322,6 +2326,66 @@ def catalogue(ids: dict[str, str]) -> list[dict]:
             "A Project Manager", who=PM, status={403}),
         gone("no principle was saved", b, f"{t} never", SU),
         gone("no standard was saved", f"{b}/standards", f"{t} never", SU)], needs=("project", "model"))
+    # ======================================================= the EA capability kind of project (D1262)
+    t = T("AS-142")
+    ea_name = f"{t} EA capability"
+    sc("AS-142", "Projects › Establish or evolve the EA capability", "its twelve key questions suggested, the home's "
+       "warning, one accepted and one taken out", "positive",
+       "New project › Establish or evolve the EA capability: the template offers twelve key questions (what the capability "
+       "supports, its parts, the type of team, how success is measured...); the project is made with them as the wizard "
+       "sends them, each with the suggestion's key; its page warns that twelve are not accepted; the type of team is "
+       "answered and its acceptance recorded, and the warning holds it no more; the success measures question is taken "
+       "out, and the warning names it removed. A warning only: nothing is blocked. The API has no delete for a project: "
+       "it and its model are recorded as the run's test data and removed at the run's end.",
+       [st("the template offers its key questions", "get", "/api/v1/projects/templates",
+           shows="How will the EA team be organised: function-centric, strategy-centric or IT-centric?",
+           finds={"key": "success-measures"}),
+        st("the wizard lists the root metamodels: the ArchiMate 4 one", "get", "/api/v1/models", save="root",
+           find={"kind": "template", "name": "ArchiMate 4*"}, optional=True),
+        st("make the project from the template, with its questions", "post", "/api/v1/projects",
+           body={"name": ea_name, "purpose": "strategy", "template": "ea-capability", "description": "made by an API scenario",
+                 "models": [{"how": "created", "start": "empty", "from": "{root}", "name": f"{t} EA practice to be",
+                             "role": "target", "home": True}], "members": [], "views": [], "items": [],
+                 "key_questions": EA_QUESTIONS},
+           ok={200, 201, 202}, save="ptask", save_at="task", timeout=600,
+           until={"path": "/api/v1/tasks/{ptask}", "status": ["done"], "seconds": 600}),
+        st("the projects list holds it", "get", "/api/v1/projects?test_data=1", save="proj", find={"name": ea_name},
+           register="project"),
+        st("its page warns: twelve not accepted, the type of team among them", "get", "/api/v1/projects/{proj}",
+           has={"template_checks.total": 12}, finds={"key": "team-type", "state": "open"}, save="pmodel",
+           find={"name": f"{t} EA practice to be"}, register="model"),
+        st("its questions: the type of team one, known by its key", "get", "/api/v1/projects/{proj}/key-questions",
+           save="kq", find={"template_key": "team-type"}),
+        st("answer it", "post", "/api/v1/projects/{proj}/key-questions/{kq}/answer",
+           body={"answer": "<p>Strategy-centric, reporting to the strategy office</p>"}, ok={200}),
+        st("the warning says it waits for acceptance", "get", "/api/v1/projects/{proj}",
+           finds={"key": "team-type", "state": "answered"}),
+        st("record the CIO's acceptance", "post", "/api/v1/projects/{proj}/key-questions/{kq}/record",
+           body={"by": f"{t} CIO", "decision": "accepted", "note": "agreed at the steering meeting"}, ok={200}),
+        st("the warning holds it no more: eleven left", "get", "/api/v1/projects/{proj}",
+           has={"template_checks.total": 12}, nofinds={"key": "team-type"}),
+        st("the success measures question, known by its key", "get", "/api/v1/projects/{proj}/key-questions",
+           save="kq2", find={"template_key": "success-measures"}),
+        st("take it out", "delete", "/api/v1/projects/{proj}/key-questions/{kq2}", ok={200, 204}),
+        st("the warning names it removed", "get", "/api/v1/projects/{proj}",
+           finds={"key": "success-measures", "state": "removed"})],
+       kept="the project and its model (no delete in the API; removed with the run's test data)")
+    t = T("AS-143")
+    sc("AS-143", "Project › Key questions", "a suggestion's key is only bookkeeping: trimmed, refused to the Stakeholder, "
+       "no warning on a project of no such kind", "negative",
+       "What can be abused (D1262): a key question sent with a made-up template_key of 80 characters keeps 60; the "
+       "project's Stakeholder may not add one; the run's project, made from a template that suggests no questions, shows "
+       "no warning.",
+       [st("ask one with a made-up 80-character key", "post", f"{b}/key-questions", AR,
+           {"question": f"{t} our own question", "template_key": "x" * 80}, save="kq"),
+        st("it keeps 60 characters of it", "get", f"{b}/key-questions", AR, finds={"template_key": "x" * 60}),
+        no("the Stakeholder adds one marked as suggested", "post", f"{b}/key-questions", RV,
+           {"question": f"{t} never", "template_key": "team-type"}),
+        gone("none was saved", f"{b}/key-questions", f"{t} never", AR),
+        st("the project page warns about nothing", "get", b, AR, shows='"template_checks": null')],
+       [st("remove it", "delete", f"{b}/key-questions/{{kq}}", SU, ok={200, 204}),
+        gone("the key questions no longer hold it", f"{b}/key-questions", f"{t} our own question", AR)],
+       needs=("project",))
     return out
 
 

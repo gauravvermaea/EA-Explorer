@@ -19,6 +19,7 @@ questions tab by anyone who contributes. Rules are here, never in the database (
 
 from __future__ import annotations
 
+import json
 import re
 from html import escape
 from typing import Any
@@ -37,7 +38,8 @@ STATUSES = ("open", "answered", "accepted")
 # ---------------------------------------------------------------- reading
 def listing(conn, p: dict) -> dict:
     """A project's key questions, with their answers, evidence and views."""
-    qs = _rows(conn, """SELECT q.id, q.guid::text AS id_guid, q.sort_order, q.question, q.asked_by, q.approach, q.created_by, q.created_at,
+    qs = _rows(conn, """SELECT q.id, q.guid::text AS id_guid, q.sort_order, q.question, q.asked_by, q.approach, q.template_key,
+                               q.created_by, q.created_at,
                                q.changed_by, q.changed_at, q.status, q.answer, q.answered_by, q.answered_at, q.accepted_by,
                                q.accepted_at, q.accept_note, q.accept_recorded_by, d.guid::text AS evidence, d.file_name AS evidence_name
                           FROM proj.key_questions q LEFT JOIN proj.documents d ON d.id = q.evidence_document_id
@@ -61,7 +63,7 @@ def listing(conn, p: dict) -> dict:
                            FROM proj.placeholder_views ph LEFT JOIN proj.documents d ON d.id = ph.document_id
                           WHERE ph.project_id = :p ORDER BY ph.code""", p=p["id"])
     questions = [{"id": q["id_guid"], "seq": q["sort_order"], "question": q["question"], "asked_by": q["asked_by"], "approach": q["approach"],
-                  "views": maps.get(q["id"], []), "created_by": q["created_by"], "created_at": q["created_at"],
+                  "template_key": q["template_key"], "views": maps.get(q["id"], []), "created_by": q["created_by"], "created_at": q["created_at"],
                   "changed_by": q["changed_by"], "changed_at": q["changed_at"],
                   **{k: q[k] for k in ("status", "answer", "answered_by", "answered_at", "accepted_by", "accepted_at", "accept_note",
                                        "accept_recorded_by", "evidence", "evidence_name")},
@@ -151,9 +153,11 @@ def _insert_question(conn, p: dict, user, data: dict, seq: int | None = None) ->
         raise EditError("Write the question.")
     if seq is None:
         seq = (_one(conn, "SELECT coalesce(max(sort_order), 0) + 1 AS n FROM proj.key_questions WHERE project_id = :p", p=p["id"]) or {"n": 1})["n"]
-    row = _one(conn, """INSERT INTO proj.key_questions (project_id, sort_order, question, asked_by, approach, created_by)
-                        VALUES (:p, :s, :q, :a, :ap, :u) RETURNING id, guid::text AS guid""",
-               p=p["id"], s=seq, q=q, a=_clean(data.get("asked_by"), 500), ap=_clean(data.get("approach")), u=user.username)
+    # template_key: the template's suggestion it was made from (D1262), so the project home can warn while it is not accepted
+    row = _one(conn, """INSERT INTO proj.key_questions (project_id, sort_order, question, asked_by, approach, template_key, created_by)
+                        VALUES (:p, :s, :q, :a, :ap, :k, :u) RETURNING id, guid::text AS guid""",
+               p=p["id"], s=seq, q=q, a=_clean(data.get("asked_by"), 500), ap=_clean(data.get("approach")),
+               k=_clean(data.get("template_key"), 60), u=user.username)
     _event(conn, row["id"], user, "asked", "open", _clean(data.get("asked_by"), 500) and f"asked by {_clean(data.get('asked_by'), 500)}")
     return row
 
@@ -453,9 +457,40 @@ def make_files(conn, project: Any, user) -> dict:
 
 
 # ---------------------------------------------------------------- the wizard
+def open_suggestions(suggested: list[dict], questions: list[dict]) -> list[dict]:
+    """The template's suggested key questions not yet accepted in the project (D1262; owner, 21 Dec 2026: warn only,
+    nothing is blocked): each with its state, "removed" (no question of the project comes from it: taken out in the
+    wizard or deleted), "open" or "answered" (waiting for the stakeholder), and the project's question when there is one.
+    A question changed in its words still counts: it is known by the suggestion's key, not by its text."""
+    mine = {q.get("template_key"): q for q in questions if q.get("template_key")}
+    out = []
+    for s in suggested:
+        q = mine.get(s.get("key"))
+        if q and q.get("status") == "accepted":
+            continue
+        out.append({"key": s.get("key"), "question": q["question"] if q else s.get("question"), "state": q["status"] if q else "removed",
+                    "id": q["id"] if q else None})
+    return out
+
+
+def template_checks(conn, p: dict, questions: list[dict]) -> dict | None:
+    """What the project home warns about (D1262): the kind of project's suggested key questions not yet accepted, or None
+    when its template suggests none (only "Establish or evolve the EA capability" does, as shipped)."""
+    if not p.get("template_code"):
+        return None
+    row = _one(conn, "SELECT name, spec->'key_questions' AS kq FROM proj.project_templates WHERE code = :c", c=p["template_code"])
+    sugg = (row or {}).get("kq")
+    if isinstance(sugg, str):
+        sugg = json.loads(sugg or "[]")
+    if not sugg:
+        return None
+    return {"template": row["name"], "total": len(sugg), "open": open_suggestions(sugg, questions)}
+
+
 def from_wizard(conn, p: dict, user, d: dict, own_codes: dict[str, str], editing: bool) -> None:
     """The Key questions and Views steps, as they should be. d:
-        key_questions        [{id (existing), question, asked_by, approach, views: [code | "own:<key>" | "ph:<key>"]}]
+        key_questions        [{id (existing), question, asked_by, approach, views: [code | "own:<key>" | "ph:<key>"],
+                              template_key (a template's suggestion it was made from, D1262)}]
         key_questions_seen   (editing) the ids the wizard showed: one shown and gone is removed; others added meanwhile stay
         placeholder_views  [{code (existing) | key (new), name, description, kind, file_type}]
         removed_placeholders [codes]

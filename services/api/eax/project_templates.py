@@ -14,6 +14,8 @@ Spec (jsonb):
     stakeholders[{name, category, power, interest, concerns, role_title}] (suggested, D294),
     slots[{role, label, help, starts[existing|empty|copy|child], default_start, min, many, how, template}]
     (template: the Release 12 model template a new model in the slot starts from, D879)
+    key_questions[{key, question, asked_by, approach}] (suggested, D1262): the wizard's Key questions step starts with
+    them; each question made from one keeps its key, and the project home warns while one is not accepted
 """
 
 from __future__ import annotations
@@ -99,8 +101,34 @@ def clean_spec(spec: dict) -> dict:
     from . import references as rf
     from . import stakeholders as sh
     s["stakeholders"] = sh.suggestions(s)          # the suggested stakeholders (D294)
+    s["key_questions"] = suggested_questions(s)     # the suggested key questions (D1262)
     s["reference"] = rf.template_links(s)          # reference links offered to its projects (D296)
     return s
+
+
+def suggested_questions(spec: dict) -> list[dict]:
+    """A template's suggested key questions (D1262), cleaned: each needs a question; its key is how a project's question
+    is known to come from it (made from the question when not given); keys are unique; at most 40, plain text, trimmed
+    to the key questions' own limits (key 60, question 1,000, asked by 500, approach 4,000 characters)."""
+    out: list[dict] = []
+    seen: set[str] = set()
+    for x in (spec or {}).get("key_questions") or []:
+        if not isinstance(x, dict):
+            continue
+        q = " ".join(str(x.get("question") or "").split())[:1000]
+        if not q:
+            continue
+        key = re.sub(r"[^a-z0-9-]+", "-", str(x.get("key") or q).lower()).strip("-")[:60] or "question"
+        base, n = key, 2
+        while key in seen:
+            key = f"{base[:56]}-{n}"
+            n += 1
+        seen.add(key)
+        out.append({"key": key, "question": q, "asked_by": " ".join(str(x.get("asked_by") or "").split())[:500],
+                    "approach": str(x.get("approach") or "").strip()[:4000]})
+        if len(out) == 40:
+            break
+    return out
 
 
 def _need(user) -> None:

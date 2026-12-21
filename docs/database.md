@@ -408,6 +408,10 @@ are in `eax/decisions.py` and `eax/discovery_projects.py` (D248).
 
 `core.file_scans`: each file ClamAV checked, and each document file kept while scanning was off: its Documents id (`mayan_document_id`; none for a delivery, an attachment or a backup), name, SHA-256, `result` (clean, infected, not scanned), the virus and ClamAV's version, and when. A document shows "Scanned by ClamAV" when its newest row is clean (eax/antivirus.py `mark_columns`).
 
+## Suggested key questions (migration 0152; D1262)
+
+`proj.key_questions.template_key` (text, '' for a question written in the project): the project template's suggestion a key question was made from (a template's `spec.key_questions[].key`). The project page reads it against its template's suggestions and warns while one is not accepted, or was removed (eax/key_questions.py `template_checks`); nothing is blocked. The migration also gives the shipped "Establish or evolve the EA capability" template its twelve suggested questions where it has none.
+
 ## Settings exported and imported (Release 6.7, migration 0106; D755, D768)
 
 - `core.settings_copies` (guid, made_at, made_by, why import|undo, parts text[], body jsonb, undone_at, undone_by): the

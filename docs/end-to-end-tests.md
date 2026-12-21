@@ -28,7 +28,7 @@ architect, the approver and the stakeholder, each the run's own test account wit
 Each scene is one person doing one thing on a screen; a picture is kept after every scene, and the captions and the
 pictures are the material for a video of the whole app.
 
-8 parts, 97 scenes:
+9 parts, 105 scenes:
 
 1. The admin sets up the team (11 scenes): the people and their roles; each person signs in; the architect records their TOGAF skills.
 2. The model admin builds the current state (16 scenes): applications entered and loaded from Excel, the grid, graph and
@@ -43,7 +43,11 @@ pictures are the material for a video of the whole app.
    a decision in the governance log.
 7. Documents, ADM phases and sign-off (13 scenes): the architecture vision rejected, sent again with the costs and
    approved; phase A and the project marked complete; a question to the service desk.
-8. Wrap-up (11 scenes): the stakeholder reads the project and downloads its report; the documentation searched,
+8. Northwind sets up its EA capability (8 scenes): an Establish or evolve the EA capability project made from its
+   card, its target model from the EA capability model template, the twelve key questions it suggests (what the
+   capability supports, its parts, the type of team, how success is measured); its home warns until they are accepted,
+   and one answered and accepted leaves eleven.
+9. Wrap-up (11 scenes): the stakeholder reads the project and downloads its report; the documentation searched,
    including this page; then, with all the work done, the model admin commits it and backs the model up, adds a
    mistake, puts the backup back, and the mistake is gone while Northwind's applications stay.
 
@@ -55,7 +59,7 @@ Rules the story keeps:
 
 ## The API scenarios
 
-141 scenarios: 78 positive, 63 negative, over the models, model content, projects and their tabs, governance,
+143 scenarios: 79 positive, 64 negative, over the models, model content, projects and their tabs, governance,
 reports, imports, surveys, the service desk, operating models, industry packs from GitHub, and the admin screens'
 own calls.
 

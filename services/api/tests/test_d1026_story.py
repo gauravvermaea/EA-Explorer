@@ -33,7 +33,7 @@ def test_the_parts_are_in_the_owners_order():
     assert titles == ["The admin sets up the team", "The model admin builds the current state",
                       "The project lead starts the transformation project", "The architect explores",
                       "The admin looks after the installation (looking only)", "The business picture",
-                      "Documents, ADM phases and sign-off", "Wrap-up"]
+                      "Documents, ADM phases and sign-off", "Northwind sets up its EA capability", "Wrap-up"]   # D1262
 
 
 def test_everyone_is_in_it_and_each_is_a_test_account_of_the_run():

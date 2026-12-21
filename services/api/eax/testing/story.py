@@ -6,10 +6,11 @@ for the video we build to show the whole app"; 18:34: "Build this").
 One connected story through the screens, in one browser, the people taking turns:
 
     Northwind Insurance modernises claims
-      1  the admin sets up the team                    5  the admin looks after the installation (looks only)
-      2  the model admin builds the current state      6  the business picture
-      3  the project lead starts the project           7  documents, ADM phases and sign-off
-      4  the architect explores                        8  wrap-up
+      1  the admin sets up the team                    6  the business picture
+      2  the model admin builds the current state      7  documents, ADM phases and sign-off
+      3  the project lead starts the project           8  Northwind sets up its EA capability (D1262)
+      4  the architect explores                        9  wrap-up
+      5  the admin looks after the installation (looks only)
 
 The people are the run's own test accounts (svc-self-test-<id>-<role>): no real user with a password is made. The
 admin finds them on the admin screens; the project lead adds the architect, the approver and the stakeholder to the
@@ -55,6 +56,10 @@ DIALOG = "[role=dialog]"
 APPS = ("claims portal", "policy ledger", "payments hub")
 DOC1, DOC2 = "story-{sid}-vision-draft-1.txt", "story-{sid}-vision-draft-2.txt"
 CLASS = "Northwind {sid} architecture vision"
+# the EA capability part (D1262): the run's own names, so the end of the run removes the project and its model
+EA_PROJECT, EA_MODEL = "self_test_{sid}_9 Northwind EA capability", "self_test_{sid}_9 Northwind EA practice to be"
+EA_PRACTICE = 'section.goal-box:has(h3:text-is("The EA practice to be"))'
+EA_TEAM = '.kq-card:has-text("How will the EA team be organised")'
 
 # screens the story does not open, each with why (a unit test checks every screen of the web app is opened by the story
 # or listed here)
@@ -600,6 +605,49 @@ PARTS: list[dict] = [
           look("#/projects/{sp}", "{sp_name}"),
           {"click": "Mark the project complete", "wait": 2000},
           {"expect": "Reopen the project"}),
+    ]},
+    # the whole set-up of an EA capability (D1262; owner, 21 Dec 2026, 21:28: "Run one story test in UI for entire
+    # architecture capability setup"): the kind of project chosen, its target model, the twelve key questions it
+    # suggests, the project made, the home's warning, one question answered and accepted, the warning one shorter
+    {"title": "Northwind sets up its EA capability", "scenes": [
+        S(LEAD, "Northwind's own architecture practice: the project lead chooses Establish or evolve the EA capability",
+          look("#/projects/new", "Establish or evolve the EA capability"),
+          {"click": "Establish or evolve the EA capability"},
+          {"expect": "The EA practice to be", "timeout": 30000}),
+        S(LEAD, "The EA practice to be: a new model from the EA capability model template",
+          {"click": "+ New model…", "within": EA_PRACTICE},
+          {"click": "Create empty", "within": DIALOG},
+          {"select": "Its metamodel comes from", "option": "EA capability model template", "within": DIALOG},
+          {"fill": "Name", "value": EA_MODEL, "within": DIALOG},
+          {"click": "Add the model", "within": DIALOG},
+          {"expect": EA_MODEL}),
+        S(LEAD, "The kind of project suggests twelve key questions: what the capability supports, its parts, the type of team, "
+                "how success is measured",
+          {"click_re": r"^\d+\. Key questions"},
+          {"expect": "Which work will the EA capability support: strategy, portfolio, projects or solutions"},
+          {"expect": "Which parts of the EA capability are in place today"},
+          {"expect": "How will the EA team be organised: function-centric, strategy-centric or IT-centric?"},
+          {"expect": "How will success be measured?"},
+          {"expect": "suggested"}),
+        S(LEAD, "Named, reviewed and made",
+          {"click_re": r"^\d+\. Basics"}, {"fill": "Name", "value": EA_PROJECT},
+          {"click_re": r"^\d+\. Review"}, {"click": "Create the project", "exact": True},
+          {"remember": "eacap", "url": r"#/projects/([0-9a-f][0-9a-f-]{5,})(?:[/?]|$)", "timeout": 300000},
+          {"expect": EA_PROJECT, "timeout": 300000}),
+        S(LEAD, "Its home warns: twelve questions this kind of project should settle, and nothing is blocked",
+          look("#/projects/{$eacap}", "12 of 12 key questions suggested for this kind of project", timeout=60000),
+          {"expect": "nothing is blocked"}),
+        S(LEAD, "The type of team is answered: strategy-centric, reporting to the strategy office",
+          look("#/projects/{$eacap}/questions", "How will the EA team be organised"),
+          {"click": "✎ Answer it", "within": EA_TEAM},
+          {"type": "Northwind {sid}: strategy-centric, reporting to the strategy office", "into": ".kq-answer-form .rich-edit", "then": ""},
+          {"click": "Answer it", "exact": True, "within": ".kq-answer-form"}),
+        S(LEAD, "The CIO agreed in the steering meeting: the project lead records the acceptance",
+          {"click": "Record the stakeholder's decision…", "within": EA_TEAM},
+          {"fill": "Who decided", "value": "Northwind {sid} CIO"},
+          {"click": "Record it", "exact": True}),
+        S(LEAD, "The home now lists eleven questions left to settle",
+          look("#/projects/{$eacap}", "11 of 12 key questions suggested for this kind of project", reload=True, timeout=60000)),
     ]},
     {"title": "Wrap-up", "scenes": [
         S(STAKE, "The stakeholder reads the project: its report, downloaded for Excel",

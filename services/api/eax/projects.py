@@ -440,6 +440,8 @@ def detail(conn, project: Any, user) -> dict:
     from . import key_questions as kq
     kq_list = kq.listing(conn, p)
     out["key_questions"], out["placeholder_views"] = kq_list["questions"], kq_list["placeholders"]
+    # the kind of project's suggested key questions not yet accepted (D1262): a warning on the project home, never a block
+    out["template_checks"] = None if out["frozen"] else kq.template_checks(conn, p, out["key_questions"])
     out["placeholder_file_types"] = kq_list["file_types"]
     out["model_types"] = pw.model_types(conn, p)
     out["signoffs"] = pw.signoffs(conn, p, user)
