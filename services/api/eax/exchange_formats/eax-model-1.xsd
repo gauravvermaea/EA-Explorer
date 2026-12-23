@@ -1,0 +1,236 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!--
+  EA Explorer's own XML, eax-model/1 (Release 19.8, D1255): a model package as one XML file. It mirrors the package
+  exactly (eax/model_ops.py: manifest.json, metamodel.json eax-metamodel/1, entities/<TypeCode>.csv, relationships.csv)
+  and keeps its field names; like the ArchiMate 3.x exchange format it holds no history.
+  Every other XML format is converted into this one and out of it (eax/xml_exchange.py).
+  Keys are the rows' guids, so a model made again from this file can be merged back.
+-->
+<xs:schema xmlns:xs="http://www.w3.org/2001/XMLSchema" xmlns="urn:eaexplorer:model:1" targetNamespace="urn:eaexplorer:model:1"
+           elementFormDefault="qualified" attributeFormDefault="unqualified" version="1">
+
+  <xs:element name="model">
+    <xs:complexType>
+      <xs:sequence>
+        <xs:element name="manifest" type="Manifest"/>
+        <xs:element name="metamodel" type="Metamodel"/>
+        <xs:element name="content" type="Content" minOccurs="0"/>
+      </xs:sequence>
+      <xs:attribute name="format" type="xs:string" use="required" fixed="eax-model/1"/>
+    </xs:complexType>
+  </xs:element>
+
+  <xs:simpleType name="Code"><xs:restriction base="xs:string"><xs:minLength value="1"/><xs:maxLength value="200"/></xs:restriction></xs:simpleType>
+  <xs:simpleType name="Multiplicity">
+    <xs:restriction base="xs:string"><xs:pattern value="[0-9]+|\*|[0-9]+\.\.([0-9]+|\*)"/></xs:restriction>
+  </xs:simpleType>
+  <xs:simpleType name="Weight"><xs:restriction base="xs:integer"><xs:minInclusive value="0"/><xs:maxInclusive value="10"/></xs:restriction></xs:simpleType>
+
+  <!-- ============================================================ manifest.json -->
+  <xs:complexType name="Manifest">
+    <xs:sequence>
+      <xs:element name="model">
+        <xs:complexType>
+          <xs:sequence><xs:element name="description" type="xs:string" minOccurs="0"/></xs:sequence>
+          <xs:attribute name="name" type="xs:string" use="required"/>
+          <xs:attribute name="kind" type="xs:string"/>
+          <xs:attribute name="version" type="xs:string"/>
+          <xs:attribute name="owner" type="xs:string"/>
+          <xs:attribute name="framework" type="xs:string"/>
+          <xs:attribute name="industry" type="xs:string"/>
+        </xs:complexType>
+      </xs:element>
+      <!-- the root metamodel it is built on (ArchiMate 4 for most) -->
+      <xs:element name="built_on" minOccurs="0">
+        <xs:complexType>
+          <xs:attribute name="name" type="xs:string" use="required"/>
+          <xs:attribute name="version" type="xs:string"/>
+          <xs:attribute name="guid" type="xs:string"/>
+        </xs:complexType>
+      </xs:element>
+      <xs:element name="counts">
+        <xs:complexType>
+          <xs:attribute name="entity_types" type="xs:nonNegativeInteger"/>
+          <xs:attribute name="entities" type="xs:nonNegativeInteger"/>
+          <xs:attribute name="relationships" type="xs:nonNegativeInteger"/>
+        </xs:complexType>
+      </xs:element>
+    </xs:sequence>
+    <xs:attribute name="format" type="xs:string"/>
+    <xs:attribute name="exported_at" type="xs:string"/>
+    <xs:attribute name="exported_by" type="xs:string"/>
+    <xs:attribute name="product" type="xs:string"/>
+  </xs:complexType>
+
+  <!-- ============================================================ metamodel.json (eax-metamodel/1) -->
+  <xs:complexType name="Metamodel">
+    <xs:sequence>
+      <xs:element name="domains"><xs:complexType><xs:sequence>
+        <xs:element name="domain" minOccurs="0" maxOccurs="unbounded">
+          <xs:complexType>
+            <xs:sequence><xs:element name="description" type="xs:string" minOccurs="0"/></xs:sequence>
+            <xs:attribute name="code" type="Code" use="required"/>
+            <xs:attribute name="name" type="xs:string"/>
+            <xs:attribute name="colour" type="xs:string"/>
+          </xs:complexType>
+        </xs:element>
+      </xs:sequence></xs:complexType></xs:element>
+      <xs:element name="pick_lists"><xs:complexType><xs:sequence>
+        <xs:element name="pick_list" minOccurs="0" maxOccurs="unbounded">
+          <xs:complexType>
+            <xs:sequence>
+              <xs:element name="description" type="xs:string" minOccurs="0"/>
+              <xs:element name="value" type="xs:string" minOccurs="0" maxOccurs="unbounded"/>
+            </xs:sequence>
+            <xs:attribute name="code" type="Code" use="required"/>
+            <xs:attribute name="name" type="xs:string"/>
+          </xs:complexType>
+        </xs:element>
+      </xs:sequence></xs:complexType></xs:element>
+      <xs:element name="attributes"><xs:complexType><xs:sequence>
+        <xs:element name="attribute" minOccurs="0" maxOccurs="unbounded">
+          <xs:complexType>
+            <xs:sequence><xs:element name="description" type="xs:string" minOccurs="0"/></xs:sequence>
+            <xs:attribute name="code" type="Code" use="required"/>
+            <xs:attribute name="name" type="xs:string"/>
+            <xs:attribute name="data_type" type="xs:string"/>
+            <xs:attribute name="pick_list" type="xs:string"/>
+            <xs:attribute name="unit" type="xs:string"/>
+            <xs:attribute name="quality_weight" type="Weight"/>
+          </xs:complexType>
+        </xs:element>
+      </xs:sequence></xs:complexType></xs:element>
+      <xs:element name="entity_types"><xs:complexType><xs:sequence>
+        <xs:element name="entity_type" minOccurs="0" maxOccurs="unbounded">
+          <xs:complexType>
+            <xs:sequence>
+              <xs:element name="description" type="xs:string" minOccurs="0"/>
+              <xs:element name="item" type="Item" minOccurs="0" maxOccurs="unbounded"/>
+            </xs:sequence>
+            <xs:attribute name="code" type="Code" use="required"/>
+            <xs:attribute name="name" type="xs:string"/>
+            <xs:attribute name="domain" type="xs:string"/>
+            <xs:attribute name="id_prefix" type="xs:string"/>
+            <xs:attribute name="aspect" type="xs:string"/>
+            <xs:attribute name="status" type="xs:string"/>
+            <xs:attribute name="content_area" type="xs:string"/>
+            <xs:attribute name="repository_area" type="xs:string"/>
+            <xs:attribute name="notation" type="xs:string"/>       <!-- the ArchiMate 4 element it is drawn as -->
+            <xs:attribute name="fill_colour" type="xs:string"/>
+            <xs:attribute name="connector" type="xs:boolean"/>    <!-- a junction type -->
+            <xs:attribute name="base" type="xs:string"/>          <!-- the type it is derived from -->
+          </xs:complexType>
+        </xs:element>
+      </xs:sequence></xs:complexType></xs:element>
+      <xs:element name="relationship_types"><xs:complexType><xs:sequence>
+        <xs:element name="relationship_type" minOccurs="0" maxOccurs="unbounded">
+          <xs:complexType>
+            <xs:sequence>
+              <xs:element name="description" type="xs:string" minOccurs="0"/>
+              <xs:element name="item" type="Item" minOccurs="0" maxOccurs="unbounded"/>
+            </xs:sequence>
+            <xs:attribute name="code" type="Code" use="required"/>
+            <xs:attribute name="name" type="xs:string"/>
+            <xs:attribute name="verb" type="xs:string"/>
+            <xs:attribute name="category" type="xs:string"/>
+            <xs:attribute name="directed" type="xs:boolean"/>
+            <xs:attribute name="status" type="xs:string"/>
+          </xs:complexType>
+        </xs:element>
+      </xs:sequence></xs:complexType></xs:element>
+      <xs:element name="allowed_relationships"><xs:complexType><xs:sequence>
+        <xs:element name="allowed" minOccurs="0" maxOccurs="unbounded">
+          <xs:complexType>
+            <xs:sequence>
+              <xs:element name="note" type="xs:string" minOccurs="0"/>
+              <xs:element name="item" minOccurs="0" maxOccurs="unbounded">   <!-- an attribute limited to this one (D564) -->
+                <xs:complexType>
+                  <xs:attribute name="attribute" type="Code" use="required"/>
+                  <xs:attribute name="required" type="xs:boolean"/>
+                </xs:complexType>
+              </xs:element>
+            </xs:sequence>
+            <xs:attribute name="source" type="Code" use="required"/>
+            <xs:attribute name="relationship" type="Code" use="required"/>
+            <xs:attribute name="target" type="Code" use="required"/>
+            <xs:attribute name="source_multiplicity" type="Multiplicity"/>
+            <xs:attribute name="target_multiplicity" type="Multiplicity"/>
+          </xs:complexType>
+        </xs:element>
+      </xs:sequence></xs:complexType></xs:element>
+      <xs:element name="rules"><xs:complexType><xs:sequence>
+        <xs:element name="rule" minOccurs="0" maxOccurs="unbounded">
+          <xs:complexType>
+            <xs:sequence><xs:element name="message" type="xs:string" minOccurs="0"/></xs:sequence>
+            <xs:attribute name="entity_type" type="xs:string"/>
+            <xs:attribute name="attribute" type="xs:string"/>
+            <xs:attribute name="field" type="xs:string"/>
+            <xs:attribute name="rule_type" type="xs:string"/>
+            <xs:attribute name="param1" type="xs:string"/>
+            <xs:attribute name="param2" type="xs:string"/>
+            <xs:attribute name="severity" type="xs:string"/>
+          </xs:complexType>
+        </xs:element>
+      </xs:sequence></xs:complexType></xs:element>
+    </xs:sequence>
+    <xs:attribute name="format" type="xs:string"/>
+    <xs:attribute name="name" type="xs:string"/>
+    <xs:attribute name="framework" type="xs:string"/>
+    <xs:attribute name="version" type="xs:string"/>
+    <!-- false: only the types a foreign file uses; completed from the root metamodel named in built_on -->
+    <xs:attribute name="complete" type="xs:boolean" default="true"/>
+  </xs:complexType>
+
+  <!-- an attribute of an entity or relationship type -->
+  <xs:complexType name="Item">
+    <xs:sequence><xs:element name="help" type="xs:string" minOccurs="0"/></xs:sequence>
+    <xs:attribute name="attribute" type="Code" use="required"/>
+    <xs:attribute name="required" type="xs:boolean"/>
+    <xs:attribute name="section" type="xs:string"/>
+    <xs:attribute name="default" type="xs:string"/>
+    <xs:attribute name="quality_weight" type="Weight"/>
+  </xs:complexType>
+
+  <!-- ============================================================ the content -->
+  <xs:complexType name="Content">
+    <xs:sequence>
+      <xs:element name="entities"><xs:complexType><xs:sequence>
+        <xs:element name="entity" minOccurs="0" maxOccurs="unbounded">
+          <xs:complexType>
+            <xs:sequence>
+              <xs:element name="name" type="xs:string" minOccurs="0"/>
+              <xs:element name="description" type="xs:string" minOccurs="0"/>
+              <xs:element name="value" type="Value" minOccurs="0" maxOccurs="unbounded"/>
+            </xs:sequence>
+            <xs:attribute name="type" type="Code" use="required"/>
+            <xs:attribute name="key" type="xs:string"/>
+            <xs:attribute name="display_id" type="xs:string"/>
+            <xs:attribute name="parent" type="xs:string"/>          <!-- the parent entity's key -->
+            <xs:attribute name="status" type="xs:string"/>
+          </xs:complexType>
+        </xs:element>
+      </xs:sequence></xs:complexType></xs:element>
+      <xs:element name="relationships"><xs:complexType><xs:sequence>
+        <xs:element name="relationship" minOccurs="0" maxOccurs="unbounded">
+          <xs:complexType>
+            <xs:sequence>
+              <xs:element name="name" type="xs:string" minOccurs="0"/>
+              <xs:element name="description" type="xs:string" minOccurs="0"/>
+              <xs:element name="value" type="Value" minOccurs="0" maxOccurs="unbounded"/>
+            </xs:sequence>
+            <xs:attribute name="type" type="Code" use="required"/>
+            <xs:attribute name="key" type="xs:string"/>
+            <xs:attribute name="source" type="xs:string" use="required"/>   <!-- an entity's key -->
+            <xs:attribute name="target" type="xs:string" use="required"/>
+            <xs:attribute name="status" type="xs:string"/>
+          </xs:complexType>
+        </xs:element>
+      </xs:sequence></xs:complexType></xs:element>
+    </xs:sequence>
+  </xs:complexType>
+
+  <!-- one attribute's value, as text (a list choice, a number, a date yyyy-mm-dd, true or false, or an entity's key) -->
+  <xs:complexType name="Value">
+    <xs:simpleContent><xs:extension base="xs:string"><xs:attribute name="attribute" type="Code" use="required"/></xs:extension></xs:simpleContent>
+  </xs:complexType>
+</xs:schema>

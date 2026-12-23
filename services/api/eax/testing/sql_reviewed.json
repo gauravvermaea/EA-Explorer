@@ -1,0 +1,473 @@
+{
+ "about": "Every query whose text EA Explorer builds from code (Release 19.9, D1264), each with why it is safe: what is put in is a name or fragment the code chose, never a value a person sent (values are :parameters). Checked by eax/testing/sql_review.py in the unit tests: a new one fails until it is reviewed here; one no longer in the code must be taken off.",
+ "reviewed": [
+  {
+   "key": "alerts.py::people::roles",
+   "why": "roles: a list of role codes from the code (permissions), each bound as a parameter; nothing typed"
+  },
+  {
+   "key": "api/admin.py::get::rs.TABLE",
+   "why": "rs.TABLE: the resource samples' table name, a constant in resources.py"
+  },
+  {
+   "key": "api/break_glass.py::post::WINDOW_MINUTES",
+   "why": "WINDOW_MINUTES: an integer constant of the module"
+  },
+  {
+   "key": "change_log.py::_do_ensure::s | s | s | s | s | s | s | s | s | s | s",
+   "why": "s: the change log's schema name, from the settings (not from a request) and checked as a plain name in schema()"
+  },
+  {
+   "key": "change_log.py::_write::s",
+   "why": "s: the change log's schema name, checked as a plain name in schema()"
+  },
+  {
+   "key": "change_log.py::_write::s | s | s | s | s | s | s | s",
+   "why": "s: the change log's schema name, checked as a plain name in schema()"
+  },
+  {
+   "key": "change_log.py::clean_up::schema()",
+   "why": "schema(): the change log's schema name, checked as a plain name"
+  },
+  {
+   "key": "change_log.py::delete::T",
+   "why": "T and where: the change log's own table from schema(); where is built in code from :parameters only (_where)"
+  },
+  {
+   "key": "change_log.py::delete::T | where",
+   "why": "T and where: the change log's own table from schema(); where is built in code from :parameters only (_where)"
+  },
+  {
+   "key": "change_log.py::entries::COLS | T | where",
+   "why": "COLS, T: constants and the checked schema name; where from _where, whose filters are all :parameters"
+  },
+  {
+   "key": "change_log.py::entries::T | where",
+   "why": "COLS, T: constants and the checked schema name; where from _where, whose filters are all :parameters"
+  },
+  {
+   "key": "change_log.py::ship::s",
+   "why": "s: the change log's schema name, checked as a plain name in schema()"
+  },
+  {
+   "key": "commons.py::update_items::', '.join(sets)",
+   "why": "sets: fixed 'column = :param' texts written in the code; the values are parameters"
+  },
+  {
+   "key": "content_framework.py::place::table | col",
+   "why": "table, col and extra: chosen in the code from two fixed pairs by the kind; the values are parameters"
+  },
+  {
+   "key": "content_framework.py::place::table | col | extra[0] | extra[1] | col | extra[2]",
+   "why": "table, col and extra: chosen in the code from two fixed pairs by the kind; the values are parameters"
+  },
+  {
+   "key": "databases.py::copy::keyed | t",
+   "why": "t, c, names, keyed, pk: tables and columns of EA Explorer's own schema from the catalogue, quoted; values are parameters"
+  },
+  {
+   "key": "databases.py::copy::names | t | keyed",
+   "why": "t, c, names, keyed, pk: tables and columns of EA Explorer's own schema from the catalogue, quoted; values are parameters"
+  },
+  {
+   "key": "databases.py::copy::t | c | c | t",
+   "why": "t, c, names, keyed, pk: tables and columns of EA Explorer's own schema from the catalogue, quoted; values are parameters"
+  },
+  {
+   "key": "databases.py::copy::t | c | join:(f'\"{k}\" = :k_{k}' for k in pk)",
+   "why": "t, c, names, keyed, pk: tables and columns of EA Explorer's own schema from the catalogue, quoted; values are parameters"
+  },
+  {
+   "key": "databases.py::copy::t | names | 'OVERRIDING SYSTEM VALUE ' if ident else '' | join:(f':{c}' for c in cols)",
+   "why": "t, c, names, keyed, pk: tables and columns of EA Explorer's own schema from the catalogue, quoted; values are parameters"
+  },
+  {
+   "key": "databases.py::sync_directory::names | t | only",
+   "why": "t, names, cols: tables and columns of EA Explorer's own schema read from the database catalogue, quoted; values are parameters"
+  },
+  {
+   "key": "databases.py::sync_directory::t",
+   "why": "t, names, cols: tables and columns of EA Explorer's own schema read from the database catalogue, quoted; values are parameters"
+  },
+  {
+   "key": "databases.py::sync_directory::t | names | 'OVERRIDING SYSTEM VALUE ' if ident else '' | join:(f':{c}' for c in cols)",
+   "why": "t, names, cols: tables and columns of EA Explorer's own schema read from the database catalogue, quoted; values are parameters"
+  },
+  {
+   "key": "dbintegrity.py::check_constraints::sql",
+   "why": "sql: a check constraint's own definition read from pg_catalog (pg_get_constraintdef), never a person's text"
+  },
+  {
+   "key": "dbintegrity.py::check_sequences::_q(s['col']) | _qualified(s['tschema'], s['table'])",
+   "why": "seq, col, table: from pg_catalog, quoted with _q/_qualified; nothing typed"
+  },
+  {
+   "key": "dbintegrity.py::check_sequences::seq",
+   "why": "seq, col, table: from pg_catalog, quoted with _q/_qualified; nothing typed"
+  },
+  {
+   "key": "dbintegrity.py::recent_records::_q(col) | _qualified(schema, name)",
+   "why": "col, schema, name: from pg_catalog, quoted with _q/_qualified"
+  },
+  {
+   "key": "dbintegrity.py::repair::_qualified(k['cschema'], k['ctable'])",
+   "why": "_qualified(): a schema and table from pg_catalog, each quoted with _q (identifier quoting)"
+  },
+  {
+   "key": "dbintegrity.py::repair_preview::orphans_sql(k)",
+   "why": "orphans_sql(k): built from a foreign key read from pg_catalog, names quoted"
+  },
+  {
+   "key": "dbmaint.py::stop::fn",
+   "why": "fn: one of two fixed function names chosen in the code"
+  },
+  {
+   "key": "derived_types.py::_attributes::', '.join(ITEM_FIELDS) | ', '.join((':' + k for k in ITEM_FIELDS))",
+   "why": "ITEM_FIELDS and sets: a constant list of column names, each value a :parameter"
+  },
+  {
+   "key": "derived_types.py::_attributes::sets",
+   "why": "ITEM_FIELDS and sets: a constant list of column names, each value a :parameter"
+  },
+  {
+   "key": "discovery_projects.py::finish_run::t",
+   "why": "t: a table name from a fixed tuple in the code"
+  },
+  {
+   "key": "health.py::check_jobs::JOB_WAIT_WARNING_MINUTES",
+   "why": "JOB_WAIT_WARNING_MINUTES: an integer constant"
+  },
+  {
+   "key": "jobqueue.py::delete_history::where",
+   "why": "where: fixed text written in the code; the days and statuses are :parameters"
+  },
+  {
+   "key": "jobqueue.py::queue::cols | join",
+   "why": "cols and join: fixed SQL text constants of the module"
+  },
+  {
+   "key": "junctions.py::_could::other | col",
+   "why": "other and col: one of two fixed column-name pairs chosen in the code by the side"
+  },
+  {
+   "key": "kpis.py::monthly_due::LIVE_SQL",
+   "why": "LIVE_SQL: a constant SQL fragment of the module"
+  },
+  {
+   "key": "kpis.py::take::join:parts",
+   "why": "parts: '(:s, :m, :k0, ...)' placeholders numbered in the code; every value is a parameter"
+  },
+  {
+   "key": "library_models.py::_copy::dst | t | names | over | names | src | t | _where(t).format(src=src)",
+   "why": "schemas, tables and column names of EA Explorer's own databases (from the catalogue and fixed lists); values are parameters"
+  },
+  {
+   "key": "library_models.py::_copy::hist_dst | names | over | names | hist_src",
+   "why": "schemas, tables and column names of EA Explorer's own databases (from the catalogue and fixed lists); values are parameters"
+  },
+  {
+   "key": "library_models.py::_remove::history",
+   "why": "schema, t, history: EA Explorer's own schema and table names from fixed lists; values are parameters"
+  },
+  {
+   "key": "library_models.py::_remove::schema | t | _where(t).format(src=schema)",
+   "why": "schema, t, history: EA Explorer's own schema and table names from fixed lists; values are parameters"
+  },
+  {
+   "key": "machine_access.py::_guids::table",
+   "why": "table: one of two fixed table names chosen in the code"
+  },
+  {
+   "key": "machine_access.py::change::', '.join(sets)",
+   "why": "sets: fixed 'column = :param' texts written in the code; the values are parameters"
+  },
+  {
+   "key": "machine_access.py::change_service_account::', '.join(sets)",
+   "why": "sets: fixed 'column = :param' texts written in the code"
+  },
+  {
+   "key": "mayan.py::hide_admin_notice::NOTICE_TABLE",
+   "why": "NOTICE_TABLE: a constant table name"
+  },
+  {
+   "key": "mcp_operations.py::long_tasks::LONG_TASK_MINUTES | QUEUED_MINUTES",
+   "why": "LONG_TASK_MINUTES and QUEUED_MINUTES: integer constants"
+  },
+  {
+   "key": "monte_carlo_studies.py::_update_study::cols",
+   "why": "cols: column names from the keys the code itself set (name, kind, inputs...); values are parameters"
+  },
+  {
+   "key": "odata.py::rows::where",
+   "why": "where: one of two fixed texts; the type code is a :parameter"
+  },
+  {
+   "key": "operations.py::history_due::_DUE",
+   "why": "_DUE: a constant SQL fragment"
+  },
+  {
+   "key": "operations.py::run::table",
+   "why": "table: from the module's fixed list of tables it keeps"
+  },
+  {
+   "key": "optimise.py::server::resources.TABLE",
+   "why": "resources.TABLE: a constant table name"
+  },
+  {
+   "key": "optimise.py::trim_history::keep_sql",
+   "why": "keep_sql: a fixed SQL fragment of the module, the counts parameters"
+  },
+  {
+   "key": "org_backup.py::_upsert::schema | table | ', '.join(names) | placeholders | key | sets",
+   "why": "schema, table, names, key, sets: EA Explorer's own tables and columns read from the catalogue; values are parameters"
+  },
+  {
+   "key": "pairing.py::drafts_in::''.join((', ' + c for c in cols)) | ''.join((', ' + k for k in casts))",
+   "why": "cols and casts: column names and casts from a fixed list in the code, why a fixed text; values are parameters"
+  },
+  {
+   "key": "pairing.py::drafts_in::''.join((', ' + x for x in cols)) | ''.join((', ' + k for k in casts))",
+   "why": "cols and casts: column names and casts from a fixed list in the code, why a fixed text; values are parameters"
+  },
+  {
+   "key": "pairing.py::drafts_in::''.join((f', {x} = {k}' for x, k in zip(cols, casts, strict=True)))",
+   "why": "cols and casts: column names and casts from a fixed list in the code, why a fixed text; values are parameters"
+  },
+  {
+   "key": "pairing.py::drafts_in::', '.join((f'{c} = {k}' for c, k in zip(cols, casts, strict=True)))",
+   "why": "cols and casts: column names and casts from a fixed list in the code, why a fixed text; values are parameters"
+  },
+  {
+   "key": "pairing.py::drafts_in::why",
+   "why": "cols and casts: column names and casts from a fixed list in the code, why a fixed text; values are parameters"
+  },
+  {
+   "key": "pm.py::set_raci::col",
+   "why": "col: from the module's fixed _COL mapping by the RACI scope (checked before)"
+  },
+  {
+   "key": "project_backup.py::_delete_rows::table | where",
+   "why": "table and where: from the backup format's fixed table list; values are parameters"
+  },
+  {
+   "key": "project_backup.py::_update::table | sets",
+   "why": "table and sets: from the backup format's fixed table list and the catalogue's columns; values are parameters"
+  },
+  {
+   "key": "project_backup.py::restore::'array_replace(tags, :o, :n)' if g_old != g_new else 'array_append(tags, :n)'",
+   "why": "one of two fixed SQL texts chosen in the code; the tags are parameters"
+  },
+  {
+   "key": "project_bases.py::_take::table | cols | ', '.join((':' + f for f in fields))",
+   "why": "table, cols, fields: from the module's fixed base tables and their field lists; values are parameters"
+  },
+  {
+   "key": "project_bases.py::_take::table | sets",
+   "why": "table, cols, fields: from the module's fixed base tables and their field lists; values are parameters"
+  },
+  {
+   "key": "project_work.py::update::'id = ANY (CAST(:g AS bigint[]))' if gone is not None else 'NOT (id = ANY (CAST(:k AS bigint[])))'",
+   "why": "one of two fixed SQL texts chosen in the code; the ids are parameters"
+  },
+  {
+   "key": "projects.py::set_hidden::col | col",
+   "why": "col: archived or deleted, chosen in the code by how"
+  },
+  {
+   "key": "pushdown.py::_link_made::found[0]",
+   "why": "found[0]: entities or relationships, the table _where found, from a fixed tuple"
+  },
+  {
+   "key": "report_designer.py::preview::sql",
+   "why": "sql: the report designer's SQL (D800), built by build_sql from the metamodel's own codes (each matched against its lists) with every value checked as its kind (_literal, _condition); limit an int"
+  },
+  {
+   "key": "report_designer.py::preview::sql | int(limit)",
+   "why": "sql: the report designer's SQL (D800), built by build_sql from the metamodel's own codes (each matched against its lists) with every value checked as its kind (_literal, _condition); limit an int"
+  },
+  {
+   "key": "repository.py::get_entities::entity_table",
+   "why": "entity_table: the temporary table name eax.get_entity() made itself, quoted"
+  },
+  {
+   "key": "resources.py::delete::TABLE | ' WHERE ' + ' AND '.join(where) if where else ''",
+   "why": "TABLE and where: a constant table and fixed ':parameter' texts; the times are parameters"
+  },
+  {
+   "key": "resources.py::last_sample::TABLE",
+   "why": "TABLE: a constant table name"
+  },
+  {
+   "key": "resources.py::record::TABLE",
+   "why": "TABLE: a constant table name"
+  },
+  {
+   "key": "resources.py::rows_between::TABLE",
+   "why": "TABLE: a constant table name"
+  },
+  {
+   "key": "resources.py::tidy::TABLE",
+   "why": "TABLE: a constant table name"
+  },
+  {
+   "key": "scenario_planning.py::_insert::', '.join(PARTS) | ', '.join((f'CAST(:{k} AS jsonb)' for k in PARTS))",
+   "why": "PARTS: a constant tuple of column names; values are parameters"
+  },
+  {
+   "key": "scenario_planning.py::_set::sets | stamp",
+   "why": "sets and stamp: column names from PARTS and the code's own keys (a part is checked against PARTS first); values are parameters"
+  },
+  {
+   "key": "seed/__main__.py::assign_test_users::where",
+   "why": "where: one of two fixed texts; the names are parameters (laptop seed only)"
+  },
+  {
+   "key": "seed/later.py::first_measurements::quality.MEASURED_SQL",
+   "why": "quality.MEASURED_SQL: a constant SQL fragment"
+  },
+  {
+   "key": "settings_transfer.py::_pairings::', '.join(PAIRING_FIELDS)",
+   "why": "PAIRING_FIELDS: a constant list of column names"
+  },
+  {
+   "key": "sites.py::update::sets",
+   "why": "sets: column names from _clean, which returns only name, url and note; values are parameters"
+  },
+  {
+   "key": "sqlconsole.py::ensure_logins::S.Identifier(database) | S.Identifier(user)",
+   "why": "psycopg sql composition: names as sql.Identifier and the password as sql.Literal (quoted by psycopg)"
+  },
+  {
+   "key": "sqlconsole.py::ensure_logins::S.Identifier(user)",
+   "why": "psycopg sql composition: names as sql.Identifier and the password as sql.Literal (quoted by psycopg)"
+  },
+  {
+   "key": "sqlconsole.py::ensure_logins::S.SQL('GRANT' if kind == 'super' else 'REVOKE') | S.SQL('TO' if kind == 'super' else 'FROM') | S.Identifier(user)",
+   "why": "psycopg sql composition: names as sql.Identifier and the password as sql.Literal (quoted by psycopg)"
+  },
+  {
+   "key": "sqlconsole.py::ensure_logins::verb | S.Identifier(user) | S.Literal(pw)",
+   "why": "psycopg sql composition: names as sql.Identifier and the password as sql.Literal (quoted by psycopg)"
+  },
+  {
+   "key": "sqlconsole.py::work::rel | where",
+   "why": "psycopg sql composition: the table as sql.Identifier, the column checked against the table's own and quoted; the words a parameter"
+  },
+  {
+   "key": "sqlconsole.py::work::rel | where | ordering",
+   "why": "psycopg sql composition: the table as sql.Identifier, the column checked against the table's own and quoted; the words a parameter"
+  },
+  {
+   "key": "stakeholders.py::_write::sets",
+   "why": "sets: columns from the module's fixed _COLS present in the values, casts fixed; values are parameters"
+  },
+  {
+   "key": "surveys.py::_recipient_ids::where",
+   "why": "where: fixed text with :parameters"
+  },
+  {
+   "key": "surveys.py::update::', '.join(sets)",
+   "why": "sets: fixed 'column = :param' texts written in the code"
+  },
+  {
+   "key": "tasks.py::cleanup::FILE_HOURS",
+   "why": "FILE_HOURS: an integer constant"
+  },
+  {
+   "key": "tasks.py::delete_history::where",
+   "why": "where: fixed text with :parameters; the ids are a parameter"
+  },
+  {
+   "key": "test_lock.py::active::STALE_HOURS",
+   "why": "STALE_HOURS: an integer constant"
+  },
+  {
+   "key": "testbench_state.py::count_rows::ms",
+   "why": "ms and table: the self-test's own table names from a fixed list"
+  },
+  {
+   "key": "testbench_state.py::count_rows::table",
+   "why": "ms and table: the self-test's own table names from a fixed list"
+  },
+  {
+   "key": "testing/backup_cases.py::project_fingerprint::table | where",
+   "why": "table and where: the test's fixed list of project tables"
+  },
+  {
+   "key": "testing/backup_restore.py::busy::projects.MAX_TRIES",
+   "why": "projects.MAX_TRIES: an integer constant"
+  },
+  {
+   "key": "testing/cleanup.py::pick::' AND '.join(where)",
+   "why": "where: fixed texts with :parameters"
+  },
+  {
+   "key": "testing/db_checks.py::drawn_view_bindings::MAX_VIEWS",
+   "why": "MAX_VIEWS: an integer constant"
+  },
+  {
+   "key": "testing/fixtures.py::_purge_models::t | cond",
+   "why": "t and cond: the self-test's fixed tables and fixed conditions with :parameters"
+  },
+  {
+   "key": "testing/full_tests.py::pick::where",
+   "why": "where: fixed texts with :parameters"
+  },
+  {
+   "key": "testing/repeat.py::latest::CLOSED",
+   "why": "CLOSED: a constant SQL fragment"
+  },
+  {
+   "key": "testing/screencast.py::put::col",
+   "why": "col: one of the module's fixed columns"
+  },
+  {
+   "key": "testing/store.py::fixtures::'' if include_purged else 'AND f.purged_at IS NULL'",
+   "why": "one of two fixed texts"
+  },
+  {
+   "key": "testing/store.py::run_detail::' AND '.join(where)",
+   "why": "where: fixed texts with :parameters"
+  },
+  {
+   "key": "testing/store.py::run_row::_RUN_COLS",
+   "why": "_RUN_COLS: a constant column list"
+  },
+  {
+   "key": "testing/store.py::runs::_RUN_COLS",
+   "why": "_RUN_COLS: a constant column list"
+  },
+  {
+   "key": "testing/store.py::set_state::', '.join(sets)",
+   "why": "sets: fixed 'column = :param' texts; key from a fixed tuple in the code"
+  },
+  {
+   "key": "testing/waiter.py::take::WAITING",
+   "why": "WAITING: a constant SQL fragment"
+  },
+  {
+   "key": "textspeed.py::_sample::column | table | column",
+   "why": "table and column: from the module's fixed list of text columns it measures (an admin's speed check)"
+  },
+  {
+   "key": "textspeed.py::_sample::column | table | column | column | column | table",
+   "why": "table and column: from the module's fixed list of text columns it measures (an admin's speed check)"
+  },
+  {
+   "key": "textspeed.py::measure::table",
+   "why": "table, where, scope: from the module's fixed lists; the probe word is a :parameter"
+  },
+  {
+   "key": "textspeed.py::measure::table | where | scope",
+   "why": "table, where, scope: from the module's fixed lists; the probe word is a :parameter"
+  },
+  {
+   "key": "tracking_sheets.py::_touch::', columns = CAST(:c AS text[])' if columns is not None else ''",
+   "why": "one of two fixed texts; the columns are a parameter"
+  },
+  {
+   "key": "webhooks.py::update::sets",
+   "why": "sets: column names from _check, which returns only name, url, kinds and enabled (and secret, made here); values are parameters"
+  }
+ ]
+}
