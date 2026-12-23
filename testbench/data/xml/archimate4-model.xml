@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<model xmlns="urn:archimate4-exchange:draft-1" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" identifier="m1" archimateVersion="4.0">
+  <name xml:lang="en">Self-test data model from another tool</name>
+  <elements>
+    <element identifier="e1" xsi:type="ApplicationComponent"><name>Self-test data CRM</name></element>
+    <element identifier="e2" xsi:type="Service" domain="Application"><name>Self-test data Leads</name></element>
+  </elements>
+  <relationships><relationship identifier="r1" xsi:type="Realization" source="e1" target="e2"/></relationships>
+</model>

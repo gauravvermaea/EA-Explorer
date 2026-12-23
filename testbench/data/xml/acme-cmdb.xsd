@@ -1,0 +1,321 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!--
+  A PROPOSED exchange format for ArchiMate 4 models: a draft by Gaurav Verma (EA Explorer), 19 Dec 2026; built into
+  EA Explorer 19.8 as the format archimate4-draft (D1255). Empty lists are allowed (a model with no relationships).
+  NOT a standard of The Open Group and not derived from its schema files. It follows the shape of the published
+  ArchiMate 3.x Model Exchange File Format (model, elements, relationships, organizations, property definitions,
+  views) so a 3.x importer needs few changes. Namespace: a draft URN until an official one exists.
+  What changes from 3.x: the 42 ArchiMate 4 element types; an optional domain on elements used in a domain
+  (the generic Process, Service, Role and so on); multiplicity at each end of a relationship; specializations
+  declared once and referred to; Junction kept as AndJunction / OrJunction.
+-->
+<xs:schema xmlns:xs="http://www.w3.org/2001/XMLSchema" xmlns="urn:eax-selftest:acme-cmdb:1" targetNamespace="urn:eax-selftest:acme-cmdb:1"
+           elementFormDefault="qualified" attributeFormDefault="unqualified" version="4.0-draft-1">
+
+  <!-- ============================================================ the root -->
+  <xs:element name="model" type="ModelType"/>      <!-- identifiers unique in the file (xs:ID), as in 3.x -->
+
+  <xs:complexType name="ModelType">
+    <xs:sequence>
+      <xs:element name="name" type="LangString" maxOccurs="unbounded"/>
+      <xs:element name="documentation" type="LangString" minOccurs="0" maxOccurs="unbounded"/>
+      <xs:element name="properties" type="PropertiesType" minOccurs="0"/>
+      <xs:element name="metadata" type="MetadataType" minOccurs="0"/>
+      <xs:element name="elements" type="ElementsType" minOccurs="0"/>
+      <xs:element name="relationships" type="RelationshipsType" minOccurs="0"/>
+      <xs:element name="organizations" type="OrganizationsType" minOccurs="0"/>
+      <xs:element name="propertyDefinitions" type="PropertyDefinitionsType" minOccurs="0"/>
+      <xs:element name="specializations" type="SpecializationsType" minOccurs="0"/>
+      <xs:element name="views" type="ViewsType" minOccurs="0"/>
+    </xs:sequence>
+    <xs:attribute name="identifier" type="xs:ID" use="required"/>
+    <xs:attribute name="version" type="xs:string"/>                                    <!-- the model's own version -->
+    <xs:attribute name="archimateVersion" type="xs:string" fixed="4.0"/>             <!-- the language version -->
+  </xs:complexType>
+
+  <!-- ============================================================ shared types -->
+  <xs:complexType name="LangString">
+    <!-- xml:lang on every text, as in 3.x (no import of xml.xsd needed) -->
+    <xs:simpleContent><xs:extension base="xs:string"><xs:anyAttribute namespace="http://www.w3.org/XML/1998/namespace" processContents="lax"/></xs:extension></xs:simpleContent>
+  </xs:complexType>
+
+  <xs:complexType name="MetadataType">
+    <xs:sequence><xs:any namespace="##other" processContents="lax" minOccurs="0" maxOccurs="unbounded"/></xs:sequence>
+  </xs:complexType>
+
+  <xs:complexType name="PropertiesType">
+    <xs:sequence><xs:element name="property" type="PropertyType" maxOccurs="unbounded"/></xs:sequence>
+  </xs:complexType>
+  <xs:complexType name="PropertyType">
+    <xs:sequence><xs:element name="value" type="LangString" maxOccurs="unbounded"/></xs:sequence>
+    <xs:attribute name="propertyDefinitionRef" type="xs:IDREF" use="required"/>
+  </xs:complexType>
+
+  <!-- what every element, relationship and view has -->
+  <xs:complexType name="ConceptType" abstract="true">
+    <xs:sequence>
+      <xs:element name="name" type="LangString" minOccurs="0" maxOccurs="unbounded"/>
+      <xs:element name="documentation" type="LangString" minOccurs="0" maxOccurs="unbounded"/>
+      <xs:element name="properties" type="PropertiesType" minOccurs="0"/>
+    </xs:sequence>
+    <xs:attribute name="identifier" type="xs:ID" use="required"/>
+    <xs:attribute name="specializationRef" type="xs:IDREF"/>                         <!-- new: one declared specialization -->
+  </xs:complexType>
+
+  <!-- the domains of ArchiMate 4 (3.x: layers) -->
+  <xs:simpleType name="Domain">
+    <xs:restriction base="xs:string">
+      <xs:enumeration value="Common"/><xs:enumeration value="Business"/><xs:enumeration value="Application"/>
+      <xs:enumeration value="Technology"/><xs:enumeration value="Strategy"/><xs:enumeration value="Motivation"/>
+      <xs:enumeration value="ImplementationMigration"/>
+    </xs:restriction>
+  </xs:simpleType>
+
+  <!-- new: n, *, or n..m (m may be *) -->
+  <xs:simpleType name="Multiplicity">
+    <xs:restriction base="xs:string"><xs:pattern value="[0-9]+|\*|[0-9]+\.\.([0-9]+|\*)"/></xs:restriction>
+  </xs:simpleType>
+
+  <!-- ============================================================ elements -->
+  <xs:complexType name="ElementsType">
+    <xs:sequence><xs:element name="element" type="ElementType" minOccurs="0" maxOccurs="unbounded"/></xs:sequence>
+  </xs:complexType>
+  <xs:complexType name="ElementType" abstract="true">
+    <xs:complexContent>
+      <xs:extension base="ConceptType">
+        <!-- new, optional: the domain a Common element is used in (a Process run by an application: Application).
+             Information for tools (colour, catalogues); never a different type. -->
+        <xs:attribute name="domain" type="Domain"/>
+      </xs:extension>
+    </xs:complexContent>
+  </xs:complexType>
+
+  <!-- the 42 element types of ArchiMate 4, the value of xsi:type -->
+  <xs:complexType name="Role"><xs:complexContent><xs:extension base="ElementType"/></xs:complexContent></xs:complexType>  <!-- Common -->
+  <xs:complexType name="Collaboration"><xs:complexContent><xs:extension base="ElementType"/></xs:complexContent></xs:complexType>  <!-- Common -->
+  <xs:complexType name="Path"><xs:complexContent><xs:extension base="ElementType"/></xs:complexContent></xs:complexType>  <!-- Common -->
+  <xs:complexType name="Service"><xs:complexContent><xs:extension base="ElementType"/></xs:complexContent></xs:complexType>  <!-- Common -->
+  <xs:complexType name="Process"><xs:complexContent><xs:extension base="ElementType"/></xs:complexContent></xs:complexType>  <!-- Common -->
+  <xs:complexType name="Function"><xs:complexContent><xs:extension base="ElementType"/></xs:complexContent></xs:complexType>  <!-- Common -->
+  <xs:complexType name="Event"><xs:complexContent><xs:extension base="ElementType"/></xs:complexContent></xs:complexType>  <!-- Common -->
+  <xs:complexType name="Grouping"><xs:complexContent><xs:extension base="ElementType"/></xs:complexContent></xs:complexType>  <!-- Common -->
+  <xs:complexType name="Location"><xs:complexContent><xs:extension base="ElementType"/></xs:complexContent></xs:complexType>  <!-- Common -->
+  <xs:complexType name="BusinessActor"><xs:complexContent><xs:extension base="ElementType"/></xs:complexContent></xs:complexType>  <!-- Business -->
+  <xs:complexType name="BusinessInterface"><xs:complexContent><xs:extension base="ElementType"/></xs:complexContent></xs:complexType>  <!-- Business -->
+  <xs:complexType name="BusinessObject"><xs:complexContent><xs:extension base="ElementType"/></xs:complexContent></xs:complexType>  <!-- Business -->
+  <xs:complexType name="Product"><xs:complexContent><xs:extension base="ElementType"/></xs:complexContent></xs:complexType>  <!-- Business -->
+  <xs:complexType name="ApplicationComponent"><xs:complexContent><xs:extension base="ElementType"/></xs:complexContent></xs:complexType>  <!-- Application -->
+  <xs:complexType name="ApplicationInterface"><xs:complexContent><xs:extension base="ElementType"/></xs:complexContent></xs:complexType>  <!-- Application -->
+  <xs:complexType name="DataObject"><xs:complexContent><xs:extension base="ElementType"/></xs:complexContent></xs:complexType>  <!-- Application -->
+  <xs:complexType name="Node"><xs:complexContent><xs:extension base="ElementType"/></xs:complexContent></xs:complexType>  <!-- Technology -->
+  <xs:complexType name="Device"><xs:complexContent><xs:extension base="ElementType"/></xs:complexContent></xs:complexType>  <!-- Technology -->
+  <xs:complexType name="SystemSoftware"><xs:complexContent><xs:extension base="ElementType"/></xs:complexContent></xs:complexType>  <!-- Technology -->
+  <xs:complexType name="TechnologyInterface"><xs:complexContent><xs:extension base="ElementType"/></xs:complexContent></xs:complexType>  <!-- Technology -->
+  <xs:complexType name="CommunicationNetwork"><xs:complexContent><xs:extension base="ElementType"/></xs:complexContent></xs:complexType>  <!-- Technology -->
+  <xs:complexType name="DistributionNetwork"><xs:complexContent><xs:extension base="ElementType"/></xs:complexContent></xs:complexType>  <!-- Technology -->
+  <xs:complexType name="Equipment"><xs:complexContent><xs:extension base="ElementType"/></xs:complexContent></xs:complexType>  <!-- Technology -->
+  <xs:complexType name="Facility"><xs:complexContent><xs:extension base="ElementType"/></xs:complexContent></xs:complexType>  <!-- Technology -->
+  <xs:complexType name="Artifact"><xs:complexContent><xs:extension base="ElementType"/></xs:complexContent></xs:complexType>  <!-- Technology -->
+  <xs:complexType name="Material"><xs:complexContent><xs:extension base="ElementType"/></xs:complexContent></xs:complexType>  <!-- Technology -->
+  <xs:complexType name="Resource"><xs:complexContent><xs:extension base="ElementType"/></xs:complexContent></xs:complexType>  <!-- Strategy -->
+  <xs:complexType name="Capability"><xs:complexContent><xs:extension base="ElementType"/></xs:complexContent></xs:complexType>  <!-- Strategy -->
+  <xs:complexType name="ValueStream"><xs:complexContent><xs:extension base="ElementType"/></xs:complexContent></xs:complexType>  <!-- Strategy -->
+  <xs:complexType name="CourseOfAction"><xs:complexContent><xs:extension base="ElementType"/></xs:complexContent></xs:complexType>  <!-- Strategy -->
+  <xs:complexType name="Stakeholder"><xs:complexContent><xs:extension base="ElementType"/></xs:complexContent></xs:complexType>  <!-- Motivation -->
+  <xs:complexType name="Driver"><xs:complexContent><xs:extension base="ElementType"/></xs:complexContent></xs:complexType>  <!-- Motivation -->
+  <xs:complexType name="Assessment"><xs:complexContent><xs:extension base="ElementType"/></xs:complexContent></xs:complexType>  <!-- Motivation -->
+  <xs:complexType name="Goal"><xs:complexContent><xs:extension base="ElementType"/></xs:complexContent></xs:complexType>  <!-- Motivation -->
+  <xs:complexType name="Outcome"><xs:complexContent><xs:extension base="ElementType"/></xs:complexContent></xs:complexType>  <!-- Motivation -->
+  <xs:complexType name="Principle"><xs:complexContent><xs:extension base="ElementType"/></xs:complexContent></xs:complexType>  <!-- Motivation -->
+  <xs:complexType name="Requirement"><xs:complexContent><xs:extension base="ElementType"/></xs:complexContent></xs:complexType>  <!-- Motivation -->
+  <xs:complexType name="Meaning"><xs:complexContent><xs:extension base="ElementType"/></xs:complexContent></xs:complexType>  <!-- Motivation -->
+  <xs:complexType name="Value"><xs:complexContent><xs:extension base="ElementType"/></xs:complexContent></xs:complexType>  <!-- Motivation -->
+  <xs:complexType name="WorkPackage"><xs:complexContent><xs:extension base="ElementType"/></xs:complexContent></xs:complexType>  <!-- Implementation & Migration -->
+  <xs:complexType name="Deliverable"><xs:complexContent><xs:extension base="ElementType"/></xs:complexContent></xs:complexType>  <!-- Implementation & Migration -->
+  <xs:complexType name="Plateau"><xs:complexContent><xs:extension base="ElementType"/></xs:complexContent></xs:complexType>  <!-- Implementation & Migration -->
+  <xs:complexType name="ValueStreamStage"><xs:complexContent><xs:extension base="ElementType"/></xs:complexContent></xs:complexType>  <!-- Strategy -->
+  <xs:complexType name="ProductLifecycleStage"><xs:complexContent><xs:extension base="ElementType"/></xs:complexContent></xs:complexType>  <!-- Business -->
+  <xs:complexType name="BusinessScenario"><xs:complexContent><xs:extension base="ElementType"/></xs:complexContent></xs:complexType>  <!-- Motivation -->
+  <xs:complexType name="Control"><xs:complexContent><xs:extension base="ElementType"/></xs:complexContent></xs:complexType>  <!-- Business -->
+  <xs:complexType name="Contract"><xs:complexContent><xs:extension base="ElementType"/></xs:complexContent></xs:complexType>  <!-- Business -->
+  <xs:complexType name="Measure"><xs:complexContent><xs:extension base="ElementType"/></xs:complexContent></xs:complexType>  <!-- Motivation -->
+  <xs:complexType name="Junction"><xs:complexContent><xs:extension base="ElementType"/></xs:complexContent></xs:complexType>  <!-- Common -->
+
+  <!-- relationship connectors, as in 3.x -->
+  <xs:complexType name="AndJunction"><xs:complexContent><xs:extension base="ElementType"/></xs:complexContent></xs:complexType>
+  <xs:complexType name="OrJunction"><xs:complexContent><xs:extension base="ElementType"/></xs:complexContent></xs:complexType>
+
+  <!-- ============================================================ relationships -->
+  <xs:complexType name="RelationshipsType">
+    <xs:sequence><xs:element name="relationship" type="RelationshipType" minOccurs="0" maxOccurs="unbounded"/></xs:sequence>
+  </xs:complexType>
+  <xs:complexType name="RelationshipType" abstract="true">
+    <xs:complexContent>
+      <xs:extension base="ConceptType">
+        <xs:attribute name="source" type="xs:IDREF" use="required"/>                 <!-- an element or a relationship -->
+        <xs:attribute name="target" type="xs:IDREF" use="required"/>
+        <!-- new in ArchiMate 4: how many sources one target has, how many targets one source has -->
+        <xs:attribute name="sourceMultiplicity" type="Multiplicity"/>
+        <xs:attribute name="targetMultiplicity" type="Multiplicity"/>
+      </xs:extension>
+    </xs:complexContent>
+  </xs:complexType>
+
+  <xs:complexType name="Composition"><xs:complexContent><xs:extension base="RelationshipType"/></xs:complexContent></xs:complexType>
+  <xs:complexType name="Aggregation"><xs:complexContent><xs:extension base="RelationshipType"/></xs:complexContent></xs:complexType>
+  <xs:complexType name="Assignment"><xs:complexContent><xs:extension base="RelationshipType"/></xs:complexContent></xs:complexType>
+  <xs:complexType name="Realization"><xs:complexContent><xs:extension base="RelationshipType"/></xs:complexContent></xs:complexType>
+  <xs:complexType name="Serving"><xs:complexContent><xs:extension base="RelationshipType"/></xs:complexContent></xs:complexType>
+  <xs:complexType name="Access">
+    <xs:complexContent>
+      <xs:extension base="RelationshipType">
+        <xs:attribute name="accessType" default="Write">
+          <xs:simpleType><xs:restriction base="xs:string">
+            <xs:enumeration value="Access"/><xs:enumeration value="Read"/><xs:enumeration value="Write"/><xs:enumeration value="ReadWrite"/>
+          </xs:restriction></xs:simpleType>
+        </xs:attribute>
+      </xs:extension>
+    </xs:complexContent>
+  </xs:complexType>
+  <xs:complexType name="Influence">
+    <xs:complexContent>
+      <xs:extension base="RelationshipType"><xs:attribute name="modifier" type="xs:string"/></xs:extension>
+    </xs:complexContent>
+  </xs:complexType>
+  <xs:complexType name="Association">
+    <xs:complexContent>
+      <xs:extension base="RelationshipType"><xs:attribute name="isDirected" type="xs:boolean" default="false"/></xs:extension>
+    </xs:complexContent>
+  </xs:complexType>
+  <xs:complexType name="Triggering"><xs:complexContent><xs:extension base="RelationshipType"/></xs:complexContent></xs:complexType>
+  <xs:complexType name="Flow"><xs:complexContent><xs:extension base="RelationshipType"/></xs:complexContent></xs:complexType>
+  <xs:complexType name="Specialization"><xs:complexContent><xs:extension base="RelationshipType"/></xs:complexContent></xs:complexType>
+
+  <!-- ============================================================ organizations (the folder tree), as in 3.x -->
+  <xs:complexType name="OrganizationsType">
+    <xs:sequence><xs:element name="item" type="ItemType" minOccurs="0" maxOccurs="unbounded"/></xs:sequence>
+  </xs:complexType>
+  <xs:complexType name="ItemType">
+    <xs:sequence>
+      <xs:element name="label" type="LangString" minOccurs="0" maxOccurs="unbounded"/>
+      <xs:element name="documentation" type="LangString" minOccurs="0" maxOccurs="unbounded"/>
+      <xs:element name="item" type="ItemType" minOccurs="0" maxOccurs="unbounded"/>
+    </xs:sequence>
+    <xs:attribute name="identifierRef" type="xs:IDREF"/>
+  </xs:complexType>
+
+  <!-- ============================================================ property definitions, as in 3.x -->
+  <xs:complexType name="PropertyDefinitionsType">
+    <xs:sequence><xs:element name="propertyDefinition" type="PropertyDefinitionType" minOccurs="0" maxOccurs="unbounded"/></xs:sequence>
+  </xs:complexType>
+  <xs:complexType name="PropertyDefinitionType">
+    <xs:sequence><xs:element name="name" type="LangString" maxOccurs="unbounded"/></xs:sequence>
+    <xs:attribute name="identifier" type="xs:ID" use="required"/>
+    <xs:attribute name="type" default="string">
+      <xs:simpleType><xs:restriction base="xs:string">
+        <xs:enumeration value="string"/><xs:enumeration value="boolean"/><xs:enumeration value="currency"/>
+        <xs:enumeration value="date"/><xs:enumeration value="time"/><xs:enumeration value="number"/>
+      </xs:restriction></xs:simpleType>
+    </xs:attribute>
+  </xs:complexType>
+
+  <!-- ============================================================ specializations (new: declared once) -->
+  <xs:complexType name="SpecializationsType">
+    <xs:sequence><xs:element name="specialization" type="SpecializationType" minOccurs="0" maxOccurs="unbounded"/></xs:sequence>
+  </xs:complexType>
+  <xs:complexType name="SpecializationType">
+    <xs:sequence>
+      <xs:element name="name" type="LangString" maxOccurs="unbounded"/>
+      <xs:element name="documentation" type="LangString" minOccurs="0" maxOccurs="unbounded"/>
+      <!-- the properties every concept of this specialization has (their definitions) -->
+      <xs:element name="propertyDefinitionRef" type="xs:IDREF" minOccurs="0" maxOccurs="unbounded"/>
+    </xs:sequence>
+    <xs:attribute name="identifier" type="xs:ID" use="required"/>
+    <xs:attribute name="conceptType" type="xs:string" use="required"/>              <!-- e.g. BusinessObject -->
+    <xs:attribute name="imageRef" type="xs:anyURI"/>                                  <!-- an icon, optional -->
+  </xs:complexType>
+
+  <!-- ============================================================ views (diagrams), as in 3.x -->
+  <xs:complexType name="ViewsType">
+    <xs:sequence><xs:element name="diagrams" type="DiagramsType" minOccurs="0"/></xs:sequence>
+  </xs:complexType>
+  <xs:complexType name="DiagramsType">
+    <xs:sequence><xs:element name="view" type="ViewType" minOccurs="0" maxOccurs="unbounded"/></xs:sequence>
+  </xs:complexType>
+  <xs:complexType name="ViewType" abstract="true">
+    <xs:complexContent><xs:extension base="ConceptType"/></xs:complexContent>
+  </xs:complexType>
+  <xs:complexType name="Diagram">
+    <xs:complexContent>
+      <xs:extension base="ViewType">
+        <xs:sequence>
+          <xs:element name="node" type="NodeType" minOccurs="0" maxOccurs="unbounded"/>
+          <xs:element name="connection" type="ConnectionType" minOccurs="0" maxOccurs="unbounded"/>
+        </xs:sequence>
+        <xs:attribute name="viewpoint" type="xs:string"/>                              <!-- free text: ArchiMate 4's viewpoints or your own -->
+      </xs:extension>
+    </xs:complexContent>
+  </xs:complexType>
+
+  <xs:complexType name="NodeType" abstract="true">
+    <xs:sequence>
+      <xs:element name="style" type="StyleType" minOccurs="0"/>
+      <xs:element name="node" type="NodeType" minOccurs="0" maxOccurs="unbounded"/>  <!-- nesting -->
+    </xs:sequence>
+    <xs:attribute name="identifier" type="xs:ID" use="required"/>
+    <xs:attribute name="x" type="xs:int" use="required"/>
+    <xs:attribute name="y" type="xs:int" use="required"/>
+    <xs:attribute name="w" type="xs:nonNegativeInteger" use="required"/>
+    <xs:attribute name="h" type="xs:nonNegativeInteger" use="required"/>
+  </xs:complexType>
+  <xs:complexType name="Element">
+    <xs:complexContent><xs:extension base="NodeType"><xs:attribute name="elementRef" type="xs:IDREF" use="required"/></xs:extension></xs:complexContent>
+  </xs:complexType>
+  <xs:complexType name="Label">
+    <xs:complexContent>
+      <xs:extension base="NodeType"><xs:sequence><xs:element name="label" type="LangString" maxOccurs="unbounded"/></xs:sequence></xs:extension>
+    </xs:complexContent>
+  </xs:complexType>
+  <xs:complexType name="Container">
+    <xs:complexContent>
+      <xs:extension base="NodeType"><xs:sequence><xs:element name="label" type="LangString" minOccurs="0" maxOccurs="unbounded"/></xs:sequence></xs:extension>
+    </xs:complexContent>
+  </xs:complexType>
+
+  <xs:complexType name="ConnectionType" abstract="true">
+    <xs:sequence>
+      <xs:element name="style" type="StyleType" minOccurs="0"/>
+      <xs:element name="bendpoint" minOccurs="0" maxOccurs="unbounded">
+        <xs:complexType><xs:attribute name="x" type="xs:int" use="required"/><xs:attribute name="y" type="xs:int" use="required"/></xs:complexType>
+      </xs:element>
+    </xs:sequence>
+    <xs:attribute name="identifier" type="xs:ID" use="required"/>
+    <xs:attribute name="source" type="xs:IDREF" use="required"/>                     <!-- a node or a connection -->
+    <xs:attribute name="target" type="xs:IDREF" use="required"/>
+  </xs:complexType>
+  <xs:complexType name="Relationship">
+    <xs:complexContent><xs:extension base="ConnectionType"><xs:attribute name="relationshipRef" type="xs:IDREF" use="required"/></xs:extension></xs:complexContent>
+  </xs:complexType>
+  <xs:complexType name="Line"><xs:complexContent><xs:extension base="ConnectionType"/></xs:complexContent></xs:complexType>
+
+  <xs:complexType name="StyleType">
+    <xs:sequence>
+      <xs:element name="fillColor" type="ColorType" minOccurs="0"/>
+      <xs:element name="lineColor" type="ColorType" minOccurs="0"/>
+      <xs:element name="font" minOccurs="0">
+        <xs:complexType>
+          <xs:sequence><xs:element name="color" type="ColorType" minOccurs="0"/></xs:sequence>
+          <xs:attribute name="name" type="xs:string"/><xs:attribute name="size" type="xs:decimal"/>
+          <xs:attribute name="style" type="xs:string"/>                                <!-- e.g. "bold italic" -->
+        </xs:complexType>
+      </xs:element>
+    </xs:sequence>
+    <xs:attribute name="lineWidth" type="xs:positiveInteger"/>
+  </xs:complexType>
+  <xs:complexType name="ColorType">
+    <xs:attribute name="r" type="xs:unsignedByte" use="required"/>
+    <xs:attribute name="g" type="xs:unsignedByte" use="required"/>
+    <xs:attribute name="b" type="xs:unsignedByte" use="required"/>
+    <xs:attribute name="a" type="xs:unsignedByte" default="100"/>
+  </xs:complexType>
+</xs:schema>
