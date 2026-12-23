@@ -18,6 +18,7 @@ import { runTask, startDownload, trackTask, useTask } from "./tasks";
 import { IconPicker, saveIcon } from "./ModelIcon";
 import { isRetiredModel, liveModels } from "./ModelMarks";
 import { GitFields, GitPicker, gitPush, gitReady, useGitPlace } from "./GitPlace";
+import { XmlFormatPicker } from "./ExchangeFormats";
 
 const go = (path) => { window.location.hash = path; };
 const post = (path, body, method = "POST") => apiFetch(path, { method, body: body === undefined ? undefined : JSON.stringify(body) });
@@ -459,6 +460,7 @@ export const CONTENT_LEVELS = [
 
 export function DownloadDialog({ m, onClose }) {
   const [format, setFormat] = useState("xlsx");
+  const [xmlFormat, setXmlFormat] = useState("eax");     // Release 19.8 (D1255)
   const [where, setWhere] = useState("here");          // this computer, or a git repository (Release 6.5, D753)
   const [git, setGit] = useGitPlace();
   const [pushed, setPushed] = useState("");
@@ -475,7 +477,8 @@ export function DownloadDialog({ m, onClose }) {
     }
     try {
       // D273: made in the background; downloaded when ready (also from the Tasks tab on the right for 24 hours)
-      await startDownload(`/api/v1/models/${m.id}/package?format=${format}&content=${content}`, undefined, `#/metamodel/${m.id}`);
+      const xml = format === "xml" ? `&xml_format=${encodeURIComponent(xmlFormat)}` : "";
+      await startDownload(`/api/v1/models/${m.id}/package?format=${format}&content=${content}${xml}`, undefined, `#/metamodel/${m.id}`);
       onClose();
     } catch (e) { setError(e.message); setBusy(false); }
   }
@@ -483,18 +486,22 @@ export function DownloadDialog({ m, onClose }) {
     <Modal title={`Download ${m.name}`} onClose={onClose}
       actions={<><button onClick={onClose}>Cancel</button><button className="primary" disabled={busy || (where === "git" && !gitReady(git))} title={(busy) ? "Wait: it is still working." : ((where === "git" && !gitReady(git))) ? "Set up the git place first." : ""} onClick={get}>{busy ? "Starting..." : where === "git" ? "Put it on git" : "Download"}</button></>}>
       <div className="ed-form">
-        <Field label="Format" tip="Both upload again, here or in another EA Explorer. Excel is easiest to read and change; the zip holds JSON and CSV files.">
+        <Field label="Format" tip="Each uploads again, here or in another EA Explorer. Excel is easiest to read and change; the zip holds JSON and CSV files; XML is EA Explorer's own XML, ArchiMate 4 or a format your organisation added, for other tools.">
           <div className="seg small">
             <button type="button" className={format === "xlsx" ? "on" : ""} onClick={() => setFormat("xlsx")}>Excel workbook</button>
             <button type="button" className={format === "zip" ? "on" : ""} onClick={() => setFormat("zip")}>Zip (JSON and CSV)</button>
+            <button type="button" className={format === "xml" ? "on" : ""} onClick={() => { setFormat("xml"); setWhere("here"); if (content === "history") setContent("content"); }}>XML</button>
           </div>
         </Field>
+        {format === "xml" && <Field label="XML format" tip="EA Explorer's own XML holds everything a package holds; ArchiMate 4 holds the ArchiMate elements and relationships; a custom format is whatever its XSLT makes. None carries history (as the ArchiMate exchange format).">
+          <XmlFormatPicker value={xmlFormat} onChange={setXmlFormat} />
+        </Field>}
         <Field label="What to include" tip="Without data: to start a new model on the same metamodel. With the data: a working copy. Deep: also every change made so far, for a faithful copy you can compare or merge later.">
           <div className="ed-radio">
             {CONTENT_LEVELS.map(([k, l, hint]) => {
-              const off = m.kind === "template" && k !== "metamodel";
+              const off = (m.kind === "template" && k !== "metamodel") || (format === "xml" && k === "history");
               return (
-                <label key={k} className="lock-opt" title={off ? "A root metamodel has no data" : hint}>
+                <label key={k} className="lock-opt" title={off ? (format === "xml" && k === "history" ? "XML carries no history" : "A root metamodel has no data") : hint}>
                   <input type="radio" name="content" checked={content === k} disabled={off} onChange={() => setContent(k)} />
                   <span><b>{l}</b><br /><span className="quiet">{hint}</span></span>
                 </label>
@@ -507,7 +514,7 @@ export function DownloadDialog({ m, onClose }) {
         <Field label="Where" tip="To this computer, or to a git repository on any git server (another site takes it from there with Upload).">
           <div className="seg small">
             <button type="button" className={where === "here" ? "on" : ""} onClick={() => setWhere("here")}>This computer</button>
-            <button type="button" className={where === "git" ? "on" : ""} onClick={() => setWhere("git")}>A git repository</button>
+            <button type="button" className={where === "git" ? "on" : ""} disabled={format === "xml"} title={format === "xml" ? "XML downloads to this computer" : ""} onClick={() => setWhere("git")}>A git repository</button>
           </div>
         </Field>
         {where === "git" && <GitFields g={git} set={setGit} />}
@@ -522,7 +529,7 @@ export function DownloadButtons({ m }) {
   const [open, setOpen] = useState(false);
   return (
     <>
-      <button onClick={() => setOpen(true)} title="The model as one package, Excel or zip: without data, with the data, or deep with its full history">⬇ Download...</button>
+      <button onClick={() => setOpen(true)} title="The model as one package, Excel, zip or XML: without data, with the data, or deep with its full history">⬇ Download...</button>
       {open && <DownloadDialog m={m} onClose={() => setOpen(false)} />}
     </>
   );
@@ -534,7 +541,7 @@ export function UploadButton({ label: text = "⬆ Upload a model", className = "
   return (
     <>
       <button className={className} onClick={() => setOpen(true)} disabled={!mayCreate()}
-        title={mayCreate() ? "A package (zip or Excel) downloaded from this or another EA Explorer, perhaps renamed or changed" : `Uploading a model: ${needsRole(CREATE_ROLES)}`}>{text}</button>
+        title={mayCreate() ? "A package (zip, Excel or XML) downloaded from this or another EA Explorer, perhaps renamed or changed, or an XML file of a format EA Explorer knows (ArchiMate 4, a custom one)" : `Uploading a model: ${needsRole(CREATE_ROLES)}`}>{text}</button>
       {open && <UploadWizard onClose={() => setOpen(false)} />}
     </>
   );
@@ -607,7 +614,7 @@ export function UploadWizard({ onClose, initialFile = null }) {
       <div className="ed-form">
         <Field label="1. The package" hint="(a .zip or .xlsx downloaded from a model's Actions, or from the library)"
           tip="The package is read and checked first; nothing is uploaded until you press Upload.">
-          <input type="file" accept=".zip,.xlsx" onChange={(e) => analyse(e.target.files?.[0] || null)} />
+          <input type="file" accept=".zip,.xlsx,.xml" onChange={(e) => analyse(e.target.files?.[0] || null)} />
         </Field>
         {!info && (
           <details className="git-from">

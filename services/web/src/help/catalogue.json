@@ -912,8 +912,11 @@
     ]
   },
   "button:Start a draft": "Makes a draft survey from this ready-made one; change its questions in the designer before you send it.",
-  "button:⬆ Guides as a zip": "Uploads your organisation's own guides as one zip: its folders are kept, each file is stored in Documents and tagged Organisation guide. Upload it again after changes: what changed gets a new version.",
-  "field:Into the folder": "The Reference library folder the zip's folders go under: Organisation guides unless you choose another.",
+  "button:⬆ Guides": "Uploads your organisation's own guides as a zip or a folder: its folders are kept, each file is stored in Documents and tagged Organisation guide. Upload it again after changes: what changed gets a new version.",
+  "button:⬆ TOGAF books": "Uploads your organisation's licensed copies of the TOGAF Standard and Series Guides, as a zip or a folder, under Standards/TOGAF: each is stored in Documents, tagged TOGAF book and Licensed copy, and marked not for AI unless your licence allows it. Never copied or published.",
+  "button:⬆ ArchiMate books": "Uploads your organisation's licensed copies of the ArchiMate Specification and its guides, as a zip or a folder, under Standards/ArchiMate: each is stored in Documents, tagged ArchiMate book and Licensed copy, and marked not for AI unless your licence allows it. Never copied or published.",
+  "button:⬆ Other reference material": "Uploads any other reference material, as a zip or a folder, under Other reference material: its folders are kept, each file is stored in Documents and found by search. Upload it again after changes: what changed gets a new version.",
+  "field:Into the folder": "The Reference library folder the files go under, their own folders kept below it: the collection's own (Organisation guides, Standards/TOGAF, Standards/ArchiMate, Other reference material) unless you choose another.",
   "field:Roadmap to": "The roadmap's last day; empty to show it to its end.",
   "field:Roadmap marks": "How the roadmap's time line is marked: by month, by quarter or by year.",
   "field:Milestone date": "The day the milestone is due; past it and not done, it shows late.",
@@ -924,12 +927,14 @@
   "field:The risk * describes": "The risk in the project's models (an Assessment of kind Risk) that this Risk record is the governance record of.",
   "field:The model whose capabilities are assessed": "The model whose capabilities the survey asks about, one section each.",
   "field:Assess what is under this capability": "All the model's capabilities (40 at most), or only those directly under one capability.",
-  "field:The zip": "One zip holding your guides in the folders you want them in.",
-  "popup:Your organisation's guides, as a zip": {
-    "what": "Your organisation's own guides, uploaded as one zip into the Reference library, their folders kept.",
+  "field:The zip": "One zip holding the files in the folders you want them in (95 MB at most: a bigger set goes as a folder).",
+  "field:The folder": "A folder on your computer: every file in it and in its sub-folders is uploaded, its sub-folders kept. A big folder is sent in parts by itself.",
+  "popup:*, as a zip or a folder": {
+    "what": "Guides, TOGAF books, ArchiMate books or other reference material, uploaded as one zip or one folder into the Reference library, their folders kept.",
     "how": [
-     "Put the guides in folders as you see fit, zip them and choose the zip; each file is stored in Documents and tagged Organisation guide.",
-     "Upload the same zip again after changes: what changed gets a new version, the rest stays as it is."
+     "Choose a zip or a folder; each file is stored in Documents, keeps its folder and is tagged with the collection's tag.",
+     "TOGAF and ArchiMate books are your licensed copies: kept in this installation only, tagged Licensed copy and marked not for AI unless you tick that your licence allows it.",
+     "Upload the same zip or folder again after changes: what changed gets a new version, the rest stays as it is."
     ]
   },
   "button:Check connections again": "Makes every connection EA Explorer depends on again, the way it makes them (each database login, Documents with its key, Keycloak's service token and the rest), and shows which work and which fail.",
@@ -4723,5 +4728,128 @@
   "field:Operating model name": "The operating model's name, unique in the project.",
   "button:take the link off": "Takes the link to the model's element off this item; the item stays.",
   "button:＋ New operating model": "Makes an operating model: blank, from the starter or from one of the organisation's templates.",
-  "button:＋ state": "Adds a transition or the target state, as a copy of a state."
+  "button:＋ state": "Adds a transition or the target state, as a copy of a state.",
+  "tab:Trade-offs": {
+    "what": "The project's architecture trade-offs (D1263): one for each architecture question it must settle. The criteria come from the vision, principles and requirements; each option is scored against them; the choice is recorded with why it was made and who signed it off.",
+    "how": [
+      "+ New trade-off: write the question being decided, then go through its four steps: the question and criteria, the options, compare, the decision and sign-off.",
+      "Filter by status: open, options weighed, decided, waiting for sign-off, signed off. A signed-off trade-off is locked and kept as an Architecture Decision Record in the Governance log."
+    ]
+  },
+  "tab:The question and criteria": {
+    "what": "Step 1 of a trade-off: the question being decided, what is traded off, what it answers, and the criteria for selection, each weighted 1 to 5 and traced to where it comes from.",
+    "how": [
+      "Add criteria yourself, or Suggest from vision, principles and requirements: one is offered for each item no criterion comes from yet.",
+      "✎ Change on a criterion links the vision, principles, requirements, sponsor's asks or key questions it comes from."
+    ]
+  },
+  "tab:Options": {
+    "what": "The options of a trade-off (step 2) or the options of a study: each with what it is, an estimate, its pros and cons, a score of 1 to 5 on each criterion and what it satisfies or goes against.",
+    "how": [
+      "+ Add an option, type its pros and cons one a line, and score it on each criterion: 4 or 5 supports it, 3 partly, 1 or 2 does not.",
+      "+ Link… picks the project's own items the option satisfies, partly satisfies or goes against."
+    ]
+  },
+  "tab:Compare": {
+    "what": "The criteria side by side (step 3 of a trade-off): each option's score on each criterion and its weighted score (the sum of weight times score), the highest marked; and what each option satisfies.",
+    "how": [
+      "⬇ Excel downloads the comparison as a workbook whose totals are formulas.",
+      "Read the selected options' columns, shaded, against the others before deciding."
+    ]
+  },
+  "tab:Decision and sign-off": {
+    "what": "Step 4 of a trade-off: what is selected (one option or parts of several, each taken for some criteria), what the selection meets and does not meet, why, consequences and notes, and the sign-off.",
+    "how": [
+      "Tick the options selected and, for each, the criteria it is taken for (none ticked: all of them); Save the decision to see what it meets.",
+      "Send for sign-off… asks the project's sign-off people (its quorum must agree); a sign-off person signs off or rejects here; Record a decision taken outside… keeps a reason or a file instead."
+    ]
+  },
+  "popup:New trade-off": {
+    "what": "Makes a trade-off in this project for one architecture question.",
+    "how": [
+      "Write the question being decided; what is traded off is optional.",
+      "Make the trade-off opens it at step 1, to add its criteria."
+    ]
+  },
+  "popup:Suggested criteria": {
+    "what": "A criterion offered for each principle, requirement and vision item of the project that no criterion of this trade-off comes from yet.",
+    "how": [
+      "Tick the ones that matter for this question and Add them; rename and weigh them after."
+    ]
+  },
+  "popup:What does this trade-off answer?": {
+    "what": "Links the key questions or sponsor's asks this trade-off answers.",
+    "how": [
+      "Tick them on their tabs, then Link."
+    ]
+  },
+  "popup:What does * satisfy?": {
+    "what": "Links the project's vision, principles, requirements, sponsor's asks and key questions an option satisfies, partly satisfies or goes against.",
+    "how": [
+      "Tick an item, choose Satisfies, Partly or Goes against beside it, then Link."
+    ]
+  },
+  "popup:Where does * come from?": {
+    "what": "Links what a criterion comes from: a vision goal or outcome, a principle, a requirement, the sponsor's ask or a key question.",
+    "how": [
+      "Tick them on their tabs, then Link."
+    ]
+  },
+  "popup:Send for sign-off": {
+    "what": "Sends the trade-off to the project's sign-off people as an Architecture Decision Record in the Governance log; it is signed off when the project's quorum agrees.",
+    "how": [
+      "Add a note if you like, then Send. What is not met goes with it as a warning; nothing is blocked."
+    ]
+  },
+  "popup:Sign off": {
+    "what": "Signs the trade-off off as one of the project's sign-off people.",
+    "how": [
+      "Add a comment if you like, then Sign off."
+    ]
+  },
+  "popup:Reject the trade-off": {
+    "what": "Rejects the trade-off as one of the project's sign-off people: any rejection rejects it.",
+    "how": [
+      "Say why: it is needed. The trade-off can be changed and sent again."
+    ]
+  },
+  "popup:Record a decision taken outside": {
+    "what": "Records that the trade-off was signed off outside the application, with a reason or a file (minutes, an email, a signed page).",
+    "how": [
+      "Give who decided, when and the reason, or attach the evidence, then Record it. The trade-off is then locked."
+    ]
+  },
+  "field:Consequences and risks": "What this decision commits the project to: the work it brings, the risks it accepts.",
+  "field:Criterion * description": "What the criterion means, in a line.",
+  "field:Criterion * name": "The criterion's name, such as Keeps documents legally for 7 years. Unique in the trade-off.",
+  "field:Estimate": "The option's cost and time, as you would say it: R 1.2 m over 5 years · 6 months.",
+  "field:Evidence": "A file that shows the decision was taken outside: minutes, an email, a signed page. Kept in the project's Sign-off evidence.",
+  "field:One a line": "One pro or con a line.",
+  "field:Option * name": "The option's name, unique in the trade-off.",
+  "field:Option * on *": "The option's score on the criterion: 5 or 4 supports it, 3 partly, 2 or 1 does not.",
+  "field:R 1.2 m over 5 years · 6 months": "The option's cost and time, as you would say it.",
+  "field:Shown in": "A view of the project that shows the option.",
+  "field:The question being decided": "The architecture question, concern or choice the trade-off settles.",
+  "field:What * gets": "Whether the option satisfies the item, partly satisfies it or goes against it.",
+  "field:What is being traded off": "What is weighed against what: speed and cost against legal retention, say.",
+  "field:What is taken from *": "Optional: the part of the option taken when only part of it is selected.",
+  "field:Where should claim documents live after the move?": "The architecture question, concern or choice the trade-off settles.",
+  "field:Why it was selected": "Why this option, or this combination, was chosen over the others. Needed before it is sent for sign-off.",
+  "button:* of 5": "Sets the criterion's weight: 5 matters most.",
+  "button:+ Add a criterion": "Adds a criterion for selection, weighted 3 until you change it.",
+  "button:+ Add an option": "Adds an option to weigh against the criteria.",
+  "button:+ Link": "Links the project's items the option satisfies, partly satisfies or goes against.",
+  "button:+ Link a key question or ask": "Links the key questions or sponsor's asks this trade-off answers.",
+  "button:+ New trade-off": "Makes a trade-off for one architecture question of this project.",
+  "button:Make the trade-off": "Makes the trade-off and opens it at its first step.",
+  "button:Next: compare ›": "Saves the options and shows them side by side.",
+  "button:Next: decide ›": "Goes to the decision and sign-off.",
+  "button:Next: the options ›": "Saves the question and criteria and goes to the options.",
+  "button:Save the decision": "Saves what is selected, the criteria each is taken for, why, consequences and notes; then shows what the selection meets.",
+  "button:‹ The options": "Back to the options.",
+  "button:✔ Sign off as": "Signs the trade-off off, as you: one of the project's sign-off people.",
+  "field:XML format": "The XML format the package is downloaded in (Release 19.8): EA Explorer's own (eax-model/1, everything a package holds, no history), the ArchiMate 4 exchange draft, or a custom format a Model Admin added. Upload and Merge know a file's format by its namespace.",
+  "field:Acme CMDB": "The name of a custom XML format, as people call it (an example: Acme CMDB).",
+  "field:acme-cmdb": "The code of a custom XML format: short, unique, letters, digits and dashes (an example: acme-cmdb). It is how the API names the format: xml_format=acme-cmdb.",
+  "button:XML": "Downloads the model as one XML file in the XML format chosen below: EA Explorer's own, the ArchiMate 4 exchange draft or a custom one. XML carries no history and goes to this computer only."
 }

@@ -86,6 +86,38 @@
       "bytes": 33397,
       "sha256": "c98e8ba3cca713304789c8bce7a13fce42e9352818519a5f334618c83f9c76bf"
     },
+    "reference/books.zip": {
+      "what": "Two books in two folders, as a zip",
+      "used_by": [
+        "api: reference library collections (AS-173, AS-176)"
+      ],
+      "bytes": 523,
+      "sha256": "1a45ae1c8c7e9a5b51c6bcfcefaceb1367c4bc32ce936cc3df3f5c9ae1e27fdf"
+    },
+    "reference/climbing.zip": {
+      "what": "A zip whose path climbs out of its folder: refused",
+      "used_by": [
+        "api: reference library collections (AS-176)"
+      ],
+      "bytes": 161,
+      "sha256": "9fbc9a5fd0629f82f893321d1adcefccf49e969c7e1738afc9c5fe38e2b34f76"
+    },
+    "reference/folder-notes.md": {
+      "what": "A file at a folder's top",
+      "used_by": [
+        "api: reference library collections (AS-174, AS-175, AS-176)"
+      ],
+      "bytes": 54,
+      "sha256": "0e3a895fc6878d678d96602437a6e3bbb099df507388aec07068df69983b8381"
+    },
+    "reference/folder-part.md": {
+      "what": "A file of a folder, in a sub-folder",
+      "used_by": [
+        "api: reference library collections (AS-174, AS-175)"
+      ],
+      "bytes": 64,
+      "sha256": "50c8e22f902044ea7df1e4b409182fce75a3a7b4b17257c1639ba46601d01f81"
+    },
     "surveys/survey.json": {
       "what": "A survey definition: five questions, each kind once, one condition",
       "used_by": [
@@ -157,6 +189,60 @@
       ],
       "bytes": 722,
       "sha256": "5b7a7828ed43c8a54dc3f64eb82578f029e42775016a25c1aec73aef680b17f2"
+    },
+    "xml/acme-cmdb-from-eax.xsl": {
+      "what": "The custom format's XSLT out of EA Explorer's XML",
+      "used_by": [
+        "api: XML exchange (AS-146, AS-147)",
+        "ui: XML exchange journey"
+      ],
+      "bytes": 12719,
+      "sha256": "8d515dbdb4e4fd8fb83958aa4aa506fa3e0c40315af93a8ff061e668aea1f1de"
+    },
+    "xml/acme-cmdb-model.xml": {
+      "what": "The same model in the self-test's custom format (namespace urn:eax-selftest:acme-cmdb:1)",
+      "used_by": [
+        "api: XML exchange (AS-146, AS-147)",
+        "ui: XML exchange journey"
+      ],
+      "bytes": 609,
+      "sha256": "ced7e2013106d97b23a3cf9ff012a788d078958f5ab7819630afe9d4538e0801"
+    },
+    "xml/acme-cmdb-to-eax.xsl": {
+      "what": "The custom format's XSLT into EA Explorer's XML",
+      "used_by": [
+        "api: XML exchange (AS-146, AS-147)",
+        "ui: XML exchange journey"
+      ],
+      "bytes": 15297,
+      "sha256": "22e7b95206469dbe51b20363129933acec33a28268e2147ee8e3c3de8fb628fc"
+    },
+    "xml/acme-cmdb.xsd": {
+      "what": "The custom format's XSD",
+      "used_by": [
+        "api: XML exchange (AS-146, AS-147)",
+        "ui: XML exchange journey"
+      ],
+      "bytes": 23142,
+      "sha256": "34a49beb10558f9de956cb9c467b633cef13a7bc364dfa22103d060c27ed0dc2"
+    },
+    "xml/archimate4-model.xml": {
+      "what": "A model of another tool in the ArchiMate 4 exchange draft: two elements, one relationship",
+      "used_by": [
+        "api: XML exchange (AS-146, AS-147)",
+        "ui: XML exchange journey"
+      ],
+      "bytes": 612,
+      "sha256": "3d505e1c96406cd9847a180d4420377c9ba4de8a87aed339133a871733fc5124"
+    },
+    "xml/doctype-entities.xml": {
+      "what": "XML with a DOCTYPE, nested entities and a file entity: refused",
+      "used_by": [
+        "api: XML exchange (AS-146, AS-147)",
+        "ui: XML exchange journey"
+      ],
+      "bytes": 212,
+      "sha256": "70d6bdfb4dc6567e3c48e6408342783f6a4d462063015616973f892bb31c9d8b"
     }
   }
 }

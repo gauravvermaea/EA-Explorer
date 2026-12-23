@@ -237,6 +237,31 @@ CREDENTIALS = {
 }
 
 
+# XML exchange (Release 19.8, D1255): a model in the ArchiMate 4 exchange draft; a custom format (the draft's XSD and XSLTs
+# under the self-test's own namespace) and a model in it; and a file with a DOCTYPE and entities, which is refused
+FORMATS = HERE.parents[1] / "services" / "api" / "eax" / "exchange_formats" / "archimate4-draft"
+DRAFT_NS, ACME_NS = b"urn:archimate4-exchange:draft-1", b"urn:eax-selftest:acme-cmdb:1"
+XML_MODEL = f"""<?xml version="1.0" encoding="UTF-8"?>
+<model xmlns="urn:archimate4-exchange:draft-1" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" identifier="m1" archimateVersion="4.0">
+  <name xml:lang="en">{TAG} model from another tool</name>
+  <elements>
+    <element identifier="e1" xsi:type="ApplicationComponent"><name>{TAG} CRM</name></element>
+    <element identifier="e2" xsi:type="Service" domain="Application"><name>{TAG} Leads</name></element>
+  </elements>
+  <relationships><relationship identifier="r1" xsi:type="Realization" source="e1" target="e2"/></relationships>
+</model>
+""".encode()
+XML_BOMB = b"""<?xml version="1.0"?>
+<!DOCTYPE lolz [<!ENTITY lol "lol"><!ENTITY lol2 "&lol;&lol;&lol;&lol;&lol;&lol;&lol;&lol;"><!ENTITY x SYSTEM "file:///etc/passwd">]>
+<model xmlns="urn:eaexplorer:model:1">&lol2;&x;</model>
+"""
+
+
+def _format_file(name: str) -> bytes:
+    """One of the ArchiMate 4 draft's files, under the self-test's own namespace (a custom format)."""
+    return (FORMATS / name).read_bytes().replace(DRAFT_NS, ACME_NS)
+
+
 def files() -> dict[str, tuple[bytes, str, list[str]]]:
     """name -> (bytes, what it is, who uses it)."""
     good = _delivery(APPLICATIONS, NODES, RELATIONSHIPS)
@@ -282,6 +307,25 @@ def files() -> dict[str, tuple[bytes, str, list[str]]]:
             {"code": "st_cost", "name": "Yearly cost", "data_type": "number", "unit": "EUR"},
             {"code": "st_live", "name": "Live since", "data_type": "date"}]}),
             "Attribute definitions (the metamodel workbook's, as JSON)", ["api: metamodel writes"]),
+        "xml/archimate4-model.xml": (XML_MODEL, "A model of another tool in the ArchiMate 4 exchange draft: two elements, one "
+                                     "relationship", ["api: XML exchange (AS-146, AS-147)", "ui: XML exchange journey"]),
+        "xml/acme-cmdb-model.xml": (XML_MODEL.replace(DRAFT_NS, ACME_NS), "The same model in the self-test's custom format "
+                                    "(namespace urn:eax-selftest:acme-cmdb:1)", ["api: XML exchange (AS-146, AS-147)", "ui: XML exchange journey"]),
+        "xml/acme-cmdb.xsd": (_format_file("archimate4-draft.xsd"), "The custom format's XSD", ["api: XML exchange (AS-146, AS-147)", "ui: XML exchange journey"]),
+        "xml/acme-cmdb-to-eax.xsl": (_format_file("to-eax.xsl"), "The custom format's XSLT into EA Explorer's XML", ["api: XML exchange (AS-146, AS-147)", "ui: XML exchange journey"]),
+        "xml/acme-cmdb-from-eax.xsl": (_format_file("from-eax.xsl"), "The custom format's XSLT out of EA Explorer's XML", ["api: XML exchange (AS-146, AS-147)", "ui: XML exchange journey"]),
+        "xml/doctype-entities.xml": (XML_BOMB, "XML with a DOCTYPE, nested entities and a file entity: refused", ["api: XML exchange (AS-146, AS-147)", "ui: XML exchange journey"]),
+        # the Reference library's collections (D1269): books as a zip, a folder's files, a zip that climbs out
+        "reference/books.zip": (_zip([
+            (f"{TAG} books/Specification/{TAG} specification.md", f"# {TAG} specification\n\nThe kingfisherwren chapter.\n".encode()),
+            (f"{TAG} books/Guides/{TAG} guide.md", f"# {TAG} guide\n\nHow to read the specification.\n".encode())]),
+            "Two books in two folders, as a zip", ["api: reference library collections (AS-173, AS-176)"]),
+        "reference/folder-part.md": (f"# {TAG} part one\n\nThe first part of a folder of books.\n".encode(),
+                                     "A file of a folder, in a sub-folder", ["api: reference library collections (AS-174, AS-175)"]),
+        "reference/folder-notes.md": (f"# {TAG} notes\n\nNotes at the top of a folder.\n".encode(),
+                                      "A file at a folder's top", ["api: reference library collections (AS-174, AS-175, AS-176)"]),
+        "reference/climbing.zip": (_zip([(f"../{TAG} outside.md", b"outside")]),
+                                   "A zip whose path climbs out of its folder: refused", ["api: reference library collections (AS-176)"]),
         "credentials.template.json": (_json(CREDENTIALS), "How to give the test bench a sign-in, with no secret in it",
                                       ["testbench: --credentials"]),
         "expected/expected.json": (_json({

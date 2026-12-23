@@ -39,9 +39,11 @@ function Library() {
   const [kind, setKind] = useState("");
   const [deep, setDeep] = useState(false);
   // the first-run setup's guides step opens the zip upload (Release 12, R12.12): #/reference-library?upload=guides
-  const [dlg, setDlg] = useState(() => (/[?&]upload=guides/.test(window.location.hash) ? { k: "guides" } : null));
+  // and #/reference-library?upload=togaf | archimate | other opens that collection's (D1269)
+  const asked = () => { const m = /[?&]upload=(guides|togaf|archimate|other)\b/.exec(window.location.hash); return m ? { k: m[1] } : null; };
+  const [dlg, setDlg] = useState(asked);
   useEffect(() => {          // the same link followed while this page is open (R14: the full test, 24 Nov 2026)
-    const seen = () => { if (/[?&]upload=guides/.test(window.location.hash)) setDlg({ k: "guides" }); };
+    const seen = () => { const d = asked(); if (d) setDlg(d); };
     window.addEventListener("hashchange", seen);
     return () => window.removeEventListener("hashchange", seen);
   }, []);
@@ -74,7 +76,10 @@ function Library() {
         {can && <span className="push-right row-gap">
           <button type="button" className="primary" onClick={() => setDlg({ k: "file" })}>⬆ Add documents</button>
           <button type="button" onClick={() => setDlg({ k: "link" })}>🔗 Add a link</button>
-          <button type="button" title="Your organisation's own guides, as a zip: its folders are kept" onClick={() => setDlg({ k: "guides" })}>⬆ Guides as a zip</button>
+          <button type="button" title="Your organisation's own guides, as a zip or a folder: its folders are kept" onClick={() => setDlg({ k: "guides" })}>⬆ Guides</button>
+          <button type="button" title="Your licensed copies of the TOGAF Standard and its Series Guides, as a zip or a folder" onClick={() => setDlg({ k: "togaf" })}>⬆ TOGAF books</button>
+          <button type="button" title="Your licensed copies of the ArchiMate Specification and its guides, as a zip or a folder" onClick={() => setDlg({ k: "archimate" })}>⬆ ArchiMate books</button>
+          <button type="button" title="Any other reference material, as a zip or a folder: its folders are kept" onClick={() => setDlg({ k: "other" })}>⬆ Other reference material</button>
           <button type="button" onClick={() => { const n = window.prompt(`A new folder${folder ? ` in ${folder}` : ""}`, "");
             if (n && n.trim()) void act(() => apiFetch("/api/v1/reference-library/folders", { method: "POST", body: JSON.stringify({ path: folder ? `${folder}/${n.trim()}` : n.trim() }) })).then((r) => r && setFolder(r.path)); }}>＋ Folder</button>
         </span>}
@@ -112,37 +117,95 @@ function Library() {
           )}
         </div>
       </div>
-      {dlg && dlg.k === "guides" && can && <GuidesZipDialog onClose={(m) => { setDlg(null); if (m) setMsg({ ok: true, text: m }); }} />}
-      {dlg && dlg.k !== "guides" && <AddDialog k={dlg.k} folder={folder} folders={data.folders} onClose={(m) => { setDlg(null); if (m) setMsg({ ok: true, text: m }); }} />}
+      {dlg && COLLECTIONS[dlg.k] && can && <CollectionDialog k={dlg.k} onClose={(m) => { setDlg(null); if (m) setMsg({ ok: true, text: m }); }} />}
+      {dlg && !COLLECTIONS[dlg.k] && <AddDialog k={dlg.k} folder={folder} folders={data.folders} onClose={(m) => { setDlg(null); if (m) setMsg({ ok: true, text: m }); }} />}
     </div>
   );
 }
 
-// the organisation's own guides as a zip (Release 12, R12.12, D885): unpacked into the library, its folders kept, each file
-// stored in Documents; uploading it again after changes keeps a new version of what changed
-function GuidesZipDialog({ onClose }) {
-  const [file, setFile] = useState(null);
-  const [folder, setFolder] = useState("Organisation guides");
-  const [busy, setBusy] = useState(false);
+// what can be uploaded as a zip or a folder (Release 12, R12.12, D885; D1269, owner, 23 Dec 2026, 08:16: "just the way we
+// can upload TOGAF books, can we also add archimate books. Also add the ability to add other reference material, which can
+// be a folder or a zip"): unpacked into the library, its folders kept, each file stored in Documents; uploading it again
+// after changes keeps a new version of what changed. The books are your licensed copies: never copied or published.
+export const COLLECTIONS = {
+  guides: { title: "Your organisation's guides", folder: "Organisation guides", tag: "Organisation guide",
+    what: "Put your guides in folders as you see fit." },
+  togaf: { title: "TOGAF books", folder: "Standards/TOGAF", tag: "TOGAF book", licensed: true,
+    what: "Your organisation's licensed copies of the TOGAF Standard and the TOGAF Series Guides (The Open Group), as you downloaded them." },
+  archimate: { title: "ArchiMate books", folder: "Standards/ArchiMate", tag: "ArchiMate book", licensed: true,
+    what: "Your organisation's licensed copies of the ArchiMate Specification and its guides (The Open Group), as you downloaded them." },
+  other: { title: "Other reference material", folder: "Other reference material", tag: "Reference material",
+    what: "Anything else your architects should be able to find: regulations, research, reference architectures, papers." },
+};
+const PART = 80 * 1024 * 1024;   // the front door takes 100 MB a request: a folder goes in parts of 80 MB at most
+const ONE = 95 * 1024 * 1024;
+
+function CollectionDialog({ k, onClose }) {
+  const c = COLLECTIONS[k];
+  const [how, setHow] = useState("zip");
+  const [zip, setZip] = useState(null);
+  const [files, setFiles] = useState([]);
+  const [folder, setFolder] = useState(c.folder);
+  const [ai, setAi] = useState(false);
+  const [busy, setBusy] = useState("");
   const [err, setErr] = useState("");
+  const big = (how === "zip" ? (zip ? [zip] : []) : files).filter((f) => f.size > ONE);
+  const ready = (how === "zip" ? !!zip : files.length > 0) && !big.length;
+  function form() {
+    const fd = new FormData(); fd.append("folder", folder);
+    if (c.licensed) fd.append("ai", ai ? "true" : "false");
+    return fd;
+  }
   async function save() {
-    setErr(""); setBusy(true);
+    setErr(""); setBusy("Unpacking and storing…");
     try {
-      const fd = new FormData(); fd.append("file", file); fd.append("folder", folder);
-      const r = await apiUpload("/api/v1/reference-library/guides-zip", fd);
+      let r;
+      if (how === "zip") {
+        const fd = form(); fd.append("file", zip);
+        r = await apiUpload(`/api/v1/reference-library/collections/${k}`, fd);
+      } else {
+        // the same top folder in every part, so each part lands where the whole folder would
+        const parts = [[]]; let size = 0;
+        for (const f of files) {
+          if (parts[parts.length - 1].length && (size + f.size > PART || parts[parts.length - 1].length >= 400)) { parts.push([]); size = 0; }
+          parts[parts.length - 1].push(f); size += f.size;
+        }
+        const sum = { added: 0, updated: 0, unchanged: 0 };
+        for (let i = 0; i < parts.length; i += 1) {
+          setBusy(parts.length > 1 ? `Uploading part ${i + 1} of ${parts.length}…` : "Uploading and storing…");
+          const fd = form();
+          for (const f of parts[i]) { fd.append("files", f); fd.append("paths", f.webkitRelativePath || f.name); }
+          r = await apiUpload(`/api/v1/reference-library/collections/${k}`, fd);
+          sum.added += r.added || 0; sum.updated += r.updated || 0; sum.unchanged += r.unchanged || 0;
+        }
+        if (parts.length > 1) r = { message: `${c.title} are in the Reference library under ${r.folder}: ${sum.added} added`
+          + (sum.updated ? `, ${sum.updated} updated (a new version kept)` : "") + (sum.unchanged ? `, ${sum.unchanged} unchanged` : "") + "." };
+      }
       refreshAll(); onClose(r.message);
-    } catch (e) { setErr(e.message); setBusy(false); }
+    } catch (e) { setErr(e.message); setBusy(""); }
   }
   return (
-    <Modal title="Your organisation's guides, as a zip" onClose={() => onClose()} wide
-      actions={<><button onClick={() => onClose()}>Cancel</button><button className="primary" disabled={!file || busy} title={(!file) ? "Choose a file first." : (busy) ? "Wait: it is still working." : ""} onClick={save}>{busy ? "Unpacking and storing…" : "Upload"}</button></>}>
+    <Modal title={`${c.title}, as a zip or a folder`} onClose={() => onClose()} wide
+      actions={<><button onClick={() => onClose()}>Cancel</button><button className="primary" disabled={!ready || !!busy} title={!ready ? (big.length ? "A file is larger than 95 MB." : "Choose a zip or a folder first.") : busy ? "Wait: it is still working." : ""} onClick={save}>{busy || "Upload"}</button></>}>
       {err && <p className="status bad">{err}</p>}
-      <p className="quiet small">Put your guides in folders as you see fit and zip them. Each file is stored in Documents, keeps its folder, is
-        tagged Organisation guide and is found by search like any document here. Upload the same zip again after changes: what changed gets a new
-        version, the rest stays as it is. At most 500 files and 500 MB at a time.</p>
+      <p className="quiet small">{c.what} Each file is stored in Documents, keeps its folder, is tagged {c.tag} and is found by search like any
+        document here. Upload the same zip or folder again after changes: what changed gets a new version, the rest stays as it is. At most 500 files
+        and 500 MB at a time; a zip, and each file, at most 95 MB (a bigger folder is sent in parts by itself).</p>
+      {c.licensed && <p className="small">These are The Open Group's publications. They are kept in this installation only, for the people who
+        sign in to it: EA Explorer never copies, publishes or sends them anywhere. Each is tagged Licensed copy and marked not for AI unless you say
+        your licence allows it.</p>}
       <div className="ed-form">
-        <Field label="The zip"><input type="file" accept=".zip,application/zip" onChange={(e) => setFile(e.target.files[0] || null)} /></Field>
+        <div className="row-gap" role="radiogroup" aria-label="Upload">
+          <label><input type="radio" name="how" checked={how === "zip"} onChange={() => setHow("zip")} /> a zip</label>
+          <label><input type="radio" name="how" checked={how === "folder"} onChange={() => setHow("folder")} /> a folder</label>
+        </div>
+        {how === "zip"
+          ? <Field label="The zip"><input type="file" accept=".zip,application/zip" onChange={(e) => setZip(e.target.files[0] || null)} /></Field>
+          : <Field label="The folder" hint={files.length ? `${files.length} files` : "Its sub-folders come too."}>
+              <input type="file" webkitdirectory="" directory="" multiple onChange={(e) => setFiles(Array.from(e.target.files || []))} /></Field>}
+        {!!big.length && <p className="status bad small">Larger than 95 MB, so not uploaded this way: {big.map((f) => f.name).join(", ")}. Add it with Add documents in parts, or keep it outside the library.</p>}
         <Field label="Into the folder"><input value={folder} onChange={(e) => setFolder(e.target.value)} /></Field>
+        {c.licensed && <label className="small"><input type="checkbox" checked={ai} onChange={(e) => setAi(e.target.checked)} /> our licence allows AI assistants to read these</label>}
       </div>
     </Modal>
   );

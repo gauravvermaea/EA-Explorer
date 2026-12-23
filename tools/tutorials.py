@@ -4,7 +4,7 @@ The owner, 8 Dec 2026, 20:11: "Build it on main website with content on tutorial
 downloads the repo everything doesnt come". The tutorials live in EA-Explorer-Tutorials
 (https://github.com/gauravvermaea/EA-Explorer-Tutorials, CC BY 4.0), cloned next to this repository:
 
-    catalogue.json             the paths and their tutorials, in order (14 paths, 80 tutorials, written in 10 phases)
+    catalogue.json             the paths and their tutorials, in order (14 paths, 82 tutorials, written in 10 phases)
     lessons/<slug>.md          a tutorial's lesson: it is ready when its file is there
     lessons/_finding-your-way.md   what every lesson starts with: how to find a screen, search, get help (owner, 8 Dec
                                2026, 20:19: "Put in start things like how to search how to get to a screen if u cant
