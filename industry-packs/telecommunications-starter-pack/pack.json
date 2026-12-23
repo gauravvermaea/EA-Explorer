@@ -1,0 +1,40 @@
+{
+  "id": "telecommunications-starter-pack",
+  "name": "Telecommunications starter pack",
+  "industry": "Telecommunications",
+  "version": "1.0.0",
+  "about": "A starter pack for enterprise architects at a network operator: the book, the worked example's TOGAF content metamodel (Northwind Telecom, invented) and its reference model on ArchiMate 4.",
+  "publisher": "EA Explorer",
+  "needs_ea_explorer": "17.1.1",
+  "files": [
+    {
+      "path": "files/read-me-first.md",
+      "kind": "readme",
+      "title": "Read me first",
+      "size": 1436,
+      "sha256": "ceb0c65bae36330665f36f6917edb03267fb4db737c3e282d8c0a62bdc629c2f"
+    },
+    {
+      "path": "files/Telecommunications - a starter pack for enterprise architects.pdf",
+      "kind": "book",
+      "title": "The book: Telecommunications, a starter pack for enterprise architects",
+      "size": 6438799,
+      "sha256": "859cd730335c27e161371e9d1f47eb3bed9de68bbee6a54340e3c344c7871c66"
+    },
+    {
+      "path": "files/Telecommunications_TOGAF_Metamodel.xlsx",
+      "kind": "metamodel",
+      "title": "Metamodel Excel to study (Northwind Telecom)",
+      "size": 277487,
+      "sha256": "d2a4777a99d22959fe3b799d058412da55d5e5fc78addc74e2c04d1fb283be12"
+    },
+    {
+      "path": "files/Telecommunications reference model.zip",
+      "kind": "model",
+      "title": "Telecommunications reference model",
+      "model_name": "Telecommunications reference model (Northwind Telecom)",
+      "size": 11578,
+      "sha256": "fd3e1ad220e56796eb12939c2ec1a5c2b7db84a8c5f6efdb4410938614aed97f"
+    }
+  ]
+}

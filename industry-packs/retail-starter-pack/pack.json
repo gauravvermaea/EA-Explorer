@@ -1,0 +1,40 @@
+{
+  "id": "retail-starter-pack",
+  "name": "Retail starter pack",
+  "industry": "Retail",
+  "version": "1.0.0",
+  "about": "A starter pack for enterprise architects in retail: the book, the worked example's TOGAF content metamodel (Halverson Stores Group, invented) and its reference model on ArchiMate 4.",
+  "publisher": "EA Explorer",
+  "needs_ea_explorer": "17.1.1",
+  "files": [
+    {
+      "path": "files/read-me-first.md",
+      "kind": "readme",
+      "title": "Read me first",
+      "size": 1331,
+      "sha256": "ccc24f5b3bea14170e9d1be840b405ff0562946a3cef23e020c3625d1e665bf4"
+    },
+    {
+      "path": "files/Retail - a starter pack for enterprise architects.pdf",
+      "kind": "book",
+      "title": "The book: Retail, a starter pack for enterprise architects",
+      "size": 6447309,
+      "sha256": "2441c525001dc7749533c79db795a962a5014dcb7ac9b0a81fac255eca68d527"
+    },
+    {
+      "path": "files/Retail_TOGAF_Metamodel.xlsx",
+      "kind": "metamodel",
+      "title": "Metamodel Excel to study (Halverson Stores Group)",
+      "size": 275478,
+      "sha256": "a168e792d7b2e1cdf6f376e22695f68ac8b7791920d6b093b5098d426e2cd63a"
+    },
+    {
+      "path": "files/Retail reference model.zip",
+      "kind": "model",
+      "title": "Retail reference model",
+      "model_name": "Retail reference model (Halverson Stores Group)",
+      "size": 11004,
+      "sha256": "7a3499a8fccfd85c243006b110c0a739a49ce0900ff08885a21c95bbb7210ac8"
+    }
+  ]
+}

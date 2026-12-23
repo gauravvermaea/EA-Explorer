@@ -1,0 +1,9 @@
+{
+  "name": "ArchiMate 4 exchange (draft)",
+  "description": "The proposed ArchiMate 4 exchange format (D1255): the shape of the ArchiMate 3.x exchange format with ArchiMate 4's 42 elements, a domain on Common elements, multiplicity and specializations. Not The Open Group's: replaced by theirs when it is published.",
+  "namespace": "urn:archimate4-exchange:draft-1",
+  "xsd": "archimate4-draft.xsd",
+  "to_eax": "to-eax.xsl",
+  "from_eax": "from-eax.xsl",
+  "extension": "xml"
+}
