@@ -26,6 +26,7 @@ dry run: what a purge would delete, nothing deleted."""
 from __future__ import annotations
 
 import asyncio
+import contextlib
 import re
 import time
 from typing import Any
@@ -632,11 +633,9 @@ def purge(conn, run_id: int, by: str, kinds: list[str] | None = None, fixture_id
         counts["notes"] += [f"refused model {m['name']}: not this run's" for m in found if m not in ok]
         ok += _children_of_ours(conn, ok, sid, counts["notes"])
         for m in ok:
-            try:
+            with contextlib.suppress(Exception):  # noqa: BLE001 - no drawn views, or the views service is off
                 from .. import views_client as vc
                 vc.delete_model(m["g"], by)
-            except Exception:  # noqa: BLE001 - no drawn views, or the views service is off
-                pass
         counts["history_versions"] = _purge_models(conn, [int(m["id"]) for m in ok], by)
         counts["models"] = len(ok)
         counts["model_backups"] = model_backups_gone([m["g"] for m in ok], counts["notes"])

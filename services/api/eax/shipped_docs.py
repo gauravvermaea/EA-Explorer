@@ -14,6 +14,7 @@ new tab; any other kind of link (javascript:, data:) stays plain text.
 
 from __future__ import annotations
 
+import contextlib
 import html
 import os
 import re
@@ -113,10 +114,8 @@ def _make(key: tuple, base: Path, make):
 
 def _refresh(key: tuple, base: Path, make) -> None:
     try:
-        with _cache_lock:
+        with contextlib.suppress(Exception), _cache_lock:     # the kept one stays; the next visitor tries again
             _make(key, base, make)
-    except Exception:  # noqa: BLE001 - the kept one stays; the next visitor tries again
-        pass
     finally:
         with _state_lock:
             _refreshing.discard(key)
@@ -124,10 +123,8 @@ def _refresh(key: tuple, base: Path, make) -> None:
 
 def warm() -> None:
     """The documents found and the list built ahead of the first visitor (the API's start, in the background)."""
-    try:
+    with contextlib.suppress(Exception):  # noqa: BLE001 - the first visitor builds it instead
         listing()
-    except Exception:  # noqa: BLE001 - the first visitor builds it instead
-        pass
 
 
 def _sources(base: Path) -> list[tuple[str, Path]]:

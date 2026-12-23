@@ -284,6 +284,8 @@ PAGES: dict[str, dict] = {
     "see-the-skills-repository": _j("TOGAF skills: on my profile, then by role"),
     "change-your-profile-and-skills": _j("TOGAF skills: on my profile, then by role"),
     "add-to-the-reference-library": _by_hand("14-19"),
+    "make-an-architecture-trade-off": _j("project trade-off: question, criterion, two options, compare, decide and record the sign-off"),
+    "upload-books-and-reference-material": _j("reference library: TOGAF and ArchiMate books, other material, as a zip or a folder"),
     "promote-a-model-to-the-library": _by_hand("14-20"),
     "withdraw-a-library-model": _by_hand("14-20"),
     "use-an-industry-pack": _j("industry packs from GitHub: every source checked, each pack's state listed"),

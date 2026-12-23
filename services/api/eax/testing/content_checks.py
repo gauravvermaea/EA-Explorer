@@ -31,9 +31,10 @@ import urllib.error
 import urllib.parse
 import urllib.request
 import uuid
-import xml.etree.ElementTree as ET
 import zipfile
 from collections.abc import Callable
+
+from defusedxml import ElementTree as ET
 
 Record = Callable[..., None]
 WAIT_S = 240          # the document class's folder in Documents is made by a job within a minute

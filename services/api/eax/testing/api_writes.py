@@ -83,6 +83,39 @@ def upload(base: str, path: str, token: str | None, name: str, content: bytes, t
         return status, raw[:1500]
 
 
+def upload_parts(base: str, path: str, token: str | None, parts: dict[str, tuple[str, bytes]], fields: dict[str, str],
+                 timeout: int = UPLOAD_WAIT) -> tuple[int, dict | str]:
+    """One multipart POST with several files and plain fields (Release 19.8, D1255: a custom XML format is its XSD and two
+    XSLTs, each its own field, with its code and name)."""
+    boundary = "eaxselftest" + str(int(time.time() * 1000))
+    body = b""
+    # a field or a file may repeat (a folder: "files" and "paths" once for each of its files, D1269): a list of pairs, or a
+    # field's value a list
+    for k, v in (fields.items() if isinstance(fields, dict) else fields):
+        for one in (v if isinstance(v, (list, tuple)) else [v]):
+            body += f"--{boundary}\r\nContent-Disposition: form-data; name=\"{k}\"\r\n\r\n{one}\r\n".encode()
+    for k, (name, content) in (parts.items() if isinstance(parts, dict) else parts):
+        body += (f"--{boundary}\r\nContent-Disposition: form-data; name=\"{k}\"; filename=\"{name}\"\r\n"
+                 "Content-Type: application/octet-stream\r\n\r\n").encode() + content + b"\r\n"
+    body += f"--{boundary}--\r\n".encode()
+    from ..service_split import route
+    base = route(base, path)
+    req = urllib.request.Request(base + path, data=body, method="POST",
+                                 headers={"Content-Type": f"multipart/form-data; boundary={boundary}", "Accept": "application/json",
+                                          **({"Authorization": f"Bearer {token}"} if token else {})})
+    try:
+        with httpopen.urlopen(req, timeout=timeout) as r:
+            raw, status = r.read().decode("utf-8", "replace"), r.status
+    except urllib.error.HTTPError as exc:
+        raw, status = exc.read().decode("utf-8", "replace"), exc.code
+    except (urllib.error.URLError, TimeoutError, OSError) as exc:
+        return 599, f"no answer: {exc}"
+    try:
+        return status, json.loads(raw) if raw else {}
+    except ValueError:
+        return status, raw[:1500]
+
+
 def ident(answer) -> str | None:
     """The id of what a write made: id, guid or ident, at the top or one level down (entity, survey, credential...)."""
     if not isinstance(answer, dict):

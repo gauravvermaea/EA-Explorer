@@ -28,8 +28,9 @@ import re
 import time
 from collections.abc import Callable
 from pathlib import Path
+from urllib.parse import quote
 
-from .api_writes import call, ident, judge, upload, wait_for
+from .api_writes import call, ident, judge, upload, upload_parts, wait_for
 
 SUITE = "api-scenario"
 ZERO = "00000000-0000-0000-0000-000000000000"        # an id nothing has
@@ -2386,10 +2387,887 @@ def catalogue(ids: dict[str, str]) -> list[dict]:
        [st("remove it", "delete", f"{b}/key-questions/{{kq}}", SU, ok={200, 204}),
         gone("the key questions no longer hold it", f"{b}/key-questions", f"{t} our own question", AR)],
        needs=("project",))
+    # ======================================================= architecture trade-offs (D1263)
+    t = T("AS-144")
+    TO = "/api/v1/projects/{proj}/tradeoffs"
+    q144 = f"{t} where should claim documents live"
+    crit = [{"id": "keep", "name": "Keeps documents 7 years", "weight": 5, "sources": [{"kind": "question", "ref": "{kq}"}]},
+            {"id": "cost", "name": "Five-year cost", "weight": 4}]
+    opts = [{"id": "a", "name": "Extend the current system", "scores": {"keep": 5, "cost": 3}, "pros": ["Approved by Legal"]},
+            {"id": "b", "name": "Cloud document store", "scores": {"keep": 4, "cost": 4}, "cons": ["New skills"]},
+            {"id": "c", "name": "The platform's own storage", "scores": {"keep": 3, "cost": 5},
+             "links": [{"kind": "question", "ref": "{kq}", "effect": "satisfies"}]}]
+    chosen = [{**opts[0], "selected": True, "taken_for": ["keep"], "part": "its retention rules"},
+              {**opts[1], "selected": True, "taken_for": ["cost"]}, opts[2]]
+    sc("AS-144", "Project › Architecture › Trade-offs", "a trade-off weighed, two options combined, what it meets, signed off "
+       "by both sign-off people and locked", "positive",
+       "D1263: the Architect makes a trade-off that answers a key question, with two weighted criteria and three options "
+       "scored 1 to 5 (73/81/72 on the screens' example; here 37, 36 and 35 of 45); selects A for retention and B for cost "
+       "(combined 41 of 45), and the key question, only option C's, shows not met; the comparison downloads as Excel; sent "
+       "for sign-off it becomes an Architecture Decision Record in the Governance log; the Committer, not signing off, is "
+       "refused; the Stakeholder and the Architect sign off, the record is Approved and the trade-off locked: changing or "
+       "removing it is refused.",
+       gov_project(t, 2) + [
+           st("the Architect asks a key question", "post", "/api/v1/projects/{proj}/key-questions", AR,
+              {"question": f"{t} where do claim documents live?"}, save="kq"),
+           st("the trade-off may point to it", "get", TO + "/linkable", AR, shows=f"{t} where do claim documents live?"),
+           st("make a trade-off that answers it", "post", TO, AR, {"question": q144, "phase": "C",
+              "answers": [{"kind": "question", "ref": "{kq}"}]}, save="to", shows="TO-001"),
+           st("its criteria and three options, scored", "put", TO + "/{to}", AR, {"criteria": crit, "options": opts},
+              ok={200}, shows="saved"),
+           st("weighed: each option's weighted score of 45", "get", TO + "/{to}", AR,
+              has={"status": "weighed", "evaluation.max": 45}, shows=['"total": 37', '"total": 36', '"total": 35']),
+           st("select A for retention and B for cost, and say why", "put", TO + "/{to}", AR,
+              {"options": chosen, "why": f"{t} B is cheapest; A's rules are kept"}, ok={200}),
+           st("what the selection meets: both criteria, 41 of 45; the key question not met", "get", TO + "/{to}", AR,
+              has={"status": "decided", "evaluation.selection.score": 41, "evaluation.selection.criteria_counts.met": 2,
+                   "evaluation.selection.item_counts.not met": 1}),
+           st("the comparison as Excel", "get", TO + "/{to}/export", AR, shows="PK"),
+           st("send it for sign-off", "post", TO + "/{to}/signoff", AR, {"action": "send", "note": f"{t} please"},
+              ok={200}, shows=["TO-001", "2 of 2"]),
+           st("waiting, its decision record in the Governance log", "get", TO + "/{to}", AR,
+              has={"status": "waiting", "signoff.quorum": 2}),
+           st("the Governance log holds it as an Architecture Decision Record", "get", "/api/v1/projects/{proj}/governance", AR,
+              finds={"kind": "Architecture Decision Record", "approval": "Waiting for approval"}, shows=q144),
+           st("the Stakeholder is asked, in their notifications", "get", "/api/v1/me/notifications", RV, shows=q144),
+           bad("the Committer, not a sign-off person, signs off", "post", TO + "/{to}/signoff",
+               {"action": "approve"}, "not one of its sign-off people", who=CO, status={403}),
+           st("the Stakeholder signs off: one of the two", "post", TO + "/{to}/signoff", RV,
+              {"action": "approve", "comment": f"{t} fine"}, ok={200}, shows="1 of the 2"),
+           st("the Architect signs off", "post", TO + "/{to}/signoff", AR, {"action": "approve", "comment": f"{t} agreed"},
+              ok={200}, shows="is approved"),
+           st("signed off and locked", "get", TO + "/{to}", AR, has={"status": "signed_off", "locked": True}),
+           st("the decision record is Approved", "get", "/api/v1/projects/{proj}/governance", AR,
+              finds={"kind": "Architecture Decision Record", "approval": "Approved"}),
+           bad("change it after sign-off", "put", TO + "/{to}", {"notes": f"{t} later"}, "it is locked", who=AR, status={409}),
+           bad("remove it after sign-off", "delete", TO + "/{to}", None, "it is kept", who=AR, status={409}),
+           st("the list shows it signed off", "get", TO, AR, finds={"ref": "TO-001", "status": "signed_off"})],
+       kept=kept_project)
+    t = T("AS-145")
+    TB = f"{b}/tradeoffs"
+    sc("AS-145", "Project › Architecture › Trade-offs", "wrong scores, links outside the project, the Stakeholder and a "
+       "sign-off out of turn are refused; nothing changes", "negative",
+       "What can be abused (D1263): a weight or score outside 1 to 5; a link to a principle or a requirement the project "
+       "does not have (so no name outside it is read); an option scored on a criterion the trade-off does not have; a phase "
+       "that is not one; sending with nothing selected; an action that is not one; approving when nothing waits; the "
+       "Stakeholder making or changing one. Each refused with words a person reads, and the trade-off reads back unchanged.",
+       [no("the Stakeholder makes a trade-off", "post", TB, RV, {"question": f"{t} never"}),
+        gone("none was made", TB, f"{t} never", AR),
+        bad("no question", "post", TB, {"question": " "}, "Write the architecture question", who=AR),
+        st("the Architect makes one", "post", TB, AR, {"question": f"{t} single cloud or two?"}, save="to"),
+        st("one criterion", "put", f"{TB}/{{to}}", AR, {"criteria": [{"id": "rto", "name": f"{t} back in 4 hours", "weight": 5}]},
+           ok={200}),
+        st("read it as it is", "get", f"{TB}/{{to}}", AR, save="before", save_whole=True),
+        bad("a weight of 7", "put", f"{TB}/{{to}}", {"criteria": [{"name": "x", "weight": 7}]}, "from 1 to 5", who=AR),
+        bad("a principle the project does not have", "put", f"{TB}/{{to}}",
+            {"criteria": [{"name": "x", "sources": [{"kind": "principle", "ref": "999999999"}]}]}, "No such principle in this project", who=AR),
+        bad("a requirement outside the project", "put", f"{TB}/{{to}}",
+            {"criteria": [{"name": "x", "sources": [{"kind": "requirement", "ref": ZERO}]}]}, "No such requirement in this project", who=AR),
+        bad("an option scored on a criterion it does not have", "put", f"{TB}/{{to}}",
+            {"options": [{"name": "One cloud", "scores": {"nope": 3}}]}, "does not have", who=AR),
+        bad("a score of 0", "put", f"{TB}/{{to}}", {"options": [{"name": "One cloud", "scores": {"rto": 0}}]}, "from 1 to 5", who=AR),
+        bad("a phase that is not one", "put", f"{TB}/{{to}}", {"phase": "Z"}, "The ADM phase is one of", who=AR),
+        bad("send it with nothing selected", "post", f"{TB}/{{to}}/signoff", {"action": "send"}, "select what is chosen first", who=AR),
+        bad("an action that is not one", "post", f"{TB}/{{to}}/signoff", {"action": "bribe"}, "send, approve, reject or record", who=AR),
+        bad("approve when nothing waits", "post", f"{TB}/{{to}}/signoff", {"action": "approve"}, "not waiting for sign-off",
+            who=AR, status={409}),
+        no("the Stakeholder changes it", "put", f"{TB}/{{to}}", RV, {"notes": f"{t} never"}),
+        st("it reads back unchanged", "get", f"{TB}/{{to}}", AR, hides=f"{t} never", same_as="before"),
+        st("no such trade-off", "get", f"{TB}/{ZERO}", AR, ok={404})],
+       [st("remove it", "delete", f"{TB}/{{to}}", AR, ok={200, 204}, shows="removed"),
+        gone("the list no longer holds it", TB, f"{t} single cloud or two?", AR)],
+       needs=("project",))
+    # ======================================================= XML exchange (Release 19.8, D1255)
+    XF = "/api/v1/exchange-formats"
+    ACME = {"xsd": "xml/acme-cmdb.xsd", "to_eax": "xml/acme-cmdb-to-eax.xsl", "from_eax": "xml/acme-cmdb-from-eax.xsl"}
+    t = T("AS-146")
+    sc("AS-146", "Models › Download, Upload › XML", "a model as EA Explorer's XML and as ArchiMate 4, another tool's file "
+       "read, a custom format added, used both ways and removed", "positive",
+       "Release 19.8 (D1255): the formats list the two built in; the run model downloads as EA Explorer's own XML "
+       "(eax-model/1) and as the ArchiMate 4 exchange draft; a model of another tool in the draft is read (its elements "
+       "and relationship); the Model Admin adds a custom format (an XSD and two XSLTs under the self-test's namespace), the "
+       "model downloads in it, a file in it is read back by its namespace, its files read, and it is removed.",
+       [st("the XML formats, the built-in two", "get", XF, AR, shows=['"eax"', '"archimate4-draft"']),
+        st("the model as EA Explorer's own XML", "get", f"{M}/package?format=xml&xml_format=eax", AR,
+           shows=["urn:eaexplorer:model:1", "<entities"]),
+        st("the model as the ArchiMate 4 exchange draft", "get", f"{M}/package?format=xml&xml_format=archimate4-draft", AR,
+           shows="urn:archimate4-exchange:draft-1"),
+        st("another tool's ArchiMate 4 file is read", "post", "/api/v1/packages/analyse?wait=true", AR, ok={200, 201},
+           data="xml/archimate4-model.xml", shows="Self-test data model from another tool"),
+        st("a custom format left by a run that stopped is removed first", "delete", f"{XF}/selftest-acme", MA,
+           ok={200, 204, 404}),
+        st("the Model Admin adds a custom format", "post", XF, MA, ok={200, 201}, parts=ACME,
+           form={"code": "selftest-acme", "name": f"{t} Acme CMDB", "description": "the self-test's own"},
+           shows="urn:eax-selftest:acme-cmdb:1"),
+        st("it is listed, not built in", "get", XF, AR, finds={"code": "selftest-acme", "builtin": False}),
+        st("its XSD and XSLTs read back", "get", f"{XF}/selftest-acme", AR, shows=["targetNamespace", "xsl:stylesheet"]),
+        st("the model downloads in it", "get", f"{M}/package?format=xml&xml_format=selftest-acme", AR,
+           shows="urn:eax-selftest:acme-cmdb:1"),
+        st("a file in it is read, known by its namespace", "post", "/api/v1/packages/analyse?wait=true", AR, ok={200, 201},
+           data="xml/acme-cmdb-model.xml", shows="Self-test data CRM")],
+       [st("remove the custom format", "delete", f"{XF}/selftest-acme", MA, ok={200, 204, 404}),
+        gone("the formats no longer list it", XF, "selftest-acme", AR)],
+       needs=("model",))
+    t = T("AS-147")
+    sc("AS-147", "Models › Download, Upload › XML", "a DOCTYPE, a format nobody has, a format added by someone who may not, "
+       "a code or namespace taken, a built-in format removed: each refused", "negative",
+       "What can be abused (D1255): an uploaded file with a DOCTYPE and entities (a billion laughs and a file entity: "
+       "refused before it is read); a Report Viewer adding a format (only a Model Admin of any model or a Super Admin); a "
+       "custom format taking a built-in code; a code that is not one; a built-in format removed; a format that does not "
+       "exist asked for. The formats read back unchanged.",
+       [bad("a file with a DOCTYPE and entities", "post", "/api/v1/packages/analyse?wait=true", None, "DOCTYPE or entities",
+            who=AR) | {"data": "xml/doctype-entities.xml"},
+        bad("a format nobody has", "get", f"{M}/package?format=xml&xml_format=nope-{t.lower()}", None, "There is no XML format",
+            who=AR, status={404}),
+        bad("the files of a format nobody has", "get", f"{XF}/nope-{t.lower()}", None, "", who=AR, status={404}),
+        bad("a Report Viewer adds a format", "post", XF, None, "Only a Model Admin", who=RV, status={403})
+        | {"parts": ACME, "form": {"code": "selftest-never", "name": f"{t} never"}},
+        bad("a custom format with a built-in code", "post", XF, None, "already a format", who=MA, status={409})
+        | {"parts": ACME, "form": {"code": "eax", "name": f"{t} never"}},
+        bad("a code that is not one", "post", XF, None, "small letters, digits or dashes", who=MA)
+        | {"parts": ACME, "form": {"code": "Bad Code!", "name": f"{t} never"}},
+        bad("an XSD missing", "post", XF, None, "is missing", who=MA)
+        | {"parts": {k: v for k, v in ACME.items() if k != "xsd"}, "form": {"code": "selftest-never", "name": f"{t} never"}},
+        bad("remove a built-in format", "delete", f"{XF}/archimate4-draft", None, "comes with EA Explorer", who=MA, status={409}),
+        st("the formats read back unchanged", "get", XF, AR, hides=["selftest-never", f"{t} never"],
+           shows=['"eax"', '"archimate4-draft"'])],
+       needs=("model",))
+    reports_on_known_data(sc, T, sid)          # 19.6, batch 7 (D1267)
+    reference_collections(sc, T)               # TOGAF and ArchiMate books, other material, as a zip or a folder (D1269)
     return out
 
 
 # ---------------------------------------------------------------- running them
+
+# ---------------------------------------------------------------- 19.6, batch 7: reports proven on known data (D1267)
+# Owner, 23 Dec 2026, 07:41: "Do rest of tests 19.6" (the plan of 15 Dec 2026: "report correctness on known data"). Each
+# scenario makes a model of its own (from ArchiMate 4, its metamodel only, so it starts empty), puts in content whose
+# answers are known, commits it, and checks what each report screen works out against those answers, exactly: the KPIs
+# (eax.kpis), the model tree (eax.trees), a view (eax.views.render, list_views), the heat map (eax.drawn_views.heat_map),
+# the value stream map and the roadmap (eax.views), and the report designer's preview over the report views (rpt.t_*,
+# what Reports reads). Every expected number is worked out here from the content the scenario sent, from those modules'
+# own rules (written beside each check). What can be abused here: nothing new; the negatives check that wrong input is
+# refused with words a person reads and that someone with no role on the model is not shown it.
+def _ent(what: str, key: str, etype: str, name: str, values: dict | None = None, parent: str | None = None,
+         description: str = "") -> dict:
+    body: dict = {"entity_type": etype, "name": name}
+    if values:
+        body["values"] = values
+    if parent:
+        body["parent"] = "{" + parent + "}"
+    if description:
+        body["description"] = description
+    return st(what, "post", "/api/v1/models/{own}/content/entities", body=body, save=key)
+
+
+def _rel(what: str, rtype: str, source: str, target: str, key: str = "") -> dict:
+    kw = {"save": key} if key else {}
+    return st(what, "post", "/api/v1/models/{own}/content/relationships",
+              body={"relationship_type": rtype, "source": "{" + source + "}", "target": "{" + target + "}"}, **kw)
+
+
+def _commit(t: str, why: str) -> dict:
+    return st(f"commit it ({why})", "post", "/api/v1/models/{own}/changes/commit", body={"message": f"{t} {why}"},
+              ok={200, 201})
+
+
+# the KPIs' standard order (eax.kpis.STANDARD): with applications in the model every one of the nine is there, so each
+# has its place in the answer's kpis; a Model Admin's own KPIs follow, by name
+K_ENTITIES, K_BY_TYPE, K_TIME, K_LIFECYCLE, K_COST, K_QUALITY, K_ORPHANS, K_EOL, K_EOL_SOON = range(9)
+KPIS = "/api/v1/models/{own}/kpis"
+SCALE_LOW, SCALE_2, SCALE_MID, SCALE_4, SCALE_HIGH = "E57373", "F4A261", "90C2F0", "A8DBA8", "66BB6A"  # drawn_views.SCALE
+
+
+def reference_collections(sc, T) -> None:
+    """AS-173 to AS-176 (D1269): the Reference library's collections, each uploaded as a zip or a folder, folders kept;
+    the books licensed and kept from AI unless allowed; what is not allowed refused. Each scenario works in a folder of
+    its own and removes what it added."""
+    RL, C = "/api/v1/reference-library", "/api/v1/reference-library/collections"
+
+    def clean(f: str, *keys: str) -> list[dict]:
+        return [*[st(f"remove {k}", "delete", f"{RL}/{{{k}}}", SU, ok={200, 204, 404}) for k in keys],
+                st("remove its folders", "post", f"{RL}/folders", SU, {"path": f, "delete": True}, ok={200, 201, 404, 409}),
+                gone("the library holds nothing of it", RL, f)]
+
+    t = T("AS-173")
+    f = f"{t}_library"
+    sc("AS-173", "Reference library › ArchiMate books", "ArchiMate books as a zip: folders kept, licensed, not for AI, "
+       "found by their text, the same zip again changes nothing", "positive",
+       "A zip of two books in two folders (Specification, Guides) uploaded as ArchiMate books into a folder of the "
+       "scenario's own: 2 added; each under its own sub-folder, tagged ArchiMate book and Licensed copy, its description "
+       "saying NOT FOR AI USE; a word inside the specification finds it; the same zip again: 2 unchanged, none added.",
+       [st("upload the ArchiMate books as a zip", "post", f"{C}/archimate", SU, ok={200, 201}, parts={"file": "reference/books.zip"},
+           form={"folder": f}, has={"added": 2, "collection": "archimate"}, shows="The ArchiMate books are in"),
+        st("the specification is in its sub-folder", "get", f"{RL}?folder={quote(f + '/Specification')}", AR, save="spec",
+           find={"title": "Self-test data specification"}),
+        st("tagged ArchiMate book and Licensed copy, and kept from AI", "get", f"{RL}/{{spec}}", AR,
+           shows=["ArchiMate book", "Licensed copy", "NOT FOR AI USE"]),
+        st("the guide is in its own", "get", f"{RL}?folder={quote(f + '/Guides')}", AR, save="guide",
+           find={"title": "Self-test data guide"}),
+        st("a word inside the specification finds it", "get", f"{RL}?q=kingfisherwren", AR, shows="Self-test data specification"),
+        st("the same zip again changes nothing", "post", f"{C}/archimate", SU, ok={200, 201}, parts={"file": "reference/books.zip"},
+           form={"folder": f}, has={"added": 0, "unchanged": 2})],
+       clean(f, "spec", "guide"))
+
+    t = T("AS-174")
+    f = f"{t}_library"
+    sc("AS-174", "Reference library › TOGAF books", "TOGAF books as a folder, the licence allowing AI: the folder's own name "
+       "dropped, its sub-folders kept", "positive",
+       "A folder (Self-test data TOGAF, holding a notes file and a Part 1 sub-folder with a file) uploaded as TOGAF books "
+       "with ai=true: 2 added; the notes at the scenario's folder (the chosen folder's own name is the collection's), the "
+       "part under Part 1; tagged TOGAF book and Licensed copy, and not marked NOT FOR AI.",
+       [st("upload the TOGAF books as a folder", "post", f"{C}/togaf", SU, ok={200, 201},
+           folder=[("Self-test data TOGAF/Self-test data notes.md", "reference/folder-notes.md"),
+                   ("Self-test data TOGAF/Part 1/Self-test data part one.md", "reference/folder-part.md")],
+           form={"folder": f, "ai": "true"}, has={"added": 2, "collection": "togaf"}, shows="The TOGAF books are in"),
+        st("the notes are at the folder's top", "get", f"{RL}?folder={quote(f)}", AR, save="notes",
+           find={"title": "Self-test data notes"}),
+        st("tagged TOGAF book and Licensed copy, not kept from AI", "get", f"{RL}/{{notes}}", AR,
+           shows=["TOGAF book", "Licensed copy"], hides="NOT FOR AI"),
+        st("the part is under Part 1", "get", f"{RL}?folder={quote(f + '/Part 1')}", AR, save="part",
+           find={"title": "Self-test data part one"})],
+       clean(f, "notes", "part"))
+
+    t = T("AS-175")
+    f = f"{t}_library"
+    sc("AS-175", "Reference library › Other reference material", "other material as a folder, with a tag of its own: not "
+       "marked licensed", "positive",
+       "One file of a folder uploaded as other reference material tagged Regulation: 1 added, tagged Reference material and "
+       "Regulation, neither Licensed copy nor NOT FOR AI.",
+       [st("upload other material as a folder", "post", f"{C}/other", SU, ok={200, 201},
+           folder=[("Regulations/Self-test data notes.md", "reference/folder-notes.md")],
+           form={"folder": f, "tags": "Regulation"}, has={"added": 1, "collection": "other"}),
+        st("it is in the folder, under Regulations", "get", f"{RL}?folder={quote(f + '/Regulations')}", AR, save="note",
+           find={"title": "Self-test data notes"}),
+        st("it is tagged, and not licensed", "get", f"{RL}/{{note}}", AR, shows=["Reference material", "Regulation"],
+           hides=["Licensed copy", "NOT FOR AI"])],
+       clean(f, "note"))
+
+    t = T("AS-176")
+    f = f"{t}_library"
+    sc("AS-176", "Reference library › collections", "an Architect uploading, a collection nobody has, a zip or a folder "
+       "that climbs out, a folder's paths missing: each refused, nothing stored", "negative",
+       "What can be abused (D1269): an Architect uploads books (only Super Admins); a collection that does not exist; a zip "
+       "whose path climbs out of its folder; a folder whose path does (../); a folder's files sent without their paths. "
+       "The library holds nothing of the scenario afterwards.",
+       [bad("an Architect uploads ArchiMate books", "post", f"{C}/archimate", None, "", who=AR, status={403})
+        | {"parts": {"file": "reference/books.zip"}, "form": {"folder": f}},
+        bad("a collection nobody has", "post", f"{C}/secrets", None, "Upload to one of")
+        | {"parts": {"file": "reference/books.zip"}, "form": {"folder": f}},
+        bad("a zip whose path climbs out", "post", f"{C}/other", None, "leaves its folder")
+        | {"parts": {"file": "reference/climbing.zip"}, "form": {"folder": f}},
+        bad("a folder whose path climbs out", "post", f"{C}/other", None, "leaves it")
+        | {"folder": [("Top/../../Self-test data notes.md", "reference/folder-notes.md")], "form": {"folder": f}},
+        bad("a folder's files without their paths", "post", f"{C}/other", None, "needs its path")
+        | {"parts": {"files": "reference/folder-notes.md"}, "form": {"folder": f}},
+        gone("the library holds no folder of it", RL, f)],
+       [st("remove its folder, if one was made", "post", f"{RL}/folders", SU, {"path": f, "delete": True}, ok={200, 201, 404, 409})])
+
+
+def reports_on_known_data(sc, T, sid: str) -> None:
+    """Batch 7 (AS-148 to AS-172): the report screens' answers on content whose answers are known."""
+    import datetime as _dt
+    soon = (_dt.date.today() + _dt.timedelta(days=10)).isoformat()   # within twelve months (doc_markdown shows it as such)
+
+    # ------------------------------------------------ the KPIs
+    t = T("AS-148")
+    setup, clean = own_model(t)
+    sc("AS-148", "Model › KPIs on known data", "the KPIs count what is there: entities, by type, and the orphans",
+       "positive",
+       "Seven entities committed: three applications, two nodes, a capability with a child capability; one Association "
+       "between two applications. The KPIs now: 7 entities; by type Application Component 3, then Capability 2 and Node 2 "
+       "(most first, then by name); orphans 3 (the third application and both nodes: no relationship, no parent, no "
+       "children; a capability with a child, and the child, are not orphans).",
+       setup + [
+           _ent("an application", "a1", "ApplicationComponent", f"{t} portal"),
+           _ent("a second application", "a2", "ApplicationComponent", f"{t} ledger"),
+           _ent("a third application, on its own", "a3", "ApplicationComponent", f"{t} archive"),
+           _ent("a node", "n1", "Node", f"{t} server one"),
+           _ent("a second node", "n2", "Node", f"{t} server two"),
+           _ent("a capability", "c1", "Capability", f"{t} claims"),
+           _ent("its child capability", "c2", "Capability", f"{t} claims intake", parent="c1"),
+           _rel("relate the first two applications", "Association", "a1", "a2"),
+           _commit(t, "the known content"),
+           st("the KPIs: 7 entities", "get", KPIS,
+              has={f"kpis.{K_ENTITIES}.code": "entities", f"kpis.{K_ENTITIES}.dimensions.0.now": 7}),
+           st("by type: Application Component 3 first, then Capability 2 and Node 2", "get", KPIS,
+              has={f"kpis.{K_BY_TYPE}.code": "entities_by_type",
+                   f"kpis.{K_BY_TYPE}.dimensions.0.dimension": "Application Component",
+                   f"kpis.{K_BY_TYPE}.dimensions.0.now": 3,
+                   f"kpis.{K_BY_TYPE}.dimensions.1.dimension": "Capability", f"kpis.{K_BY_TYPE}.dimensions.1.now": 2,
+                   f"kpis.{K_BY_TYPE}.dimensions.2.dimension": "Node", f"kpis.{K_BY_TYPE}.dimensions.2.now": 2}),
+           st("orphans: 3", "get", KPIS,
+              has={f"kpis.{K_ORPHANS}.code": "orphans", f"kpis.{K_ORPHANS}.dimensions.0.now": 3})],
+       clean)
+
+    t = T("AS-149")
+    setup, clean = own_model(t)
+    sc("AS-149", "Model › KPIs on known data", "applications grouped by TIME and by lifecycle, an empty value as Not set",
+       "positive",
+       "Four applications: Invest and Production, Invest and Production, Tolerate and Retired, and one with neither. "
+       "Applications by TIME: Invest 2, then Not set 1 and Tolerate 1 (most first, then by name); by lifecycle: "
+       "Production 2, then Not set 1 and Retired 1.",
+       setup + [
+           _ent("an application: Invest, Production", "a1", "ApplicationComponent", f"{t} portal",
+                {"TimeClassification": "Invest", "Lifecycle": "Production"}),
+           _ent("a second: Invest, Production", "a2", "ApplicationComponent", f"{t} ledger",
+                {"TimeClassification": "Invest", "Lifecycle": "Production"}),
+           _ent("a third: Tolerate, Retired", "a3", "ApplicationComponent", f"{t} archive",
+                {"TimeClassification": "Tolerate", "Lifecycle": "Retired"}),
+           _ent("a fourth with neither", "a4", "ApplicationComponent", f"{t} new idea"),
+           _commit(t, "the known content"),
+           st("by TIME: Invest 2, Not set 1, Tolerate 1", "get", KPIS,
+              has={f"kpis.{K_TIME}.code": "applications_by_time",
+                   f"kpis.{K_TIME}.dimensions.0.dimension": "Invest", f"kpis.{K_TIME}.dimensions.0.now": 2,
+                   f"kpis.{K_TIME}.dimensions.1.dimension": "Not set", f"kpis.{K_TIME}.dimensions.1.now": 1,
+                   f"kpis.{K_TIME}.dimensions.2.dimension": "Tolerate", f"kpis.{K_TIME}.dimensions.2.now": 1}),
+           st("by lifecycle: Production 2, Not set 1, Retired 1", "get", KPIS,
+              has={f"kpis.{K_LIFECYCLE}.code": "applications_by_lifecycle",
+                   f"kpis.{K_LIFECYCLE}.dimensions.0.dimension": "Production", f"kpis.{K_LIFECYCLE}.dimensions.0.now": 2,
+                   f"kpis.{K_LIFECYCLE}.dimensions.1.dimension": "Not set", f"kpis.{K_LIFECYCLE}.dimensions.1.now": 1,
+                   f"kpis.{K_LIFECYCLE}.dimensions.2.dimension": "Retired", f"kpis.{K_LIFECYCLE}.dimensions.2.now": 1})],
+       clean)
+
+    t = T("AS-150")
+    setup, clean = own_model(t)
+    sc("AS-150", "Model › KPIs on known data", "the annual cost added up, and technology past or near its end of life",
+       "positive",
+       "Annual costs of 1000 and 2500.5 (applications) and 300 (a node): total 3800.5. Three nodes retiring in 2020 (past), "
+       "in ten days (within twelve months) and in 2099 (neither); an application retiring in 2020 is not technology and "
+       "is not counted: past end of life 1, reaching it within twelve months 1.",
+       setup + [
+           _ent("an application costing 1000", "a1", "ApplicationComponent", f"{t} portal", {"AnnualCost": 1000}),
+           _ent("an application costing 2500.5, retired in 2020", "a2", "ApplicationComponent", f"{t} ledger",
+                {"AnnualCost": 2500.5, "RetirementDate": "2020-01-01"}),
+           _ent("a node costing 300, retired in 2020", "n1", "Node", f"{t} old server",
+                {"AnnualCost": 300, "RetirementDate": "2020-01-01"}),
+           _ent("a node retiring in ten days", "n2", "Node", f"{t} ageing server", {"RetirementDate": soon}),
+           _ent("a node retiring in 2099", "n3", "Node", f"{t} new server", {"RetirementDate": "2099-01-01"}),
+           _commit(t, "the known content"),
+           st("total annual cost 3800.5", "get", KPIS,
+              has={f"kpis.{K_COST}.code": "total_cost", f"kpis.{K_COST}.dimensions.0.now": 3800.5}),
+           st("technology past end of life 1", "get", KPIS,
+              has={f"kpis.{K_EOL}.code": "eol_technology", f"kpis.{K_EOL}.dimensions.0.now": 1}),
+           st("technology reaching it within twelve months 1", "get", KPIS,
+              has={f"kpis.{K_EOL_SOON}.code": "eol_technology_soon", f"kpis.{K_EOL_SOON}.dimensions.0.now": 1}),
+           st("the data quality score is empty: never measured", "get", KPIS,
+              has={f"kpis.{K_QUALITY}.code": "quality_score", f"kpis.{K_QUALITY}.dimensions.0.now": None})],
+       clean)
+
+    t = T("AS-151")
+    setup, clean = own_model(t)
+    own_kpi = "/api/v1/models/{own}/kpis/definitions"
+    sc("AS-151", "Model › KPIs on known data", "a Model Admin's own KPIs: a count with a filter and a sum with a filter",
+       "positive",
+       "Three applications: Production and Invest costing 1000, Production and Invest costing 2500.5, Retired and "
+       "Tolerate costing 300. Own KPIs (by name, after the nine standard ones): a count of applications in Production 2; "
+       "the annual cost of those to Invest in 3500.5; a count of those costing more than 900 2.",
+       setup + [
+           _ent("an application", "a1", "ApplicationComponent", f"{t} portal",
+                {"Lifecycle": "Production", "TimeClassification": "Invest", "AnnualCost": 1000}),
+           _ent("a second application", "a2", "ApplicationComponent", f"{t} ledger",
+                {"Lifecycle": "Production", "TimeClassification": "Invest", "AnnualCost": 2500.5}),
+           _ent("a third application", "a3", "ApplicationComponent", f"{t} archive",
+                {"Lifecycle": "Retired", "TimeClassification": "Tolerate", "AnnualCost": 300}),
+           _commit(t, "the known content"),
+           st("a KPI: applications in Production", "post", own_kpi,
+              body={"name": f"{t} a in production", "kind": "count", "entity_type_code": "ApplicationComponent",
+                    "filter_attribute": "Lifecycle", "filter_op": "equals", "filter_value": "Production"}, save="k1"),
+           st("a KPI: the cost of those to Invest in", "post", own_kpi,
+              body={"name": f"{t} b invest cost", "kind": "sum", "entity_type_code": "ApplicationComponent",
+                    "attribute_code": "AnnualCost", "filter_attribute": "TimeClassification", "filter_op": "equals",
+                    "filter_value": "Invest"}, save="k2"),
+           st("a KPI: those costing more than 900", "post", own_kpi,
+              body={"name": f"{t} c dear", "kind": "count", "entity_type_code": "ApplicationComponent",
+                    "filter_attribute": "AnnualCost", "filter_op": "more-than", "filter_value": "900"}, save="k3"),
+           st("in Production 2, Invest cost 3500.5, dear 2", "get", KPIS,
+              has={"kpis.9.name": f"{t} a in production", "kpis.9.dimensions.0.now": 2,
+                   "kpis.10.name": f"{t} b invest cost", "kpis.10.dimensions.0.now": 3500.5,
+                   "kpis.11.name": f"{t} c dear", "kpis.11.dimensions.0.now": 2})],
+       [st("stop keeping the first", "post", own_kpi + "/{k1}/delete", ok={200}),
+        st("stop keeping the second", "post", own_kpi + "/{k2}/delete", ok={200}),
+        st("stop keeping the third", "post", own_kpi + "/{k3}/delete", ok={200})] + clean)
+
+    t = T("AS-152")
+    setup, clean = own_model(t)
+    sc("AS-152", "Model › KPIs on known data", "an own KPI that cannot be worked out is refused: nothing kept", "negative",
+       "Model › KPIs › Add: a sum over a text attribute, a filter on an attribute the type has not got, a filter with no "
+       "value, a comparison that is not one, and someone with no role on the model.",
+       setup + [
+           _ent("an application", "a1", "ApplicationComponent", f"{t} portal"),
+           _commit(t, "one application"),
+           bad("a sum over a text attribute", "post", own_kpi,
+               {"name": f"{t} never", "kind": "sum", "entity_type_code": "ApplicationComponent", "attribute_code": "Owner"},
+               "A sum adds up a number attribute of Application Component"),
+           bad("a filter on an attribute applications have not got", "post", own_kpi,
+               {"name": f"{t} never", "kind": "count", "entity_type_code": "ApplicationComponent",
+                "filter_attribute": "CapabilityLevel", "filter_op": "equals", "filter_value": "1"},
+               "Choose the attribute of Application Component to filter on."),
+           bad("a filter with no value", "post", own_kpi,
+               {"name": f"{t} never", "kind": "count", "entity_type_code": "ApplicationComponent",
+                "filter_attribute": "Lifecycle", "filter_op": "equals"}, "Give the value the filter compares with."),
+           bad("a comparison that is not one", "post", own_kpi,
+               {"name": f"{t} never", "kind": "count", "entity_type_code": "ApplicationComponent",
+                "filter_attribute": "Lifecycle", "filter_op": "about", "filter_value": "Production"},
+               "Choose how the filter compares."),
+           no("someone with no role adds one", "post", own_kpi, NR,
+              {"name": f"{t} never", "kind": "count", "entity_type_code": "ApplicationComponent"}),
+           gone("the KPIs hold none of them", KPIS, f"{t} never")],
+       clean)
+
+    t = T("AS-153")
+    setup, clean = own_model(t)
+    sc("AS-153", "Model › KPIs on known data", "only committed content is counted, by the KPIs and by the reports",
+       "positive",
+       "One application committed: 1 entity, and the report designer's preview over Reports' own views counts 1. A second "
+       "application saved but not committed: still 1 and 1 (the reports and the KPIs read committed content only). Once it "
+       "is committed: 2 and 2.",
+       setup + [
+           _ent("an application", "a1", "ApplicationComponent", f"{t} portal"),
+           _commit(t, "the first"),
+           st("the designer offers applications", "get", "/api/v1/models/{own}/report-designer", save="rdtype",
+              find={"code": "ApplicationComponent", "has_view": True}, find_key="code"),
+           st("the KPIs: 1 entity", "get", KPIS, has={f"kpis.{K_ENTITIES}.dimensions.0.now": 1}),
+           st("the preview counts 1", "post", "/api/v1/models/{own}/report-designs/preview",
+              body={"spec": {"entity_type": "{rdtype}", "columns": ["name"]}}, ok={200}, has={"count": 1}),
+           _ent("a second application, not committed", "a2", "ApplicationComponent", f"{t} ledger"),
+           st("the KPIs: still 1", "get", KPIS, has={f"kpis.{K_ENTITIES}.dimensions.0.now": 1}),
+           st("the preview: still 1, without it", "post", "/api/v1/models/{own}/report-designs/preview",
+              body={"spec": {"entity_type": "{rdtype}", "columns": ["name"]}}, ok={200}, has={"count": 1},
+              hides=f"{t} ledger"),
+           _commit(t, "the second"),
+           st("the KPIs: 2", "get", KPIS, has={f"kpis.{K_ENTITIES}.dimensions.0.now": 2}),
+           st("the preview: 2, with it", "post", "/api/v1/models/{own}/report-designs/preview",
+              body={"spec": {"entity_type": "{rdtype}", "columns": ["name"]}}, ok={200}, has={"count": 2},
+              shows=f"{t} ledger")],
+       clean)
+
+    # ------------------------------------------------ the model tree
+    t = T("AS-154")
+    setup, clean = own_model(t)
+    sc("AS-154", "Model › Tree on known data", "the tree counts each type's entities and lists them by name", "positive",
+       "Three applications saved as c hub, a ledger, b portal, and one node. The tree's types: Application Component 3, "
+       "Node 1, Capability 0. The applications' page: 3, by name (a ledger, b portal, c hub); filtered by 'hub': 1.",
+       setup + [
+           _ent("an application", "a1", "ApplicationComponent", f"{t} c hub"),
+           _ent("a second application", "a2", "ApplicationComponent", f"{t} a ledger"),
+           _ent("a third application", "a3", "ApplicationComponent", f"{t} b portal"),
+           _ent("a node", "n1", "Node", f"{t} server"),
+           _commit(t, "the known content"),
+           st("the types: Application Component 3", "get", "/api/v1/models/{own}/tree/types",
+              finds={"code": "ApplicationComponent", "entities": 3}),
+           st("the types: Node 1", "get", "/api/v1/models/{own}/tree/types", finds={"code": "Node", "entities": 1}),
+           st("the types: Capability 0", "get", "/api/v1/models/{own}/tree/types",
+              finds={"code": "Capability", "entities": 0}),
+           st("the applications' page: 3, by name", "get", "/api/v1/models/{own}/tree/types/ApplicationComponent",
+              has={"total": 3, "entities.0.name": f"{t} a ledger", "entities.1.name": f"{t} b portal",
+                   "entities.2.name": f"{t} c hub"}),
+           st("filtered by 'hub': 1", "get", "/api/v1/models/{own}/tree/types/ApplicationComponent?q=hub",
+              has={"total": 1, "entities.0.name": f"{t} c hub"})],
+       clean)
+
+    t = T("AS-155")
+    setup, clean = own_model(t)
+    sc("AS-155", "Model › Tree on known data", "an entity in the tree: its description, what it is part of, its "
+       "relationships both ways", "positive",
+       "A capability with a child, and two applications, the first serving the second. The child shows its description "
+       "and Part of its parent; the first application shows the second as a relationship out (serves), the second shows "
+       "the first as one in.",
+       setup + [
+           _ent("a capability", "c1", "Capability", f"{t} claims"),
+           _ent("its child, described", "c2", "Capability", f"{t} claims intake", parent="c1",
+                description=f"{t} takes claims in"),
+           _ent("an application", "a1", "ApplicationComponent", f"{t} portal"),
+           _ent("a second application", "a2", "ApplicationComponent", f"{t} ledger"),
+           _rel("the first serves the second", "Serving", "a1", "a2"),
+           _commit(t, "the known content"),
+           st("the child: its description and what it is part of", "get", "/api/v1/models/{own}/tree/entities/{c2}",
+              has={"name": f"{t} claims intake", "parent": f"{t} claims"},
+              finds={"key": "Part of", "value": f"{t} claims"}, shows=f"{t} takes claims in"),
+           st("the first application: the second, out", "get", "/api/v1/models/{own}/tree/entities/{a1}",
+              has={"relations.out.0.other": f"{t} ledger"}),
+           st("the second application: the first, in", "get", "/api/v1/models/{own}/tree/entities/{a2}",
+              has={"relations.in.0.other": f"{t} portal"})],
+       clean)
+
+    # ------------------------------------------------ views
+    def known_view(t: str) -> list[dict]:
+        return [
+            _ent("an application in Production", "a1", "ApplicationComponent", f"{t} portal", {"Lifecycle": "Production"}),
+            _ent("a second application", "a2", "ApplicationComponent", f"{t} ledger"),
+            _ent("a node", "n1", "Node", f"{t} server"),
+            _ent("a capability (not in the view)", "c1", "Capability", f"{t} claims"),
+            _rel("the node serves the first application", "Serving", "n1", "a1"),
+            _rel("the two applications are associated", "Association", "a1", "a2"),
+            _rel("the capability is associated with the first application", "Association", "c1", "a1"),
+            _commit(t, "the known content")]
+
+    render = "/api/v1/models/{own}/views/render"
+    t = T("AS-156")
+    setup, clean = own_model(t)
+    sc("AS-156", "Model › Views on known data", "a view of applications and nodes, serving only: what it shows",
+       "positive",
+       "Two applications, a node and a capability; the node serves the first application; the applications are "
+       "associated; the capability is associated with the first. A view of Application Component and Node with Serving "
+       "only: 2 applications and 1 node, the capability left out, the one Serving relationship and no Association; "
+       "coloured by Lifecycle.",
+       setup + known_view(t) + [
+           st("draw the view", "post", render, ok={200},
+              body={"name": f"{t} view", "element_types": ["ApplicationComponent", "Node"],
+                    "relationship_types": ["Serving"], "heat_attribute": "Lifecycle"},
+              finds={"code": "ApplicationComponent", "count": 2}, hides=f"{t} claims"),
+           st("1 node", "post", render, ok={200},
+              body={"name": f"{t} view", "element_types": ["ApplicationComponent", "Node"],
+                    "relationship_types": ["Serving"], "heat_attribute": "Lifecycle"},
+              finds={"code": "Node", "count": 1}, has={"heat_attribute": "Lifecycle"}),
+           st("the Serving relationship only", "post", render, ok={200},
+              body={"name": f"{t} view", "element_types": ["ApplicationComponent", "Node"],
+                    "relationship_types": ["Serving"], "heat_attribute": "Lifecycle"},
+              shows='"relationship_type_code": "Serving"', hides='"relationship_type_code": "Association"')],
+       clean)
+
+    code = f"KD-{sid.upper()[:12]}"
+    t = T("AS-157")
+    setup, clean = own_model(t)
+    sc("AS-157", "Model › Views on known data", "an organisation's own view counts the model's entities, and follows a "
+       "change", "positive",
+       "The same known content. A view of the organisation's own over Application Component and Node: the model's list "
+       "of views counts 3 for it (applications and node present); opened on the model, 3 elements. Narrowed to Node: 1. "
+       "Then deleted.",
+       setup + known_view(t) + [
+           st("add the view", "post", "/api/v1/views", ok={200, 201},
+              body={"code": code, "name": f"{t} landscape", "element_types": ["ApplicationComponent", "Node"],
+                    "purpose": "batch 7"}),
+           st("the model's views count 3 for it", "get", "/api/v1/models/{own}/views",
+              finds={"code": code, "entities": 3, "types_present": ["ApplicationComponent", "Node"]}),
+           st("opened on the model: the two types and the node's relationship", "get", f"/api/v1/models/{{own}}/views/{code}",
+              finds={"code": "ApplicationComponent", "count": 2}, shows=[f"{t} portal", f"{t} server"]),
+           st("narrow it to Node", "put", f"/api/v1/views/{code}", ok={200},
+              body={"code": code, "name": f"{t} landscape", "element_types": ["Node"], "purpose": "batch 7"}),
+           st("the model's views count 1 for it", "get", "/api/v1/models/{own}/views",
+              finds={"code": code, "entities": 1, "types_present": ["Node"]}),
+           st("opened again: the node only", "get", f"/api/v1/models/{{own}}/views/{code}",
+              shows=f"{t} server", hides=f"{t} portal")],
+       [st("delete the view", "delete", f"/api/v1/views/{code}", ok={200, 204, 404})] + clean)
+
+    t = T("AS-158")
+    setup, clean = own_model(t)
+    sc("AS-158", "Model › Views on known data", "a built-in view changed or deleted, a view not there, a view of "
+       "nothing: each refused", "negative",
+       "A built-in view (VP-01) changed and deleted: refused, it is ArchiMate's; a model opened through a view that does "
+       "not exist; a view drawn with no element types; a view code in the wrong form.",
+       setup + [
+           bad("change a built-in view", "put", "/api/v1/views/VP-01",
+               {"code": f"KX-{sid.upper()[:12]}", "name": f"{t} never", "element_types": ["Node"]},
+               "is a built-in view and cannot be changed", status={403}),
+           bad("delete a built-in view", "delete", "/api/v1/views/VP-01", None,
+               "is a built-in view and cannot be deleted", status={403}),
+           bad("open the model through a view that is not there", "get", "/api/v1/models/{own}/views/ZZ-NOWHERE", None,
+               "No view", status={404}),
+           bad("draw a view of nothing", "post", render, {"name": f"{t} never", "element_types": []},
+               "The view shows no element types"),
+           bad("a code in the wrong form", "post", "/api/v1/views",
+               {"code": "lower-case", "name": f"{t} never", "element_types": ["Node"]},
+               "Give the view a code of 2 to 4 capital letters"),
+           st("VP-01 is still built in and as it was", "get", "/api/v1/views/VP-01", has={"is_builtin": True},
+              hides=f"{t} never")],
+       clean)
+
+    # ------------------------------------------------ the heat map
+    heat = "/api/v1/models/{own}/heat-map"
+    t = T("AS-159")
+    setup, clean = own_model(t)
+    sc("AS-159", "Model › Heat map on known data", "coloured by a pick list: the legend in the list's order, each "
+       "entity its colour, a cleared value no longer coloured", "positive",
+       "Lifecycle's six values (Plan to Retired) spread over the five colours low to high: Production the middle "
+       "(90C2F0), Retired the highest (66BB6A). Three applications: Production, Retired, Production; the third's value "
+       "cleared and committed: it is no longer coloured (a cleared value is not shown, as the views do).",
+       setup + [
+           _ent("an application in Production", "a1", "ApplicationComponent", f"{t} portal", {"Lifecycle": "Production"}),
+           _ent("an application Retired", "a2", "ApplicationComponent", f"{t} archive", {"Lifecycle": "Retired"}),
+           _ent("a third in Production", "a3", "ApplicationComponent", f"{t} ledger", {"Lifecycle": "Production"}),
+           _commit(t, "the known content"),
+           st("the legend in the list's order", "get", heat + "?attribute=Lifecycle",
+              has={"legend.0.label": "Plan", "legend.0.colour": SCALE_LOW, "legend.2.label": "Production",
+                   "legend.2.colour": SCALE_MID, "legend.5.label": "Retired", "legend.5.colour": SCALE_HIGH}),
+           st("each application its value and colour", "get", heat + "?attribute=Lifecycle",
+              has={"values.{a1}": "Production", "colours.{a1}": SCALE_MID, "values.{a2}": "Retired",
+                   "colours.{a2}": SCALE_HIGH, "values.{a3}": "Production"}),
+           st("clear the third's lifecycle", "patch", "/api/v1/models/{own}/content/entities/{a3}",
+              body={"values": {"Lifecycle": ""}}, ok={200}),
+           _commit(t, "the third cleared"),
+           st("the third is no longer coloured; the others are", "get", heat + "?attribute=Lifecycle",
+              has={"values.{a1}": "Production", "values.{a2}": "Retired"}, hides="{a3}")],
+       clean)
+
+    t = T("AS-160")
+    setup, clean = own_model(t)
+    sc("AS-160", "Model › Heat map on known data", "coloured by a number: given ranges, and five equal bands", "positive",
+       "Annual costs 500, 1000 and 4000. Ranges 0 to 1000 and 1000 to 5000: 500 in the first (E57373), 1000 in the second "
+       "(a range takes its start, not its end; F4A261), 4000 in the second (the last range takes its end too). With no "
+       "ranges, five equal bands from 500 to 4000 (700 each): 500 and 1000 in the first, 4000 in the last (66BB6A).",
+       setup + [
+           _ent("an application costing 500", "a1", "ApplicationComponent", f"{t} portal", {"AnnualCost": 500}),
+           _ent("one costing 1000", "a2", "ApplicationComponent", f"{t} ledger", {"AnnualCost": 1000}),
+           _ent("one costing 4000", "a3", "ApplicationComponent", f"{t} hub", {"AnnualCost": 4000}),
+           _commit(t, "the known content"),
+           st("two ranges", "get", heat + "?attribute=AnnualCost&ranges=0:1000,1000:5000",
+              has={"legend.0.label": "0 to 1,000", "legend.1.label": "1,000 to 5,000", "colours.{a1}": SCALE_LOW,
+                   "colours.{a2}": SCALE_2, "colours.{a3}": SCALE_2, "values.{a2}": 1000}),
+           st("five equal bands", "get", heat + "?attribute=AnnualCost",
+              has={"legend.0.from": 500, "legend.4.to": 4000, "colours.{a1}": SCALE_LOW, "colours.{a2}": SCALE_LOW,
+                   "colours.{a3}": SCALE_HIGH})],
+       clean)
+
+    t = T("AS-161")
+    setup, clean = own_model(t)
+    sc("AS-161", "Model › Heat map on known data", "a heat map by an attribute not there, by a date, or with ranges "
+       "that are not ranges: refused", "negative",
+       "The heat map asked for an attribute the model has not got, for Retirement Date (a date: a heat map colours by a "
+       "pick list, text or a number), and with ranges written wrongly.",
+       setup + [
+           bad("an attribute the model has not got", "get", heat + "?attribute=NoSuchAttribute", None, "No attribute",
+               status={404}),
+           bad("a date", "get", heat + "?attribute=RetirementDate", None, "A heat map colours by a pick list, text or a number"),
+           bad("ranges written wrongly", "get", heat + "?attribute=AnnualCost&ranges=low-high", None,
+               "ranges: from:to pairs")],
+       clean)
+
+    # ------------------------------------------------ the business maps
+    t = T("AS-162")
+    setup, clean = own_model(t)
+    sc("AS-162", "Model › Value stream map on known data", "a value stream's stages in the order they flow, each with "
+       "the capabilities that serve it", "positive",
+       "A value stream with three stages, named so that their names sort against the flow (c apply, a check, b welcome) "
+       "and joined by Flow apply to check to welcome; a capability serving the check. The map: the stages c apply, "
+       "a check, b welcome, in that order; the capability under the second.",
+       setup + [
+           _ent("a value stream", "vs", "ValueStream", f"{t} onboard"),
+           _ent("its first stage", "s1", "ValueStream", f"{t} onboard: c apply", parent="vs"),
+           _ent("its second stage", "s2", "ValueStream", f"{t} onboard: a check", parent="vs"),
+           _ent("its third stage", "s3", "ValueStream", f"{t} onboard: b welcome", parent="vs"),
+           _rel("the first flows to the second", "Flow", "s1", "s2"),
+           _rel("the second flows to the third", "Flow", "s2", "s3"),
+           _ent("a capability", "c1", "Capability", f"{t} identity checks"),
+           _rel("the capability serves the second stage", "Serving", "c1", "s2"),
+           _commit(t, "the known content"),
+           st("the stages in flow order, the capability under the second", "get",
+              "/api/v1/models/{own}/maps/value-streams",
+              has={"value_streams.0.name": f"{t} onboard", "value_streams.0.stages.0.name": "c apply",
+                   "value_streams.0.stages.1.name": "a check", "value_streams.0.stages.2.name": "b welcome",
+                   "value_streams.0.stages.1.capabilities.0.name": f"{t} identity checks"}),
+           st("only the stream itself at the top", "get", "/api/v1/models/{own}/maps/value-streams",
+              hides='"name": "' + f"{t} onboard: c apply" + '"')],
+       clean)
+
+    t = T("AS-163")
+    setup, clean = own_model(t)
+    sc("AS-163", "Model › Roadmap on known data", "the roadmap: the plateau first, work packages by start date (no "
+       "date last), then deliverables, each with what it delivers", "positive",
+       "A plateau; three work packages starting 1 March 2027 (b build), 1 January 2027 (a design) and with no date "
+       "(c later); a deliverable the build realizes, which realizes the plateau. The roadmap: the plateau, then a design, "
+       "b build, c later, then the deliverable; the build delivers the deliverable, the deliverable the plateau.",
+       setup + [
+           _ent("a plateau", "p1", "Plateau", f"{t} target state"),
+           _ent("a work package from March", "w1", "WorkPackage", f"{t} b build",
+                {"StartDate": "2027-03-01", "EndDate": "2027-06-30"}),
+           _ent("a work package from January", "w2", "WorkPackage", f"{t} a design", {"StartDate": "2027-01-01"}),
+           _ent("a work package with no dates", "w3", "WorkPackage", f"{t} c later"),
+           _ent("a deliverable", "d1", "Deliverable", f"{t} portal live"),
+           _rel("the build realizes the deliverable", "Realization", "w1", "d1"),
+           _rel("the deliverable realizes the plateau", "Realization", "d1", "p1"),
+           _commit(t, "the known content"),
+           st("in order, with their dates", "get", "/api/v1/models/{own}/maps/roadmap",
+              has={"items.0.name": f"{t} target state", "items.1.name": f"{t} a design",
+                   "items.1.start_date": "2027-01-01", "items.2.name": f"{t} b build", "items.2.end_date": "2027-06-30",
+                   "items.3.name": f"{t} c later", "items.3.start_date": None, "items.4.name": f"{t} portal live"}),
+           st("what each delivers", "get", "/api/v1/models/{own}/maps/roadmap",
+              has={"items.2.delivers.0.name": f"{t} portal live", "items.4.delivers.0.name": f"{t} target state"})],
+       clean)
+
+    # ------------------------------------------------ the report designer (what Reports reads)
+    preview = "/api/v1/models/{own}/report-designs/preview"
+    t = T("AS-164")
+    setup, clean = own_model(t)
+    sc("AS-164", "Reports › Designer on known data", "the preview over Reports' views counts the model's applications, "
+       "and a filter on lifecycle", "positive",
+       "Three applications: two in Production, one Retired. The preview of applications counts 3 and names all three; "
+       "filtered on Lifecycle is Production: 2, the Retired one left out; is not Production: 1.",
+       setup + [
+           _ent("an application in Production", "a1", "ApplicationComponent", f"{t} portal", {"Lifecycle": "Production"}),
+           _ent("a second in Production", "a2", "ApplicationComponent", f"{t} ledger", {"Lifecycle": "Production"}),
+           _ent("one Retired", "a3", "ApplicationComponent", f"{t} archive", {"Lifecycle": "Retired"}),
+           _commit(t, "the known content"),
+           st("the designer offers applications", "get", "/api/v1/models/{own}/report-designer", save="rdtype",
+              find={"code": "ApplicationComponent", "has_view": True}, find_key="code"),
+           st("and the column of their lifecycle", "get", "/api/v1/models/{own}/report-designer", save="lccol",
+              find={"attribute": "Lifecycle"}, find_key="column"),
+           st("the preview: 3, all named", "post", preview, ok={200},
+              body={"spec": {"entity_type": "{rdtype}", "columns": ["name"]}}, has={"count": 3},
+              shows=[f"{t} portal", f"{t} ledger", f"{t} archive"]),
+           st("Lifecycle is Production: 2", "post", preview, ok={200},
+              body={"spec": {"entity_type": "{rdtype}", "columns": ["name"],
+                             "filters": [{"field": "{lccol}", "op": "equals", "value": "Production"}]}},
+              has={"count": 2}, hides=f"{t} archive"),
+           st("Lifecycle is not Production: 1", "post", preview, ok={200},
+              body={"spec": {"entity_type": "{rdtype}", "columns": ["name"],
+                             "filters": [{"field": "{lccol}", "op": "not-equals", "value": "Production"}]}},
+              has={"count": 1}, shows=f"{t} archive")],
+       clean)
+
+    t = T("AS-165")
+    setup, clean = own_model(t)
+    sc("AS-165", "Reports › Designer on known data", "a preview of no type, a column the type has not got, a filter with "
+       "no value, a relationship the model does not allow: refused", "negative",
+       "The designer's preview sent with no entity type, a filter on a column applications have not got, a filter with "
+       "no value, and a related type joined by a relationship the metamodel does not allow.",
+       setup + [
+           _ent("an application", "a1", "ApplicationComponent", f"{t} portal"),
+           _commit(t, "one application"),
+           bad("no entity type", "post", preview, {"spec": {"columns": ["name"]}}, "Choose the entity type the report is about."),
+           bad("a column applications have not got", "post", preview,
+               {"spec": {"entity_type": "ApplicationComponent",
+                         "filters": [{"field": "no_such_column", "op": "equals", "value": "x"}]}},
+               "'no_such_column' is not a column of Application Component."),
+           bad("a filter with no value", "post", preview,
+               {"spec": {"entity_type": "ApplicationComponent", "filters": [{"field": "name", "op": "equals", "value": ""}]}},
+               "Give the value each filter compares with."),
+           bad("a relationship the metamodel does not allow", "post", preview,
+               {"spec": {"entity_type": "ApplicationComponent",
+                         "related": [{"relationship_type": "Influence", "direction": "outgoing", "other_type": "Node"}]}},
+               "is not related to Application Component by Influence")],
+       clean)
+
+    # ------------------------------------------------ the KPIs over time
+    t = T("AS-166")
+    setup, clean = own_model(t)
+    sc("AS-166", "Model › KPIs on known data", "a deletion counted: the entities go down and a type emptied is no "
+       "longer counted", "positive",
+       "Two applications and a node committed: 3 entities, Node 1. The node deleted and committed: 2 entities, and Node "
+       "is no longer a dimension of Entities by type (it was never kept in a snapshot).",
+       setup + [
+           _ent("an application", "a1", "ApplicationComponent", f"{t} portal"),
+           _ent("a second application", "a2", "ApplicationComponent", f"{t} ledger"),
+           _ent("a node", "n1", "Node", f"{t} server"),
+           _commit(t, "the known content"),
+           st("3 entities, Node 1", "get", KPIS,
+              has={f"kpis.{K_ENTITIES}.dimensions.0.now": 3, f"kpis.{K_BY_TYPE}.dimensions.1.dimension": "Node",
+                   f"kpis.{K_BY_TYPE}.dimensions.1.now": 1}),
+           st("delete the node", "delete", "/api/v1/models/{own}/content/entities/{n1}", ok={200, 204}),
+           _commit(t, "the node deleted"),
+           st("2 entities, no Node", "get", KPIS,
+              has={f"kpis.{K_ENTITIES}.dimensions.0.now": 2}, hides='"dimension": "Node"')],
+       clean)
+
+    t = T("AS-167")
+    setup, clean = own_model(t)
+    sc("AS-167", "Model › KPIs on known data", "a tag keeps the KPIs as they were; the value now moves on", "positive",
+       "One application committed, then the model tagged: the tag keeps a snapshot named after it with 1 entity. A second "
+       "application committed: the snapshot still says 1, the value now 2.",
+       setup + [
+           _ent("an application", "a1", "ApplicationComponent", f"{t} portal"),
+           _commit(t, "the first"),
+           st("tag the model", "post", "/api/v1/models/{own}/tags?wait=true", body={"name": f"{t} baseline"},
+              ok={200, 201, 202}, save="tag"),
+           _ent("a second application", "a2", "ApplicationComponent", f"{t} ledger"),
+           _commit(t, "the second"),
+           st("the snapshot named after the tag says 1; now 2", "get", KPIS,
+              has={"snapshots.0.tag": f"{t} baseline", "snapshots.0.reason": "tag",
+                   f"kpis.{K_ENTITIES}.dimensions.0.series.0": 1, f"kpis.{K_ENTITIES}.dimensions.0.now": 2})],
+       [st("remove the tag", "delete", "/api/v1/models/{own}/tags/{tag}", ok={200, 204, 404})] + clean)
+
+    t = T("AS-168")
+    setup, clean = own_model(t)
+    sc("AS-168", "Model › Reports on known data", "someone with no role on the model is shown none of its reports",
+       "negative",
+       "A model of the scenario's own with an application: its KPIs, tree, a view, heat map, value stream map and "
+       "roadmap asked for by someone with no role on it: none is shown.",
+       setup + [
+           _ent("an application", "a1", "ApplicationComponent", f"{t} portal", {"Lifecycle": "Production"}),
+           _commit(t, "one application"),
+           no("the KPIs", "get", KPIS, NR),
+           no("the tree's types", "get", "/api/v1/models/{own}/tree/types", NR),
+           no("a view drawn", "post", render, NR, {"name": f"{t} view", "element_types": ["ApplicationComponent"]}),
+           no("the heat map", "get", heat + "?attribute=Lifecycle", NR),
+           no("the value stream map", "get", "/api/v1/models/{own}/maps/value-streams", NR),
+           no("the roadmap", "get", "/api/v1/models/{own}/maps/roadmap", NR)],
+       clean)
+
+    t = T("AS-169")
+    setup, clean = own_model(t)
+    sc("AS-169", "Model › Value stream map on known data", "a value stream with no stages is its own one stage, with the "
+       "capability that serves it", "positive",
+       "A value stream with no stages, a capability serving it, and a second capability serving nothing. The map: one "
+       "stream whose only stage is itself, with the first capability; the second capability is not on the map.",
+       setup + [
+           _ent("a value stream", "vs", "ValueStream", f"{t} renew a policy"),
+           _ent("a capability", "c1", "Capability", f"{t} pricing"),
+           _ent("a capability serving nothing", "c2", "Capability", f"{t} payroll"),
+           _rel("the first serves the stream", "Serving", "c1", "vs"),
+           _commit(t, "the known content"),
+           st("one stage, the stream itself, with its capability", "get", "/api/v1/models/{own}/maps/value-streams",
+              has={"value_streams.0.name": f"{t} renew a policy", "value_streams.0.stages.0.name": f"{t} renew a policy",
+                   "value_streams.0.stages.0.capabilities.0.name": f"{t} pricing"},
+              hides=f"{t} payroll")],
+       clean)
+
+    t = T("AS-170")
+    sc("AS-170", "Model › Reports on known data", "the reports of a model that is not there: not found", "negative",
+       "The KPIs, tree, a view, heat map, value stream map and roadmap asked for a model id nothing has: 404 each.",
+       [bad("the KPIs", "get", f"/api/v1/models/{ZERO}/kpis", None, "", status={404}),
+        bad("the tree's types", "get", f"/api/v1/models/{ZERO}/tree/types", None, "", status={404}),
+        bad("a view drawn", "post", f"/api/v1/models/{ZERO}/views/render",
+            {"name": f"{t} view", "element_types": ["ApplicationComponent"]}, "", status={404}),
+        bad("the heat map", "get", f"/api/v1/models/{ZERO}/heat-map?attribute=Lifecycle", None, "", status={404}),
+        bad("the value stream map", "get", f"/api/v1/models/{ZERO}/maps/value-streams", None, "", status={404}),
+        bad("the roadmap", "get", f"/api/v1/models/{ZERO}/maps/roadmap", None, "", status={404})])
+
+    t = T("AS-171")
+    setup, clean = own_model(t)
+    sc("AS-171", "Model › KPIs on known data", "an own KPI changed: its value follows the new filter; is empty and is "
+       "not empty", "positive",
+       "Three applications costing 500, 1000 and none. A count of those costing more than 900: 1; changed to less than "
+       "900: 1 (500; one with no cost is not compared); to cost is empty: 1; to cost is not empty: 2.",
+       setup + [
+           _ent("an application costing 500", "a1", "ApplicationComponent", f"{t} portal", {"AnnualCost": 500}),
+           _ent("one costing 1000", "a2", "ApplicationComponent", f"{t} ledger", {"AnnualCost": 1000}),
+           _ent("one with no cost", "a3", "ApplicationComponent", f"{t} idea"),
+           _commit(t, "the known content"),
+           st("a KPI: costing more than 900", "post", own_kpi, save="k1",
+              body={"name": f"{t} cost check", "kind": "count", "entity_type_code": "ApplicationComponent",
+                    "filter_attribute": "AnnualCost", "filter_op": "more-than", "filter_value": "900"}),
+           st("more than 900: 1", "get", KPIS, has={"kpis.9.name": f"{t} cost check", "kpis.9.dimensions.0.now": 1}),
+           st("change it to less than 900", "put", own_kpi + "/{k1}", ok={200},
+              body={"name": f"{t} cost check", "kind": "count", "entity_type_code": "ApplicationComponent",
+                    "filter_attribute": "AnnualCost", "filter_op": "less-than", "filter_value": "900"}),
+           st("less than 900: 1", "get", KPIS, has={"kpis.9.dimensions.0.now": 1}),
+           st("change it to cost is empty", "put", own_kpi + "/{k1}", ok={200},
+              body={"name": f"{t} cost check", "kind": "count", "entity_type_code": "ApplicationComponent",
+                    "filter_attribute": "AnnualCost", "filter_op": "empty"}),
+           st("cost is empty: 1", "get", KPIS, has={"kpis.9.dimensions.0.now": 1}),
+           st("change it to cost is not empty", "put", own_kpi + "/{k1}", ok={200},
+              body={"name": f"{t} cost check", "kind": "count", "entity_type_code": "ApplicationComponent",
+                    "filter_attribute": "AnnualCost", "filter_op": "not-empty"}),
+           st("cost is not empty: 2", "get", KPIS, has={"kpis.9.dimensions.0.now": 2})],
+       [st("stop keeping it", "post", own_kpi + "/{k1}/delete", ok={200})] + clean)
+
+    t = T("AS-172")
+    setup, clean = own_model(t)
+    sc("AS-172", "Model › Views on known data", "a view with no relationship types shows every relationship between "
+       "its elements, and none to what it leaves out", "positive",
+       "The same known content, drawn over Application Component and Node with no relationship type chosen: the Serving "
+       "and the Association between the applications are shown, the capability's Association is not (the capability is "
+       "not in the view).",
+       setup + known_view(t) + [
+           st("both relationships between its elements", "post", render, ok={200},
+              body={"name": f"{t} view", "element_types": ["ApplicationComponent", "Node"]},
+              shows=['"relationship_type_code": "Serving"', '"relationship_type_code": "Association"'],
+              hides=f"{t} claims"),
+           st("3 elements: 2 applications and 1 node", "post", render, ok={200},
+              body={"name": f"{t} view", "element_types": ["ApplicationComponent", "Node"]},
+              finds={"code": "Node", "count": 1})],
+       clean)
+
 def _fill(x, saved: dict[str, str]):
     if isinstance(x, str):
         for k, v in saved.items():
@@ -2547,7 +3425,24 @@ def _keep(step: dict, answer, saved: dict[str, str]) -> str | None:
 
 def _do(base: str, step: dict, token: str, saved: dict[str, str]) -> tuple[int, object, str]:
     path, body = _fill(step["path"], saved), _fill(step.get("body"), saved)
-    if step.get("data"):
+    if step.get("parts"):                          # several files and fields in one form (D1255)
+        from . import ui_flows
+        try:
+            parts = {k: (v.rsplit("/", 1)[-1], ui_flows.data_bytes(v)) for k, v in step["parts"].items()}
+            status, answer = upload_parts(base, path, token, parts, _fill(step.get("form") or {}, saved))
+        except (OSError, ValueError) as exc:
+            status, answer = 0, f"no test data file in {step['parts']}: {exc}"
+        req = f"POST {path} (files {', '.join(step['parts'].values())})"
+    elif step.get("folder"):                       # a folder as the browser's folder picker sends it (D1269)
+        from . import ui_flows
+        try:
+            parts = [("files", (where.rsplit("/", 1)[-1], ui_flows.data_bytes(f))) for where, f in step["folder"]]
+            fields = list(_fill(step.get("form") or {}, saved).items()) + [("paths", [w for w, _f in step["folder"]])]
+            status, answer = upload_parts(base, path, token, parts, fields)
+        except (OSError, ValueError) as exc:
+            status, answer = 0, f"no test data file in {step['folder']}: {exc}"
+        req = f"POST {path} (a folder of {len(step['folder'])} files)"
+    elif step.get("data"):
         from . import ui_flows
         try:
             status, answer = upload(base, path, token, step["data"].rsplit("/", 1)[-1], ui_flows.data_bytes(step["data"]))
@@ -2791,6 +3686,8 @@ def doc_markdown() -> str:
                     call_ += f" `{json.dumps(x['body'], ensure_ascii=False)}`"
                 if x.get("data"):
                     call_ += f" (uploads {x['data']})"
+                if x.get("folder"):
+                    call_ += f" (uploads a folder: {', '.join(w for w, _f in x['folder'])})"
                 cell = call_.replace("|", "\\|")
                 lines.append(f"| {n} | {part}{x['what']} | {cell} | {x['who']} | {_codes(x)} | {_checks(x)} |")
     # a date worked out from today (a dispensation that expires soon) reads as what it is, so the document stays in step

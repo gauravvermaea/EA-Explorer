@@ -53,6 +53,20 @@ CHECKS: list[tuple[str, str, str]] = [
         SELECT 'eax_report may ' || p FROM unnest(ARRAY['INSERT', 'UPDATE', 'DELETE']) p
          WHERE EXISTS (SELECT 1 FROM pg_roles WHERE rolname = 'eax_report')
            AND has_table_privilege('eax_report', 'core.entities', p)""", "failed"),
+    # Release 19.9 (D1264): even a query a person got SQL into could not drop or change the schema
+    ("the application's login cannot drop or change tables", """
+        SELECT 'eax_app ' || x FROM (
+            SELECT 'is a superuser or may make roles or databases' AS x FROM pg_roles
+             WHERE rolname = 'eax_app' AND (rolsuper OR rolcreaterole OR rolcreatedb)
+            UNION ALL
+            SELECT 'may create in schema ' || n.nspname FROM pg_namespace n
+             WHERE n.nspname IN ('core', 'proj', 'history', 'files', 'farm', 'operations', 'library_models', 'tests')
+               AND EXISTS (SELECT 1 FROM pg_roles WHERE rolname = 'eax_app') AND has_schema_privilege('eax_app', n.oid, 'CREATE')
+            UNION ALL
+            SELECT 'owns ' || c.relnamespace::regnamespace::text || '.' || c.relname FROM pg_class c
+              JOIN pg_roles r ON r.oid = c.relowner
+             WHERE r.rolname = 'eax_app' AND c.relkind IN ('r', 'p', 'v', 'm', 'S')
+        ) z LIMIT 50""", "failed"),
     ("self-test fixtures are named after their run", """
         SELECT f.kind || ' ' || f.name FROM tests.test_fixtures f JOIN tests.test_runs r ON r.id = f.run_id
          WHERE f.purged_at IS NULL AND position(substr(replace(r.run_guid::text, '-', ''), 1, 12) IN f.name) = 0

@@ -9,6 +9,8 @@ points, each with its evidence and scores kept) and one open with some answers.
 
 from __future__ import annotations
 
+import contextlib
+
 from sqlalchemy import text
 
 SA, MC, LA = "user_super_admin", "user_model_creator", "user_library_admin"
@@ -179,10 +181,8 @@ def run() -> list[str]:
                         answer(s["id"], who, ans)
                     except Exception as exc:  # noqa: BLE001 - one person not asked (no demo estate): skip them
                         said.append(f"  {who}: {exc}")
-                try:
+                with contextlib.suppress(Exception):  # noqa: BLE001
                     answer(s["id"], "user_global_architect", {"uses": True, "how_often": "2"}, submit=False)     # started, not sent
-                except Exception:  # noqa: BLE001
-                    pass
                 sv.remind(conn, mc, s["id"])
                 _age(conn, s["id"], 9)
                 conn.execute(text("UPDATE core.surveys SET last_reminded_at = now() - interval '2 days' WHERE guid = CAST(:g AS uuid)"),

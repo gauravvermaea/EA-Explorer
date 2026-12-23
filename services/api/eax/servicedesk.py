@@ -19,6 +19,7 @@ stay and always hold super-admin and nothing.
 
 from __future__ import annotations
 
+import contextlib
 import json
 import re
 from datetime import UTC, datetime, timedelta
@@ -265,12 +266,10 @@ def _event(conn, ticket_id: int, by: str, kind: str, body: str = "", data: dict 
 
 def _tell(conn, t: dict, people, title: str, actor: str, needs_action: bool = False) -> None:
     from . import notify
-    try:
+    with contextlib.suppress(Exception):  # noqa: BLE001 - a notification never stops a request
         notify.create(conn, kind="servicedesk", category="request", title=f"REQ-{t['id']}: {title}"[:300],
                       body=str(t.get("title") or ""), link=f"{LINK}/REQ-{t['id']}", actor=actor,
                       recipients=sorted({p for p in people if p}), needs_action=needs_action)
-    except Exception:  # noqa: BLE001 - a notification never stops a request
-        pass
 
 
 def check_fields(conn, ty: dict, fields: dict) -> dict:

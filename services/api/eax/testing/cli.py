@@ -26,6 +26,7 @@ Exit code 1 when the run asked about failed (for CI)."""
 
 from __future__ import annotations
 
+import contextlib
 import sys
 
 from sqlalchemy import text
@@ -160,12 +161,10 @@ def main(argv: list[str]) -> int:
     if cmd in ("full-save", "summary", "prune"):       # the summaries kept, the detailed files deleted (D825)
         return summaries(cmd, args)
     eng, teng = _engine(), store.engine()
-    try:                                              # runs no one is running any more are closed first (R2.64)
+    with contextlib.suppress(Exception):  # runs no one is running any more are closed first (R2.64); noqa: BLE001, S110 - only tidying
         with teng.begin() as conn:
             for rid in store.close_orphans(conn):
                 print(f"Self-test {rid} is closed as stopped: its test runner was no longer running.")
-    except Exception:  # noqa: BLE001, S110 - only tidying
-        pass
     with teng.connect() as conn:
         runs = store.runs(conn, 50)
     if cmd == "watch":                                # follow a run live (R3.2): Ctrl+C stops watching, not the run
