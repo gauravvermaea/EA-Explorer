@@ -36,7 +36,7 @@ def test_confirmations_are_signed_and_expire(monkeypatch):
     with pytest.raises(ValueError, match="expired"):
         D.read_token(t, now=time.time() + D.CONFIRM_SECONDS + 5)
     with pytest.raises(ValueError, match="not one of ours"):
-        D.read_token(t[:-2] + "00")
+        D.read_token(t[:-1] + ("1" if t[-1] == "0" else "0"))            # one character of the signature changed
     monkeypatch.setenv("EAX_OPS_TOKEN", "other")
     with pytest.raises(ValueError):
         D.read_token(t)                                                     # another installation's: refused
