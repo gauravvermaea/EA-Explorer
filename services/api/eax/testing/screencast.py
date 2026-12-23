@@ -23,6 +23,7 @@ run is collected its rows are deleted: the frames never outlive the run (its rec
 from __future__ import annotations
 
 import base64
+import contextlib
 import time
 from typing import Any
 
@@ -66,10 +67,8 @@ class Caster:
             c.execute(text("""INSERT INTO tests.live_browsers (run_id, browser, label) VALUES (:r, :b, :l)
                               ON CONFLICT (run_id, browser) DO UPDATE SET label = :l, step = '', updated_at = now()"""),
                       {"r": run_id, "b": name, "l": label[:300]})
-        try:
+        with contextlib.suppress(Exception):  # noqa: BLE001 - no marks, the frames still come
             page.context.add_init_script(MARK_SCRIPT)
-        except Exception:  # noqa: BLE001 - no marks, the frames still come
-            pass
 
     def hold(self) -> None:
         """After a step: nothing, unless the run was started to be watched (ui_journeys sets it)."""
@@ -106,10 +105,8 @@ class Caster:
                 self._thumb()
 
     def _mark(self, on: bool) -> None:
-        try:
+        with contextlib.suppress(Exception):  # noqa: BLE001
             self.page.evaluate(f"window.__eaxMark = {'true' if on else 'false'}")
-        except Exception:  # noqa: BLE001
-            pass
 
     def _where(self) -> None:
         try:
@@ -135,20 +132,16 @@ class Caster:
             self.streaming = False
 
     def _stop(self) -> None:
-        try:
+        with contextlib.suppress(Exception):  # noqa: BLE001
             if self.cdp is not None:
                 self.cdp.send("Page.stopScreencast")
-        except Exception:  # noqa: BLE001
-            pass
         self.streaming = False
         self._mark(False)
 
     def _frame(self, ev: dict) -> None:
         """A frame from Chromium: acknowledged at once (or it stops sending); written only within the rate cap."""
-        try:
+        with contextlib.suppress(Exception):  # noqa: BLE001
             self.cdp.send("Page.screencastFrameAck", {"sessionId": ev.get("sessionId")})
-        except Exception:  # noqa: BLE001
-            pass
         t = self.clock()
         if t - self.last_frame < 1.0 / MAX_FPS:
             self.dropped += 1
@@ -156,10 +149,8 @@ class Caster:
         self.last_frame = t
         self.seq += 1
         self.frames += 1
-        try:
+        with contextlib.suppress(Exception):  # noqa: BLE001
             self.put(base64.b64decode(ev.get("data") or ""))
-        except Exception:  # noqa: BLE001
-            pass
 
     def put(self, jpeg: bytes, thumb: bool = False) -> None:
         """Writes the newest frame (or tile still), replacing the one before."""
@@ -170,13 +161,11 @@ class Caster:
                       {"f": jpeg, "n": self.seq, "s": self.step, "r": self.run_id, "b": self.name})
 
     def _thumb(self) -> None:
-        try:
+        with contextlib.suppress(Exception):  # noqa: BLE001
             got = self._session().send("Page.captureScreenshot", {"format": "jpeg", "quality": 35,
                                                                   "clip": {"x": 0, "y": 0, "width": 1400, "height": 900, "scale": 0.25}})
             self.seq += 1
             self.put(base64.b64decode(got.get("data") or ""), thumb=True)
-        except Exception:  # noqa: BLE001
-            pass
 
     def close(self) -> None:
         """Stops streaming and removes the browser's row."""

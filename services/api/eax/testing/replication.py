@@ -28,6 +28,7 @@ back over itself from what it sent minutes before: anything changed between the 
 
 from __future__ import annotations
 
+import contextlib
 import hashlib
 import io
 import json
@@ -736,10 +737,8 @@ def run(record, folder: Path, log=print) -> dict:
     finally:
         sink.stop()
         for name in n.values():
-            try:
+            with contextlib.suppress(Exception):  # noqa: BLE001
                 helper("remove", name)
-            except Exception:  # noqa: BLE001
-                pass
         for what in (("drop-person", person_name), ("drop-project", proj.get("project")), ("drop-model", made.get("model"))):
             if what[1]:
                 try:

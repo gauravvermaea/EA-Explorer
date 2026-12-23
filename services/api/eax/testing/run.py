@@ -20,6 +20,7 @@ for the next run to remove)."""
 from __future__ import annotations
 
 import argparse
+import contextlib
 import os
 import secrets
 import sys
@@ -118,10 +119,8 @@ class Run:
 
     def log(self, msg: str) -> None:
         """A line in the run's log and on screen, with how far the run is."""
-        try:
+        with contextlib.suppress(Exception):  # noqa: BLE001 - only a hint
             msg = f"{msg}  {self.where()}"
-        except Exception:  # noqa: BLE001 - only a hint
-            pass
         line = f"{datetime.now(UTC).strftime('%H:%M:%S')} {msg}"
         if getattr(self, "dog", None) is not None:
             self.dog.touch(msg.split("  [")[0])      # a log line is progress (D942)
@@ -1123,6 +1122,9 @@ def _attack_suite(r: Run, spec: dict, tokens: dict[str, str], ids: dict[str, str
     r.log(f"attack: the fuzzer's scope: {said or 'nothing'} in the run's test data, as its Architect; the helper's scanners next")
     rec("attack test: the fuzzer's scope", "passed", f"{said}: reads, and writes only on the run's own models, projects "
         "and elements; never DELETE, admin, operations, backup or download paths", 0)
+    from . import injection  # SQL injection tried for real, reads only (Release 19.9, D1264)
+    r.log("attack: SQL injection tried on every query parameter of the run's own GETs (errors, OR 1=1, sleeps)")
+    injection.run(API, spec, token, ids, api_matrix.fill, rec)
 
 
 def _performance_suite(r: Run, tokens: dict[str, str], ids: dict[str, str], args) -> None:
@@ -1424,10 +1426,8 @@ def _close_access(engine, run_id: int, by: str, repo=None) -> None:
                                                  "AND purged_at IS NULL"), {"r": run_id}).all()]
     with (repo if repo is not None else engine).begin() as conn:
         for guid in creds:
-            try:
+            with contextlib.suppress(Exception):  # noqa: BLE001
                 ma.revoke(conn, by, [perms.SUPER_ADMIN], guid, "the self-test run ended")
-            except Exception:  # noqa: BLE001
-                pass
     with engine.begin() as conn:
         conn.execute(text("UPDATE tests.test_runs SET browser = jsonb_build_object('done', true) WHERE id = :id"), {"id": run_id})
 
@@ -1527,12 +1527,10 @@ def _close(engine, r: Run, error: str = "", stopped: str = "") -> int:
             print(f"{filestore.put_folder('tests', r.dir, r.folder)} file(s) of the run kept in the file store", flush=True)
         except Exception as exc:  # noqa: BLE001 - the results are in the database whatever happens to the files
             print(f"the run's files could not be put in the file store: {exc}", flush=True)
-    try:                                             # the summary at the end (owner, 12 Nov 2026: R2.35, D604)
+    with contextlib.suppress(Exception):  # the summary at the end (owner, 12 Nov 2026: R2.35, D604); noqa: BLE001 - the report files and the page have it all
         with engine.connect() as conn:
             from .coverage_view import summary_line
             print(summary_text(store.run_detail(conn, r.id), summary_line(files)), flush=True)
-    except Exception:  # noqa: BLE001 - the report files and the page have it all
-        pass
     print(f"self-test {r.id} {state}: work/tests/{r.folder}/report.html", flush=True)
     return 0 if state == "passed" else 1
 
@@ -1581,12 +1579,10 @@ def cmd_collect(args) -> int:
         from . import attack_scope
         attack_scope.forget_token(r.dir)              # a run that broke never leaves the token behind
     _close_access(engine, args.run_id, row[2], repo)
-    try:                                              # the live view's frames never outlive the run (R5.20)
+    with contextlib.suppress(Exception):  # the live view's frames never outlive the run (R5.20); noqa: BLE001
         from . import screencast
         with engine.begin() as conn:
             screencast.forget(conn, args.run_id)
-    except Exception:  # noqa: BLE001
-        pass
     return _close(engine, r, args.error or "", args.stopped or "")
 
 

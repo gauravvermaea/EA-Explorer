@@ -1098,6 +1098,30 @@
    "reach": ""
   },
   {
+   "file": "Tradeoffs.jsx",
+   "title": "",
+   "alts": [],
+   "reach": "its title is set by what opens it (\"What does this trade-off answer?\", \"Where does … come from?\", \"What does … satisfy?\"): opened by hand on a trade-off of the run's project; the trade-off journey covers the steps around it (D1263)"
+  },
+  {
+   "file": "Tradeoffs.jsx",
+   "title": "New trade-off",
+   "alts": [],
+   "reach": "opened by the trade-off journey (D1263) on the run's project, where it makes a trade-off"
+  },
+  {
+   "file": "Tradeoffs.jsx",
+   "title": "Suggested criteria",
+   "alts": [],
+   "reach": "opened by hand on a trade-off of the run's project (Suggest from vision, principles and requirements); D1263"
+  },
+  {
+   "file": "Tradeoffs.jsx",
+   "title": "",
+   "alts": [],
+   "reach": "its title is set by the sign-off button that opens it (Send for sign-off, Sign off, Reject the trade-off, Record a decision taken outside): the trade-off journey opens Record a decision taken outside (D1263)"
+  },
+  {
    "file": "Updates.jsx",
    "title": "Roll back",
    "alts": [],

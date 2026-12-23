@@ -26,9 +26,9 @@ import time
 import urllib.error
 import urllib.parse
 import urllib.request
-import xml.etree.ElementTree as ET
 from collections.abc import Callable
 
+from defusedxml import ElementTree as ET
 from sqlalchemy import text
 
 from .. import httpopen

@@ -18,6 +18,7 @@ Nothing else is changed: the setting is never switched, no real OCR job is moved
 
 from __future__ import annotations
 
+import contextlib
 import json
 import sys
 import uuid
@@ -185,10 +186,8 @@ def finish(state: dict) -> dict:
             out["deleted"] = True
         except Exception as exc:  # noqa: BLE001
             out["delete_error"] = str(exc)[:300]
-    try:
+    with contextlib.suppress(Exception):  # noqa: BLE001
         mayan._broker(("SELECT", "0"), ("DEL", PROBE))
-    except Exception:  # noqa: BLE001
-        pass
     return out
 
 

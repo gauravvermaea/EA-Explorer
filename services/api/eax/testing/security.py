@@ -30,6 +30,9 @@ HEADERS: list[tuple[str, str | None, str]] = [
     ("strict-transport-security", "max-age", "warning"),       # on a server (EAX_HSTS); a laptop may leave it out
     ("x-frame-options", None, "warning"),
     ("content-security-policy", None, "failed"),               # enforced since R3.12 (D672)
+    ("permissions-policy", "camera=()", "warning"),            # Release 19.9 (D1264): ZAP's lows, fixed at the proxy
+    ("cross-origin-opener-policy", None, "warning"),
+    ("cross-origin-resource-policy", None, "warning"),
 ]
 
 

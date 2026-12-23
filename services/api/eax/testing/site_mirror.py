@@ -49,6 +49,7 @@ content is never sent or changed.
 
 from __future__ import annotations
 
+import contextlib
 import hashlib
 import json
 import socket
@@ -174,10 +175,8 @@ def change_model(guid: str) -> dict:
         out = asyncio.run(mb.add_entities(guid, "Capability", [{"name": "Mirror capability 4"}]))
         if isinstance(out, dict) and out.get("error"):
             raise SystemExit(json.dumps({"error": f"change-model: {out['error']}"}))
-        try:
+        with contextlib.suppress(Exception):  # noqa: BLE001 - nothing to commit: the model saves straight away
             asyncio.run(mb.commit_my_changes(guid, "eax test site-mirror: one more"))
-        except Exception:  # noqa: BLE001 - nothing to commit: the model saves straight away
-            pass
     finally:
         perms.current.reset(token)
     core_e, _ = _engines()

@@ -18,14 +18,14 @@
     {
       "id": "bandit:B608",
       "where": "",
-      "reason": "SQL built from text (bandit B608): accepted for good by the owner as the way EA Explorer builds its queries. Not a finding to fix.",
+      "reason": "SQL built from text (bandit B608): accepted for good by the owner as the way EA Explorer builds its queries. Not a finding to fix. Release 19.9 (D1264): every such query is now listed in eax/testing/sql_reviewed.json with why it is safe (a name or fragment the code chose; every value a :parameter); the unit tests fail on a new one until it is reviewed, and the full test tries SQL injection on every query parameter (eax/testing/injection.py).",
       "until": "2099-12-31",
       "by": "owner, 19 Nov 2026, 18:24: \"SQL built from text is ok with what we want to do, so ignore them all\" (D800)"
     },
     {
       "id": "semgrep:*sql*",
       "where": "",
-      "reason": "SQL built from text, as Semgrep's rules name it (the attack test, R8.2): accepted for good by the owner, as bandit B608 is. Not a finding to fix.",
+      "reason": "SQL built from text, as Semgrep's rules name it (the attack test, R8.2): accepted for good by the owner, as bandit B608 is. Not a finding to fix. Release 19.9 (D1264): every such query is now listed in eax/testing/sql_reviewed.json with why it is safe (a name or fragment the code chose; every value a :parameter); the unit tests fail on a new one until it is reviewed, and the full test tries SQL injection on every query parameter (eax/testing/injection.py).",
       "until": "2099-12-31",
       "by": "owner, 19 Nov 2026, 18:24: \"SQL built from text is ok with what we want to do, so ignore them all\" (D800, D817)"
     },
@@ -308,6 +308,27 @@
       "reason": "The backup helper is PostgreSQL's own image, which starts as root and reads the volumes it backs up. Found by Trivy's configuration scan (D1235): to look at whether it can run as postgres by the date.",
       "until": "2027-03-31",
       "by": "D1235"
+    },
+    {
+      "id": "bandit:B404",
+      "where": "",
+      "reason": "Importing subprocess (bandit B404, low): EA Explorer runs Docker, git and pg_dump by design (operations, backups, the test runner).",
+      "until": "2099-12-31",
+      "by": "Release 19.9 (D1264): accepted with its reason, as the owner decided for findings that cannot be used (19 Dec 2026, 08:12)"
+    },
+    {
+      "id": "bandit:B603",
+      "where": "",
+      "reason": "subprocess without a shell (bandit B603, low): every command is a list made in the code, never a shell and never a person's text as a command; checked in Release 19.9 (D1264): no shell=True anywhere.",
+      "until": "2099-12-31",
+      "by": "Release 19.9 (D1264): accepted with its reason, as the owner decided for findings that cannot be used (19 Dec 2026, 08:12)"
+    },
+    {
+      "id": "bandit:B607",
+      "where": "",
+      "reason": "A command by its name, not its full path (bandit B607, low): docker, git and pg_dump are found on the PATH of EA Explorer's own images, which nobody else writes to.",
+      "until": "2099-12-31",
+      "by": "Release 19.9 (D1264): accepted with its reason, as the owner decided for findings that cannot be used (19 Dec 2026, 08:12)"
     }
   ]
 }

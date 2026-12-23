@@ -32,6 +32,7 @@ loads only the charts in view). A failed dashboard keeps its screenshot. One res
 
 from __future__ import annotations
 
+import contextlib
 import json
 import os
 import secrets
@@ -344,10 +345,8 @@ class Session:
         return out
 
     def _fresh_page(self) -> None:
-        try:
+        with contextlib.suppress(Exception):  # noqa: BLE001 - a crashed or stuck page may not close
             self.page.close()
-        except Exception:  # noqa: BLE001 - a crashed or stuck page may not close
-            pass
         self.page = self._new_page()
         self.pending.clear()
 
@@ -422,10 +421,8 @@ class Session:
 
     def close(self) -> None:
         """Closes the browser session."""
-        try:
+        with contextlib.suppress(Exception):  # noqa: BLE001
             self.ctx.close()
-        except Exception:  # noqa: BLE001
-            pass
 
 
 # ---------------------------------------------------------------- the suite
