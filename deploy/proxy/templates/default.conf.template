@@ -242,6 +242,10 @@ server {
 
     add_header X-Content-Type-Options nosniff always;
     add_header Referrer-Policy strict-origin-when-cross-origin always;
+    # no camera, microphone, place or payment for any page; windows opened stay apart; our files for this site (Release 19.9, D1264)
+    add_header Permissions-Policy "camera=(), microphone=(), geolocation=(), payment=(), usb=(), serial=(), bluetooth=()" always;
+    add_header Cross-Origin-Opener-Policy same-origin-allow-popups always;
+    add_header Cross-Origin-Resource-Policy same-site always;
     # only this site may show its pages in a frame (draw.io at /drawio/ is this site) (R2.0.1, the self-test's header checks)
     add_header X-Frame-Options SAMEORIGIN always;
     # HSTS only where the certificate is trusted by everyone (servers). On a laptop it stays off, so
@@ -260,6 +264,10 @@ server {
         # Report-Only only reports. A location with headers of its own does not inherit the server's: repeated here.
         add_header X-Content-Type-Options nosniff always;
         add_header Referrer-Policy strict-origin-when-cross-origin always;
+        # no camera, microphone, place or payment for any page; windows opened stay apart; our files for this site (Release 19.9, D1264)
+        add_header Permissions-Policy "camera=(), microphone=(), geolocation=(), payment=(), usb=(), serial=(), bluetooth=()" always;
+        add_header Cross-Origin-Opener-Policy same-origin-allow-popups always;
+        add_header Cross-Origin-Resource-Policy same-site always;
         add_header X-Frame-Options SAMEORIGIN always;
         add_header Strict-Transport-Security "${EAX_HSTS}" always;
         add_header ${EAX_CSP_HEADER} "default-src 'self'; script-src 'self' 'sha256-NuGEHWbQP7fFayUad46pwOQjhf59O6x6VUaef+Cctms='; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; font-src 'self' data:; connect-src 'self'; worker-src 'self' blob:; frame-src 'self' blob:; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'self'" always;
@@ -279,6 +287,10 @@ server {
         # Report-Only only reports. A location with headers of its own does not inherit the server's: repeated here.
         add_header X-Content-Type-Options nosniff always;
         add_header Referrer-Policy strict-origin-when-cross-origin always;
+        # no camera, microphone, place or payment for any page; windows opened stay apart; our files for this site (Release 19.9, D1264)
+        add_header Permissions-Policy "camera=(), microphone=(), geolocation=(), payment=(), usb=(), serial=(), bluetooth=()" always;
+        add_header Cross-Origin-Opener-Policy same-origin-allow-popups always;
+        add_header Cross-Origin-Resource-Policy same-site always;
         add_header X-Frame-Options SAMEORIGIN always;
         add_header Strict-Transport-Security "${EAX_HSTS}" always;
         add_header ${EAX_CSP_HEADER} "default-src 'self'; script-src 'self' 'sha256-NuGEHWbQP7fFayUad46pwOQjhf59O6x6VUaef+Cctms='; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; font-src 'self' data:; connect-src 'self'; worker-src 'self' blob:; frame-src 'self' blob: https://www.youtube-nocookie.com; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'self'" always;

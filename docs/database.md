@@ -105,6 +105,9 @@ name is unique per `version_label`.
   model named in the transaction setting `eax.push_down` change, which the API sets around that change only (and reads
   the model past row-level security with `eax.rls_bypass`, which counts only for the API's own login).
 - `core.change_documents`: a page per accepted change (metamodel package, commit, merge) as JSON sections of rows.
+- `core.exchange_formats` (migration 0154, D1255): the custom XML formats Model Admins add: code, name, namespace, the XSD
+  and the two XSLTs (into EA Explorer's XML and out of it); removed ones kept (is_deleted). The built-in formats are files in
+  eax/exchange_formats.
 - None of these are in the report login's reach (`eax_report`).
 
 ## Model locks (phase 3)
@@ -407,6 +410,10 @@ are in `eax/decisions.py` and `eax/discovery_projects.py` (D248).
 ## Virus scans (migration 0149; D1236)
 
 `core.file_scans`: each file ClamAV checked, and each document file kept while scanning was off: its Documents id (`mayan_document_id`; none for a delivery, an attachment or a backup), name, SHA-256, `result` (clean, infected, not scanned), the virus and ClamAV's version, and when. A document shows "Scanned by ClamAV" when its newest row is clean (eax/antivirus.py `mark_columns`).
+
+## Architecture trade-offs (migration 0153; D1263)
+
+`proj.tradeoffs`: one per architecture question in a project (`ref` TO-001, unique in the project): `question`, `traded_off`, `phase` (an ADM phase as the Governance log names them), `answers` jsonb [{kind question|ask, ref, label}], `criteria` jsonb [{id, name, description, weight 1-5, sources [{kind, ref, label}]}], `options` jsonb [{id, letter, name, description, estimate, view, pros, cons, scores {criterion id: 1-5}, links [{kind, ref, label, effect satisfies|partly|against}], selected, part, taken_for [criterion ids]}], `why`, `consequences`, `notes`, `record_guid` (its Architecture Decision Record in `proj.gov_records` once sent for sign-off; its approval is the trade-off's sign-off), who made and changed it. `proj.tradeoff_events`: what was done to it, by whom, when. A `kind` is vision (a Goal or Outcome entity's guid in the home model), principle (`proj.principles.id`), requirement (a Requirement or Constraint entity's guid in one of the project's models), ask (the sponsor's ask's words) or question (`proj.key_questions.guid`). Every rule and figure is in eax/tradeoffs.py.
 
 ## Suggested key questions (migration 0152; D1262)
 

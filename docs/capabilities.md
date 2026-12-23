@@ -1,4 +1,4 @@
-# What EA Explorer does today (version 19.5.0)
+# What EA Explorer does today (version 19.6.0)
 
 One page for anyone weighing EA Explorer up: what is **built and in the box today**, area by area, and what is still
 **planned**, with its build phase. "Planned" adds to what is already there; it does not mean an area is missing.
@@ -16,6 +16,17 @@ Every phase in detail: [build-phases.md](build-phases.md). Decisions: [decisions
 | Documents and libraries | Document management (Mayan EDMS) inside projects, the reference library, the enterprise and project libraries with search |
 | Integration | A REST API (OpenAPI), signed webhooks, Excel and CSV in and out with mappings, model packages, the MCP server; discovery: OData feeds read, pushes taken and documents read by AI, proposed as deliveries to review (Release 3, in progress) |
 | Operations | One command (`eax`, full screen or numbered menu) and a console, start-up in two tiers, health, tagged backups and restores, every service switchable, a file explorer in every container |
+
+## New in 19.6.0 (made 23 Dec 2026)
+
+**Architecture trade-offs** in each project (D1263): the question, weighted criteria, options scored with their pros
+and cons, links to the vision, principles, requirements, asks and key questions, the selection and why, what it meets
+and does not, signed off through the Governance log as a decision record. **Models in XML** (D1255): EA Explorer XML,
+an ArchiMate 4 exchange draft and your organisation's own formats (an XSD and two XSLTs), on the model screens and the
+API. **The security fixes** (D1264): every SQL statement reviewed, an injection test in the full test, three more web
+security headers. The EA capability project's key questions (D1262). **TOGAF and ArchiMate books, and other reference
+material** (D1269): uploaded to the Reference library as a zip or a folder, folders kept, licensed books kept from AI
+unless allowed. The report screens proven on known data (D1267).
 
 ## New in 18.0.1 (made 12 Dec 2026)
 
@@ -185,7 +196,7 @@ Built:
 - **Industry reference models**: Banking, Government, Healthcare, Logistics, Manufacturing, Minerals and Mining, Pharmaceuticals, Retail and Telecommunications reference models (phase 39, D470, D548: capabilities, value streams, services, processes, products, business objects and a starter application landscape, from the owner's industry packs) and Meridian Assurance, the insurance worked example (D549), beside the insurance reference model to capability level 4, and the model library to share. **Industry packs** (D546): each industry's book, workbook, metamodel Excel to study, templates, PowerPoints and ArchiMate 4 views, shipped in the repository, put into Documents at start-up and downloaded from tiles on the library's Pack tab (`eax packs`)
   your own as reference models.
 
-Planned: ArchiMate exchange format in and out, and a conformance check (phases 33, 33.1); more industry models when the owner adds packs (39).
+Built in 19.6.0: models in and out as XML, with an ArchiMate 4 exchange draft and your own formats (D1255). Planned: the official ArchiMate exchange format once The Open Group publishes it, and a conformance check (phases 33, 33.1); more industry models when the owner adds packs (39).
 
 ## Diagrams and visual analysis
 Built — every picture is **drawn from the repository when you open it**, so it always shows the data as it is now:

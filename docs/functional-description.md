@@ -35,8 +35,12 @@ be rolled back. **Tags** (`eax/tags.py`) freeze a model; a tag can be restored a
 analysis** (`eax/compare.py`, `eax/gaps.py`), **commons** (what several models share, `eax/commons.py`),
 **merge** of a child into its parent (`eax/merge.py`, `eax/merge_back.py`), **dedupe** (`eax/dedupe.py`),
 **push-down** of a parent's metamodel to its children (`eax/pushdown.py`), and the model wizards (split, extend,
-freeze, detach, move, `eax/model_wizards.py`). **Packages** (zip or Excel) move a model between installations
-(`eax/model_ops.py`). Slow work runs as **background tasks** (`eax/tasks.py`, `eax/background.py`).
+freeze, detach, move, `eax/model_wizards.py`). **Packages** (zip, Excel or XML) move a model between installations
+(`eax/model_ops.py`). **XML exchange** (Release 19.8, D1255, `eax/xml_exchange.py`): a package as EA Explorer's own XML
+(eax-model/1, `eax/exchange_formats/eax-model-1.xsd`) or any other XML format, each an XSD and two XSLTs (into our XML and
+out of it, run with no access to files or the network): the ArchiMate 4 exchange draft is built in
+(`eax/exchange_formats/archimate4-draft`), Model Admins add their own (`core.exchange_formats`, `/api/v1/exchange-formats`).
+Slow work runs as **background tasks** (`eax/tasks.py`, `eax/background.py`).
 
 **Quality** (`eax/quality.py`): completeness and rule scores per element and model, seals and exemptions.
 **KPIs** (`eax/kpis.py`) are defined on attributes and trended.
@@ -53,6 +57,8 @@ Architecture work as projects that follow the TOGAF ADM (`eax/projects.py`, `eax
 phases and their deliverables from the library (`eax/seed/project_library.py`), documents kept in Documents
 (Mayan EDMS, `eax/mayan.py`) with versions and sign-off, its own models (baseline, target, scenarios,
 `eax/scenarios.py`), scope and sponsor, stakeholders (`eax/stakeholders.py`), key questions (`eax/key_questions.py`),
+architecture trade-offs (`eax/tradeoffs.py`, the Trade-offs tab, D1263: criteria weighted and traced to the vision,
+principles and requirements, options scored, the selection and what it meets, signed off as a decision record),
 governance records and the charter (`eax/governance.py`), canvases (`eax/canvases.py`), tasks
 (`eax/project_tasks.py`), calendars (`eax/calendars.py`), iterations (`eax/iterations.py`) and its own reference
 library (`eax/references.py`). The organisation's repository brings every project together (`eax/org_repository.py`).

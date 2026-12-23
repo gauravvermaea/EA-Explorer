@@ -28,7 +28,7 @@ architect, the approver and the stakeholder, each the run's own test account wit
 Each scene is one person doing one thing on a screen; a picture is kept after every scene, and the captions and the
 pictures are the material for a video of the whole app.
 
-9 parts, 105 scenes:
+9 parts, 106 scenes:
 
 1. The admin sets up the team (11 scenes): the people and their roles; each person signs in; the architect records their TOGAF skills.
 2. The model admin builds the current state (16 scenes): applications entered and loaded from Excel, the grid, graph and
@@ -39,8 +39,8 @@ pictures are the material for a video of the whole app.
    and the draft, and how an AI connects through MCP.
 5. The admin looks after the installation (looking only) (9 scenes): health, containers, jobs, alerts, backups and site
    pairings, the command centre: looked at, nothing changed.
-6. The business picture (10 scenes): the Business Model Canvas, a customer journey, a tracking sheet, gaps, Monte Carlo,
-   a decision in the governance log.
+6. The business picture (11 scenes): the Business Model Canvas, a customer journey, a tracking sheet, gaps, Monte Carlo,
+   an architecture trade-off weighed and decided, a decision in the governance log.
 7. Documents, ADM phases and sign-off (13 scenes): the architecture vision rejected, sent again with the costs and
    approved; phase A and the project marked complete; a question to the service desk.
 8. Northwind sets up its EA capability (8 scenes): an Establish or evolve the EA capability project made from its
@@ -59,7 +59,7 @@ Rules the story keeps:
 
 ## The API scenarios
 
-143 scenarios: 79 positive, 64 negative, over the models, model content, projects and their tabs, governance,
+176 scenarios: 103 positive, 73 negative, over the models, the report screens proven on known data (D1267), the Reference library's books and reference material as a zip or a folder (D1269), model content (XML exchange among it), projects and their tabs (architecture trade-offs among them), governance,
 reports, imports, surveys, the service desk, operating models, industry packs from GitHub, and the admin screens'
 own calls.
 

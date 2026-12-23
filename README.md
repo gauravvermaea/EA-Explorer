@@ -13,7 +13,7 @@ the tutorials and the tests are all here.
 A free, open-source enterprise architecture platform you run yourself: a governed repository of your architecture,
 the TOGAF ADM to change it, and your own AI to work on it with you.
 
-**Latest release: [19.5.0](releases/19.5.0.md)**, what is in it and how to update; every release: [releases](releases/README.md) and [GitHub Releases](https://github.com/gauravvermaea/EA-Explorer/releases).
+**Latest release: [19.6.0](releases/19.6.0.md)**, what is in it and how to update; every release: [releases](releases/README.md) and [GitHub Releases](https://github.com/gauravvermaea/EA-Explorer/releases).
 
 **Try it now, with nothing to install: [Launch the Lab](https://gauravvermaea.github.io/EA-Explorer/lab.html)**.
 

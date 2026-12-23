@@ -4,7 +4,7 @@ Written 8 Dec 2026 by Claude at the end of the 17.0.x work, for any future Claud
 2026: "keep all our conversation in one place so that later if I use another account then this can start from there";
 checked in so it is never lost with work/; D1125). Keep it current at the end of every session, like docs/handover.md.
 Start by reading, in this order: `CLAUDE.md`, `AGENTS.md`, `docs/handover.md` ("What was just done", newest first),
-then `docs/decisions.md` (D1 onwards, newest row on top; last is D1150) and `releases/README.md`.
+then `docs/decisions.md` (D1 onwards, newest row on top; last is D1270) and `releases/README.md`.
 This file adds what those don't: how the owner likes to work with Claude, and the state of things today.
 
 ## Who and what
@@ -61,7 +61,47 @@ This file adds what those don't: how the owner likes to work with Claude, and th
    The script used for 18.0.0 is `work/release-18.0.0.ps1` (publishes only; -Restart, -Test when wanted) (copy it for the next release; work/ can be deleted, so
    the steps above are the record).
 
-## Hand-over, 15 Dec 2026, 12:50 (pick up from here)
+## Hand-over, 23 Dec 2026, 10:30 (pick up from here)
+
+- **Since 09:40 (D1270)**: 19.6.0's notes carry D1267 to D1269; AS-173 to AS-176 (176 scenarios: 103 positive, 73 negative) and manual 11-31 for the books upload; the How do I page upload-books-and-reference-material; videos\demos\youtube.md and the uploader finding videos\demos\; five starter packs in industry-packs/ (their books copied in by documentation\industry-packs\add-books.ps1, which also writes the index: the owner runs it before the tests); a LinkedIn post in documentation\linkedin\. Last is D1270.
+- **Also D1270**: tutorials P-13 (trade-off) and S-08 (books and reference material), C-04 with the twelve key questions (EA-Explorer-Tutorials, 82 tutorials); How do I make-an-architecture-trade-off; three cards on the marketing site (EA-Explorer-Web: trade-offs, set up the practice, standards and books) and XML on Connectors. All written to the laptop at 11:30 (the laptop copies were the same as GitHub's). **Publish first, then test** (owner, 11:17): documentation\release-19.6\publish-19.6.ps1 (1-site.ps1 now runs add-books.ps1 and pulls EX-Explorer-Web; 2-checkin.ps1 pushes it too and names D1248 to D1270), then .\eax clean-restart-full-test. When he says it is published, mark 19.6.0 released in releases/README.md.
+
+## Hand-over, 23 Dec 2026, 09:40
+
+- **Since 09:00**: D1268 the demos told as stories (videos\demos.py, cast of seven at Protea; 15 demos, 20.11 to 20.15 new; the owner says the lengths are fine, 20.2 the longest) and the EA capability sample's twelve key questions (seed/sample_questions.py); D1269 TOGAF and ArchiMate books and other reference material as a zip or a folder (reference_library.COLLECTIONS, /reference-library/collections/<c>, CollectionDialog). Both need a clean rebuild; last is D1270.
+- Everything below from 09:00 still holds, except the length question, which is closed.
+
+## Hand-over, 23 Dec 2026, 09:00
+
+- **Releases**: 19.5.0 published 19 Dec 2026. **19.6.0 is made, not yet published**: everything after 19.5.0 (the 19.6
+  tests, D1262 EA capability key questions, D1263 trade-offs, D1255 XML exchange = "19.8", D1264 security fixes = "19.9";
+  19.7 roles went out in 19.5.0). Version 19.6.0, migration 0155_release_19_6_0, notes releases/19.6.0.md (D1266). The
+  owner publishes it with `documentation\release-19.6\publish-19.6.ps1` (outside work\, which a clean restart deletes;
+  `-From checkin` / `-From release -ReleaseFrom N` to carry on), then runs `.\eax clean-restart-full-test` on its own.
+  He chose "tag now, fix in next": what the full test finds goes into the next release. When he says it is released,
+  mark 19.6.0 released in releases/README.md.
+- **19.6 tests**: batches 1 to 6 (How do I pages, D1204 to D1212), workflows (D1213), governance stories (D1214), every
+  Superset report on fixed data (D1218), content checks (D1219), and **batch 7 (D1267): EA Explorer's own report
+  screens on known data**, AS-148 to AS-172 (172 API scenarios now: 100 positive, 72 negative). Batch 7 found and fixed
+  a bug: the heat map coloured a cleared value (drawn_views.heat_map now reads NOT v.is_deleted). Left, needing a
+  server: a Linux server with Jenkins; scale.
+- **The Electricity starter pack** is a GitHub industry pack (D1265): industry-packs/electricity-starter-pack, its
+  reference model made by tools/industry_pack_model.py from the pack's workbook. Other starter packs (Manufacturing,
+  Mining and Resources, Retail, Telecommunications) are in C:\Users\gaura\Enterprise_Architecture\Industry Specific
+  Guidance and can be published the same way when he asks.
+- **Release 20 (the YouTube set-up)**: the demos' scripts are written (23 Dec 2026) in videos\ (git-ignored, the
+  owner's): `demos.py` (chapters shared between the ten demos 20.1 to 20.10, and MORE for depth), `make_demos.py` (films
+  them with make_all.py's machinery), `make-demos.ps1` (`-ScriptsOnly` writes videos\demos\demo-scripts.md),
+  `tests\test_demos.py`. **Open with the owner**: the words make the demos about half their planned lengths (20.1 about
+  19 of 30 min, 20.2 32 of 60, 20.3 22 of 45, 20.4 10 of 30, 20.5 12 of 30, 20.6 14 of 45, 20.7 9 of 30); 20.8 to 20.10
+  have no planned length yet. Ask whether to lengthen them (more MORE scenes) or keep them shorter.
+- **Still open**: Schemathesis (352) and Gitleaks (34) findings need the next full test's reports; GitHub CI's failures
+  on the tag (API tests, compose check) need the run's logs; the connectors (after 20), then marketing.
+- Laptop writes: stage, compare with the base, match line endings (docs md, decisions, JSX, .sql CRLF; Python LF;
+  industry pack files LF, byte for byte), write at most 16 at a time with expectedMtimeMs. The laptop's bridge drops
+  often: say so and carry on when it is back.
+
+## Hand-over, 15 Dec 2026, 12:50
 
 **Where it stands.** Release 19.5.0 is made and in the repository (D1196 to D1200; there is no 19.6 content in it beyond
 the tests the owner pulled in: "everything in 19.5"). Not yet: the night's full test and the publishing.

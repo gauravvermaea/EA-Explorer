@@ -4,7 +4,7 @@ What each screen or workflow does, as the API calls it makes in order, run by th
 without a browser (`eax test api-scenario`, and part of the full test; D1019). Made from
 `services/api/eax/testing/api_scenarios.py` by `python -m eax.testing.api_scenarios`; a test keeps the two in step.
 
-143 scenarios: 79 positive, 64 negative. Each makes its own data, named
+176 scenarios: 103 positive, 73 negative. Each makes its own data, named
 `self_test_<run>_<scenario>`, and removes it in its clean-up, which runs even when a step fails. Positive scenarios
 read back what they saved and check it field by field, and after a removal check it is gone. Negative scenarios
 check the status, the words of the message, and that nothing was saved.
@@ -157,6 +157,39 @@ Placeholders: `{model}`, `{other_model}` and `{project}` are the run's own test 
 | AS-141 | Project › People, Principles, Standards, Models | the Project Manager may not change content or raise anyone's rights | negative |
 | AS-142 | Projects › Establish or evolve the EA capability | its twelve key questions suggested, the home's warning, one accepted and one taken out | positive |
 | AS-143 | Project › Key questions | a suggestion's key is only bookkeeping: trimmed, refused to the Stakeholder, no warning on a project of no such kind | negative |
+| AS-144 | Project › Architecture › Trade-offs | a trade-off weighed, two options combined, what it meets, signed off by both sign-off people and locked | positive |
+| AS-145 | Project › Architecture › Trade-offs | wrong scores, links outside the project, the Stakeholder and a sign-off out of turn are refused; nothing changes | negative |
+| AS-146 | Models › Download, Upload › XML | a model as EA Explorer's XML and as ArchiMate 4, another tool's file read, a custom format added, used both ways and removed | positive |
+| AS-147 | Models › Download, Upload › XML | a DOCTYPE, a format nobody has, a format added by someone who may not, a code or namespace taken, a built-in format removed: each refused | negative |
+| AS-148 | Model › KPIs on known data | the KPIs count what is there: entities, by type, and the orphans | positive |
+| AS-149 | Model › KPIs on known data | applications grouped by TIME and by lifecycle, an empty value as Not set | positive |
+| AS-150 | Model › KPIs on known data | the annual cost added up, and technology past or near its end of life | positive |
+| AS-151 | Model › KPIs on known data | a Model Admin's own KPIs: a count with a filter and a sum with a filter | positive |
+| AS-152 | Model › KPIs on known data | an own KPI that cannot be worked out is refused: nothing kept | negative |
+| AS-153 | Model › KPIs on known data | only committed content is counted, by the KPIs and by the reports | positive |
+| AS-154 | Model › Tree on known data | the tree counts each type's entities and lists them by name | positive |
+| AS-155 | Model › Tree on known data | an entity in the tree: its description, what it is part of, its relationships both ways | positive |
+| AS-156 | Model › Views on known data | a view of applications and nodes, serving only: what it shows | positive |
+| AS-157 | Model › Views on known data | an organisation's own view counts the model's entities, and follows a change | positive |
+| AS-158 | Model › Views on known data | a built-in view changed or deleted, a view not there, a view of nothing: each refused | negative |
+| AS-159 | Model › Heat map on known data | coloured by a pick list: the legend in the list's order, each entity its colour, a cleared value no longer coloured | positive |
+| AS-160 | Model › Heat map on known data | coloured by a number: given ranges, and five equal bands | positive |
+| AS-161 | Model › Heat map on known data | a heat map by an attribute not there, by a date, or with ranges that are not ranges: refused | negative |
+| AS-162 | Model › Value stream map on known data | a value stream's stages in the order they flow, each with the capabilities that serve it | positive |
+| AS-163 | Model › Roadmap on known data | the roadmap: the plateau first, work packages by start date (no date last), then deliverables, each with what it delivers | positive |
+| AS-164 | Reports › Designer on known data | the preview over Reports' views counts the model's applications, and a filter on lifecycle | positive |
+| AS-165 | Reports › Designer on known data | a preview of no type, a column the type has not got, a filter with no value, a relationship the model does not allow: refused | negative |
+| AS-166 | Model › KPIs on known data | a deletion counted: the entities go down and a type emptied is no longer counted | positive |
+| AS-167 | Model › KPIs on known data | a tag keeps the KPIs as they were; the value now moves on | positive |
+| AS-168 | Model › Reports on known data | someone with no role on the model is shown none of its reports | negative |
+| AS-169 | Model › Value stream map on known data | a value stream with no stages is its own one stage, with the capability that serves it | positive |
+| AS-170 | Model › Reports on known data | the reports of a model that is not there: not found | negative |
+| AS-171 | Model › KPIs on known data | an own KPI changed: its value follows the new filter; is empty and is not empty | positive |
+| AS-172 | Model › Views on known data | a view with no relationship types shows every relationship between its elements, and none to what it leaves out | positive |
+| AS-173 | Reference library › ArchiMate books | ArchiMate books as a zip: folders kept, licensed, not for AI, found by their text, the same zip again changes nothing | positive |
+| AS-174 | Reference library › TOGAF books | TOGAF books as a folder, the licence allowing AI: the folder's own name dropped, its sub-folders kept | positive |
+| AS-175 | Reference library › Other reference material | other material as a folder, with a tag of its own: not marked licensed | positive |
+| AS-176 | Reference library › collections | an Architect uploading, a collection nobody has, a zip or a folder that climbs out, a folder's paths missing: each refused, nothing stored | negative |
 
 ## AS-01 Models: make a model from scratch, find it in the list, delete it (positive)
 
@@ -2549,3 +2582,698 @@ What can be abused (D1262): a key question sent with a made-up template_key of 8
 | 5 | the project page warns about nothing | `GET /api/v1/projects/{project}` | architect | 200 | holds ""template_checks": null" |
 | 6 | clean-up: remove it | `DELETE /api/v1/projects/{project}/key-questions/{kq}` | super-admin | 200, 204 |  |
 | 7 | clean-up: the key questions no longer hold it | `GET /api/v1/projects/{project}/key-questions` | architect | 200 | does not hold "self_test_<run>_as143 our own question" |
+
+## AS-144 Project › Architecture › Trade-offs: a trade-off weighed, two options combined, what it meets, signed off by both sign-off people and locked (positive)
+
+D1263: the Architect makes a trade-off that answers a key question, with two weighted criteria and three options scored 1 to 5 (73/81/72 on the screens' example; here 37, 36 and 35 of 45); selects A for retention and B for cost (combined 41 of 45), and the key question, only option C's, shows not met; the comparison downloads as Excel; sent for sign-off it becomes an Architecture Decision Record in the Governance log; the Committer, not signing off, is refused; the Stakeholder and the Architect sign off, the record is Approved and the trade-off locked: changing or removing it is refused.
+
+Kept for the run's end: the project and its model (no delete in the API; removed with the run's test data).
+
+| # | Step | Call | As | Passes on | Checks |
+|---|---|---|---|---|---|
+| 1 | the wizard lists the root metamodels: the ArchiMate 4 one | `GET /api/v1/models` | super-admin | 200 | keeps {root} |
+| 2 | make a project: the Architect and the Stakeholder sign off, 2 needed | `POST /api/v1/projects` `{"name": "self_test_<run>_as144 project", "purpose": "project", "description": "made by an API scenario", "models": [{"how": "created", "start": "empty", "from": "{root}", "name": "self_test_<run>_as144 project model", "role": "current", "home": true}], "members": [{"username": "svc-self-test-<run>-architect", "role": "architect"}, {"username": "svc-self-test-<run>-report-viewer", "role": "stakeholder"}, {"username": "svc-self-test-<run>-committer", "role": "architect"}], "signoff": {"": ["svc-self-test-<run>-architect", "svc-self-test-<run>-report-viewer"]}, "signoff_quorum": 2, "views": [], "items": []}` | super-admin | 200, 201, 202 | waits for done; keeps {ptask} |
+| 3 | the projects list holds it | `GET /api/v1/projects?test_data=1` | super-admin | 200 | keeps {proj} (recorded as the run's test data) |
+| 4 | its people and who signs off | `GET /api/v1/projects/{proj}` | super-admin | 200 | holds "svc-self-test-<run>-architect"; holds "svc-self-test-<run>-report-viewer"; holds "svc-self-test-<run>-committer"; keeps {pmodel} (recorded as the run's test data) |
+| 5 | the Architect asks a key question | `POST /api/v1/projects/{proj}/key-questions` `{"question": "self_test_<run>_as144 where do claim documents live?"}` | architect | 200, 201 | keeps {kq} |
+| 6 | the trade-off may point to it | `GET /api/v1/projects/{proj}/tradeoffs/linkable` | architect | 200 | holds "self_test_<run>_as144 where do claim documents live?" |
+| 7 | make a trade-off that answers it | `POST /api/v1/projects/{proj}/tradeoffs` `{"question": "self_test_<run>_as144 where should claim documents live", "phase": "C", "answers": [{"kind": "question", "ref": "{kq}"}]}` | architect | 200, 201 | holds "TO-001"; keeps {to} |
+| 8 | its criteria and three options, scored | `PUT /api/v1/projects/{proj}/tradeoffs/{to}` `{"criteria": [{"id": "keep", "name": "Keeps documents 7 years", "weight": 5, "sources": [{"kind": "question", "ref": "{kq}"}]}, {"id": "cost", "name": "Five-year cost", "weight": 4}], "options": [{"id": "a", "name": "Extend the current system", "scores": {"keep": 5, "cost": 3}, "pros": ["Approved by Legal"]}, {"id": "b", "name": "Cloud document store", "scores": {"keep": 4, "cost": 4}, "cons": ["New skills"]}, {"id": "c", "name": "The platform's own storage", "scores": {"keep": 3, "cost": 5}, "links": [{"kind": "question", "ref": "{kq}", "effect": "satisfies"}]}]}` | architect | 200 | holds "saved" |
+| 9 | weighed: each option's weighted score of 45 | `GET /api/v1/projects/{proj}/tradeoffs/{to}` | architect | 200 | holds ""total": 37"; holds ""total": 36"; holds ""total": 35"; status = "weighed"; evaluation.max = 45 |
+| 10 | select A for retention and B for cost, and say why | `PUT /api/v1/projects/{proj}/tradeoffs/{to}` `{"options": [{"id": "a", "name": "Extend the current system", "scores": {"keep": 5, "cost": 3}, "pros": ["Approved by Legal"], "selected": true, "taken_for": ["keep"], "part": "its retention rules"}, {"id": "b", "name": "Cloud document store", "scores": {"keep": 4, "cost": 4}, "cons": ["New skills"], "selected": true, "taken_for": ["cost"]}, {"id": "c", "name": "The platform's own storage", "scores": {"keep": 3, "cost": 5}, "links": [{"kind": "question", "ref": "{kq}", "effect": "satisfies"}]}], "why": "self_test_<run>_as144 B is cheapest; A's rules are kept"}` | architect | 200 |  |
+| 11 | what the selection meets: both criteria, 41 of 45; the key question not met | `GET /api/v1/projects/{proj}/tradeoffs/{to}` | architect | 200 | status = "decided"; evaluation.selection.score = 41; evaluation.selection.criteria_counts.met = 2; evaluation.selection.item_counts.not met = 1 |
+| 12 | the comparison as Excel | `GET /api/v1/projects/{proj}/tradeoffs/{to}/export` | architect | 200 | holds "PK" |
+| 13 | send it for sign-off | `POST /api/v1/projects/{proj}/tradeoffs/{to}/signoff` `{"action": "send", "note": "self_test_<run>_as144 please"}` | architect | 200 | holds "TO-001"; holds "2 of 2" |
+| 14 | waiting, its decision record in the Governance log | `GET /api/v1/projects/{proj}/tradeoffs/{to}` | architect | 200 | status = "waiting"; signoff.quorum = 2 |
+| 15 | the Governance log holds it as an Architecture Decision Record | `GET /api/v1/projects/{proj}/governance` | architect | 200 | holds "self_test_<run>_as144 where should claim documents live"; an item with kind = "Architecture Decision Record", approval = "Waiting for approval" |
+| 16 | the Stakeholder is asked, in their notifications | `GET /api/v1/me/notifications` | report-viewer | 200 | holds "self_test_<run>_as144 where should claim documents live" |
+| 17 | the Committer, not a sign-off person, signs off | `POST /api/v1/projects/{proj}/tradeoffs/{to}/signoff` `{"action": "approve"}` | committer | 403 | says "not one of its sign-off people" |
+| 18 | the Stakeholder signs off: one of the two | `POST /api/v1/projects/{proj}/tradeoffs/{to}/signoff` `{"action": "approve", "comment": "self_test_<run>_as144 fine"}` | report-viewer | 200 | holds "1 of the 2" |
+| 19 | the Architect signs off | `POST /api/v1/projects/{proj}/tradeoffs/{to}/signoff` `{"action": "approve", "comment": "self_test_<run>_as144 agreed"}` | architect | 200 | holds "is approved" |
+| 20 | signed off and locked | `GET /api/v1/projects/{proj}/tradeoffs/{to}` | architect | 200 | status = "signed_off"; locked = true |
+| 21 | the decision record is Approved | `GET /api/v1/projects/{proj}/governance` | architect | 200 | an item with kind = "Architecture Decision Record", approval = "Approved" |
+| 22 | change it after sign-off | `PUT /api/v1/projects/{proj}/tradeoffs/{to}` `{"notes": "self_test_<run>_as144 later"}` | architect | 409 | says "it is locked" |
+| 23 | remove it after sign-off | `DELETE /api/v1/projects/{proj}/tradeoffs/{to}` | architect | 409 | says "it is kept" |
+| 24 | the list shows it signed off | `GET /api/v1/projects/{proj}/tradeoffs` | architect | 200 | an item with ref = "TO-001", status = "signed_off" |
+
+## AS-145 Project › Architecture › Trade-offs: wrong scores, links outside the project, the Stakeholder and a sign-off out of turn are refused; nothing changes (negative)
+
+What can be abused (D1263): a weight or score outside 1 to 5; a link to a principle or a requirement the project does not have (so no name outside it is read); an option scored on a criterion the trade-off does not have; a phase that is not one; sending with nothing selected; an action that is not one; approving when nothing waits; the Stakeholder making or changing one. Each refused with words a person reads, and the trade-off reads back unchanged.
+
+| # | Step | Call | As | Passes on | Checks |
+|---|---|---|---|---|---|
+| 1 | the Stakeholder makes a trade-off | `POST /api/v1/projects/{project}/tradeoffs` `{"question": "self_test_<run>_as145 never"}` | report-viewer | refused (401, 403, 404) |  |
+| 2 | none was made | `GET /api/v1/projects/{project}/tradeoffs` | architect | 200 | does not hold "self_test_<run>_as145 never" |
+| 3 | no question | `POST /api/v1/projects/{project}/tradeoffs` `{"question": " "}` | architect | 400 | says "Write the architecture question" |
+| 4 | the Architect makes one | `POST /api/v1/projects/{project}/tradeoffs` `{"question": "self_test_<run>_as145 single cloud or two?"}` | architect | 200, 201 | keeps {to} |
+| 5 | one criterion | `PUT /api/v1/projects/{project}/tradeoffs/{to}` `{"criteria": [{"id": "rto", "name": "self_test_<run>_as145 back in 4 hours", "weight": 5}]}` | architect | 200 |  |
+| 6 | read it as it is | `GET /api/v1/projects/{project}/tradeoffs/{to}` | architect | 200 | keeps {before} |
+| 7 | a weight of 7 | `PUT /api/v1/projects/{project}/tradeoffs/{to}` `{"criteria": [{"name": "x", "weight": 7}]}` | architect | 400 | says "from 1 to 5" |
+| 8 | a principle the project does not have | `PUT /api/v1/projects/{project}/tradeoffs/{to}` `{"criteria": [{"name": "x", "sources": [{"kind": "principle", "ref": "999999999"}]}]}` | architect | 400 | says "No such principle in this project" |
+| 9 | a requirement outside the project | `PUT /api/v1/projects/{project}/tradeoffs/{to}` `{"criteria": [{"name": "x", "sources": [{"kind": "requirement", "ref": "00000000-0000-0000-0000-000000000000"}]}]}` | architect | 400 | says "No such requirement in this project" |
+| 10 | an option scored on a criterion it does not have | `PUT /api/v1/projects/{project}/tradeoffs/{to}` `{"options": [{"name": "One cloud", "scores": {"nope": 3}}]}` | architect | 400 | says "does not have" |
+| 11 | a score of 0 | `PUT /api/v1/projects/{project}/tradeoffs/{to}` `{"options": [{"name": "One cloud", "scores": {"rto": 0}}]}` | architect | 400 | says "from 1 to 5" |
+| 12 | a phase that is not one | `PUT /api/v1/projects/{project}/tradeoffs/{to}` `{"phase": "Z"}` | architect | 400 | says "The ADM phase is one of" |
+| 13 | send it with nothing selected | `POST /api/v1/projects/{project}/tradeoffs/{to}/signoff` `{"action": "send"}` | architect | 400 | says "select what is chosen first" |
+| 14 | an action that is not one | `POST /api/v1/projects/{project}/tradeoffs/{to}/signoff` `{"action": "bribe"}` | architect | 400 | says "send, approve, reject or record" |
+| 15 | approve when nothing waits | `POST /api/v1/projects/{project}/tradeoffs/{to}/signoff` `{"action": "approve"}` | architect | 409 | says "not waiting for sign-off" |
+| 16 | the Stakeholder changes it | `PUT /api/v1/projects/{project}/tradeoffs/{to}` `{"notes": "self_test_<run>_as145 never"}` | report-viewer | refused (401, 403, 404) |  |
+| 17 | it reads back unchanged | `GET /api/v1/projects/{project}/tradeoffs/{to}` | architect | 200 | does not hold "self_test_<run>_as145 never"; the same as {before} |
+| 18 | no such trade-off | `GET /api/v1/projects/{project}/tradeoffs/00000000-0000-0000-0000-000000000000` | architect | 404 |  |
+| 19 | clean-up: remove it | `DELETE /api/v1/projects/{project}/tradeoffs/{to}` | architect | 200, 204 | holds "removed" |
+| 20 | clean-up: the list no longer holds it | `GET /api/v1/projects/{project}/tradeoffs` | architect | 200 | does not hold "self_test_<run>_as145 single cloud or two?" |
+
+## AS-146 Models › Download, Upload › XML: a model as EA Explorer's XML and as ArchiMate 4, another tool's file read, a custom format added, used both ways and removed (positive)
+
+Release 19.8 (D1255): the formats list the two built in; the run model downloads as EA Explorer's own XML (eax-model/1) and as the ArchiMate 4 exchange draft; a model of another tool in the draft is read (its elements and relationship); the Model Admin adds a custom format (an XSD and two XSLTs under the self-test's namespace), the model downloads in it, a file in it is read back by its namespace, its files read, and it is removed.
+
+| # | Step | Call | As | Passes on | Checks |
+|---|---|---|---|---|---|
+| 1 | the XML formats, the built-in two | `GET /api/v1/exchange-formats` | architect | 200 | holds ""eax""; holds ""archimate4-draft"" |
+| 2 | the model as EA Explorer's own XML | `GET /api/v1/models/{model}/package?format=xml&xml_format=eax` | architect | 200 | holds "urn:eaexplorer:model:1"; holds "<entities" |
+| 3 | the model as the ArchiMate 4 exchange draft | `GET /api/v1/models/{model}/package?format=xml&xml_format=archimate4-draft` | architect | 200 | holds "urn:archimate4-exchange:draft-1" |
+| 4 | another tool's ArchiMate 4 file is read | `POST /api/v1/packages/analyse?wait=true` (uploads xml/archimate4-model.xml) | architect | 200, 201 | holds "Self-test data model from another tool" |
+| 5 | a custom format left by a run that stopped is removed first | `DELETE /api/v1/exchange-formats/selftest-acme` | model-admin | 200, 204, 404 |  |
+| 6 | the Model Admin adds a custom format | `POST /api/v1/exchange-formats` | model-admin | 200, 201 | holds "urn:eax-selftest:acme-cmdb:1" |
+| 7 | it is listed, not built in | `GET /api/v1/exchange-formats` | architect | 200 | an item with code = "selftest-acme", builtin = false |
+| 8 | its XSD and XSLTs read back | `GET /api/v1/exchange-formats/selftest-acme` | architect | 200 | holds "targetNamespace"; holds "xsl:stylesheet" |
+| 9 | the model downloads in it | `GET /api/v1/models/{model}/package?format=xml&xml_format=selftest-acme` | architect | 200 | holds "urn:eax-selftest:acme-cmdb:1" |
+| 10 | a file in it is read, known by its namespace | `POST /api/v1/packages/analyse?wait=true` (uploads xml/acme-cmdb-model.xml) | architect | 200, 201 | holds "Self-test data CRM" |
+| 11 | clean-up: remove the custom format | `DELETE /api/v1/exchange-formats/selftest-acme` | model-admin | 200, 204, 404 |  |
+| 12 | clean-up: the formats no longer list it | `GET /api/v1/exchange-formats` | architect | 200 | does not hold "selftest-acme" |
+
+## AS-147 Models › Download, Upload › XML: a DOCTYPE, a format nobody has, a format added by someone who may not, a code or namespace taken, a built-in format removed: each refused (negative)
+
+What can be abused (D1255): an uploaded file with a DOCTYPE and entities (a billion laughs and a file entity: refused before it is read); a Report Viewer adding a format (only a Model Admin of any model or a Super Admin); a custom format taking a built-in code; a code that is not one; a built-in format removed; a format that does not exist asked for. The formats read back unchanged.
+
+| # | Step | Call | As | Passes on | Checks |
+|---|---|---|---|---|---|
+| 1 | a file with a DOCTYPE and entities | `POST /api/v1/packages/analyse?wait=true` (uploads xml/doctype-entities.xml) | architect | 400 | says "DOCTYPE or entities" |
+| 2 | a format nobody has | `GET /api/v1/models/{model}/package?format=xml&xml_format=nope-self_test_<run>_as147` | architect | 404 | says "There is no XML format" |
+| 3 | the files of a format nobody has | `GET /api/v1/exchange-formats/nope-self_test_<run>_as147` | architect | 404 |  |
+| 4 | a Report Viewer adds a format | `POST /api/v1/exchange-formats` | report-viewer | 403 | says "Only a Model Admin" |
+| 5 | a custom format with a built-in code | `POST /api/v1/exchange-formats` | model-admin | 409 | says "already a format" |
+| 6 | a code that is not one | `POST /api/v1/exchange-formats` | model-admin | 400 | says "small letters, digits or dashes" |
+| 7 | an XSD missing | `POST /api/v1/exchange-formats` | model-admin | 400 | says "is missing" |
+| 8 | remove a built-in format | `DELETE /api/v1/exchange-formats/archimate4-draft` | model-admin | 409 | says "comes with EA Explorer" |
+| 9 | the formats read back unchanged | `GET /api/v1/exchange-formats` | architect | 200 | holds ""eax""; holds ""archimate4-draft""; does not hold "selftest-never"; does not hold "self_test_<run>_as147 never" |
+
+## AS-148 Model › KPIs on known data: the KPIs count what is there: entities, by type, and the orphans (positive)
+
+Seven entities committed: three applications, two nodes, a capability with a child capability; one Association between two applications. The KPIs now: 7 entities; by type Application Component 3, then Capability 2 and Node 2 (most first, then by name); orphans 3 (the third application and both nodes: no relationship, no parent, no children; a capability with a child, and the child, are not orphans).
+
+| # | Step | Call | As | Passes on | Checks |
+|---|---|---|---|---|---|
+| 1 | the New model dialog lists the root metamodels: the ArchiMate 4 one | `GET /api/v1/models` | super-admin | 200 | keeps {root} |
+| 2 | make a model from it, its metamodel only | `POST /api/v1/models` `{"kind": "project", "name": "self_test_<run>_as148_model", "source": "{root}", "copy": "metamodel", "icon": "building", "wait": true, "description": "made by an API scenario"}` | super-admin | 200, 201 | keeps {own} (recorded as the run's test data) |
+| 3 | open it: the model page reads it | `GET /api/v1/models/{own}` | super-admin | 200 | holds "self_test_<run>_as148_model" |
+| 4 | an application | `POST /api/v1/models/{own}/content/entities` `{"entity_type": "ApplicationComponent", "name": "self_test_<run>_as148 portal"}` | super-admin | 200, 201 | keeps {a1} |
+| 5 | a second application | `POST /api/v1/models/{own}/content/entities` `{"entity_type": "ApplicationComponent", "name": "self_test_<run>_as148 ledger"}` | super-admin | 200, 201 | keeps {a2} |
+| 6 | a third application, on its own | `POST /api/v1/models/{own}/content/entities` `{"entity_type": "ApplicationComponent", "name": "self_test_<run>_as148 archive"}` | super-admin | 200, 201 | keeps {a3} |
+| 7 | a node | `POST /api/v1/models/{own}/content/entities` `{"entity_type": "Node", "name": "self_test_<run>_as148 server one"}` | super-admin | 200, 201 | keeps {n1} |
+| 8 | a second node | `POST /api/v1/models/{own}/content/entities` `{"entity_type": "Node", "name": "self_test_<run>_as148 server two"}` | super-admin | 200, 201 | keeps {n2} |
+| 9 | a capability | `POST /api/v1/models/{own}/content/entities` `{"entity_type": "Capability", "name": "self_test_<run>_as148 claims"}` | super-admin | 200, 201 | keeps {c1} |
+| 10 | its child capability | `POST /api/v1/models/{own}/content/entities` `{"entity_type": "Capability", "name": "self_test_<run>_as148 claims intake", "parent": "{c1}"}` | super-admin | 200, 201 | keeps {c2} |
+| 11 | relate the first two applications | `POST /api/v1/models/{own}/content/relationships` `{"relationship_type": "Association", "source": "{a1}", "target": "{a2}"}` | super-admin | 200, 201 |  |
+| 12 | commit it (the known content) | `POST /api/v1/models/{own}/changes/commit` `{"message": "self_test_<run>_as148 the known content"}` | super-admin | 200, 201 |  |
+| 13 | the KPIs: 7 entities | `GET /api/v1/models/{own}/kpis` | super-admin | 200 | kpis.0.code = "entities"; kpis.0.dimensions.0.now = 7 |
+| 14 | by type: Application Component 3 first, then Capability 2 and Node 2 | `GET /api/v1/models/{own}/kpis` | super-admin | 200 | kpis.1.code = "entities_by_type"; kpis.1.dimensions.0.dimension = "Application Component"; kpis.1.dimensions.0.now = 3; kpis.1.dimensions.1.dimension = "Capability"; kpis.1.dimensions.1.now = 2; kpis.1.dimensions.2.dimension = "Node"; kpis.1.dimensions.2.now = 2 |
+| 15 | orphans: 3 | `GET /api/v1/models/{own}/kpis` | super-admin | 200 | kpis.6.code = "orphans"; kpis.6.dimensions.0.now = 3 |
+| 16 | clean-up: commit what is pending (none may be left before a delete) | `POST /api/v1/models/{own}/changes/commit` `{"message": "self_test_<run>_as148 done"}` | super-admin | 200, 201, 409 |  |
+| 17 | clean-up: delete the model, its name typed to confirm | `DELETE /api/v1/models/{own}?confirm=self_test_<run>_as148_model` | super-admin | 200, 204 |  |
+| 18 | clean-up: the model is gone | `GET /api/v1/models/{own}` | super-admin | 404 |  |
+
+## AS-149 Model › KPIs on known data: applications grouped by TIME and by lifecycle, an empty value as Not set (positive)
+
+Four applications: Invest and Production, Invest and Production, Tolerate and Retired, and one with neither. Applications by TIME: Invest 2, then Not set 1 and Tolerate 1 (most first, then by name); by lifecycle: Production 2, then Not set 1 and Retired 1.
+
+| # | Step | Call | As | Passes on | Checks |
+|---|---|---|---|---|---|
+| 1 | the New model dialog lists the root metamodels: the ArchiMate 4 one | `GET /api/v1/models` | super-admin | 200 | keeps {root} |
+| 2 | make a model from it, its metamodel only | `POST /api/v1/models` `{"kind": "project", "name": "self_test_<run>_as149_model", "source": "{root}", "copy": "metamodel", "icon": "building", "wait": true, "description": "made by an API scenario"}` | super-admin | 200, 201 | keeps {own} (recorded as the run's test data) |
+| 3 | open it: the model page reads it | `GET /api/v1/models/{own}` | super-admin | 200 | holds "self_test_<run>_as149_model" |
+| 4 | an application: Invest, Production | `POST /api/v1/models/{own}/content/entities` `{"entity_type": "ApplicationComponent", "name": "self_test_<run>_as149 portal", "values": {"TimeClassification": "Invest", "Lifecycle": "Production"}}` | super-admin | 200, 201 | keeps {a1} |
+| 5 | a second: Invest, Production | `POST /api/v1/models/{own}/content/entities` `{"entity_type": "ApplicationComponent", "name": "self_test_<run>_as149 ledger", "values": {"TimeClassification": "Invest", "Lifecycle": "Production"}}` | super-admin | 200, 201 | keeps {a2} |
+| 6 | a third: Tolerate, Retired | `POST /api/v1/models/{own}/content/entities` `{"entity_type": "ApplicationComponent", "name": "self_test_<run>_as149 archive", "values": {"TimeClassification": "Tolerate", "Lifecycle": "Retired"}}` | super-admin | 200, 201 | keeps {a3} |
+| 7 | a fourth with neither | `POST /api/v1/models/{own}/content/entities` `{"entity_type": "ApplicationComponent", "name": "self_test_<run>_as149 new idea"}` | super-admin | 200, 201 | keeps {a4} |
+| 8 | commit it (the known content) | `POST /api/v1/models/{own}/changes/commit` `{"message": "self_test_<run>_as149 the known content"}` | super-admin | 200, 201 |  |
+| 9 | by TIME: Invest 2, Not set 1, Tolerate 1 | `GET /api/v1/models/{own}/kpis` | super-admin | 200 | kpis.2.code = "applications_by_time"; kpis.2.dimensions.0.dimension = "Invest"; kpis.2.dimensions.0.now = 2; kpis.2.dimensions.1.dimension = "Not set"; kpis.2.dimensions.1.now = 1; kpis.2.dimensions.2.dimension = "Tolerate"; kpis.2.dimensions.2.now = 1 |
+| 10 | by lifecycle: Production 2, Not set 1, Retired 1 | `GET /api/v1/models/{own}/kpis` | super-admin | 200 | kpis.3.code = "applications_by_lifecycle"; kpis.3.dimensions.0.dimension = "Production"; kpis.3.dimensions.0.now = 2; kpis.3.dimensions.1.dimension = "Not set"; kpis.3.dimensions.1.now = 1; kpis.3.dimensions.2.dimension = "Retired"; kpis.3.dimensions.2.now = 1 |
+| 11 | clean-up: commit what is pending (none may be left before a delete) | `POST /api/v1/models/{own}/changes/commit` `{"message": "self_test_<run>_as149 done"}` | super-admin | 200, 201, 409 |  |
+| 12 | clean-up: delete the model, its name typed to confirm | `DELETE /api/v1/models/{own}?confirm=self_test_<run>_as149_model` | super-admin | 200, 204 |  |
+| 13 | clean-up: the model is gone | `GET /api/v1/models/{own}` | super-admin | 404 |  |
+
+## AS-150 Model › KPIs on known data: the annual cost added up, and technology past or near its end of life (positive)
+
+Annual costs of 1000 and 2500.5 (applications) and 300 (a node): total 3800.5. Three nodes retiring in 2020 (past), in ten days (within twelve months) and in 2099 (neither); an application retiring in 2020 is not technology and is not counted: past end of life 1, reaching it within twelve months 1.
+
+| # | Step | Call | As | Passes on | Checks |
+|---|---|---|---|---|---|
+| 1 | the New model dialog lists the root metamodels: the ArchiMate 4 one | `GET /api/v1/models` | super-admin | 200 | keeps {root} |
+| 2 | make a model from it, its metamodel only | `POST /api/v1/models` `{"kind": "project", "name": "self_test_<run>_as150_model", "source": "{root}", "copy": "metamodel", "icon": "building", "wait": true, "description": "made by an API scenario"}` | super-admin | 200, 201 | keeps {own} (recorded as the run's test data) |
+| 3 | open it: the model page reads it | `GET /api/v1/models/{own}` | super-admin | 200 | holds "self_test_<run>_as150_model" |
+| 4 | an application costing 1000 | `POST /api/v1/models/{own}/content/entities` `{"entity_type": "ApplicationComponent", "name": "self_test_<run>_as150 portal", "values": {"AnnualCost": 1000}}` | super-admin | 200, 201 | keeps {a1} |
+| 5 | an application costing 2500.5, retired in 2020 | `POST /api/v1/models/{own}/content/entities` `{"entity_type": "ApplicationComponent", "name": "self_test_<run>_as150 ledger", "values": {"AnnualCost": 2500.5, "RetirementDate": "2020-01-01"}}` | super-admin | 200, 201 | keeps {a2} |
+| 6 | a node costing 300, retired in 2020 | `POST /api/v1/models/{own}/content/entities` `{"entity_type": "Node", "name": "self_test_<run>_as150 old server", "values": {"AnnualCost": 300, "RetirementDate": "2020-01-01"}}` | super-admin | 200, 201 | keeps {n1} |
+| 7 | a node retiring in ten days | `POST /api/v1/models/{own}/content/entities` `{"entity_type": "Node", "name": "self_test_<run>_as150 ageing server", "values": {"RetirementDate": "<today + 10 days>"}}` | super-admin | 200, 201 | keeps {n2} |
+| 8 | a node retiring in 2099 | `POST /api/v1/models/{own}/content/entities` `{"entity_type": "Node", "name": "self_test_<run>_as150 new server", "values": {"RetirementDate": "2099-01-01"}}` | super-admin | 200, 201 | keeps {n3} |
+| 9 | commit it (the known content) | `POST /api/v1/models/{own}/changes/commit` `{"message": "self_test_<run>_as150 the known content"}` | super-admin | 200, 201 |  |
+| 10 | total annual cost 3800.5 | `GET /api/v1/models/{own}/kpis` | super-admin | 200 | kpis.4.code = "total_cost"; kpis.4.dimensions.0.now = 3800.5 |
+| 11 | technology past end of life 1 | `GET /api/v1/models/{own}/kpis` | super-admin | 200 | kpis.7.code = "eol_technology"; kpis.7.dimensions.0.now = 1 |
+| 12 | technology reaching it within twelve months 1 | `GET /api/v1/models/{own}/kpis` | super-admin | 200 | kpis.8.code = "eol_technology_soon"; kpis.8.dimensions.0.now = 1 |
+| 13 | the data quality score is empty: never measured | `GET /api/v1/models/{own}/kpis` | super-admin | 200 | kpis.5.code = "quality_score"; kpis.5.dimensions.0.now = null |
+| 14 | clean-up: commit what is pending (none may be left before a delete) | `POST /api/v1/models/{own}/changes/commit` `{"message": "self_test_<run>_as150 done"}` | super-admin | 200, 201, 409 |  |
+| 15 | clean-up: delete the model, its name typed to confirm | `DELETE /api/v1/models/{own}?confirm=self_test_<run>_as150_model` | super-admin | 200, 204 |  |
+| 16 | clean-up: the model is gone | `GET /api/v1/models/{own}` | super-admin | 404 |  |
+
+## AS-151 Model › KPIs on known data: a Model Admin's own KPIs: a count with a filter and a sum with a filter (positive)
+
+Three applications: Production and Invest costing 1000, Production and Invest costing 2500.5, Retired and Tolerate costing 300. Own KPIs (by name, after the nine standard ones): a count of applications in Production 2; the annual cost of those to Invest in 3500.5; a count of those costing more than 900 2.
+
+| # | Step | Call | As | Passes on | Checks |
+|---|---|---|---|---|---|
+| 1 | the New model dialog lists the root metamodels: the ArchiMate 4 one | `GET /api/v1/models` | super-admin | 200 | keeps {root} |
+| 2 | make a model from it, its metamodel only | `POST /api/v1/models` `{"kind": "project", "name": "self_test_<run>_as151_model", "source": "{root}", "copy": "metamodel", "icon": "building", "wait": true, "description": "made by an API scenario"}` | super-admin | 200, 201 | keeps {own} (recorded as the run's test data) |
+| 3 | open it: the model page reads it | `GET /api/v1/models/{own}` | super-admin | 200 | holds "self_test_<run>_as151_model" |
+| 4 | an application | `POST /api/v1/models/{own}/content/entities` `{"entity_type": "ApplicationComponent", "name": "self_test_<run>_as151 portal", "values": {"Lifecycle": "Production", "TimeClassification": "Invest", "AnnualCost": 1000}}` | super-admin | 200, 201 | keeps {a1} |
+| 5 | a second application | `POST /api/v1/models/{own}/content/entities` `{"entity_type": "ApplicationComponent", "name": "self_test_<run>_as151 ledger", "values": {"Lifecycle": "Production", "TimeClassification": "Invest", "AnnualCost": 2500.5}}` | super-admin | 200, 201 | keeps {a2} |
+| 6 | a third application | `POST /api/v1/models/{own}/content/entities` `{"entity_type": "ApplicationComponent", "name": "self_test_<run>_as151 archive", "values": {"Lifecycle": "Retired", "TimeClassification": "Tolerate", "AnnualCost": 300}}` | super-admin | 200, 201 | keeps {a3} |
+| 7 | commit it (the known content) | `POST /api/v1/models/{own}/changes/commit` `{"message": "self_test_<run>_as151 the known content"}` | super-admin | 200, 201 |  |
+| 8 | a KPI: applications in Production | `POST /api/v1/models/{own}/kpis/definitions` `{"name": "self_test_<run>_as151 a in production", "kind": "count", "entity_type_code": "ApplicationComponent", "filter_attribute": "Lifecycle", "filter_op": "equals", "filter_value": "Production"}` | super-admin | 200, 201 | keeps {k1} |
+| 9 | a KPI: the cost of those to Invest in | `POST /api/v1/models/{own}/kpis/definitions` `{"name": "self_test_<run>_as151 b invest cost", "kind": "sum", "entity_type_code": "ApplicationComponent", "attribute_code": "AnnualCost", "filter_attribute": "TimeClassification", "filter_op": "equals", "filter_value": "Invest"}` | super-admin | 200, 201 | keeps {k2} |
+| 10 | a KPI: those costing more than 900 | `POST /api/v1/models/{own}/kpis/definitions` `{"name": "self_test_<run>_as151 c dear", "kind": "count", "entity_type_code": "ApplicationComponent", "filter_attribute": "AnnualCost", "filter_op": "more-than", "filter_value": "900"}` | super-admin | 200, 201 | keeps {k3} |
+| 11 | in Production 2, Invest cost 3500.5, dear 2 | `GET /api/v1/models/{own}/kpis` | super-admin | 200 | kpis.9.name = "self_test_<run>_as151 a in production"; kpis.9.dimensions.0.now = 2; kpis.10.name = "self_test_<run>_as151 b invest cost"; kpis.10.dimensions.0.now = 3500.5; kpis.11.name = "self_test_<run>_as151 c dear"; kpis.11.dimensions.0.now = 2 |
+| 12 | clean-up: stop keeping the first | `POST /api/v1/models/{own}/kpis/definitions/{k1}/delete` | super-admin | 200 |  |
+| 13 | clean-up: stop keeping the second | `POST /api/v1/models/{own}/kpis/definitions/{k2}/delete` | super-admin | 200 |  |
+| 14 | clean-up: stop keeping the third | `POST /api/v1/models/{own}/kpis/definitions/{k3}/delete` | super-admin | 200 |  |
+| 15 | clean-up: commit what is pending (none may be left before a delete) | `POST /api/v1/models/{own}/changes/commit` `{"message": "self_test_<run>_as151 done"}` | super-admin | 200, 201, 409 |  |
+| 16 | clean-up: delete the model, its name typed to confirm | `DELETE /api/v1/models/{own}?confirm=self_test_<run>_as151_model` | super-admin | 200, 204 |  |
+| 17 | clean-up: the model is gone | `GET /api/v1/models/{own}` | super-admin | 404 |  |
+
+## AS-152 Model › KPIs on known data: an own KPI that cannot be worked out is refused: nothing kept (negative)
+
+Model › KPIs › Add: a sum over a text attribute, a filter on an attribute the type has not got, a filter with no value, a comparison that is not one, and someone with no role on the model.
+
+| # | Step | Call | As | Passes on | Checks |
+|---|---|---|---|---|---|
+| 1 | the New model dialog lists the root metamodels: the ArchiMate 4 one | `GET /api/v1/models` | super-admin | 200 | keeps {root} |
+| 2 | make a model from it, its metamodel only | `POST /api/v1/models` `{"kind": "project", "name": "self_test_<run>_as152_model", "source": "{root}", "copy": "metamodel", "icon": "building", "wait": true, "description": "made by an API scenario"}` | super-admin | 200, 201 | keeps {own} (recorded as the run's test data) |
+| 3 | open it: the model page reads it | `GET /api/v1/models/{own}` | super-admin | 200 | holds "self_test_<run>_as152_model" |
+| 4 | an application | `POST /api/v1/models/{own}/content/entities` `{"entity_type": "ApplicationComponent", "name": "self_test_<run>_as152 portal"}` | super-admin | 200, 201 | keeps {a1} |
+| 5 | commit it (one application) | `POST /api/v1/models/{own}/changes/commit` `{"message": "self_test_<run>_as152 one application"}` | super-admin | 200, 201 |  |
+| 6 | a sum over a text attribute | `POST /api/v1/models/{own}/kpis/definitions` `{"name": "self_test_<run>_as152 never", "kind": "sum", "entity_type_code": "ApplicationComponent", "attribute_code": "Owner"}` | super-admin | 400 | says "A sum adds up a number attribute of Application Component" |
+| 7 | a filter on an attribute applications have not got | `POST /api/v1/models/{own}/kpis/definitions` `{"name": "self_test_<run>_as152 never", "kind": "count", "entity_type_code": "ApplicationComponent", "filter_attribute": "CapabilityLevel", "filter_op": "equals", "filter_value": "1"}` | super-admin | 400 | says "Choose the attribute of Application Component to filter on." |
+| 8 | a filter with no value | `POST /api/v1/models/{own}/kpis/definitions` `{"name": "self_test_<run>_as152 never", "kind": "count", "entity_type_code": "ApplicationComponent", "filter_attribute": "Lifecycle", "filter_op": "equals"}` | super-admin | 400 | says "Give the value the filter compares with." |
+| 9 | a comparison that is not one | `POST /api/v1/models/{own}/kpis/definitions` `{"name": "self_test_<run>_as152 never", "kind": "count", "entity_type_code": "ApplicationComponent", "filter_attribute": "Lifecycle", "filter_op": "about", "filter_value": "Production"}` | super-admin | 400 | says "Choose how the filter compares." |
+| 10 | someone with no role adds one | `POST /api/v1/models/{own}/kpis/definitions` `{"name": "self_test_<run>_as152 never", "kind": "count", "entity_type_code": "ApplicationComponent"}` | no-role | refused (401, 403, 404) |  |
+| 11 | the KPIs hold none of them | `GET /api/v1/models/{own}/kpis` | super-admin | 200 | does not hold "self_test_<run>_as152 never" |
+| 12 | clean-up: commit what is pending (none may be left before a delete) | `POST /api/v1/models/{own}/changes/commit` `{"message": "self_test_<run>_as152 done"}` | super-admin | 200, 201, 409 |  |
+| 13 | clean-up: delete the model, its name typed to confirm | `DELETE /api/v1/models/{own}?confirm=self_test_<run>_as152_model` | super-admin | 200, 204 |  |
+| 14 | clean-up: the model is gone | `GET /api/v1/models/{own}` | super-admin | 404 |  |
+
+## AS-153 Model › KPIs on known data: only committed content is counted, by the KPIs and by the reports (positive)
+
+One application committed: 1 entity, and the report designer's preview over Reports' own views counts 1. A second application saved but not committed: still 1 and 1 (the reports and the KPIs read committed content only). Once it is committed: 2 and 2.
+
+| # | Step | Call | As | Passes on | Checks |
+|---|---|---|---|---|---|
+| 1 | the New model dialog lists the root metamodels: the ArchiMate 4 one | `GET /api/v1/models` | super-admin | 200 | keeps {root} |
+| 2 | make a model from it, its metamodel only | `POST /api/v1/models` `{"kind": "project", "name": "self_test_<run>_as153_model", "source": "{root}", "copy": "metamodel", "icon": "building", "wait": true, "description": "made by an API scenario"}` | super-admin | 200, 201 | keeps {own} (recorded as the run's test data) |
+| 3 | open it: the model page reads it | `GET /api/v1/models/{own}` | super-admin | 200 | holds "self_test_<run>_as153_model" |
+| 4 | an application | `POST /api/v1/models/{own}/content/entities` `{"entity_type": "ApplicationComponent", "name": "self_test_<run>_as153 portal"}` | super-admin | 200, 201 | keeps {a1} |
+| 5 | commit it (the first) | `POST /api/v1/models/{own}/changes/commit` `{"message": "self_test_<run>_as153 the first"}` | super-admin | 200, 201 |  |
+| 6 | the designer offers applications | `GET /api/v1/models/{own}/report-designer` | super-admin | 200 | keeps {rdtype} |
+| 7 | the KPIs: 1 entity | `GET /api/v1/models/{own}/kpis` | super-admin | 200 | kpis.0.dimensions.0.now = 1 |
+| 8 | the preview counts 1 | `POST /api/v1/models/{own}/report-designs/preview` `{"spec": {"entity_type": "{rdtype}", "columns": ["name"]}}` | super-admin | 200 | count = 1 |
+| 9 | a second application, not committed | `POST /api/v1/models/{own}/content/entities` `{"entity_type": "ApplicationComponent", "name": "self_test_<run>_as153 ledger"}` | super-admin | 200, 201 | keeps {a2} |
+| 10 | the KPIs: still 1 | `GET /api/v1/models/{own}/kpis` | super-admin | 200 | kpis.0.dimensions.0.now = 1 |
+| 11 | the preview: still 1, without it | `POST /api/v1/models/{own}/report-designs/preview` `{"spec": {"entity_type": "{rdtype}", "columns": ["name"]}}` | super-admin | 200 | does not hold "self_test_<run>_as153 ledger"; count = 1 |
+| 12 | commit it (the second) | `POST /api/v1/models/{own}/changes/commit` `{"message": "self_test_<run>_as153 the second"}` | super-admin | 200, 201 |  |
+| 13 | the KPIs: 2 | `GET /api/v1/models/{own}/kpis` | super-admin | 200 | kpis.0.dimensions.0.now = 2 |
+| 14 | the preview: 2, with it | `POST /api/v1/models/{own}/report-designs/preview` `{"spec": {"entity_type": "{rdtype}", "columns": ["name"]}}` | super-admin | 200 | holds "self_test_<run>_as153 ledger"; count = 2 |
+| 15 | clean-up: commit what is pending (none may be left before a delete) | `POST /api/v1/models/{own}/changes/commit` `{"message": "self_test_<run>_as153 done"}` | super-admin | 200, 201, 409 |  |
+| 16 | clean-up: delete the model, its name typed to confirm | `DELETE /api/v1/models/{own}?confirm=self_test_<run>_as153_model` | super-admin | 200, 204 |  |
+| 17 | clean-up: the model is gone | `GET /api/v1/models/{own}` | super-admin | 404 |  |
+
+## AS-154 Model › Tree on known data: the tree counts each type's entities and lists them by name (positive)
+
+Three applications saved as c hub, a ledger, b portal, and one node. The tree's types: Application Component 3, Node 1, Capability 0. The applications' page: 3, by name (a ledger, b portal, c hub); filtered by 'hub': 1.
+
+| # | Step | Call | As | Passes on | Checks |
+|---|---|---|---|---|---|
+| 1 | the New model dialog lists the root metamodels: the ArchiMate 4 one | `GET /api/v1/models` | super-admin | 200 | keeps {root} |
+| 2 | make a model from it, its metamodel only | `POST /api/v1/models` `{"kind": "project", "name": "self_test_<run>_as154_model", "source": "{root}", "copy": "metamodel", "icon": "building", "wait": true, "description": "made by an API scenario"}` | super-admin | 200, 201 | keeps {own} (recorded as the run's test data) |
+| 3 | open it: the model page reads it | `GET /api/v1/models/{own}` | super-admin | 200 | holds "self_test_<run>_as154_model" |
+| 4 | an application | `POST /api/v1/models/{own}/content/entities` `{"entity_type": "ApplicationComponent", "name": "self_test_<run>_as154 c hub"}` | super-admin | 200, 201 | keeps {a1} |
+| 5 | a second application | `POST /api/v1/models/{own}/content/entities` `{"entity_type": "ApplicationComponent", "name": "self_test_<run>_as154 a ledger"}` | super-admin | 200, 201 | keeps {a2} |
+| 6 | a third application | `POST /api/v1/models/{own}/content/entities` `{"entity_type": "ApplicationComponent", "name": "self_test_<run>_as154 b portal"}` | super-admin | 200, 201 | keeps {a3} |
+| 7 | a node | `POST /api/v1/models/{own}/content/entities` `{"entity_type": "Node", "name": "self_test_<run>_as154 server"}` | super-admin | 200, 201 | keeps {n1} |
+| 8 | commit it (the known content) | `POST /api/v1/models/{own}/changes/commit` `{"message": "self_test_<run>_as154 the known content"}` | super-admin | 200, 201 |  |
+| 9 | the types: Application Component 3 | `GET /api/v1/models/{own}/tree/types` | super-admin | 200 | an item with code = "ApplicationComponent", entities = 3 |
+| 10 | the types: Node 1 | `GET /api/v1/models/{own}/tree/types` | super-admin | 200 | an item with code = "Node", entities = 1 |
+| 11 | the types: Capability 0 | `GET /api/v1/models/{own}/tree/types` | super-admin | 200 | an item with code = "Capability", entities = 0 |
+| 12 | the applications' page: 3, by name | `GET /api/v1/models/{own}/tree/types/ApplicationComponent` | super-admin | 200 | total = 3; entities.0.name = "self_test_<run>_as154 a ledger"; entities.1.name = "self_test_<run>_as154 b portal"; entities.2.name = "self_test_<run>_as154 c hub" |
+| 13 | filtered by 'hub': 1 | `GET /api/v1/models/{own}/tree/types/ApplicationComponent?q=hub` | super-admin | 200 | total = 1; entities.0.name = "self_test_<run>_as154 c hub" |
+| 14 | clean-up: commit what is pending (none may be left before a delete) | `POST /api/v1/models/{own}/changes/commit` `{"message": "self_test_<run>_as154 done"}` | super-admin | 200, 201, 409 |  |
+| 15 | clean-up: delete the model, its name typed to confirm | `DELETE /api/v1/models/{own}?confirm=self_test_<run>_as154_model` | super-admin | 200, 204 |  |
+| 16 | clean-up: the model is gone | `GET /api/v1/models/{own}` | super-admin | 404 |  |
+
+## AS-155 Model › Tree on known data: an entity in the tree: its description, what it is part of, its relationships both ways (positive)
+
+A capability with a child, and two applications, the first serving the second. The child shows its description and Part of its parent; the first application shows the second as a relationship out (serves), the second shows the first as one in.
+
+| # | Step | Call | As | Passes on | Checks |
+|---|---|---|---|---|---|
+| 1 | the New model dialog lists the root metamodels: the ArchiMate 4 one | `GET /api/v1/models` | super-admin | 200 | keeps {root} |
+| 2 | make a model from it, its metamodel only | `POST /api/v1/models` `{"kind": "project", "name": "self_test_<run>_as155_model", "source": "{root}", "copy": "metamodel", "icon": "building", "wait": true, "description": "made by an API scenario"}` | super-admin | 200, 201 | keeps {own} (recorded as the run's test data) |
+| 3 | open it: the model page reads it | `GET /api/v1/models/{own}` | super-admin | 200 | holds "self_test_<run>_as155_model" |
+| 4 | a capability | `POST /api/v1/models/{own}/content/entities` `{"entity_type": "Capability", "name": "self_test_<run>_as155 claims"}` | super-admin | 200, 201 | keeps {c1} |
+| 5 | its child, described | `POST /api/v1/models/{own}/content/entities` `{"entity_type": "Capability", "name": "self_test_<run>_as155 claims intake", "parent": "{c1}", "description": "self_test_<run>_as155 takes claims in"}` | super-admin | 200, 201 | keeps {c2} |
+| 6 | an application | `POST /api/v1/models/{own}/content/entities` `{"entity_type": "ApplicationComponent", "name": "self_test_<run>_as155 portal"}` | super-admin | 200, 201 | keeps {a1} |
+| 7 | a second application | `POST /api/v1/models/{own}/content/entities` `{"entity_type": "ApplicationComponent", "name": "self_test_<run>_as155 ledger"}` | super-admin | 200, 201 | keeps {a2} |
+| 8 | the first serves the second | `POST /api/v1/models/{own}/content/relationships` `{"relationship_type": "Serving", "source": "{a1}", "target": "{a2}"}` | super-admin | 200, 201 |  |
+| 9 | commit it (the known content) | `POST /api/v1/models/{own}/changes/commit` `{"message": "self_test_<run>_as155 the known content"}` | super-admin | 200, 201 |  |
+| 10 | the child: its description and what it is part of | `GET /api/v1/models/{own}/tree/entities/{c2}` | super-admin | 200 | holds "self_test_<run>_as155 takes claims in"; name = "self_test_<run>_as155 claims intake"; parent = "self_test_<run>_as155 claims"; an item with key = "Part of", value = "self_test_<run>_as155 claims" |
+| 11 | the first application: the second, out | `GET /api/v1/models/{own}/tree/entities/{a1}` | super-admin | 200 | relations.out.0.other = "self_test_<run>_as155 ledger" |
+| 12 | the second application: the first, in | `GET /api/v1/models/{own}/tree/entities/{a2}` | super-admin | 200 | relations.in.0.other = "self_test_<run>_as155 portal" |
+| 13 | clean-up: commit what is pending (none may be left before a delete) | `POST /api/v1/models/{own}/changes/commit` `{"message": "self_test_<run>_as155 done"}` | super-admin | 200, 201, 409 |  |
+| 14 | clean-up: delete the model, its name typed to confirm | `DELETE /api/v1/models/{own}?confirm=self_test_<run>_as155_model` | super-admin | 200, 204 |  |
+| 15 | clean-up: the model is gone | `GET /api/v1/models/{own}` | super-admin | 404 |  |
+
+## AS-156 Model › Views on known data: a view of applications and nodes, serving only: what it shows (positive)
+
+Two applications, a node and a capability; the node serves the first application; the applications are associated; the capability is associated with the first. A view of Application Component and Node with Serving only: 2 applications and 1 node, the capability left out, the one Serving relationship and no Association; coloured by Lifecycle.
+
+| # | Step | Call | As | Passes on | Checks |
+|---|---|---|---|---|---|
+| 1 | the New model dialog lists the root metamodels: the ArchiMate 4 one | `GET /api/v1/models` | super-admin | 200 | keeps {root} |
+| 2 | make a model from it, its metamodel only | `POST /api/v1/models` `{"kind": "project", "name": "self_test_<run>_as156_model", "source": "{root}", "copy": "metamodel", "icon": "building", "wait": true, "description": "made by an API scenario"}` | super-admin | 200, 201 | keeps {own} (recorded as the run's test data) |
+| 3 | open it: the model page reads it | `GET /api/v1/models/{own}` | super-admin | 200 | holds "self_test_<run>_as156_model" |
+| 4 | an application in Production | `POST /api/v1/models/{own}/content/entities` `{"entity_type": "ApplicationComponent", "name": "self_test_<run>_as156 portal", "values": {"Lifecycle": "Production"}}` | super-admin | 200, 201 | keeps {a1} |
+| 5 | a second application | `POST /api/v1/models/{own}/content/entities` `{"entity_type": "ApplicationComponent", "name": "self_test_<run>_as156 ledger"}` | super-admin | 200, 201 | keeps {a2} |
+| 6 | a node | `POST /api/v1/models/{own}/content/entities` `{"entity_type": "Node", "name": "self_test_<run>_as156 server"}` | super-admin | 200, 201 | keeps {n1} |
+| 7 | a capability (not in the view) | `POST /api/v1/models/{own}/content/entities` `{"entity_type": "Capability", "name": "self_test_<run>_as156 claims"}` | super-admin | 200, 201 | keeps {c1} |
+| 8 | the node serves the first application | `POST /api/v1/models/{own}/content/relationships` `{"relationship_type": "Serving", "source": "{n1}", "target": "{a1}"}` | super-admin | 200, 201 |  |
+| 9 | the two applications are associated | `POST /api/v1/models/{own}/content/relationships` `{"relationship_type": "Association", "source": "{a1}", "target": "{a2}"}` | super-admin | 200, 201 |  |
+| 10 | the capability is associated with the first application | `POST /api/v1/models/{own}/content/relationships` `{"relationship_type": "Association", "source": "{c1}", "target": "{a1}"}` | super-admin | 200, 201 |  |
+| 11 | commit it (the known content) | `POST /api/v1/models/{own}/changes/commit` `{"message": "self_test_<run>_as156 the known content"}` | super-admin | 200, 201 |  |
+| 12 | draw the view | `POST /api/v1/models/{own}/views/render` `{"name": "self_test_<run>_as156 view", "element_types": ["ApplicationComponent", "Node"], "relationship_types": ["Serving"], "heat_attribute": "Lifecycle"}` | super-admin | 200 | does not hold "self_test_<run>_as156 claims"; an item with code = "ApplicationComponent", count = 2 |
+| 13 | 1 node | `POST /api/v1/models/{own}/views/render` `{"name": "self_test_<run>_as156 view", "element_types": ["ApplicationComponent", "Node"], "relationship_types": ["Serving"], "heat_attribute": "Lifecycle"}` | super-admin | 200 | heat_attribute = "Lifecycle"; an item with code = "Node", count = 1 |
+| 14 | the Serving relationship only | `POST /api/v1/models/{own}/views/render` `{"name": "self_test_<run>_as156 view", "element_types": ["ApplicationComponent", "Node"], "relationship_types": ["Serving"], "heat_attribute": "Lifecycle"}` | super-admin | 200 | holds ""relationship_type_code": "Serving""; does not hold ""relationship_type_code": "Association"" |
+| 15 | clean-up: commit what is pending (none may be left before a delete) | `POST /api/v1/models/{own}/changes/commit` `{"message": "self_test_<run>_as156 done"}` | super-admin | 200, 201, 409 |  |
+| 16 | clean-up: delete the model, its name typed to confirm | `DELETE /api/v1/models/{own}?confirm=self_test_<run>_as156_model` | super-admin | 200, 204 |  |
+| 17 | clean-up: the model is gone | `GET /api/v1/models/{own}` | super-admin | 404 |  |
+
+## AS-157 Model › Views on known data: an organisation's own view counts the model's entities, and follows a change (positive)
+
+The same known content. A view of the organisation's own over Application Component and Node: the model's list of views counts 3 for it (applications and node present); opened on the model, 3 elements. Narrowed to Node: 1. Then deleted.
+
+| # | Step | Call | As | Passes on | Checks |
+|---|---|---|---|---|---|
+| 1 | the New model dialog lists the root metamodels: the ArchiMate 4 one | `GET /api/v1/models` | super-admin | 200 | keeps {root} |
+| 2 | make a model from it, its metamodel only | `POST /api/v1/models` `{"kind": "project", "name": "self_test_<run>_as157_model", "source": "{root}", "copy": "metamodel", "icon": "building", "wait": true, "description": "made by an API scenario"}` | super-admin | 200, 201 | keeps {own} (recorded as the run's test data) |
+| 3 | open it: the model page reads it | `GET /api/v1/models/{own}` | super-admin | 200 | holds "self_test_<run>_as157_model" |
+| 4 | an application in Production | `POST /api/v1/models/{own}/content/entities` `{"entity_type": "ApplicationComponent", "name": "self_test_<run>_as157 portal", "values": {"Lifecycle": "Production"}}` | super-admin | 200, 201 | keeps {a1} |
+| 5 | a second application | `POST /api/v1/models/{own}/content/entities` `{"entity_type": "ApplicationComponent", "name": "self_test_<run>_as157 ledger"}` | super-admin | 200, 201 | keeps {a2} |
+| 6 | a node | `POST /api/v1/models/{own}/content/entities` `{"entity_type": "Node", "name": "self_test_<run>_as157 server"}` | super-admin | 200, 201 | keeps {n1} |
+| 7 | a capability (not in the view) | `POST /api/v1/models/{own}/content/entities` `{"entity_type": "Capability", "name": "self_test_<run>_as157 claims"}` | super-admin | 200, 201 | keeps {c1} |
+| 8 | the node serves the first application | `POST /api/v1/models/{own}/content/relationships` `{"relationship_type": "Serving", "source": "{n1}", "target": "{a1}"}` | super-admin | 200, 201 |  |
+| 9 | the two applications are associated | `POST /api/v1/models/{own}/content/relationships` `{"relationship_type": "Association", "source": "{a1}", "target": "{a2}"}` | super-admin | 200, 201 |  |
+| 10 | the capability is associated with the first application | `POST /api/v1/models/{own}/content/relationships` `{"relationship_type": "Association", "source": "{c1}", "target": "{a1}"}` | super-admin | 200, 201 |  |
+| 11 | commit it (the known content) | `POST /api/v1/models/{own}/changes/commit` `{"message": "self_test_<run>_as157 the known content"}` | super-admin | 200, 201 |  |
+| 12 | add the view | `POST /api/v1/views` `{"code": "KD-<RUN>", "name": "self_test_<run>_as157 landscape", "element_types": ["ApplicationComponent", "Node"], "purpose": "batch 7"}` | super-admin | 200, 201 |  |
+| 13 | the model's views count 3 for it | `GET /api/v1/models/{own}/views` | super-admin | 200 | an item with code = "KD-<RUN>", entities = 3, types_present = ["ApplicationComponent", "Node"] |
+| 14 | opened on the model: the two types and the node's relationship | `GET /api/v1/models/{own}/views/KD-<RUN>` | super-admin | 200 | holds "self_test_<run>_as157 portal"; holds "self_test_<run>_as157 server"; an item with code = "ApplicationComponent", count = 2 |
+| 15 | narrow it to Node | `PUT /api/v1/views/KD-<RUN>` `{"code": "KD-<RUN>", "name": "self_test_<run>_as157 landscape", "element_types": ["Node"], "purpose": "batch 7"}` | super-admin | 200 |  |
+| 16 | the model's views count 1 for it | `GET /api/v1/models/{own}/views` | super-admin | 200 | an item with code = "KD-<RUN>", entities = 1, types_present = ["Node"] |
+| 17 | opened again: the node only | `GET /api/v1/models/{own}/views/KD-<RUN>` | super-admin | 200 | holds "self_test_<run>_as157 server"; does not hold "self_test_<run>_as157 portal" |
+| 18 | clean-up: delete the view | `DELETE /api/v1/views/KD-<RUN>` | super-admin | 200, 204, 404 |  |
+| 19 | clean-up: commit what is pending (none may be left before a delete) | `POST /api/v1/models/{own}/changes/commit` `{"message": "self_test_<run>_as157 done"}` | super-admin | 200, 201, 409 |  |
+| 20 | clean-up: delete the model, its name typed to confirm | `DELETE /api/v1/models/{own}?confirm=self_test_<run>_as157_model` | super-admin | 200, 204 |  |
+| 21 | clean-up: the model is gone | `GET /api/v1/models/{own}` | super-admin | 404 |  |
+
+## AS-158 Model › Views on known data: a built-in view changed or deleted, a view not there, a view of nothing: each refused (negative)
+
+A built-in view (VP-01) changed and deleted: refused, it is ArchiMate's; a model opened through a view that does not exist; a view drawn with no element types; a view code in the wrong form.
+
+| # | Step | Call | As | Passes on | Checks |
+|---|---|---|---|---|---|
+| 1 | the New model dialog lists the root metamodels: the ArchiMate 4 one | `GET /api/v1/models` | super-admin | 200 | keeps {root} |
+| 2 | make a model from it, its metamodel only | `POST /api/v1/models` `{"kind": "project", "name": "self_test_<run>_as158_model", "source": "{root}", "copy": "metamodel", "icon": "building", "wait": true, "description": "made by an API scenario"}` | super-admin | 200, 201 | keeps {own} (recorded as the run's test data) |
+| 3 | open it: the model page reads it | `GET /api/v1/models/{own}` | super-admin | 200 | holds "self_test_<run>_as158_model" |
+| 4 | change a built-in view | `PUT /api/v1/views/VP-01` `{"code": "KX-<RUN>", "name": "self_test_<run>_as158 never", "element_types": ["Node"]}` | super-admin | 403 | says "is a built-in view and cannot be changed" |
+| 5 | delete a built-in view | `DELETE /api/v1/views/VP-01` | super-admin | 403 | says "is a built-in view and cannot be deleted" |
+| 6 | open the model through a view that is not there | `GET /api/v1/models/{own}/views/ZZ-NOWHERE` | super-admin | 404 | says "No view" |
+| 7 | draw a view of nothing | `POST /api/v1/models/{own}/views/render` `{"name": "self_test_<run>_as158 never", "element_types": []}` | super-admin | 400 | says "The view shows no element types" |
+| 8 | a code in the wrong form | `POST /api/v1/views` `{"code": "lower-case", "name": "self_test_<run>_as158 never", "element_types": ["Node"]}` | super-admin | 400 | says "Give the view a code of 2 to 4 capital letters" |
+| 9 | VP-01 is still built in and as it was | `GET /api/v1/views/VP-01` | super-admin | 200 | does not hold "self_test_<run>_as158 never"; is_builtin = true |
+| 10 | clean-up: commit what is pending (none may be left before a delete) | `POST /api/v1/models/{own}/changes/commit` `{"message": "self_test_<run>_as158 done"}` | super-admin | 200, 201, 409 |  |
+| 11 | clean-up: delete the model, its name typed to confirm | `DELETE /api/v1/models/{own}?confirm=self_test_<run>_as158_model` | super-admin | 200, 204 |  |
+| 12 | clean-up: the model is gone | `GET /api/v1/models/{own}` | super-admin | 404 |  |
+
+## AS-159 Model › Heat map on known data: coloured by a pick list: the legend in the list's order, each entity its colour, a cleared value no longer coloured (positive)
+
+Lifecycle's six values (Plan to Retired) spread over the five colours low to high: Production the middle (90C2F0), Retired the highest (66BB6A). Three applications: Production, Retired, Production; the third's value cleared and committed: it is no longer coloured (a cleared value is not shown, as the views do).
+
+| # | Step | Call | As | Passes on | Checks |
+|---|---|---|---|---|---|
+| 1 | the New model dialog lists the root metamodels: the ArchiMate 4 one | `GET /api/v1/models` | super-admin | 200 | keeps {root} |
+| 2 | make a model from it, its metamodel only | `POST /api/v1/models` `{"kind": "project", "name": "self_test_<run>_as159_model", "source": "{root}", "copy": "metamodel", "icon": "building", "wait": true, "description": "made by an API scenario"}` | super-admin | 200, 201 | keeps {own} (recorded as the run's test data) |
+| 3 | open it: the model page reads it | `GET /api/v1/models/{own}` | super-admin | 200 | holds "self_test_<run>_as159_model" |
+| 4 | an application in Production | `POST /api/v1/models/{own}/content/entities` `{"entity_type": "ApplicationComponent", "name": "self_test_<run>_as159 portal", "values": {"Lifecycle": "Production"}}` | super-admin | 200, 201 | keeps {a1} |
+| 5 | an application Retired | `POST /api/v1/models/{own}/content/entities` `{"entity_type": "ApplicationComponent", "name": "self_test_<run>_as159 archive", "values": {"Lifecycle": "Retired"}}` | super-admin | 200, 201 | keeps {a2} |
+| 6 | a third in Production | `POST /api/v1/models/{own}/content/entities` `{"entity_type": "ApplicationComponent", "name": "self_test_<run>_as159 ledger", "values": {"Lifecycle": "Production"}}` | super-admin | 200, 201 | keeps {a3} |
+| 7 | commit it (the known content) | `POST /api/v1/models/{own}/changes/commit` `{"message": "self_test_<run>_as159 the known content"}` | super-admin | 200, 201 |  |
+| 8 | the legend in the list's order | `GET /api/v1/models/{own}/heat-map?attribute=Lifecycle` | super-admin | 200 | legend.0.label = "Plan"; legend.0.colour = "E57373"; legend.2.label = "Production"; legend.2.colour = "90C2F0"; legend.5.label = "Retired"; legend.5.colour = "66BB6A" |
+| 9 | each application its value and colour | `GET /api/v1/models/{own}/heat-map?attribute=Lifecycle` | super-admin | 200 | values.{a1} = "Production"; colours.{a1} = "90C2F0"; values.{a2} = "Retired"; colours.{a2} = "66BB6A"; values.{a3} = "Production" |
+| 10 | clear the third's lifecycle | `PATCH /api/v1/models/{own}/content/entities/{a3}` `{"values": {"Lifecycle": ""}}` | super-admin | 200 |  |
+| 11 | commit it (the third cleared) | `POST /api/v1/models/{own}/changes/commit` `{"message": "self_test_<run>_as159 the third cleared"}` | super-admin | 200, 201 |  |
+| 12 | the third is no longer coloured; the others are | `GET /api/v1/models/{own}/heat-map?attribute=Lifecycle` | super-admin | 200 | does not hold "{a3}"; values.{a1} = "Production"; values.{a2} = "Retired" |
+| 13 | clean-up: commit what is pending (none may be left before a delete) | `POST /api/v1/models/{own}/changes/commit` `{"message": "self_test_<run>_as159 done"}` | super-admin | 200, 201, 409 |  |
+| 14 | clean-up: delete the model, its name typed to confirm | `DELETE /api/v1/models/{own}?confirm=self_test_<run>_as159_model` | super-admin | 200, 204 |  |
+| 15 | clean-up: the model is gone | `GET /api/v1/models/{own}` | super-admin | 404 |  |
+
+## AS-160 Model › Heat map on known data: coloured by a number: given ranges, and five equal bands (positive)
+
+Annual costs 500, 1000 and 4000. Ranges 0 to 1000 and 1000 to 5000: 500 in the first (E57373), 1000 in the second (a range takes its start, not its end; F4A261), 4000 in the second (the last range takes its end too). With no ranges, five equal bands from 500 to 4000 (700 each): 500 and 1000 in the first, 4000 in the last (66BB6A).
+
+| # | Step | Call | As | Passes on | Checks |
+|---|---|---|---|---|---|
+| 1 | the New model dialog lists the root metamodels: the ArchiMate 4 one | `GET /api/v1/models` | super-admin | 200 | keeps {root} |
+| 2 | make a model from it, its metamodel only | `POST /api/v1/models` `{"kind": "project", "name": "self_test_<run>_as160_model", "source": "{root}", "copy": "metamodel", "icon": "building", "wait": true, "description": "made by an API scenario"}` | super-admin | 200, 201 | keeps {own} (recorded as the run's test data) |
+| 3 | open it: the model page reads it | `GET /api/v1/models/{own}` | super-admin | 200 | holds "self_test_<run>_as160_model" |
+| 4 | an application costing 500 | `POST /api/v1/models/{own}/content/entities` `{"entity_type": "ApplicationComponent", "name": "self_test_<run>_as160 portal", "values": {"AnnualCost": 500}}` | super-admin | 200, 201 | keeps {a1} |
+| 5 | one costing 1000 | `POST /api/v1/models/{own}/content/entities` `{"entity_type": "ApplicationComponent", "name": "self_test_<run>_as160 ledger", "values": {"AnnualCost": 1000}}` | super-admin | 200, 201 | keeps {a2} |
+| 6 | one costing 4000 | `POST /api/v1/models/{own}/content/entities` `{"entity_type": "ApplicationComponent", "name": "self_test_<run>_as160 hub", "values": {"AnnualCost": 4000}}` | super-admin | 200, 201 | keeps {a3} |
+| 7 | commit it (the known content) | `POST /api/v1/models/{own}/changes/commit` `{"message": "self_test_<run>_as160 the known content"}` | super-admin | 200, 201 |  |
+| 8 | two ranges | `GET /api/v1/models/{own}/heat-map?attribute=AnnualCost&ranges=0:1000,1000:5000` | super-admin | 200 | legend.0.label = "0 to 1,000"; legend.1.label = "1,000 to 5,000"; colours.{a1} = "E57373"; colours.{a2} = "F4A261"; colours.{a3} = "F4A261"; values.{a2} = 1000 |
+| 9 | five equal bands | `GET /api/v1/models/{own}/heat-map?attribute=AnnualCost` | super-admin | 200 | legend.0.from = 500; legend.4.to = 4000; colours.{a1} = "E57373"; colours.{a2} = "E57373"; colours.{a3} = "66BB6A" |
+| 10 | clean-up: commit what is pending (none may be left before a delete) | `POST /api/v1/models/{own}/changes/commit` `{"message": "self_test_<run>_as160 done"}` | super-admin | 200, 201, 409 |  |
+| 11 | clean-up: delete the model, its name typed to confirm | `DELETE /api/v1/models/{own}?confirm=self_test_<run>_as160_model` | super-admin | 200, 204 |  |
+| 12 | clean-up: the model is gone | `GET /api/v1/models/{own}` | super-admin | 404 |  |
+
+## AS-161 Model › Heat map on known data: a heat map by an attribute not there, by a date, or with ranges that are not ranges: refused (negative)
+
+The heat map asked for an attribute the model has not got, for Retirement Date (a date: a heat map colours by a pick list, text or a number), and with ranges written wrongly.
+
+| # | Step | Call | As | Passes on | Checks |
+|---|---|---|---|---|---|
+| 1 | the New model dialog lists the root metamodels: the ArchiMate 4 one | `GET /api/v1/models` | super-admin | 200 | keeps {root} |
+| 2 | make a model from it, its metamodel only | `POST /api/v1/models` `{"kind": "project", "name": "self_test_<run>_as161_model", "source": "{root}", "copy": "metamodel", "icon": "building", "wait": true, "description": "made by an API scenario"}` | super-admin | 200, 201 | keeps {own} (recorded as the run's test data) |
+| 3 | open it: the model page reads it | `GET /api/v1/models/{own}` | super-admin | 200 | holds "self_test_<run>_as161_model" |
+| 4 | an attribute the model has not got | `GET /api/v1/models/{own}/heat-map?attribute=NoSuchAttribute` | super-admin | 404 | says "No attribute" |
+| 5 | a date | `GET /api/v1/models/{own}/heat-map?attribute=RetirementDate` | super-admin | 400 | says "A heat map colours by a pick list, text or a number" |
+| 6 | ranges written wrongly | `GET /api/v1/models/{own}/heat-map?attribute=AnnualCost&ranges=low-high` | super-admin | 400 | says "ranges: from:to pairs" |
+| 7 | clean-up: commit what is pending (none may be left before a delete) | `POST /api/v1/models/{own}/changes/commit` `{"message": "self_test_<run>_as161 done"}` | super-admin | 200, 201, 409 |  |
+| 8 | clean-up: delete the model, its name typed to confirm | `DELETE /api/v1/models/{own}?confirm=self_test_<run>_as161_model` | super-admin | 200, 204 |  |
+| 9 | clean-up: the model is gone | `GET /api/v1/models/{own}` | super-admin | 404 |  |
+
+## AS-162 Model › Value stream map on known data: a value stream's stages in the order they flow, each with the capabilities that serve it (positive)
+
+A value stream with three stages, named so that their names sort against the flow (c apply, a check, b welcome) and joined by Flow apply to check to welcome; a capability serving the check. The map: the stages c apply, a check, b welcome, in that order; the capability under the second.
+
+| # | Step | Call | As | Passes on | Checks |
+|---|---|---|---|---|---|
+| 1 | the New model dialog lists the root metamodels: the ArchiMate 4 one | `GET /api/v1/models` | super-admin | 200 | keeps {root} |
+| 2 | make a model from it, its metamodel only | `POST /api/v1/models` `{"kind": "project", "name": "self_test_<run>_as162_model", "source": "{root}", "copy": "metamodel", "icon": "building", "wait": true, "description": "made by an API scenario"}` | super-admin | 200, 201 | keeps {own} (recorded as the run's test data) |
+| 3 | open it: the model page reads it | `GET /api/v1/models/{own}` | super-admin | 200 | holds "self_test_<run>_as162_model" |
+| 4 | a value stream | `POST /api/v1/models/{own}/content/entities` `{"entity_type": "ValueStream", "name": "self_test_<run>_as162 onboard"}` | super-admin | 200, 201 | keeps {vs} |
+| 5 | its first stage | `POST /api/v1/models/{own}/content/entities` `{"entity_type": "ValueStream", "name": "self_test_<run>_as162 onboard: c apply", "parent": "{vs}"}` | super-admin | 200, 201 | keeps {s1} |
+| 6 | its second stage | `POST /api/v1/models/{own}/content/entities` `{"entity_type": "ValueStream", "name": "self_test_<run>_as162 onboard: a check", "parent": "{vs}"}` | super-admin | 200, 201 | keeps {s2} |
+| 7 | its third stage | `POST /api/v1/models/{own}/content/entities` `{"entity_type": "ValueStream", "name": "self_test_<run>_as162 onboard: b welcome", "parent": "{vs}"}` | super-admin | 200, 201 | keeps {s3} |
+| 8 | the first flows to the second | `POST /api/v1/models/{own}/content/relationships` `{"relationship_type": "Flow", "source": "{s1}", "target": "{s2}"}` | super-admin | 200, 201 |  |
+| 9 | the second flows to the third | `POST /api/v1/models/{own}/content/relationships` `{"relationship_type": "Flow", "source": "{s2}", "target": "{s3}"}` | super-admin | 200, 201 |  |
+| 10 | a capability | `POST /api/v1/models/{own}/content/entities` `{"entity_type": "Capability", "name": "self_test_<run>_as162 identity checks"}` | super-admin | 200, 201 | keeps {c1} |
+| 11 | the capability serves the second stage | `POST /api/v1/models/{own}/content/relationships` `{"relationship_type": "Serving", "source": "{c1}", "target": "{s2}"}` | super-admin | 200, 201 |  |
+| 12 | commit it (the known content) | `POST /api/v1/models/{own}/changes/commit` `{"message": "self_test_<run>_as162 the known content"}` | super-admin | 200, 201 |  |
+| 13 | the stages in flow order, the capability under the second | `GET /api/v1/models/{own}/maps/value-streams` | super-admin | 200 | value_streams.0.name = "self_test_<run>_as162 onboard"; value_streams.0.stages.0.name = "c apply"; value_streams.0.stages.1.name = "a check"; value_streams.0.stages.2.name = "b welcome"; value_streams.0.stages.1.capabilities.0.name = "self_test_<run>_as162 identity checks" |
+| 14 | only the stream itself at the top | `GET /api/v1/models/{own}/maps/value-streams` | super-admin | 200 | does not hold ""name": "self_test_<run>_as162 onboard: c apply"" |
+| 15 | clean-up: commit what is pending (none may be left before a delete) | `POST /api/v1/models/{own}/changes/commit` `{"message": "self_test_<run>_as162 done"}` | super-admin | 200, 201, 409 |  |
+| 16 | clean-up: delete the model, its name typed to confirm | `DELETE /api/v1/models/{own}?confirm=self_test_<run>_as162_model` | super-admin | 200, 204 |  |
+| 17 | clean-up: the model is gone | `GET /api/v1/models/{own}` | super-admin | 404 |  |
+
+## AS-163 Model › Roadmap on known data: the roadmap: the plateau first, work packages by start date (no date last), then deliverables, each with what it delivers (positive)
+
+A plateau; three work packages starting 1 March 2027 (b build), 1 January 2027 (a design) and with no date (c later); a deliverable the build realizes, which realizes the plateau. The roadmap: the plateau, then a design, b build, c later, then the deliverable; the build delivers the deliverable, the deliverable the plateau.
+
+| # | Step | Call | As | Passes on | Checks |
+|---|---|---|---|---|---|
+| 1 | the New model dialog lists the root metamodels: the ArchiMate 4 one | `GET /api/v1/models` | super-admin | 200 | keeps {root} |
+| 2 | make a model from it, its metamodel only | `POST /api/v1/models` `{"kind": "project", "name": "self_test_<run>_as163_model", "source": "{root}", "copy": "metamodel", "icon": "building", "wait": true, "description": "made by an API scenario"}` | super-admin | 200, 201 | keeps {own} (recorded as the run's test data) |
+| 3 | open it: the model page reads it | `GET /api/v1/models/{own}` | super-admin | 200 | holds "self_test_<run>_as163_model" |
+| 4 | a plateau | `POST /api/v1/models/{own}/content/entities` `{"entity_type": "Plateau", "name": "self_test_<run>_as163 target state"}` | super-admin | 200, 201 | keeps {p1} |
+| 5 | a work package from March | `POST /api/v1/models/{own}/content/entities` `{"entity_type": "WorkPackage", "name": "self_test_<run>_as163 b build", "values": {"StartDate": "2027-03-01", "EndDate": "2027-06-30"}}` | super-admin | 200, 201 | keeps {w1} |
+| 6 | a work package from January | `POST /api/v1/models/{own}/content/entities` `{"entity_type": "WorkPackage", "name": "self_test_<run>_as163 a design", "values": {"StartDate": "2027-01-01"}}` | super-admin | 200, 201 | keeps {w2} |
+| 7 | a work package with no dates | `POST /api/v1/models/{own}/content/entities` `{"entity_type": "WorkPackage", "name": "self_test_<run>_as163 c later"}` | super-admin | 200, 201 | keeps {w3} |
+| 8 | a deliverable | `POST /api/v1/models/{own}/content/entities` `{"entity_type": "Deliverable", "name": "self_test_<run>_as163 portal live"}` | super-admin | 200, 201 | keeps {d1} |
+| 9 | the build realizes the deliverable | `POST /api/v1/models/{own}/content/relationships` `{"relationship_type": "Realization", "source": "{w1}", "target": "{d1}"}` | super-admin | 200, 201 |  |
+| 10 | the deliverable realizes the plateau | `POST /api/v1/models/{own}/content/relationships` `{"relationship_type": "Realization", "source": "{d1}", "target": "{p1}"}` | super-admin | 200, 201 |  |
+| 11 | commit it (the known content) | `POST /api/v1/models/{own}/changes/commit` `{"message": "self_test_<run>_as163 the known content"}` | super-admin | 200, 201 |  |
+| 12 | in order, with their dates | `GET /api/v1/models/{own}/maps/roadmap` | super-admin | 200 | items.0.name = "self_test_<run>_as163 target state"; items.1.name = "self_test_<run>_as163 a design"; items.1.start_date = "2027-01-01"; items.2.name = "self_test_<run>_as163 b build"; items.2.end_date = "2027-06-30"; items.3.name = "self_test_<run>_as163 c later"; items.3.start_date = null; items.4.name = "self_test_<run>_as163 portal live" |
+| 13 | what each delivers | `GET /api/v1/models/{own}/maps/roadmap` | super-admin | 200 | items.2.delivers.0.name = "self_test_<run>_as163 portal live"; items.4.delivers.0.name = "self_test_<run>_as163 target state" |
+| 14 | clean-up: commit what is pending (none may be left before a delete) | `POST /api/v1/models/{own}/changes/commit` `{"message": "self_test_<run>_as163 done"}` | super-admin | 200, 201, 409 |  |
+| 15 | clean-up: delete the model, its name typed to confirm | `DELETE /api/v1/models/{own}?confirm=self_test_<run>_as163_model` | super-admin | 200, 204 |  |
+| 16 | clean-up: the model is gone | `GET /api/v1/models/{own}` | super-admin | 404 |  |
+
+## AS-164 Reports › Designer on known data: the preview over Reports' views counts the model's applications, and a filter on lifecycle (positive)
+
+Three applications: two in Production, one Retired. The preview of applications counts 3 and names all three; filtered on Lifecycle is Production: 2, the Retired one left out; is not Production: 1.
+
+| # | Step | Call | As | Passes on | Checks |
+|---|---|---|---|---|---|
+| 1 | the New model dialog lists the root metamodels: the ArchiMate 4 one | `GET /api/v1/models` | super-admin | 200 | keeps {root} |
+| 2 | make a model from it, its metamodel only | `POST /api/v1/models` `{"kind": "project", "name": "self_test_<run>_as164_model", "source": "{root}", "copy": "metamodel", "icon": "building", "wait": true, "description": "made by an API scenario"}` | super-admin | 200, 201 | keeps {own} (recorded as the run's test data) |
+| 3 | open it: the model page reads it | `GET /api/v1/models/{own}` | super-admin | 200 | holds "self_test_<run>_as164_model" |
+| 4 | an application in Production | `POST /api/v1/models/{own}/content/entities` `{"entity_type": "ApplicationComponent", "name": "self_test_<run>_as164 portal", "values": {"Lifecycle": "Production"}}` | super-admin | 200, 201 | keeps {a1} |
+| 5 | a second in Production | `POST /api/v1/models/{own}/content/entities` `{"entity_type": "ApplicationComponent", "name": "self_test_<run>_as164 ledger", "values": {"Lifecycle": "Production"}}` | super-admin | 200, 201 | keeps {a2} |
+| 6 | one Retired | `POST /api/v1/models/{own}/content/entities` `{"entity_type": "ApplicationComponent", "name": "self_test_<run>_as164 archive", "values": {"Lifecycle": "Retired"}}` | super-admin | 200, 201 | keeps {a3} |
+| 7 | commit it (the known content) | `POST /api/v1/models/{own}/changes/commit` `{"message": "self_test_<run>_as164 the known content"}` | super-admin | 200, 201 |  |
+| 8 | the designer offers applications | `GET /api/v1/models/{own}/report-designer` | super-admin | 200 | keeps {rdtype} |
+| 9 | and the column of their lifecycle | `GET /api/v1/models/{own}/report-designer` | super-admin | 200 | keeps {lccol} |
+| 10 | the preview: 3, all named | `POST /api/v1/models/{own}/report-designs/preview` `{"spec": {"entity_type": "{rdtype}", "columns": ["name"]}}` | super-admin | 200 | holds "self_test_<run>_as164 portal"; holds "self_test_<run>_as164 ledger"; holds "self_test_<run>_as164 archive"; count = 3 |
+| 11 | Lifecycle is Production: 2 | `POST /api/v1/models/{own}/report-designs/preview` `{"spec": {"entity_type": "{rdtype}", "columns": ["name"], "filters": [{"field": "{lccol}", "op": "equals", "value": "Production"}]}}` | super-admin | 200 | does not hold "self_test_<run>_as164 archive"; count = 2 |
+| 12 | Lifecycle is not Production: 1 | `POST /api/v1/models/{own}/report-designs/preview` `{"spec": {"entity_type": "{rdtype}", "columns": ["name"], "filters": [{"field": "{lccol}", "op": "not-equals", "value": "Production"}]}}` | super-admin | 200 | holds "self_test_<run>_as164 archive"; count = 1 |
+| 13 | clean-up: commit what is pending (none may be left before a delete) | `POST /api/v1/models/{own}/changes/commit` `{"message": "self_test_<run>_as164 done"}` | super-admin | 200, 201, 409 |  |
+| 14 | clean-up: delete the model, its name typed to confirm | `DELETE /api/v1/models/{own}?confirm=self_test_<run>_as164_model` | super-admin | 200, 204 |  |
+| 15 | clean-up: the model is gone | `GET /api/v1/models/{own}` | super-admin | 404 |  |
+
+## AS-165 Reports › Designer on known data: a preview of no type, a column the type has not got, a filter with no value, a relationship the model does not allow: refused (negative)
+
+The designer's preview sent with no entity type, a filter on a column applications have not got, a filter with no value, and a related type joined by a relationship the metamodel does not allow.
+
+| # | Step | Call | As | Passes on | Checks |
+|---|---|---|---|---|---|
+| 1 | the New model dialog lists the root metamodels: the ArchiMate 4 one | `GET /api/v1/models` | super-admin | 200 | keeps {root} |
+| 2 | make a model from it, its metamodel only | `POST /api/v1/models` `{"kind": "project", "name": "self_test_<run>_as165_model", "source": "{root}", "copy": "metamodel", "icon": "building", "wait": true, "description": "made by an API scenario"}` | super-admin | 200, 201 | keeps {own} (recorded as the run's test data) |
+| 3 | open it: the model page reads it | `GET /api/v1/models/{own}` | super-admin | 200 | holds "self_test_<run>_as165_model" |
+| 4 | an application | `POST /api/v1/models/{own}/content/entities` `{"entity_type": "ApplicationComponent", "name": "self_test_<run>_as165 portal"}` | super-admin | 200, 201 | keeps {a1} |
+| 5 | commit it (one application) | `POST /api/v1/models/{own}/changes/commit` `{"message": "self_test_<run>_as165 one application"}` | super-admin | 200, 201 |  |
+| 6 | no entity type | `POST /api/v1/models/{own}/report-designs/preview` `{"spec": {"columns": ["name"]}}` | super-admin | 400 | says "Choose the entity type the report is about." |
+| 7 | a column applications have not got | `POST /api/v1/models/{own}/report-designs/preview` `{"spec": {"entity_type": "ApplicationComponent", "filters": [{"field": "no_such_column", "op": "equals", "value": "x"}]}}` | super-admin | 400 | says "'no_such_column' is not a column of Application Component." |
+| 8 | a filter with no value | `POST /api/v1/models/{own}/report-designs/preview` `{"spec": {"entity_type": "ApplicationComponent", "filters": [{"field": "name", "op": "equals", "value": ""}]}}` | super-admin | 400 | says "Give the value each filter compares with." |
+| 9 | a relationship the metamodel does not allow | `POST /api/v1/models/{own}/report-designs/preview` `{"spec": {"entity_type": "ApplicationComponent", "related": [{"relationship_type": "Influence", "direction": "outgoing", "other_type": "Node"}]}}` | super-admin | 400 | says "is not related to Application Component by Influence" |
+| 10 | clean-up: commit what is pending (none may be left before a delete) | `POST /api/v1/models/{own}/changes/commit` `{"message": "self_test_<run>_as165 done"}` | super-admin | 200, 201, 409 |  |
+| 11 | clean-up: delete the model, its name typed to confirm | `DELETE /api/v1/models/{own}?confirm=self_test_<run>_as165_model` | super-admin | 200, 204 |  |
+| 12 | clean-up: the model is gone | `GET /api/v1/models/{own}` | super-admin | 404 |  |
+
+## AS-166 Model › KPIs on known data: a deletion counted: the entities go down and a type emptied is no longer counted (positive)
+
+Two applications and a node committed: 3 entities, Node 1. The node deleted and committed: 2 entities, and Node is no longer a dimension of Entities by type (it was never kept in a snapshot).
+
+| # | Step | Call | As | Passes on | Checks |
+|---|---|---|---|---|---|
+| 1 | the New model dialog lists the root metamodels: the ArchiMate 4 one | `GET /api/v1/models` | super-admin | 200 | keeps {root} |
+| 2 | make a model from it, its metamodel only | `POST /api/v1/models` `{"kind": "project", "name": "self_test_<run>_as166_model", "source": "{root}", "copy": "metamodel", "icon": "building", "wait": true, "description": "made by an API scenario"}` | super-admin | 200, 201 | keeps {own} (recorded as the run's test data) |
+| 3 | open it: the model page reads it | `GET /api/v1/models/{own}` | super-admin | 200 | holds "self_test_<run>_as166_model" |
+| 4 | an application | `POST /api/v1/models/{own}/content/entities` `{"entity_type": "ApplicationComponent", "name": "self_test_<run>_as166 portal"}` | super-admin | 200, 201 | keeps {a1} |
+| 5 | a second application | `POST /api/v1/models/{own}/content/entities` `{"entity_type": "ApplicationComponent", "name": "self_test_<run>_as166 ledger"}` | super-admin | 200, 201 | keeps {a2} |
+| 6 | a node | `POST /api/v1/models/{own}/content/entities` `{"entity_type": "Node", "name": "self_test_<run>_as166 server"}` | super-admin | 200, 201 | keeps {n1} |
+| 7 | commit it (the known content) | `POST /api/v1/models/{own}/changes/commit` `{"message": "self_test_<run>_as166 the known content"}` | super-admin | 200, 201 |  |
+| 8 | 3 entities, Node 1 | `GET /api/v1/models/{own}/kpis` | super-admin | 200 | kpis.0.dimensions.0.now = 3; kpis.1.dimensions.1.dimension = "Node"; kpis.1.dimensions.1.now = 1 |
+| 9 | delete the node | `DELETE /api/v1/models/{own}/content/entities/{n1}` | super-admin | 200, 204 |  |
+| 10 | commit it (the node deleted) | `POST /api/v1/models/{own}/changes/commit` `{"message": "self_test_<run>_as166 the node deleted"}` | super-admin | 200, 201 |  |
+| 11 | 2 entities, no Node | `GET /api/v1/models/{own}/kpis` | super-admin | 200 | does not hold ""dimension": "Node""; kpis.0.dimensions.0.now = 2 |
+| 12 | clean-up: commit what is pending (none may be left before a delete) | `POST /api/v1/models/{own}/changes/commit` `{"message": "self_test_<run>_as166 done"}` | super-admin | 200, 201, 409 |  |
+| 13 | clean-up: delete the model, its name typed to confirm | `DELETE /api/v1/models/{own}?confirm=self_test_<run>_as166_model` | super-admin | 200, 204 |  |
+| 14 | clean-up: the model is gone | `GET /api/v1/models/{own}` | super-admin | 404 |  |
+
+## AS-167 Model › KPIs on known data: a tag keeps the KPIs as they were; the value now moves on (positive)
+
+One application committed, then the model tagged: the tag keeps a snapshot named after it with 1 entity. A second application committed: the snapshot still says 1, the value now 2.
+
+| # | Step | Call | As | Passes on | Checks |
+|---|---|---|---|---|---|
+| 1 | the New model dialog lists the root metamodels: the ArchiMate 4 one | `GET /api/v1/models` | super-admin | 200 | keeps {root} |
+| 2 | make a model from it, its metamodel only | `POST /api/v1/models` `{"kind": "project", "name": "self_test_<run>_as167_model", "source": "{root}", "copy": "metamodel", "icon": "building", "wait": true, "description": "made by an API scenario"}` | super-admin | 200, 201 | keeps {own} (recorded as the run's test data) |
+| 3 | open it: the model page reads it | `GET /api/v1/models/{own}` | super-admin | 200 | holds "self_test_<run>_as167_model" |
+| 4 | an application | `POST /api/v1/models/{own}/content/entities` `{"entity_type": "ApplicationComponent", "name": "self_test_<run>_as167 portal"}` | super-admin | 200, 201 | keeps {a1} |
+| 5 | commit it (the first) | `POST /api/v1/models/{own}/changes/commit` `{"message": "self_test_<run>_as167 the first"}` | super-admin | 200, 201 |  |
+| 6 | tag the model | `POST /api/v1/models/{own}/tags?wait=true` `{"name": "self_test_<run>_as167 baseline"}` | super-admin | 200, 201, 202 | keeps {tag} |
+| 7 | a second application | `POST /api/v1/models/{own}/content/entities` `{"entity_type": "ApplicationComponent", "name": "self_test_<run>_as167 ledger"}` | super-admin | 200, 201 | keeps {a2} |
+| 8 | commit it (the second) | `POST /api/v1/models/{own}/changes/commit` `{"message": "self_test_<run>_as167 the second"}` | super-admin | 200, 201 |  |
+| 9 | the snapshot named after the tag says 1; now 2 | `GET /api/v1/models/{own}/kpis` | super-admin | 200 | snapshots.0.tag = "self_test_<run>_as167 baseline"; snapshots.0.reason = "tag"; kpis.0.dimensions.0.series.0 = 1; kpis.0.dimensions.0.now = 2 |
+| 10 | clean-up: remove the tag | `DELETE /api/v1/models/{own}/tags/{tag}` | super-admin | 200, 204, 404 |  |
+| 11 | clean-up: commit what is pending (none may be left before a delete) | `POST /api/v1/models/{own}/changes/commit` `{"message": "self_test_<run>_as167 done"}` | super-admin | 200, 201, 409 |  |
+| 12 | clean-up: delete the model, its name typed to confirm | `DELETE /api/v1/models/{own}?confirm=self_test_<run>_as167_model` | super-admin | 200, 204 |  |
+| 13 | clean-up: the model is gone | `GET /api/v1/models/{own}` | super-admin | 404 |  |
+
+## AS-168 Model › Reports on known data: someone with no role on the model is shown none of its reports (negative)
+
+A model of the scenario's own with an application: its KPIs, tree, a view, heat map, value stream map and roadmap asked for by someone with no role on it: none is shown.
+
+| # | Step | Call | As | Passes on | Checks |
+|---|---|---|---|---|---|
+| 1 | the New model dialog lists the root metamodels: the ArchiMate 4 one | `GET /api/v1/models` | super-admin | 200 | keeps {root} |
+| 2 | make a model from it, its metamodel only | `POST /api/v1/models` `{"kind": "project", "name": "self_test_<run>_as168_model", "source": "{root}", "copy": "metamodel", "icon": "building", "wait": true, "description": "made by an API scenario"}` | super-admin | 200, 201 | keeps {own} (recorded as the run's test data) |
+| 3 | open it: the model page reads it | `GET /api/v1/models/{own}` | super-admin | 200 | holds "self_test_<run>_as168_model" |
+| 4 | an application | `POST /api/v1/models/{own}/content/entities` `{"entity_type": "ApplicationComponent", "name": "self_test_<run>_as168 portal", "values": {"Lifecycle": "Production"}}` | super-admin | 200, 201 | keeps {a1} |
+| 5 | commit it (one application) | `POST /api/v1/models/{own}/changes/commit` `{"message": "self_test_<run>_as168 one application"}` | super-admin | 200, 201 |  |
+| 6 | the KPIs | `GET /api/v1/models/{own}/kpis` | no-role | refused (401, 403, 404) |  |
+| 7 | the tree's types | `GET /api/v1/models/{own}/tree/types` | no-role | refused (401, 403, 404) |  |
+| 8 | a view drawn | `POST /api/v1/models/{own}/views/render` `{"name": "self_test_<run>_as168 view", "element_types": ["ApplicationComponent"]}` | no-role | refused (401, 403, 404) |  |
+| 9 | the heat map | `GET /api/v1/models/{own}/heat-map?attribute=Lifecycle` | no-role | refused (401, 403, 404) |  |
+| 10 | the value stream map | `GET /api/v1/models/{own}/maps/value-streams` | no-role | refused (401, 403, 404) |  |
+| 11 | the roadmap | `GET /api/v1/models/{own}/maps/roadmap` | no-role | refused (401, 403, 404) |  |
+| 12 | clean-up: commit what is pending (none may be left before a delete) | `POST /api/v1/models/{own}/changes/commit` `{"message": "self_test_<run>_as168 done"}` | super-admin | 200, 201, 409 |  |
+| 13 | clean-up: delete the model, its name typed to confirm | `DELETE /api/v1/models/{own}?confirm=self_test_<run>_as168_model` | super-admin | 200, 204 |  |
+| 14 | clean-up: the model is gone | `GET /api/v1/models/{own}` | super-admin | 404 |  |
+
+## AS-169 Model › Value stream map on known data: a value stream with no stages is its own one stage, with the capability that serves it (positive)
+
+A value stream with no stages, a capability serving it, and a second capability serving nothing. The map: one stream whose only stage is itself, with the first capability; the second capability is not on the map.
+
+| # | Step | Call | As | Passes on | Checks |
+|---|---|---|---|---|---|
+| 1 | the New model dialog lists the root metamodels: the ArchiMate 4 one | `GET /api/v1/models` | super-admin | 200 | keeps {root} |
+| 2 | make a model from it, its metamodel only | `POST /api/v1/models` `{"kind": "project", "name": "self_test_<run>_as169_model", "source": "{root}", "copy": "metamodel", "icon": "building", "wait": true, "description": "made by an API scenario"}` | super-admin | 200, 201 | keeps {own} (recorded as the run's test data) |
+| 3 | open it: the model page reads it | `GET /api/v1/models/{own}` | super-admin | 200 | holds "self_test_<run>_as169_model" |
+| 4 | a value stream | `POST /api/v1/models/{own}/content/entities` `{"entity_type": "ValueStream", "name": "self_test_<run>_as169 renew a policy"}` | super-admin | 200, 201 | keeps {vs} |
+| 5 | a capability | `POST /api/v1/models/{own}/content/entities` `{"entity_type": "Capability", "name": "self_test_<run>_as169 pricing"}` | super-admin | 200, 201 | keeps {c1} |
+| 6 | a capability serving nothing | `POST /api/v1/models/{own}/content/entities` `{"entity_type": "Capability", "name": "self_test_<run>_as169 payroll"}` | super-admin | 200, 201 | keeps {c2} |
+| 7 | the first serves the stream | `POST /api/v1/models/{own}/content/relationships` `{"relationship_type": "Serving", "source": "{c1}", "target": "{vs}"}` | super-admin | 200, 201 |  |
+| 8 | commit it (the known content) | `POST /api/v1/models/{own}/changes/commit` `{"message": "self_test_<run>_as169 the known content"}` | super-admin | 200, 201 |  |
+| 9 | one stage, the stream itself, with its capability | `GET /api/v1/models/{own}/maps/value-streams` | super-admin | 200 | does not hold "self_test_<run>_as169 payroll"; value_streams.0.name = "self_test_<run>_as169 renew a policy"; value_streams.0.stages.0.name = "self_test_<run>_as169 renew a policy"; value_streams.0.stages.0.capabilities.0.name = "self_test_<run>_as169 pricing" |
+| 10 | clean-up: commit what is pending (none may be left before a delete) | `POST /api/v1/models/{own}/changes/commit` `{"message": "self_test_<run>_as169 done"}` | super-admin | 200, 201, 409 |  |
+| 11 | clean-up: delete the model, its name typed to confirm | `DELETE /api/v1/models/{own}?confirm=self_test_<run>_as169_model` | super-admin | 200, 204 |  |
+| 12 | clean-up: the model is gone | `GET /api/v1/models/{own}` | super-admin | 404 |  |
+
+## AS-170 Model › Reports on known data: the reports of a model that is not there: not found (negative)
+
+The KPIs, tree, a view, heat map, value stream map and roadmap asked for a model id nothing has: 404 each.
+
+| # | Step | Call | As | Passes on | Checks |
+|---|---|---|---|---|---|
+| 1 | the KPIs | `GET /api/v1/models/00000000-0000-0000-0000-000000000000/kpis` | super-admin | 404 |  |
+| 2 | the tree's types | `GET /api/v1/models/00000000-0000-0000-0000-000000000000/tree/types` | super-admin | 404 |  |
+| 3 | a view drawn | `POST /api/v1/models/00000000-0000-0000-0000-000000000000/views/render` `{"name": "self_test_<run>_as170 view", "element_types": ["ApplicationComponent"]}` | super-admin | 404 |  |
+| 4 | the heat map | `GET /api/v1/models/00000000-0000-0000-0000-000000000000/heat-map?attribute=Lifecycle` | super-admin | 404 |  |
+| 5 | the value stream map | `GET /api/v1/models/00000000-0000-0000-0000-000000000000/maps/value-streams` | super-admin | 404 |  |
+| 6 | the roadmap | `GET /api/v1/models/00000000-0000-0000-0000-000000000000/maps/roadmap` | super-admin | 404 |  |
+
+## AS-171 Model › KPIs on known data: an own KPI changed: its value follows the new filter; is empty and is not empty (positive)
+
+Three applications costing 500, 1000 and none. A count of those costing more than 900: 1; changed to less than 900: 1 (500; one with no cost is not compared); to cost is empty: 1; to cost is not empty: 2.
+
+| # | Step | Call | As | Passes on | Checks |
+|---|---|---|---|---|---|
+| 1 | the New model dialog lists the root metamodels: the ArchiMate 4 one | `GET /api/v1/models` | super-admin | 200 | keeps {root} |
+| 2 | make a model from it, its metamodel only | `POST /api/v1/models` `{"kind": "project", "name": "self_test_<run>_as171_model", "source": "{root}", "copy": "metamodel", "icon": "building", "wait": true, "description": "made by an API scenario"}` | super-admin | 200, 201 | keeps {own} (recorded as the run's test data) |
+| 3 | open it: the model page reads it | `GET /api/v1/models/{own}` | super-admin | 200 | holds "self_test_<run>_as171_model" |
+| 4 | an application costing 500 | `POST /api/v1/models/{own}/content/entities` `{"entity_type": "ApplicationComponent", "name": "self_test_<run>_as171 portal", "values": {"AnnualCost": 500}}` | super-admin | 200, 201 | keeps {a1} |
+| 5 | one costing 1000 | `POST /api/v1/models/{own}/content/entities` `{"entity_type": "ApplicationComponent", "name": "self_test_<run>_as171 ledger", "values": {"AnnualCost": 1000}}` | super-admin | 200, 201 | keeps {a2} |
+| 6 | one with no cost | `POST /api/v1/models/{own}/content/entities` `{"entity_type": "ApplicationComponent", "name": "self_test_<run>_as171 idea"}` | super-admin | 200, 201 | keeps {a3} |
+| 7 | commit it (the known content) | `POST /api/v1/models/{own}/changes/commit` `{"message": "self_test_<run>_as171 the known content"}` | super-admin | 200, 201 |  |
+| 8 | a KPI: costing more than 900 | `POST /api/v1/models/{own}/kpis/definitions` `{"name": "self_test_<run>_as171 cost check", "kind": "count", "entity_type_code": "ApplicationComponent", "filter_attribute": "AnnualCost", "filter_op": "more-than", "filter_value": "900"}` | super-admin | 200, 201 | keeps {k1} |
+| 9 | more than 900: 1 | `GET /api/v1/models/{own}/kpis` | super-admin | 200 | kpis.9.name = "self_test_<run>_as171 cost check"; kpis.9.dimensions.0.now = 1 |
+| 10 | change it to less than 900 | `PUT /api/v1/models/{own}/kpis/definitions/{k1}` `{"name": "self_test_<run>_as171 cost check", "kind": "count", "entity_type_code": "ApplicationComponent", "filter_attribute": "AnnualCost", "filter_op": "less-than", "filter_value": "900"}` | super-admin | 200 |  |
+| 11 | less than 900: 1 | `GET /api/v1/models/{own}/kpis` | super-admin | 200 | kpis.9.dimensions.0.now = 1 |
+| 12 | change it to cost is empty | `PUT /api/v1/models/{own}/kpis/definitions/{k1}` `{"name": "self_test_<run>_as171 cost check", "kind": "count", "entity_type_code": "ApplicationComponent", "filter_attribute": "AnnualCost", "filter_op": "empty"}` | super-admin | 200 |  |
+| 13 | cost is empty: 1 | `GET /api/v1/models/{own}/kpis` | super-admin | 200 | kpis.9.dimensions.0.now = 1 |
+| 14 | change it to cost is not empty | `PUT /api/v1/models/{own}/kpis/definitions/{k1}` `{"name": "self_test_<run>_as171 cost check", "kind": "count", "entity_type_code": "ApplicationComponent", "filter_attribute": "AnnualCost", "filter_op": "not-empty"}` | super-admin | 200 |  |
+| 15 | cost is not empty: 2 | `GET /api/v1/models/{own}/kpis` | super-admin | 200 | kpis.9.dimensions.0.now = 2 |
+| 16 | clean-up: stop keeping it | `POST /api/v1/models/{own}/kpis/definitions/{k1}/delete` | super-admin | 200 |  |
+| 17 | clean-up: commit what is pending (none may be left before a delete) | `POST /api/v1/models/{own}/changes/commit` `{"message": "self_test_<run>_as171 done"}` | super-admin | 200, 201, 409 |  |
+| 18 | clean-up: delete the model, its name typed to confirm | `DELETE /api/v1/models/{own}?confirm=self_test_<run>_as171_model` | super-admin | 200, 204 |  |
+| 19 | clean-up: the model is gone | `GET /api/v1/models/{own}` | super-admin | 404 |  |
+
+## AS-172 Model › Views on known data: a view with no relationship types shows every relationship between its elements, and none to what it leaves out (positive)
+
+The same known content, drawn over Application Component and Node with no relationship type chosen: the Serving and the Association between the applications are shown, the capability's Association is not (the capability is not in the view).
+
+| # | Step | Call | As | Passes on | Checks |
+|---|---|---|---|---|---|
+| 1 | the New model dialog lists the root metamodels: the ArchiMate 4 one | `GET /api/v1/models` | super-admin | 200 | keeps {root} |
+| 2 | make a model from it, its metamodel only | `POST /api/v1/models` `{"kind": "project", "name": "self_test_<run>_as172_model", "source": "{root}", "copy": "metamodel", "icon": "building", "wait": true, "description": "made by an API scenario"}` | super-admin | 200, 201 | keeps {own} (recorded as the run's test data) |
+| 3 | open it: the model page reads it | `GET /api/v1/models/{own}` | super-admin | 200 | holds "self_test_<run>_as172_model" |
+| 4 | an application in Production | `POST /api/v1/models/{own}/content/entities` `{"entity_type": "ApplicationComponent", "name": "self_test_<run>_as172 portal", "values": {"Lifecycle": "Production"}}` | super-admin | 200, 201 | keeps {a1} |
+| 5 | a second application | `POST /api/v1/models/{own}/content/entities` `{"entity_type": "ApplicationComponent", "name": "self_test_<run>_as172 ledger"}` | super-admin | 200, 201 | keeps {a2} |
+| 6 | a node | `POST /api/v1/models/{own}/content/entities` `{"entity_type": "Node", "name": "self_test_<run>_as172 server"}` | super-admin | 200, 201 | keeps {n1} |
+| 7 | a capability (not in the view) | `POST /api/v1/models/{own}/content/entities` `{"entity_type": "Capability", "name": "self_test_<run>_as172 claims"}` | super-admin | 200, 201 | keeps {c1} |
+| 8 | the node serves the first application | `POST /api/v1/models/{own}/content/relationships` `{"relationship_type": "Serving", "source": "{n1}", "target": "{a1}"}` | super-admin | 200, 201 |  |
+| 9 | the two applications are associated | `POST /api/v1/models/{own}/content/relationships` `{"relationship_type": "Association", "source": "{a1}", "target": "{a2}"}` | super-admin | 200, 201 |  |
+| 10 | the capability is associated with the first application | `POST /api/v1/models/{own}/content/relationships` `{"relationship_type": "Association", "source": "{c1}", "target": "{a1}"}` | super-admin | 200, 201 |  |
+| 11 | commit it (the known content) | `POST /api/v1/models/{own}/changes/commit` `{"message": "self_test_<run>_as172 the known content"}` | super-admin | 200, 201 |  |
+| 12 | both relationships between its elements | `POST /api/v1/models/{own}/views/render` `{"name": "self_test_<run>_as172 view", "element_types": ["ApplicationComponent", "Node"]}` | super-admin | 200 | holds ""relationship_type_code": "Serving""; holds ""relationship_type_code": "Association""; does not hold "self_test_<run>_as172 claims" |
+| 13 | 3 elements: 2 applications and 1 node | `POST /api/v1/models/{own}/views/render` `{"name": "self_test_<run>_as172 view", "element_types": ["ApplicationComponent", "Node"]}` | super-admin | 200 | an item with code = "Node", count = 1 |
+| 14 | clean-up: commit what is pending (none may be left before a delete) | `POST /api/v1/models/{own}/changes/commit` `{"message": "self_test_<run>_as172 done"}` | super-admin | 200, 201, 409 |  |
+| 15 | clean-up: delete the model, its name typed to confirm | `DELETE /api/v1/models/{own}?confirm=self_test_<run>_as172_model` | super-admin | 200, 204 |  |
+| 16 | clean-up: the model is gone | `GET /api/v1/models/{own}` | super-admin | 404 |  |
+
+## AS-173 Reference library › ArchiMate books: ArchiMate books as a zip: folders kept, licensed, not for AI, found by their text, the same zip again changes nothing (positive)
+
+A zip of two books in two folders (Specification, Guides) uploaded as ArchiMate books into a folder of the scenario's own: 2 added; each under its own sub-folder, tagged ArchiMate book and Licensed copy, its description saying NOT FOR AI USE; a word inside the specification finds it; the same zip again: 2 unchanged, none added.
+
+| # | Step | Call | As | Passes on | Checks |
+|---|---|---|---|---|---|
+| 1 | upload the ArchiMate books as a zip | `POST /api/v1/reference-library/collections/archimate` | super-admin | 200, 201 | holds "The ArchiMate books are in"; added = 2; collection = "archimate" |
+| 2 | the specification is in its sub-folder | `GET /api/v1/reference-library?folder=self_test_%3Crun%3E_as173_library/Specification` | architect | 200 | keeps {spec} |
+| 3 | tagged ArchiMate book and Licensed copy, and kept from AI | `GET /api/v1/reference-library/{spec}` | architect | 200 | holds "ArchiMate book"; holds "Licensed copy"; holds "NOT FOR AI USE" |
+| 4 | the guide is in its own | `GET /api/v1/reference-library?folder=self_test_%3Crun%3E_as173_library/Guides` | architect | 200 | keeps {guide} |
+| 5 | a word inside the specification finds it | `GET /api/v1/reference-library?q=kingfisherwren` | architect | 200 | holds "Self-test data specification" |
+| 6 | the same zip again changes nothing | `POST /api/v1/reference-library/collections/archimate` | super-admin | 200, 201 | added = 0; unchanged = 2 |
+| 7 | clean-up: remove spec | `DELETE /api/v1/reference-library/{spec}` | super-admin | 200, 204, 404 |  |
+| 8 | clean-up: remove guide | `DELETE /api/v1/reference-library/{guide}` | super-admin | 200, 204, 404 |  |
+| 9 | clean-up: remove its folders | `POST /api/v1/reference-library/folders` `{"path": "self_test_<run>_as173_library", "delete": true}` | super-admin | 200, 201, 404, 409 |  |
+| 10 | clean-up: the library holds nothing of it | `GET /api/v1/reference-library` | super-admin | 200 | does not hold "self_test_<run>_as173_library" |
+
+## AS-174 Reference library › TOGAF books: TOGAF books as a folder, the licence allowing AI: the folder's own name dropped, its sub-folders kept (positive)
+
+A folder (Self-test data TOGAF, holding a notes file and a Part 1 sub-folder with a file) uploaded as TOGAF books with ai=true: 2 added; the notes at the scenario's folder (the chosen folder's own name is the collection's), the part under Part 1; tagged TOGAF book and Licensed copy, and not marked NOT FOR AI.
+
+| # | Step | Call | As | Passes on | Checks |
+|---|---|---|---|---|---|
+| 1 | upload the TOGAF books as a folder | `POST /api/v1/reference-library/collections/togaf` (uploads a folder: Self-test data TOGAF/Self-test data notes.md, Self-test data TOGAF/Part 1/Self-test data part one.md) | super-admin | 200, 201 | holds "The TOGAF books are in"; added = 2; collection = "togaf" |
+| 2 | the notes are at the folder's top | `GET /api/v1/reference-library?folder=self_test_%3Crun%3E_as174_library` | architect | 200 | keeps {notes} |
+| 3 | tagged TOGAF book and Licensed copy, not kept from AI | `GET /api/v1/reference-library/{notes}` | architect | 200 | holds "TOGAF book"; holds "Licensed copy"; does not hold "NOT FOR AI" |
+| 4 | the part is under Part 1 | `GET /api/v1/reference-library?folder=self_test_%3Crun%3E_as174_library/Part%201` | architect | 200 | keeps {part} |
+| 5 | clean-up: remove notes | `DELETE /api/v1/reference-library/{notes}` | super-admin | 200, 204, 404 |  |
+| 6 | clean-up: remove part | `DELETE /api/v1/reference-library/{part}` | super-admin | 200, 204, 404 |  |
+| 7 | clean-up: remove its folders | `POST /api/v1/reference-library/folders` `{"path": "self_test_<run>_as174_library", "delete": true}` | super-admin | 200, 201, 404, 409 |  |
+| 8 | clean-up: the library holds nothing of it | `GET /api/v1/reference-library` | super-admin | 200 | does not hold "self_test_<run>_as174_library" |
+
+## AS-175 Reference library › Other reference material: other material as a folder, with a tag of its own: not marked licensed (positive)
+
+One file of a folder uploaded as other reference material tagged Regulation: 1 added, tagged Reference material and Regulation, neither Licensed copy nor NOT FOR AI.
+
+| # | Step | Call | As | Passes on | Checks |
+|---|---|---|---|---|---|
+| 1 | upload other material as a folder | `POST /api/v1/reference-library/collections/other` (uploads a folder: Regulations/Self-test data notes.md) | super-admin | 200, 201 | added = 1; collection = "other" |
+| 2 | it is in the folder, under Regulations | `GET /api/v1/reference-library?folder=self_test_%3Crun%3E_as175_library/Regulations` | architect | 200 | keeps {note} |
+| 3 | it is tagged, and not licensed | `GET /api/v1/reference-library/{note}` | architect | 200 | holds "Reference material"; holds "Regulation"; does not hold "Licensed copy"; does not hold "NOT FOR AI" |
+| 4 | clean-up: remove note | `DELETE /api/v1/reference-library/{note}` | super-admin | 200, 204, 404 |  |
+| 5 | clean-up: remove its folders | `POST /api/v1/reference-library/folders` `{"path": "self_test_<run>_as175_library", "delete": true}` | super-admin | 200, 201, 404, 409 |  |
+| 6 | clean-up: the library holds nothing of it | `GET /api/v1/reference-library` | super-admin | 200 | does not hold "self_test_<run>_as175_library" |
+
+## AS-176 Reference library › collections: an Architect uploading, a collection nobody has, a zip or a folder that climbs out, a folder's paths missing: each refused, nothing stored (negative)
+
+What can be abused (D1269): an Architect uploads books (only Super Admins); a collection that does not exist; a zip whose path climbs out of its folder; a folder whose path does (../); a folder's files sent without their paths. The library holds nothing of the scenario afterwards.
+
+| # | Step | Call | As | Passes on | Checks |
+|---|---|---|---|---|---|
+| 1 | an Architect uploads ArchiMate books | `POST /api/v1/reference-library/collections/archimate` | architect | 403 |  |
+| 2 | a collection nobody has | `POST /api/v1/reference-library/collections/secrets` | super-admin | 400 | says "Upload to one of" |
+| 3 | a zip whose path climbs out | `POST /api/v1/reference-library/collections/other` | super-admin | 400 | says "leaves its folder" |
+| 4 | a folder whose path climbs out | `POST /api/v1/reference-library/collections/other` (uploads a folder: Top/../../Self-test data notes.md) | super-admin | 400 | says "leaves it" |
+| 5 | a folder's files without their paths | `POST /api/v1/reference-library/collections/other` | super-admin | 400 | says "needs its path" |
+| 6 | the library holds no folder of it | `GET /api/v1/reference-library` | super-admin | 200 | does not hold "self_test_<run>_as176_library" |
+| 7 | clean-up: remove its folder, if one was made | `POST /api/v1/reference-library/folders` `{"path": "self_test_<run>_as176_library", "delete": true}` | super-admin | 200, 201, 404, 409 |  |
