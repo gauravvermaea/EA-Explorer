@@ -347,7 +347,8 @@ def test_the_api_the_upload_and_the_merge_read_xml():
 
 def test_the_migration_keeps_custom_formats():
     sql = (API / "migrations/sql/0154_r19_8_xml_exchange.sql").read_bytes()
-    assert b"\r\n" in sql and b"CREATE TABLE IF NOT EXISTS core.exchange_formats" in sql
+    assert b"CREATE TABLE IF NOT EXISTS core.exchange_formats" in sql
+    assert b"\r\n" not in sql or b"\n" not in sql.replace(b"\r\n", b"")  # one line ending throughout (git keeps LF, a Windows checkout CRLF: either is right, never a mix)
     for col in (b"code", b"namespace", b"xsd", b"to_eax", b"from_eax", b"is_deleted", b"created_by"):
         assert col in sql
     py = (API / "migrations/versions/0154_r19_8_xml_exchange.py").read_text(encoding="utf-8")

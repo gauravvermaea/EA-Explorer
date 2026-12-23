@@ -57,7 +57,7 @@ def test_a_dropdown_with_no_label_is_found_by_a_selector():
     py = (REPO / "services" / "api" / "eax" / "testing" / "ui_flows.py").read_text(encoding="utf-8")
     js = (WEB / "selfTestDriver.js").read_bytes().decode("utf-8")
     assert 'if not s.get("sel")' in py and "s.sel ? [...root.querySelectorAll(s.sel)].find(visible)" in js
-    assert "\r\n" in js and "\n" not in js.replace("\r\n", "")
+    assert "\r\n" not in js or "\n" not in js.replace("\r\n", "")  # one line ending throughout (git keeps LF, a Windows checkout CRLF: either is right, never a mix)
     assert 'className="side-picker"' in _jsx("Versions.jsx")
 
 

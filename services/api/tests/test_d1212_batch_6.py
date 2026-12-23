@@ -63,7 +63,7 @@ def test_a_downloaded_file_can_be_uploaded_in_the_same_journey():
     js = (WEB / "selfTestDriver.js").read_bytes().decode("utf-8")
     assert 'state.setdefault("files", {})[s["keep"]] = (d.value.suggested_filename, Path(path).read_bytes())' in py
     assert 'got = state.setdefault("files", {}).get(s["kept"])' in py
-    assert "if (s.kept) return" in js and "\r\n" in js and "\n" not in js.replace("\r\n", "")
+    assert "if (s.kept) return" in js and ("\r\n" not in js or "\n" not in js.replace("\r\n", ""))  # one line ending throughout (git keeps LF, a Windows checkout CRLF: either is right, never a mix)
     rt = next(j for j in F.BATCH_6_JOURNEYS if F.key(j) == "model package round trip")
     kinds = [(next(iter(s)), s.get("keep") or s.get("kept")) for s in rt["steps"] if s.get("keep") or s.get("kept")]
     assert kinds == [("download", "package"), ("upload", "package")] and rt["headless_only"]

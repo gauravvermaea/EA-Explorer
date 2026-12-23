@@ -48,7 +48,7 @@ jobs:
     steps:
       - uses: actions/checkout@v4
       - name: Config file from the laptop template
-        run: mkdir -p work && cp deploy/templates/eaexplorer.laptop.env work/eaexplorer.env
+        run: mkdir -p work && cp deploy/templates/eaexplorer.laptop.env work/eaexplorer.env && cp work/eaexplorer.env work/config.env
       - name: Validate compose (laptop and server)
         run: |
           docker compose --env-file work/eaexplorer.env -f docker-compose.yml -f deploy/compose/docker-compose.laptop.yml config --quiet
@@ -90,7 +90,7 @@ jobs:
         run: python -m testbench.data check
       - name: EA Explorer on this machine (nightly - with the deploy wizard)
         run: |
-          mkdir -p work && cp deploy/templates/eaexplorer.laptop.env work/eaexplorer.env
+          mkdir -p work && cp deploy/templates/eaexplorer.laptop.env work/eaexplorer.env && cp work/eaexplorer.env work/config.env
           export EAX_TESTBENCH_PASSWORD="$(grep '^EAX_FIRST_ADMIN_PASSWORD=' work/eaexplorer.env | cut -d= -f2-)"
           echo "EAX_TESTBENCH_PASSWORD=$EAX_TESTBENCH_PASSWORD" >> "$GITHUB_ENV"
           if [ "${{ github.event_name }}" = schedule ]; then

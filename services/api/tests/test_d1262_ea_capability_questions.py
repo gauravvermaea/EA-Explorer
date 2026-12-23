@@ -88,7 +88,8 @@ def test_the_migration_brings_the_same_questions_to_every_installation():
     v = (ROOT / "migrations" / "versions" / "0152_ea_capability_questions.py").read_text()
     assert 'revision = "0152_ea_capability_questions"' in v and 'down_revision = "0151_release_19_5_0"' in v
     assert "0152_ea_capability_questions.sql" in v and "DROP COLUMN IF EXISTS template_key" in v
-    assert b"\r\n" in SQL.read_bytes()
+    raw = SQL.read_bytes()
+    assert b"\r\n" not in raw or b"\n" not in raw.replace(b"\r\n", b"")  # one line ending throughout (git keeps LF, a Windows checkout CRLF: either is right, never a mix)
 
 
 def test_the_wizard_offers_them_and_the_project_home_warns():

@@ -923,9 +923,9 @@
   },
   {
    "file": "ReferenceLibrary.jsx",
-   "title": "Your organisation's guides, as a zip",
+   "title": "${c.title}, as a zip or a folder",
    "alts": [],
-   "reach": ""
+   "reach": "its title is the collection's (guides, TOGAF books, ArchiMate books, other material): the reference library journeys open each (D1269)"
   },
   {
    "file": "ReferenceLibrary.jsx",

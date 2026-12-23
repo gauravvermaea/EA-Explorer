@@ -250,7 +250,8 @@ def test_the_document_ships_for_everyone_signed_in():
 
 def test_the_document_matches_the_story_and_the_scenarios():
     text = DOC.read_text(encoding="utf-8")
-    assert b"\r\n" in DOC.read_bytes()
+    doc = DOC.read_bytes()
+    assert b"\r\n" not in doc or b"\n" not in doc.replace(b"\r\n", b"")  # one line ending throughout (git keeps LF, a Windows checkout CRLF: either is right, never a mix)
     assert text.startswith("# End-to-end tests: the story and the API scenarios")
     assert f"{len(story.PARTS)} parts, {len(story.scenes())} scenes" in text
     for n, part in enumerate(story.PARTS, 1):

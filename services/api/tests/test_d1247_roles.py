@@ -65,7 +65,8 @@ def test_the_migration_follows_the_virus_scans_and_takes_the_new_project_role():
     assert "DROP CONSTRAINT IF EXISTS members_role_check" in sql
     allowed = re.search(r"CHECK \(role IN \(([^)]*)\)\)", sql, re.S).group(1)
     assert set(re.findall(r"'([a-z-]+)'", allowed)) == set(pj.ROLES)          # the database and the API agree
-    assert b"\r\n" in (API / "migrations/sql/0150_r19_7_roles.sql").read_bytes()
+    sql = (API / "migrations/sql/0150_r19_7_roles.sql").read_bytes()
+    assert b"\r\n" not in sql or b"\n" not in sql.replace(b"\r\n", b"")  # one line ending throughout (git keeps LF, a Windows checkout CRLF: either is right, never a mix)
 
 
 # ---------------------------------------------------------------- the Project Manager

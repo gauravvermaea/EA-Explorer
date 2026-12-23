@@ -143,7 +143,7 @@ def analyse(conn, model: Any, data: bytes, filename: str, user, with_data: bool 
     why = blocked(conn, m, user)
     if why:
         raise EditError(why, 409)
-    pkg = mo.read_package(data, filename)
+    pkg = mo.read_package(data, filename, conn)
     spec = pkg["spec"]
     total = sum(len(v) for v in pkg["entities"].values())
     if total > MAX_ROWS:
