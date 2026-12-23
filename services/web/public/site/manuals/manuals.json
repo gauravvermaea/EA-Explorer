@@ -1,35 +1,35 @@
 {
- "version": "19.5.0",
+ "version": "19.6.0",
  "guides": [
   {
    "id": "01-overview",
    "title": "Overview: capabilities and roles",
    "audience": "Everyone: sponsors, architects, administrators and developers",
    "purpose": "What EA Explorer is, what it does, how it follows the TOGAF Standard, and who does what in it: the kinds of people who use it, the roles they hold and what each role may do. Read it first; every other guide builds on it.",
-   "file": "EA-Explorer-01-overview-v3.pdf",
-   "bytes": 1092579,
-   "version": 3,
-   "date": "8 Dec 2026"
+   "file": "EA-Explorer-01-overview-v4.pdf",
+   "bytes": 1095039,
+   "version": 4,
+   "date": "23 Dec 2026"
   },
   {
    "id": "02-architecture-and-platform-developer",
    "title": "System architecture and platform developer guide",
    "audience": "Platform developers who change EA Explorer itself, and architects who review how it is built",
    "purpose": "How EA Explorer is built (its containers, services, databases and code layout) and how a developer gets the code, runs it, changes it, tests it and releases it.",
-   "file": "EA-Explorer-02-architecture-and-platform-developer-v5.pdf",
-   "bytes": 554943,
-   "version": 5,
-   "date": "19 Dec 2026"
+   "file": "EA-Explorer-02-architecture-and-platform-developer-v6.pdf",
+   "bytes": 562515,
+   "version": 6,
+   "date": "23 Dec 2026"
   },
   {
    "id": "03-install",
    "title": "Install guide",
    "audience": "System administrators installing EA Explorer on a laptop or a server",
    "purpose": "Everything needed to put EA Explorer on a machine and have it running: the choices (laptop, server, the cloud, your own database), deploying from the deploy project, the machine to prepare, the installation itself, your certificate on the front door, and the first-run setup.",
-   "file": "EA-Explorer-03-install-v10.pdf",
-   "bytes": 1234703,
-   "version": 10,
-   "date": "15 Dec 2026"
+   "file": "EA-Explorer-03-install-v11.pdf",
+   "bytes": 1234748,
+   "version": 11,
+   "date": "23 Dec 2026"
   },
   {
    "id": "04-system-admin",
@@ -66,40 +66,40 @@
    "title": "Administrator guide for models",
    "audience": "Model Admins",
    "purpose": "Looking after models: creating them, their metamodels, who may work on them, versions, tags and merging, data quality, and the model wizards, with a step-by-step How do I for each task.",
-   "file": "EA-Explorer-07-model-admin-v4.pdf",
-   "bytes": 6827382,
-   "version": 4,
-   "date": "16 Dec 2026"
+   "file": "EA-Explorer-07-model-admin-v5.pdf",
+   "bytes": 6828769,
+   "version": 5,
+   "date": "23 Dec 2026"
   },
   {
    "id": "08-project-admin",
    "title": "Administrator guide for projects",
    "audience": "Project Admins",
    "purpose": "Setting up and running architecture projects: kinds of projects, templates and bases, the ADM cycle, charters, people, governance, deliverables and sign-off, surveys and maturity, with a step-by-step How do I for each task.",
-   "file": "EA-Explorer-08-project-admin-v6.pdf",
-   "bytes": 10532936,
-   "version": 6,
-   "date": "19 Dec 2026"
+   "file": "EA-Explorer-08-project-admin-v7.pdf",
+   "bytes": 10544526,
+   "version": 7,
+   "date": "23 Dec 2026"
   },
   {
    "id": "09-architects",
    "title": "Architects' guide",
    "audience": "Practising architects",
    "purpose": "The everyday work of an architect in EA Explorer: finding and changing content, committing it, views and reports, bringing data in and taking it out, stakeholders and key questions, and working in projects, with a step-by-step How do I for each task.",
-   "file": "EA-Explorer-09-architects-v5.pdf",
-   "bytes": 13294735,
-   "version": 5,
-   "date": "16 Dec 2026"
+   "file": "EA-Explorer-09-architects-v6.pdf",
+   "bytes": 13311452,
+   "version": 6,
+   "date": "23 Dec 2026"
   },
   {
    "id": "10-industry-expert",
    "title": "Industry expert guide: making an industry model",
    "audience": "Industry modellers who build reference models for an industry",
    "purpose": "How to make an industry model: the metamodel, building it in Excel, the industry packs, and publishing it as a reference model in the library, with a step-by-step How do I for each task.",
-   "file": "EA-Explorer-10-industry-expert-v3.pdf",
-   "bytes": 1471304,
-   "version": 3,
-   "date": "8 Dec 2026"
+   "file": "EA-Explorer-10-industry-expert-v4.pdf",
+   "bytes": 1504596,
+   "version": 4,
+   "date": "23 Dec 2026"
   },
   {
    "id": "11-developer",
@@ -306,10 +306,10 @@
    "title": "The Architect's Bible, Part 2: In a model",
    "audience": "Practising architects, Committers and the Model Admins who support them",
    "purpose": "The architect's work on the architecture content itself: finding, changing and committing it, the metamodel, views and drawing, versions and tags, data quality, reports, and bringing data in and out, with every screen an architect uses in a model.",
-   "file": "EA-Explorer-31-architects-bible-2-model-v3.pdf",
-   "bytes": 12356720,
-   "version": 3,
-   "date": "16 Dec 2026"
+   "file": "EA-Explorer-31-architects-bible-2-model-v4.pdf",
+   "bytes": 12357076,
+   "version": 4,
+   "date": "23 Dec 2026"
   },
   {
    "id": "32-architects-bible-3-library-and-ai",
