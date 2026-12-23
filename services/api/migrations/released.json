@@ -420,6 +420,21 @@
     "sql/0150_r19_7_roles.sql": "f9b612828ad5412f5d24b1f25b51c8fa0a52af97185eff3ce3198e45ee4f6995",
     "sql/0151_release_19_5_0.sql": "71f6e62785d5e5e4b900a13632d737f88ec7b0139abb4e681269c1fdd822c70a"
    }
+  },
+  {
+   "version": "19.6.0",
+   "from": "19.5.0",
+   "head": "0155_release_19_6_0",
+   "files": {
+    "versions/0152_ea_capability_questions.py": "a32aa0c110fd510160d638510f8c82c21bab6a8280430afdcc495f87d98d8640",
+    "versions/0153_tradeoffs.py": "ba5a9df2cb983cd99b9c9e3480585fc36c7149ae88d2651463fe6d74fa1bc74f",
+    "versions/0154_r19_8_xml_exchange.py": "d9df561b031b8266b51fc49c0ac799877d7630930b3456d7a1c3c80397a319d6",
+    "versions/0155_release_19_6_0.py": "0d3d23deea13ec8800c4061a3ec577ed085a0d65a23b86e3ce0d3c77690ae625",
+    "sql/0152_ea_capability_questions.sql": "71862bbce8ffa69d546bf95dc487ac1a10d74d3c10a5cba0d46a88038531bc06",
+    "sql/0153_tradeoffs.sql": "73d27c8c93c5c039fa3c38cee55eceb8b13b6c14ae6588fd39c881c08c3eb365",
+    "sql/0154_r19_8_xml_exchange.sql": "e9d176715c75634191d940c73c758b987c6c54baaa606efb96b614a8f34309a0",
+    "sql/0155_release_19_6_0.sql": "afb4dc7e762bfdd94554c41cce0f76f0e35d708218439d54a02200d47b3d53a0"
+   }
   }
  ]
 }
