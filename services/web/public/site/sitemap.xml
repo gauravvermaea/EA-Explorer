@@ -178,6 +178,7 @@
   <url><loc>https://gauravvermaea.github.io/EA-Explorer/how-do-i/make-a-tracking-sheet.html</loc></url>
   <url><loc>https://gauravvermaea.github.io/EA-Explorer/how-do-i/make-a-view.html</loc></url>
   <url><loc>https://gauravvermaea.github.io/EA-Explorer/how-do-i/make-a-work-package-from-a-gap.html</loc></url>
+  <url><loc>https://gauravvermaea.github.io/EA-Explorer/how-do-i/make-an-architecture-trade-off.html</loc></url>
   <url><loc>https://gauravvermaea.github.io/EA-Explorer/how-do-i/map-a-customer-journey.html</loc></url>
   <url><loc>https://gauravvermaea.github.io/EA-Explorer/how-do-i/map-a-keycloak-role.html</loc></url>
   <url><loc>https://gauravvermaea.github.io/EA-Explorer/how-do-i/map-directory-groups-to-roles.html</loc></url>
@@ -330,6 +331,7 @@
   <url><loc>https://gauravvermaea.github.io/EA-Explorer/how-do-i/upgrade-to-another-framework.html</loc></url>
   <url><loc>https://gauravvermaea.github.io/EA-Explorer/how-do-i/upload-a-document-template.html</loc></url>
   <url><loc>https://gauravvermaea.github.io/EA-Explorer/how-do-i/upload-a-model-package.html</loc></url>
+  <url><loc>https://gauravvermaea.github.io/EA-Explorer/how-do-i/upload-books-and-reference-material.html</loc></url>
   <url><loc>https://gauravvermaea.github.io/EA-Explorer/how-do-i/upload-project-files.html</loc></url>
   <url><loc>https://gauravvermaea.github.io/EA-Explorer/how-do-i/upload-your-certificate.html</loc></url>
   <url><loc>https://gauravvermaea.github.io/EA-Explorer/how-do-i/use-a-view-as-project-evidence.html</loc></url>
@@ -423,6 +425,7 @@
   <url><loc>https://gauravvermaea.github.io/EA-Explorer/releases/19.0.1.html</loc></url>
   <url><loc>https://gauravvermaea.github.io/EA-Explorer/releases/19.0.2.html</loc></url>
   <url><loc>https://gauravvermaea.github.io/EA-Explorer/releases/19.5.0.html</loc></url>
+  <url><loc>https://gauravvermaea.github.io/EA-Explorer/releases/19.6.0.html</loc></url>
   <url><loc>https://gauravvermaea.github.io/EA-Explorer/releases/2.0.0.html</loc></url>
   <url><loc>https://gauravvermaea.github.io/EA-Explorer/releases/3.0.0.html</loc></url>
   <url><loc>https://gauravvermaea.github.io/EA-Explorer/releases/3.5.0.html</loc></url>
@@ -670,6 +673,7 @@
   <url><loc>https://gauravvermaea.github.io/EA-Explorer/tutorials/p-10-requirements-management-across-the-phases.html</loc></url>
   <url><loc>https://gauravvermaea.github.io/EA-Explorer/tutorials/p-11-agile-architecture-in-sprints.html</loc></url>
   <url><loc>https://gauravvermaea.github.io/EA-Explorer/tutorials/p-12-reviews-sign-off-and-the-project-report.html</loc></url>
+  <url><loc>https://gauravvermaea.github.io/EA-Explorer/tutorials/p-13-make-an-architecture-trade-off.html</loc></url>
   <url><loc>https://gauravvermaea.github.io/EA-Explorer/tutorials/portfolio.html</loc></url>
   <url><loc>https://gauravvermaea.github.io/EA-Explorer/tutorials/project-lead.html</loc></url>
   <url><loc>https://gauravvermaea.github.io/EA-Explorer/tutorials/r-01-load-the-application-portfolio.html</loc></url>
@@ -687,6 +691,7 @@
   <url><loc>https://gauravvermaea.github.io/EA-Explorer/tutorials/s-05-upgrade-and-roll-back.html</loc></url>
   <url><loc>https://gauravvermaea.github.io/EA-Explorer/tutorials/s-06-diagnose-and-self-test.html</loc></url>
   <url><loc>https://gauravvermaea.github.io/EA-Explorer/tutorials/s-07-lite-backups-to-onedrive-or-github.html</loc></url>
+  <url><loc>https://gauravvermaea.github.io/EA-Explorer/tutorials/s-08-keep-the-standards-and-reference-material.html</loc></url>
   <url><loc>https://gauravvermaea.github.io/EA-Explorer/tutorials/system-admin.html</loc></url>
   <url><loc>https://gauravvermaea.github.io/EA-Explorer/tutorials/t-01-technology-portfolio-and-lifecycle.html</loc></url>
   <url><loc>https://gauravvermaea.github.io/EA-Explorer/tutorials/t-02-cloud-migration-in-waves.html</loc></url>
