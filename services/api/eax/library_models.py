@@ -21,7 +21,7 @@ from __future__ import annotations
 import contextvars
 import logging
 import re
-from contextlib import contextmanager
+from contextlib import contextmanager, suppress
 from functools import lru_cache
 from typing import Any
 
@@ -81,14 +81,12 @@ def engine() -> Engine:
 
     @event.listens_for(eng, "checkin")
     def _clean(dbapi_connection, _record):
-        try:
+        with suppress(Exception):  # noqa: BLE001 - the pool replaces a broken connection
             dbapi_connection.rollback()
             with dbapi_connection.cursor() as cur:
                 cur.execute("DISCARD TEMP")
                 cur.execute("SELECT set_config('eax.actor', '', false), set_config('eax.user_roles', '', false)")
             dbapi_connection.commit()
-        except Exception:  # noqa: BLE001 - the pool replaces a broken connection
-            pass
     return eng
 
 
@@ -295,10 +293,8 @@ def move_all(progress=lambda _p, _n: None, by: str = "system") -> list[str]:
         try:
             return _move_all(progress, by)
         finally:
-            try:
+            with suppress(Exception):  # noqa: BLE001 - the connection ended: its lock went with it
                 lock.execute(text("SELECT pg_advisory_unlock(:k)"), {"k": MOVE_LOCK})
-            except Exception:  # noqa: BLE001 - the connection ended: its lock went with it
-                pass
 
 
 def _move_all(progress, by: str) -> list[str]:

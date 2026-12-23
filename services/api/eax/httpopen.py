@@ -8,6 +8,7 @@ from typing import Any
 from urllib.parse import urlsplit
 
 SCHEMES = ("http", "https")
+DEFAULT_TIMEOUT = 60          # seconds, when the caller gives none (D1264)
 
 
 def urlopen(req: Any, *args: Any, **kwargs: Any) -> Any:
@@ -16,4 +17,6 @@ def urlopen(req: Any, *args: Any, **kwargs: Any) -> Any:
     scheme = urlsplit(url).scheme.lower()
     if scheme not in SCHEMES:
         raise urllib.error.URLError(f"only http and https addresses are opened, not {scheme or 'one with no scheme'}")
+    if not args and "timeout" not in kwargs:      # never wait for ever (bandit, D1264): a caller may give its own
+        kwargs["timeout"] = DEFAULT_TIMEOUT
     return urllib.request.urlopen(req, *args, **kwargs)  # nosec B310 - the scheme is checked above

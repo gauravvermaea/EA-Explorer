@@ -1456,11 +1456,13 @@ REL_COLS = ["key", "type", "source", "target", "name", "description", "status"]
 
 
 def export_package(conn, model: Any, fmt: str = "zip", actor: str | None = None,
-                   content_level: str = "content") -> tuple[bytes, str, str]:
+                   content_level: str = "content", xml_format: str = "eax") -> tuple[bytes, str, str]:
     """One model as a package: a zip (manifest.json, metamodel.json, entities/<TypeCode>.csv,
     relationships.csv) or one Excel workbook (D116). content_level (D132): metamodel (no data),
     content (with the data) or history (a deep package: the data, its full change history and the
-    metamodel's version history, readable and loadable). Returns (bytes, file name, content type)."""
+    metamodel's version history, readable and loadable). Returns (bytes, file name, content type).
+    fmt xml (Release 19.8, D1255): one XML file in xml_format (eax: EA Explorer's own, eax-model/1; or any format
+    eax.xml_exchange knows), never with history (as the ArchiMate 3.x exchange format)."""
     if content_level not in CONTENT_LEVELS:
         raise EditError("Content is metamodel, content or history.")
     m = repo.get_model(conn, model)
@@ -1468,6 +1470,12 @@ def export_package(conn, model: Any, fmt: str = "zip", actor: str | None = None,
     with_data = content_level != "metamodel" and m["kind"] != "template"
     content = package_content(conn, model) if with_data else {"entities": {}, "relationships": []}
     manifest = _manifest(conn, m, spec, content, actor)
+    if fmt == "xml":
+        from . import xml_exchange as xe
+        data = xe.write(conn, manifest, spec, content, xml_format or "eax")
+        base = re.sub(r"[^A-Za-z0-9._-]+", "-", f"{m['name']} {m['version_label']}".strip()).strip("-") or "model"
+        base += ("" if content_level != "metamodel" else "-metamodel") + ("" if (xml_format or "eax") == "eax" else f"-{xml_format}")
+        return data, f"{base}.xml", "application/xml"
     hist = {}
     if content_level == "history":
         mv, mc = readable_metamodel_history(conn, model)
@@ -1615,10 +1623,16 @@ def _to_xlsx(manifest: dict, spec: dict, content: dict, hist: dict | None = None
     return buf.getvalue()
 
 
-def read_package(data: bytes, filename: str = "") -> dict:
-    """A package file (zip or Excel) as {manifest, spec, entities: {type code: rows}, relationships}."""
+def read_package(data: bytes, filename: str = "", conn=None) -> dict:
+    """A package file (zip, Excel or XML) as {manifest, spec, entities: {type code: rows}, relationships}. XML (Release 19.8,
+    D1255): EA Explorer's own (eax-model/1) or any format this installation knows, found by its namespace; with conn the
+    custom formats too, and a foreign file's partial metamodel completed from the root it names (eax.xml_exchange)."""
     if data[:2] != b"PK":
-        raise EditError("This is not a package: upload the .zip or .xlsx that EA Explorer made.")
+        from . import xml_exchange as xe
+        if xe.is_xml(data, filename):
+            return xe.read(data, conn)
+        raise EditError("This is not a package: upload the .zip, .xlsx or .xml that EA Explorer made, or an XML file of a "
+                        "format it knows.")
     with zipfile.ZipFile(io.BytesIO(data)) as z:
         names = z.namelist()
         if "manifest.json" in names and "metamodel.json" in names:

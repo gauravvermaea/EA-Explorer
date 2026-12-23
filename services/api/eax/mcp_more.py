@@ -9,6 +9,7 @@ never made through MCP.
 
 from __future__ import annotations
 
+import contextlib
 import io
 import re
 from typing import Any
@@ -225,10 +226,8 @@ async def usage_insight(days: int = 30) -> Any:
 
     def run(conn):
         _operator(_who())
-        try:
+        with contextlib.suppress(Exception):  # noqa: BLE001 - counts not yet written are only a little late
             ops.flush(conn)
-        except Exception:  # noqa: BLE001 - counts not yet written are only a little late
-            pass
         return ops.insight(conn, days)
     return await _run(run)
 

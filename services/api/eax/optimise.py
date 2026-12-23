@@ -23,6 +23,7 @@ others by a Super Admin. Every apply is audited; the archive keeps a backup of w
 
 from __future__ import annotations
 
+import contextlib
 import io
 import json
 from datetime import UTC, datetime
@@ -153,7 +154,7 @@ def unused(conn, days: int) -> list[dict]:
 def disk(conn) -> list[dict]:
     """Suggestions about disk: old self-test runs, Docker's build cache and unused images."""
     out = []
-    try:
+    with contextlib.suppress(Exception):  # noqa: BLE001
         from .testing import cleanup, store
         with store.engine().connect() as t:
             old = cleanup.pick(t, older_than_days=30)
@@ -161,9 +162,7 @@ def disk(conn) -> list[dict]:
             out.append(suggestion("disk", "self-test-runs", f"Delete {len(old)} self-test runs older than 30 days",
                                   "their test data, results, screenshots, videos and reports",
                                   "disk space", "low", "none: they are deleted (newer runs stay)", "selftest-cleanup", {"days": 30}))
-    except Exception:  # noqa: BLE001
-        pass
-    try:
+    with contextlib.suppress(Exception):  # noqa: BLE001
         from .mcp_operations import helper
         df = helper("GET", "/docker/space", timeout=150)
         mb = float(df.get("build_cache_mb") or 0) + float(df.get("dangling_mb") or 0)
@@ -172,8 +171,6 @@ def disk(conn) -> list[dict]:
                                   f"{float(df.get('build_cache_mb') or 0) / 1024:.1f} GB of build cache and {df.get('dangling_images', 0)} images "
                                   "nothing uses, left by earlier updates", f"about {mb / 1024:.1f} GB",
                                   "low", "none needed: the next build makes what it needs", "docker-prune", {}))
-    except Exception:  # noqa: BLE001
-        pass
     return out
 
 

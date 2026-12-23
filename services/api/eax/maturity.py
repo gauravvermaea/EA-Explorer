@@ -214,7 +214,7 @@ def evidence(conn) -> list[dict]:
         with conn.begin_nested():          # a part that fails (an older installation) never spoils the rest
             return dict(conn.execute(text(sql), p).mappings().first() or {})
 
-    try:
+    with contextlib.suppress(Exception):  # noqa: BLE001
         r = one("""SELECT count(*) AS models,
                           count(*) FILTER (WHERE EXISTS (SELECT 1 FROM core.commits c WHERE c.model_id = m.id
                                                            AND c.committed_at > now() - interval '90 days')) AS active
@@ -223,23 +223,19 @@ def evidence(conn) -> list[dict]:
                       "note": "models with a commit in the last 90 days, of all the organisation's own models",
                       "share": round(100 * r["active"] / r["models"]) if r["models"] else 0,
                       "elements": ["architecture_development", "architecture_process"]})
-    except Exception:  # noqa: BLE001
-        pass
-    try:
+    with contextlib.suppress(Exception):  # noqa: BLE001
         r = one("""SELECT round(avg(score), 1) AS score, count(*) AS n FROM (
                        SELECT DISTINCT ON (model_id) model_id, score FROM core.quality_runs ORDER BY model_id, run_at DESC) q""")
         if r.get("n"):
             items.append({"key": "data_quality", "name": "Data quality", "value": f"{r['score']}%",
                           "note": f"the mean of the latest quality score of {r['n']} measured models",
                           "share": float(r["score"] or 0), "elements": ["architecture_development", "governance"]})
-    except Exception:  # noqa: BLE001
-        pass
     try:
         people = one("SELECT count(DISTINCT username) AS n FROM core.model_users").get("n", 0)
     except Exception:  # noqa: BLE001
         people = 0
     _bypass(conn, False)
-    try:
+    with contextlib.suppress(Exception):  # noqa: BLE001 - projects switched off or not reachable
         from .db import base_engine, get_projects_engine
         peng = get_projects_engine()
         with (contextlib.nullcontext(conn) if peng is base_engine() else peng.connect()) as pconn:
@@ -265,8 +261,6 @@ def evidence(conn) -> list[dict]:
                       "note": "deliverable sign-offs decided in the last 365 days",
                       "elements": ["senior_management", "business_linkage"]})
         people = max(people, members)
-    except Exception:  # noqa: BLE001 - projects switched off or not reachable
-        pass
     items.append({"key": "people", "name": "People taking part", "value": f"{people} people",
                   "note": "people with a role on a model or a project", "elements": ["operating_unit", "communication"]})
     return items

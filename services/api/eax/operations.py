@@ -17,6 +17,7 @@ Nothing of this is in the database's logic (D248).
 
 from __future__ import annotations
 
+import contextlib
 import json
 import re
 import threading
@@ -244,10 +245,8 @@ def metrics(conn) -> str:
     for name, kind, help_ in METRICS:
         out.append(f"# HELP {name} {help_}")
         out.append(f"# TYPE {name} {kind}")
-        try:
+        with contextlib.suppress(Exception):  # noqa: BLE001 - one metric that cannot be read never hides the others
             out += _metric(conn, name)
-        except Exception:  # noqa: BLE001 - one metric that cannot be read never hides the others
-            pass
     return "\n".join(out) + "\n"
 
 

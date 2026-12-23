@@ -23,6 +23,7 @@ Both run in the background (tasks), so they show in the task drawer.
 
 from __future__ import annotations
 
+import contextlib
 import hashlib
 import io
 import json
@@ -886,11 +887,9 @@ def refill_pending(conn_factory, project_id: int) -> str:
         msg = f"{msg} {m2}".strip()
     gone = 0
     for mid in todo.get("trash") or []:
-        try:
+        with contextlib.suppress(Exception):  # noqa: BLE001 - gone already
             mayan.trash(mid)
             gone += 1
-        except Exception:  # noqa: BLE001 - gone already
-            pass
     if gone:
         msg += f" {gone} documents added since the backup moved to the trash in Documents."
     for dec, doc in (todo.get("evidence") or {}).items():

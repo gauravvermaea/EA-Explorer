@@ -6,6 +6,7 @@ The job runner runs in the same container as the API (see entrypoint.sh):
 
 from __future__ import annotations
 
+import contextlib
 import logging
 
 from . import coverage_probe
@@ -830,11 +831,9 @@ def _integrity(by: str, after: str, fix: bool | None = None) -> None:
 def integrity_after(why: str, by: str = "system", fix: bool | None = None) -> None:
     """Queues the integrity check (a restore ended, a DR site took over, a person asked); a queued one already waiting
     does."""
-    try:
+    with contextlib.suppress(Exception):  # noqa: BLE001 - one already queued, or no job runner: the weekly run does it
         with app.open():
             db_integrity_after.defer(why=why, by=by, fix=fix)
-    except Exception:  # noqa: BLE001 - one already queued, or no job runner: the weekly run does it
-        pass
 
 
 @app.periodic(cron="*/15 * * * *")
