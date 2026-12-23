@@ -198,6 +198,14 @@ Made by tools/manual_tests.py from cases.py. Record the results in manual-tests.
 
 ## 11-31
 
+**Do:** TOGAF and ArchiMate books, and other reference material, as a folder (D1269): make a folder on your computer named 'Books (11)' holding two small PDFs or text files, one of them in a sub-folder 'Part 1'. Reference library › ⬆ ArchiMate books › a folder › choose 'Books (11)', Into the folder: 'Books (11) ArchiMate', leave the AI box unticked › Upload. Then ⬆ Other reference material › a zip › a zip of the same folder, Into the folder: 'Books (11) other' › Upload. Search the library for a word inside one of the files.
+
+**Test data:** A folder of two small files, one in a sub-folder; a zip of it
+
+**Should happen:** The folder upload says '2 added' and the files are under Books (11) ArchiMate, one of them in Part 1 (the folder's own name is not repeated); each is tagged ArchiMate book and Licensed copy and its description ends NOT FOR AI USE OR AUTOMATED PROCESSING. The zip's files are under Books (11) other, tagged Reference material and not Licensed copy. The search finds the file by the word inside it. Uploading the same folder again says '2 unchanged'. Afterwards delete the four entries and the two folders.
+
+## 11-32
+
 **Do:** Clean up: Documents › the handbook PDF › to the trash, then empty it; the project 'Project (11) from scratch' › About › Back up and restore › Move to the archive; the project 'Project (11) from the library' › About › Back up and restore › Move to the archive; the project 'Project (11) derived' › About › Back up and restore › Move to the archive; Model Admin › 'Model (11) derived' › Delete... (type its name; a package of it is saved first); Model Admin › 'Model (11) from scratch' › Delete... (type its name; a package of it is saved first); Model Admin › 'Model (11) from the library' › Delete... (type its name; a package of it is saved first); Model Admin › 'Protea Claims (11 checks)' › Delete... (type its name; a package of it is saved first) (its view goes with it; each project's own model goes with its project's archive, or delete it the same way); SMTP and the organisation's theme back to what you noted; remove your own CSS; .\eax jenkins down if Jenkins was not running before; check Keycloak and maintenance are back (step 3, step 12); delete the printed PDFs and the downloaded workbook and zip. Keep the manual test results: they are the record.
 
 **Should happen:** None of this area's model, document, settings or files is left; the manual test results stay.

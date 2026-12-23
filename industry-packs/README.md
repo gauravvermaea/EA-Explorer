@@ -15,7 +15,8 @@ One subfolder per pack, named by the pack's id (small letters, digits and hyphen
 | the files | anywhere inside the pack's folder, as `files` lists them |
 
 A file's `kind` is the library tile it shows on: `readme`, `book`, `workbook`, `metamodel`, `metamodel_template`,
-`template`, `powerpoint` or `example_views`. A file marked not for AI use or automated processing is refused (D547).
+`template`, `powerpoint`, `example_views` or `model` (a
+model package, the .zip Download a model makes, installed as a reference model in the library, D1119). A file marked not for AI use or automated processing is refused (D547).
 
 ## Adding or changing a pack
 
@@ -26,3 +27,13 @@ A file's `kind` is the library tile it shows on: `readme`, `book`, `workbook`, `
 4. Commit and push. Installations see it the next time an admin checks for packs.
 
 `sample-dummy-industry-pack` is a stand-in for testing: three small files, no real content.
+
+The other starter packs (D1270), each the same four files (the read me, the book, the worked example's workbook and
+its reference model): `manufacturing-starter-pack` (Kestrel Industrial Group), `mining-and-resources-starter-pack`
+(Thabazibo Mining Group), `retail-starter-pack` (Halverson Stores Group), `telecommunications-starter-pack` (Northwind
+Telecom) and `oil-gas-and-liquid-fuels-starter-pack` (Soutrivier Fuels Group). Each model is named "<Industry> reference
+model (<Company>)", never the name of a built-in industry model. A pack file's path holds no comma.
+
+`electricity-starter-pack` is the Electricity starter pack (D1265): the read me, the book, the worked example's
+workbook (Alstroom Energy) and the Electricity reference model. A pack's reference model is made from its
+`<Industry>_TOGAF_Metamodel.xlsx` with `python tools/industry_pack_model.py` (see docs/industry-packs.md).

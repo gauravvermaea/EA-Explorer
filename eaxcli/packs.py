@@ -22,6 +22,7 @@ One Python program for every form (D331, D500): eax.ps1 and eax.sh hand `packs` 
 
 from __future__ import annotations
 
+import contextlib
 import hashlib
 import io
 import json
@@ -103,7 +104,7 @@ def first_page_text(name: str, data: bytes) -> str:
     first sheet; a Word file's headers, footers and opening text; anything else its opening text. Reading every page
     of the 500-page pack books took about ten minutes."""
     ext = name.lower().rpartition(".")[2]
-    try:
+    with contextlib.suppress(Exception):  # noqa: BLE001, S110 - an unreadable file is checked by its opening bytes
         if ext in ("xlsx", "xlsm", "pptx", "docx"):
             with zipfile.ZipFile(io.BytesIO(data)) as z:
                 names = z.namelist()
@@ -121,8 +122,6 @@ def first_page_text(name: str, data: bytes) -> str:
             import pypdf
             pages = pypdf.PdfReader(io.BytesIO(data)).pages
             return (pages[0].extract_text() or "") if len(pages) else ""
-    except Exception:     # noqa: BLE001, S110 - an unreadable file is checked by its opening bytes
-        pass
     return data[:FIRST_PAGE_CHARS * 4].decode("utf-8", "ignore")
 
 

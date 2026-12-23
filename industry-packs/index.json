@@ -2,10 +2,46 @@
   "_about": "The industry packs in this folder, for EA Explorer installations to read (D1118). Written by python tools/industry_packs_index.py: never by hand.",
   "packs": [
     {
+      "id": "electricity-starter-pack",
+      "folder": "electricity-starter-pack",
+      "name": "Electricity starter pack",
+      "version": "1.0.0"
+    },
+    {
+      "id": "manufacturing-starter-pack",
+      "folder": "manufacturing-starter-pack",
+      "name": "Manufacturing starter pack",
+      "version": "1.0.0"
+    },
+    {
+      "id": "mining-and-resources-starter-pack",
+      "folder": "mining-and-resources-starter-pack",
+      "name": "Mining and Resources starter pack",
+      "version": "1.0.0"
+    },
+    {
+      "id": "oil-gas-and-liquid-fuels-starter-pack",
+      "folder": "oil-gas-and-liquid-fuels-starter-pack",
+      "name": "Oil, Gas and Liquid Fuels starter pack",
+      "version": "1.0.0"
+    },
+    {
+      "id": "retail-starter-pack",
+      "folder": "retail-starter-pack",
+      "name": "Retail starter pack",
+      "version": "1.0.0"
+    },
+    {
       "id": "sample-dummy-industry-pack",
       "folder": "sample-dummy-industry-pack",
       "name": "Sample dummy industry pack",
       "version": "1.1.0"
+    },
+    {
+      "id": "telecommunications-starter-pack",
+      "folder": "telecommunications-starter-pack",
+      "name": "Telecommunications starter pack",
+      "version": "1.0.0"
     }
   ]
 }

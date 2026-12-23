@@ -30,6 +30,7 @@ themselves. The history is kept 90 days. Tables only in the database (D248): cor
 
 from __future__ import annotations
 
+import contextlib
 import json
 import os
 import smtplib
@@ -329,20 +330,16 @@ def silenced(conn, key: str, now: datetime | None = None) -> str:
                                 ORDER BY until DESC LIMIT 1"""), {"n": now, "k": key}).mappings().first()
     if row:
         return f"silenced until {row['until']:%Y-%m-%d %H:%M} ({row['reason'] or 'no reason given'})"
-    try:
+    with contextlib.suppress(Exception):  # noqa: BLE001
         from . import maintenance
         if maintenance.state():
             return "EA Explorer's own maintenance (a restore or an update)"
-    except Exception:  # noqa: BLE001
-        pass
-    try:
+    with contextlib.suppress(Exception):  # noqa: BLE001
         from . import test_lock
         from .testing import store
         with store.engine().connect() as tconn:
             if test_lock.active(tconn):
                 return "a self-test is running"
-    except Exception:  # noqa: BLE001
-        pass
     return ""
 
 

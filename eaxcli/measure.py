@@ -22,6 +22,7 @@ their own test data. Ctrl+C stops it; --from N carries on from a step.
 
 from __future__ import annotations
 
+import contextlib
 import json
 import subprocess
 import sys
@@ -250,10 +251,8 @@ def main(args: list[str], run=subprocess.call, ask=input, open_browser=webbrowse
             continue
         if s["name"] in ("using-it", "full") and not o["unattended"] and kind == "laptop":
             out(f"Opening {address()}: use EA Explorer as you normally do (models, grids, reports, drawn views, an import).")
-            try:
+            with contextlib.suppress(Exception):  # noqa: BLE001 - the address is printed anyway
                 open_browser(address())
-            except Exception:  # noqa: BLE001 - the address is printed anyway
-                pass
         t0 = now()
         code = run(argv_for(s["line"]), cwd=str(ROOT))
         if code != 0:

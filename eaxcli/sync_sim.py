@@ -41,6 +41,7 @@ simulator uses, the address the containers reach this computer at, and the pairi
 from __future__ import annotations
 
 import argparse
+import contextlib
 import hashlib
 import io
 import json
@@ -867,14 +868,10 @@ def run_test(port: int) -> int:
     finally:
         sink.stop()
         for name in n.values():                  # whatever is left of the test's pairings
-            try:
+            with contextlib.suppress(Exception):  # noqa: BLE001
                 helper("remove", name)
-            except Exception:  # noqa: BLE001
-                pass
-        try:
+        with contextlib.suppress(Exception):  # noqa: BLE001
             helper("drop-person", person_name)
-        except Exception:  # noqa: BLE001
-            pass
         if proj.get("project"):
             try:
                 g = helper("drop-project", proj["project"])
