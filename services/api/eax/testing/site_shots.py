@@ -43,6 +43,7 @@ Release 15 (R16.1, D1063): every picture taken again, none skipped or blank.
 
 from __future__ import annotations
 
+import contextlib
 import json
 import os
 import re
@@ -445,11 +446,9 @@ def main(argv: list[str]) -> int:
             page.wait_for_selector("text=EA Explorer", timeout=60000)
         except Exception as exc:  # noqa: BLE001 - the sign-in is the one thing everything needs
             say(f"Could not sign in as {USER} at {page.url.split('?')[0]}: {str(exc).splitlines()[0]}")
-            try:
+            with contextlib.suppress(Exception):  # noqa: BLE001
                 page.screenshot(path=str(RESULTS / "site-shots-sign-in.png"))
                 say("What the browser showed: work/tests/site-shots-sign-in.png")
-            except Exception:  # noqa: BLE001
-                pass
             browser.close()
             log.close()
             return 1
@@ -482,12 +481,10 @@ def main(argv: list[str]) -> int:
                 skipped += 1
                 continue
             t0 = time.time()
-            try:
+            with contextlib.suppress(Exception):  # noqa: BLE001 - a page that keeps a connection open is still drawn
                 page.goto(f"{base}/{address}" if address.startswith("#") else f"{base}{address}",
                           wait_until="domcontentloaded", timeout=60000)
                 page.wait_for_load_state("networkidle", timeout=20000)
-            except Exception:  # noqa: BLE001 - a page that keeps a connection open is still drawn
-                pass
             # the screen has to have drawn: waiting for the network to go quiet is not enough on a screen that polls
             # (the heartbeat every 20 seconds), which gave four pictures of "Loading..." on 18 Nov 2026 (D781)
             if not settle(page):
@@ -521,10 +518,8 @@ def main(argv: list[str]) -> int:
                     failed += 1
                     say(f"  failed {r['file']}: {str(exc).splitlines()[0]}")
             if r.get("do"):
-                try:   # close a dialog that was opened, so nothing is left over for the next page
+                with contextlib.suppress(Exception):  # close a dialog that was opened, so nothing is left over for the next page; noqa: BLE001
                     page.keyboard.press("Escape")
-                except Exception:  # noqa: BLE001
-                    pass
         browser.close()
     say(summary(taken, skipped, failed, from_earlier(every, folder, began)))
     log.close()

@@ -23,6 +23,7 @@ one: a pop-up shown only inside draw.io or in the middle of another pop-up is op
 
 from __future__ import annotations
 
+import contextlib
 import json
 import re
 import time
@@ -242,13 +243,11 @@ def _dialog(page) -> dict | None:
 def _close(page, before: int) -> bool:
     """Escape, then the ✕, until no more pop-ups are open than before."""
     for how in ("Escape", "x", "Escape"):
-        try:
+        with contextlib.suppress(Exception):  # noqa: BLE001
             if how == "x":
                 page.locator("[role=dialog] [aria-label=Close] >> visible=true").last.click(timeout=2000)
             else:
                 page.keyboard.press("Escape")
-        except Exception:  # noqa: BLE001
-            pass
         page.wait_for_timeout(300)
         d = _dialog(page)
         if not d or d.get("count", 0) <= before:
@@ -287,12 +286,10 @@ def one(page, n: int, text: str, state: dict, done: set | None = None) -> dict:
     pr = d.get("primary")
     state["wrote"].clear()                               # what the pop-up sent as it opened is not its main button's
     if pr and not pr.get("disabled"):
-        try:
+        with contextlib.suppress(Exception):  # noqa: BLE001
             page.locator("[role=dialog] .ed-actions button.primary, [role=dialog] .ed-actions button.danger, "
                          "[role=dialog] button.primary, [role=dialog] button.danger").filter(
                 has_text=pr["text"][:40]).last.click(timeout=3000)
-        except Exception:  # noqa: BLE001
-            pass
         page.wait_for_timeout(900)
         after = _dialog(page)
         seen["pressed"] = {"wrote": bool(state["wrote"]), "named": bool(state["field"]["label"]) and bool(state["wrote"]),
@@ -334,10 +331,8 @@ def wanted(b: dict, extra: set[str] | None = None) -> bool:
 
 
 def _shut(p) -> None:
-    try:
+    with contextlib.suppress(Exception):  # noqa: BLE001
         p.close()
-    except Exception:  # noqa: BLE001
-        pass
 
 
 def each_popup(items: list[dict], shown: list[str]) -> list[tuple[str, str, str, int]]:
@@ -433,10 +428,8 @@ def sweep(page, open_route: Callable[[str], None], routes: list[str], record: Re
             open_route(route)
             page.wait_for_selector("text=EA Explorer", timeout=60000)
             page.wait_for_timeout(1200)
-            try:
+            with contextlib.suppress(Exception):  # noqa: BLE001
                 page.wait_for_load_state("networkidle", timeout=6000)
-            except Exception:  # noqa: BLE001
-                pass
             buttons = page.evaluate(OPENERS_JS)
         except Exception as exc:  # noqa: BLE001 - the page sweep has already said what is wrong with the page
             record(f"pop-ups of {route}", "skipped", f"the page did not open: {str(exc).splitlines()[0][:150]}", 0)
@@ -483,10 +476,8 @@ def sweep(page, open_route: Callable[[str], None], routes: list[str], record: Re
                 open_route(route)
                 page.wait_for_selector("text=EA Explorer", timeout=60000)
                 page.wait_for_timeout(800)
-    try:
+    with contextlib.suppress(Exception):  # noqa: BLE001
         page.unroute("**/api/**")
-    except Exception:  # noqa: BLE001
-        pass
     if coverage:
         items = inventory()
         for line in each_popup(items, shown):

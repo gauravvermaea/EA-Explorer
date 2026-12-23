@@ -14,6 +14,7 @@ see and change what the role may: the run's own fixtures (and read standard scre
 
 from __future__ import annotations
 
+import contextlib
 import os
 import time
 from collections.abc import Callable
@@ -62,10 +63,8 @@ class Browser:
         """A new Chromium in place of this one; False (kept) while a context is still open."""
         if self.open:
             return False
-        try:
+        with contextlib.suppress(Exception):  # noqa: BLE001 - already gone: started anew all the same
             self.it.close()
-        except Exception:  # noqa: BLE001 - already gone: started anew all the same
-            pass
         self.it = self._launch()
         self.restarts += 1
         return True
@@ -306,19 +305,15 @@ def run_all(ids: dict[str, str], ticket: str, folder: Path, record: Record, role
                 made[0] += 1
                 ctx, page, open_route = context(as_role, label=f"journey: {name}" if name else "")
                 if live.get("keep"):                     # a run started to be watched: its trace too (R5.20 (4))
-                    try:
+                    with contextlib.suppress(Exception):  # noqa: BLE001
                         ctx.tracing.start(screenshots=True, snapshots=True)
-                    except Exception:  # noqa: BLE001
-                        pass
 
                 def close(outcome: str, c=ctx, p=page) -> str:
                     _close_caster(p)
                     stem = f"journey-{int(time.time() * 1000)}"
                     if live.get("keep"):
-                        try:
+                        with contextlib.suppress(Exception):  # noqa: BLE001
                             c.tracing.stop(path=str(videos / f"{stem}.trace.zip"))
-                        except Exception:  # noqa: BLE001
-                            pass
                     video = p.video.path() if p.video else None
                     c.close()
                     if not video:
@@ -417,10 +412,8 @@ def screens_result(screens, folder: Path, rec, risky: bool = False) -> dict[str,
 def _close_caster(page) -> None:
     caster = getattr(page, "_eax_caster", None)
     if caster is not None:
-        try:
+        with contextlib.suppress(Exception):  # noqa: BLE001
             caster.close()
-        except Exception:  # noqa: BLE001
-            pass
 
 
 def _hold(live: dict, caster) -> None:

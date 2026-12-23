@@ -34,6 +34,7 @@ journeys' own placeholders ({m}, {model_name}, {other}, {sid}, …)."""
 
 from __future__ import annotations
 
+import contextlib
 import json
 import re
 import time
@@ -546,6 +547,28 @@ PARTS: list[dict] = [
           {"expect": "is saved"},
           {"click": "▶ Run"},
           {"expect": "Half the runs end by", "timeout": 60000}),
+        S(ARCH, "An architecture trade-off: where do claim documents live? (D1263)",
+          look("#/projects/{sp}/tradeoffs", "Architecture trade-offs"),
+          {"click": "+ New trade-off", "opens": ".ed-dialog"},
+          {"fill": "The question being decided", "value": "Northwind {sid} where do claim documents live?", "within": ".ed-dialog"},
+          {"click": "Make the trade-off", "within": ".ed-dialog"},
+          {"expect": "Criteria for selection", "timeout": 30000},
+          {"click": "+ Add a criterion"},
+          {"fill": "Criterion 1 name", "value": "Northwind {sid} keeps documents 7 years"},
+          {"click": "Next: the options ›"},
+          {"click": "+ Add an option"},
+          {"fill": "Option A name", "value": "Northwind {sid} cloud document store"},
+          {"select": "Option A on Northwind {sid} keeps documents 7 years", "option": "Supports · 4"},
+          {"click": "+ Add an option"},
+          {"fill": "Option B name", "value": "Northwind {sid} the platform's own storage"},
+          {"select": "Option B on Northwind {sid} keeps documents 7 years", "option": "Partly · 3"},
+          {"click": "Next: compare ›"},
+          {"expect": "· highest"},
+          {"click": "Next: decide ›"},
+          {"choose": "A · Northwind {sid} cloud document store", "checked": True},
+          {"fill": "Why it was selected", "value": "Northwind {sid}: keeps documents and opens them fastest"},
+          {"click": "Save the decision"},
+          {"expect": "Criteria: 1 met · 0 partly · 0 not met", "timeout": 30000}),
         S(ARCH, "Sprints, the enterprise repository in the project's scope and the content framework",
           look("#/projects/{sp}/sprints"),
           look("#/projects/{sp}/archrepo"), {"click": "Foundation architectures"},
@@ -886,13 +909,11 @@ class _Teller:
 
     def on_dialog(self, d) -> None:
         """A prompt (a sign-off's comment) is answered with the scene's "answer"; a confirm is accepted."""
-        try:
+        with contextlib.suppress(Exception):  # noqa: BLE001 - already answered
             if d.type == "prompt":
                 d.accept(self.state.get("answer") or getattr(self.page, "_eax_answer", "") or "")
             else:
                 d.accept()
-        except Exception:  # noqa: BLE001 - already answered
-            pass
 
     def open_route(self, route: str, role: str | None = None) -> None:
         """Opens a screen as the scene's person (or the role given), signed in with the run's own token for it."""
@@ -1016,10 +1037,8 @@ def run(ids: dict[str, str], ticket: str, folder: Path, record: Callable[..., No
         except Exception:  # noqa: BLE001 - the browser closed by the stall watch: no video, the run goes on (D1052)
             path = None
         for close in (ctx.close, browser.close):
-            try:
+            with contextlib.suppress(Exception):  # noqa: BLE001 - already closed (the stall watch, D942): the results are still kept
                 close()
-            except Exception:  # noqa: BLE001 - already closed (the stall watch, D942): the results are still kept
-                pass
         if path:
             try:
                 Path(path).rename(out / "story.webm")

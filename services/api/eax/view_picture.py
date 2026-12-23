@@ -14,6 +14,7 @@ keeps the two the same. Nothing is stored: the picture is drawn each time from t
 
 from __future__ import annotations
 
+import contextlib
 import io
 import math
 import re
@@ -126,10 +127,8 @@ def text_width(s: str, size: int = 12, bold: bool = False) -> float:
     """How wide a text is in pixels at that size, measured with the font, else estimated."""
     f = _font(size, bold)
     if f is not None:
-        try:
+        with contextlib.suppress(Exception):  # noqa: BLE001
             return f.getlength(s) * (1.06 if bold else 1.0)
-        except Exception:  # noqa: BLE001
-            pass
     return len(s) * size * (0.58 if bold else 0.54)
 
 

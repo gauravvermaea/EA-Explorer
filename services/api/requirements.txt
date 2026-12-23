@@ -22,6 +22,8 @@ Pillow>=13.0.0,<14    # a view as a PNG for the AI (R5.7-P1); 13.0.0 fixes PYSEC
 pypdf>=6.21.4,<7     # the advisories pip-audit found in 5.9.0 (R2.24)
 # reading drawn views' draw.io files and icons safely (phase 28, D354)
 defusedxml>=0.7,<0.8
+# XML exchange (Release 19.8, D1255): each format's XSD checked and its XSLTs run, with no DTD, entities, files or network
+lxml>=6.1,<7
 # code coverage of the API while the self-test runs (R2 coverage, D642): only when EAX_COVERAGE=on
 coverage>=7.6,<8
 # a git repository as one more place for packages (Release 6.5, D749): pure Python git, no git program in the image

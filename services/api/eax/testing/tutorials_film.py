@@ -24,6 +24,7 @@ are still there."""
 
 from __future__ import annotations
 
+import contextlib
 import os
 import re
 import time
@@ -78,10 +79,8 @@ class ScreenDoer:
         from .ui_journeys import browser_every
         every = browser_every()
         if every and self.chains and self.chains % every == 0 and self.ctx is None:   # Chromium afresh (D1231)
-            try:
+            with contextlib.suppress(Exception):  # noqa: BLE001 - already gone
                 self.browser.close()
-            except Exception:  # noqa: BLE001 - already gone
-                pass
             self.browser = self.pw.chromium.launch(args=self._args)
             self.restarts += 1
         self.chains += 1
@@ -112,10 +111,8 @@ class ScreenDoer:
     def close(self) -> None:
         """The browser and Playwright closed at the end of the run, whatever is still open."""
         for done in (lambda: self.ctx and self.ctx.close(), self.browser.close, self.pw.stop):
-            try:
+            with contextlib.suppress(Exception):  # noqa: BLE001 - already closed
                 done()
-            except Exception:  # noqa: BLE001 - already closed
-                pass
 
     # ------------------------------------------------------------ the screens' coverage
     def _seen(self) -> tuple[str, list[dict]]:

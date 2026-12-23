@@ -17,6 +17,7 @@ rules in JavaScript: SWEEP_JS below is the one source for the browser side)."""
 
 from __future__ import annotations
 
+import contextlib
 import re
 import time
 from collections.abc import Callable
@@ -227,10 +228,8 @@ def sweep(page, open_route: Callable[[str], None], ids: dict[str, str], record: 
             loaded += 1
             page.wait_for_selector("text=EA Explorer", timeout=60000)
             page.wait_for_timeout(1200)
-            try:
+            with contextlib.suppress(Exception):  # noqa: BLE001 - a page that keeps asking (a live status) is fine
                 page.wait_for_load_state("networkidle", timeout=8000)
-            except Exception:  # noqa: BLE001 - a page that keeps asking (a live status) is fine
-                pass
             found = page.evaluate(PAGE_JS)
             for _ in range(20):                            # a heading that comes with the page's data: up to 10 s more
                 if found.get("head") or found.get("notFound"):

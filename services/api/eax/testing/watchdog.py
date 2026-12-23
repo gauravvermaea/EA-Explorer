@@ -19,7 +19,7 @@ import signal
 import threading
 import time
 from collections.abc import Callable, Iterator
-from contextlib import contextmanager
+from contextlib import contextmanager, suppress
 from pathlib import Path
 
 LIMIT = 900          # seconds without a recorded check or a log line: the run is stuck (15 minutes)
@@ -124,14 +124,10 @@ class Watchdog:
             self.last = self.clock()           # the next look waits another limit
             step, stalls = self.step, self.stalls
         if stalls == 1:
-            try:
+            with suppress(Exception):  # noqa: BLE001 - the watchdog never breaks the run itself
                 self.on_stall(step, idle)
-            except Exception:  # noqa: BLE001 - the watchdog never breaks the run itself
-                pass
-            try:
+            with suppress(Exception):  # noqa: BLE001
                 self.close()
-            except Exception:  # noqa: BLE001
-                pass
             return "stalled"
         self.ended = f"the run stalled at {step}: nothing moved for {(idle + self.limit) // 60} minutes, even with the browsers closed"
         self.interrupt()

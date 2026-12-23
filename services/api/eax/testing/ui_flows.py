@@ -56,6 +56,7 @@ disabled, so the save can never be made from the screen (the API matrix checks t
 from __future__ import annotations
 
 import base64
+import contextlib
 import inspect
 import os
 import re
@@ -803,15 +804,34 @@ JOURNEYS: list[dict] = [
     # the guides: the TOGAF ones listed with their pages, and the zip upload's dialog (opened and closed: the upload
     # itself would change the organisation's library, so the API tests and the rules' tests cover it)
     {"name": "guides: the TOGAF ones listed, the zip dialog", "smoke": False, "roles": ["super-admin"],
-     "refused": {"role": "architect", "open": "#/reference-library", "disabled_or_absent": "⬆ Guides as a zip"},
+     "refused": {"role": "architect", "open": "#/reference-library", "disabled_or_absent": "⬆ Guides"},
      "steps": [
          {"open": "#/reference-library", "expect": "The TOGAF guides EA Explorer follows"},
          {"click": "The TOGAF guides EA Explorer follows"},
          {"expect": "Architecture Project Management"},
-         {"click": "⬆ Guides as a zip", "opens": DIALOG},
+         {"click": "⬆ Guides", "exact": True, "opens": DIALOG},
          {"expect": "At most 500 files", "within": DIALOG},
          {"click": "Cancel", "exact": True, "within": DIALOG},
          {"open": "#/reference-library?upload=guides", "expect": "At most 500 files"},
+         {"click": "Cancel", "exact": True, "within": DIALOG},
+     ]},
+    # TOGAF and ArchiMate books and other reference material, each as a zip or a folder (D1269): the dialogs opened and
+    # closed (the upload itself changes the organisation's library: the API scenarios and the rules' tests cover it)
+    {"name": "reference library: TOGAF and ArchiMate books, other material, as a zip or a folder", "smoke": False,
+     "roles": ["super-admin"],
+     "refused": {"role": "architect", "open": "#/reference-library", "disabled_or_absent": "⬆ ArchiMate books"},
+     "steps": [
+         {"open": "#/reference-library", "expect": "Reference library"},
+         {"click": "⬆ TOGAF books", "opens": DIALOG},
+         {"expect": "licensed copies of the TOGAF Standard", "within": DIALOG},
+         {"expect": "never copies, publishes or sends them anywhere", "within": DIALOG},
+         {"click": "Cancel", "exact": True, "within": DIALOG},
+         {"click": "⬆ ArchiMate books", "opens": DIALOG},
+         {"expect": "ArchiMate Specification", "within": DIALOG},
+         {"click": "a folder", "within": DIALOG},
+         {"expect": "Its sub-folders come too", "within": DIALOG},
+         {"click": "Cancel", "exact": True, "within": DIALOG},
+         {"open": "#/reference-library?upload=other", "expect": "Anything else your architects should be able to find"},
          {"click": "Cancel", "exact": True, "within": DIALOG},
      ]},
 ]
@@ -2751,6 +2771,81 @@ EA_CAPABILITY_JOURNEYS: list[dict] = [
 ]
 JOURNEYS += EA_CAPABILITY_JOURNEYS
 
+# architecture trade-offs (D1263; owner, 22 Dec 2026: "ensure there are scenario and UI tests for this"): Tradeoffs.jsx
+# (+ New trade-off, the four steps, the criterion and option fields by their aria-labels, Save the decision, Record a
+# decision taken outside…); on the run's project, as the Architect, refused to the Report Viewer (the Stakeholder there)
+_TO = "self_test_{sid} to {role}"
+TRADEOFF_JOURNEYS: list[dict] = [
+    {"name": "project trade-off: question, criterion, two options, compare, decide and record the sign-off", "smoke": False,
+     "roles": ["architect"],
+     "refused": {"role": _RV, "open": "#/projects/{p}/tradeoffs", "disabled_or_absent": "+ New trade-off"},
+     "steps": [
+         {"open": "#/projects/{p}/tradeoffs", "expect": "Architecture trade-offs"},
+         {"click": "+ New trade-off", "opens": DIALOG},
+         {"fill": "The question being decided", "value": _TO, "within": DIALOG},
+         {"click": "Make the trade-off", "within": DIALOG},
+         {"expect": "Criteria for selection", "timeout": 30000},
+         {"click": "+ Add a criterion"},
+         {"fill": "Criterion 1 name", "value": "self_test_{sid} cost {role}"},
+         {"click": "Next: the options ›"},
+         {"expect": "+ Add an option"},
+         {"click": "+ Add an option"},
+         {"fill": "Option A name", "value": "self_test_{sid} one cloud {role}"},
+         {"select": "Option A on self_test_{sid} cost {role}", "option": "Supports · 4"},
+         {"click": "+ Add an option"},
+         {"fill": "Option B name", "value": "self_test_{sid} two clouds {role}"},
+         {"select": "Option B on self_test_{sid} cost {role}", "option": "Partly · 3"},
+         {"click": "Next: compare ›"},
+         {"expect": "Weighted score"},
+         {"expect": "· highest"},
+         {"click": "Next: decide ›"},
+         {"choose": "A · self_test_{sid} one cloud {role}", "checked": True},
+         {"fill": "Why it was selected", "value": "self_test_{sid} cheaper {role}"},
+         {"click": "Save the decision"},
+         {"expect": "Criteria: 1 met · 0 partly · 0 not met", "timeout": 30000},
+         {"click": "Record a decision taken outside…", "opens": DIALOG},
+         {"fill": "Who decided, when, and the reason", "value": "self_test_{sid} agreed at the board {role}", "within": DIALOG},
+         {"click": "Record it", "exact": True, "within": DIALOG},
+         {"expect": "Signed off: locked", "timeout": 30000},
+         {"open": "#/projects/{p}/tradeoffs", "expect": _TO},
+         {"expect": "Signed off"},
+     ]},
+]
+JOURNEYS += TRADEOFF_JOURNEYS
+
+# XML exchange (Release 19.8, D1255; owner, 22 Dec 2026: "Ensure they have positive negetive, api and other kinds of tests"):
+# ModelOps.jsx's download wizard with XML and its format (ExchangeFormats.jsx XmlFormatPicker, The XML formats...), then
+# the XML uploaded back as a project model; another tool's ArchiMate 4 file looked at in the upload dialog
+XML_JOURNEYS: list[dict] = [
+    {"name": "XML exchange: the run's model downloaded as EA Explorer's XML and uploaded back; the formats listed; an ArchiMate 4 "
+             "file of another tool looked at", "smoke": False, "roles": ["super-admin"],
+     "why_no_refusal": "uploading a model needs the Model Creator or Library Admin role (AS-147 refuses adding a format to a "
+                       "Report Viewer)",
+     "headless_only": True, "why_headless": "the downloaded XML is kept for the upload (a watched run cannot keep a download)",
+     "steps": [
+         _FRESH, {"open": "#/model-admin/wizards?wizard=download", "expect": "Run it on"},
+         {"select": "Run it on", "option": "{model_name}", "within": DIALOG},
+         {"click": "Next", "exact": True, "within": DIALOG},
+         {"click": "XML", "exact": True, "within": DIALOG, "timeout": 30000},
+         {"select": "XML format", "option": "EA Explorer", "within": DIALOG},
+         {"click": "The XML formats...", "within": DIALOG},
+         {"expect": "urn:archimate4-exchange:draft-1"},
+         {"download": "Download", "exact": True, "within": DIALOG, "timeout": 180000, "keep": "xml"},
+         {"open": "#/model-admin/list", "expect": "⬆ Upload a model"},
+         {"click": "⬆ Upload a model", "exact": True, "opens": DIALOG},
+         {"upload": "input[type=file]", "within": DIALOG, "kept": "xml"},
+         {"fill": "3. Name", "value": "self_test_{sid} from xml {role}", "within": DIALOG, "timeout": 180000},
+         {"select": "Upload it as", "option": "A project model", "within": DIALOG},
+         {"click": "Upload", "exact": True, "within": DIALOG},
+         {"expect": "self_test_{sid} from xml {role}", "timeout": 300000},
+         {"open": "#/model-admin/list", "expect": "⬆ Upload a model"},
+         {"click": "⬆ Upload a model", "exact": True, "opens": DIALOG},
+         {"upload": "input[type=file]", "within": DIALOG, "data": "xml/archimate4-model.xml", "name": "archimate4-model.xml"},
+         {"expect": "Self-test data model from another tool", "timeout": 180000},
+     ]},
+]
+JOURNEYS += XML_JOURNEYS
+
 # their How do I pages, moved from "opened" to these once the owner has seen them pass (D1212)
 BATCH_6 = {
     "start-a-blank-project": "blank project", "make-a-gap-analysis": "blank project",
@@ -3400,10 +3495,8 @@ def step(page, s: dict, open_route: Callable[..., None], state: dict | None = No
         page.keyboard.press(s["press"])
     elif "answer" in s:                               # the next window.prompt's answer (the story's dialog handler)
         state["answer"] = str(s["answer"])
-        try:
+        with contextlib.suppress(Exception):  # noqa: BLE001 - a page that takes no attribute: the handler reads state instead
             page._eax_answer = state["answer"]
-        except Exception:  # noqa: BLE001 - a page that takes no attribute: the handler reads state instead
-            pass
     elif "absent" in s:                               # not offered to this role: no visible control with these words
         page.wait_for_timeout(int(s.get("wait", 1500)))
         el = _clickable(root, s["absent"], bool(s.get("exact")))
@@ -3547,11 +3640,9 @@ def refusal(page, r: dict, open_route: Callable[..., None]) -> tuple[str, str]:
 
 def _close_tab(state: dict) -> None:
     tab = state.pop("tab", None)
-    try:
+    with contextlib.suppress(Exception):  # noqa: BLE001 - already gone
         if tab is not None and not tab.is_closed():
             tab.close()
-    except Exception:  # noqa: BLE001 - already gone
-        pass
 
 
 _LAST_SHOT: dict = {}
