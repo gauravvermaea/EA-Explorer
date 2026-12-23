@@ -24,6 +24,7 @@ Rules are here, never in the database (D248).
 
 from __future__ import annotations
 
+import contextlib
 import ftplib
 import imaplib
 import json
@@ -435,10 +436,8 @@ def test_link(user, kind: str, location: str, sign_in: str = "none", secret: dic
                 m.login(secret.get("username") or "", secret.get("password") or "")
                 ok, note = True, "It answered and the sign-in was accepted."
             finally:
-                try:
+                with contextlib.suppress(Exception):  # noqa: BLE001
                     m.logout()
-                except Exception:  # noqa: BLE001
-                    pass
         else:
             host, port = _host_port(loc, KINDS[kind]["port"])
             with socket.create_connection((host, port), timeout=TEST_TIMEOUT):

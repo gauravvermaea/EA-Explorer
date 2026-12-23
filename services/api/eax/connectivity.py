@@ -22,6 +22,7 @@ the heartbeat never waits for it, and it names no detail (counts only). Rules he
 
 from __future__ import annotations
 
+import contextlib
 import os
 import threading
 import time
@@ -245,8 +246,7 @@ def summary() -> dict:
 
 def _refresh() -> None:
     try:
-        check()
-    except Exception:  # noqa: BLE001, S110 - the next heartbeat tries again
-        pass
+        with contextlib.suppress(Exception):     # the next heartbeat tries again
+            check()
     finally:
         _kept["running"] = False

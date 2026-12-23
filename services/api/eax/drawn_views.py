@@ -654,7 +654,8 @@ def heat_map(conn, model: Any, attribute: str, ranges: list | None = None, entit
     where = " AND e.guid = ANY(CAST(:ids AS uuid[]))" if entities else ""
     vals = _rows(conn, f"""SELECT e.guid::text AS id, v.value_text, v.value_number FROM core.attribute_values v
                              JOIN core.entities e ON e.id = v.entity_id
-                            WHERE v.model_id = :m AND v.attribute_type_id = :a AND NOT e.is_deleted{where}""",
+                            WHERE v.model_id = :m AND v.attribute_type_id = :a AND NOT v.is_deleted
+                              AND NOT e.is_deleted{where}""",
                  m=m["_id"], a=a["id"], ids=[i for i in entities or [] if repo._as_guid(i)])
     legend, colours, values = [], {}, {}
     dt = (a["dt"] or "").lower()

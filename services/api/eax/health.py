@@ -15,6 +15,7 @@ is down (nothing works without it).
 
 from __future__ import annotations
 
+import contextlib
 import http.client
 import json
 import os
@@ -281,7 +282,7 @@ def check_backup() -> dict:
         return off
     started = time.perf_counter()
     max_hours = 36.0   # set on Administration > Backups (D222)
-    try:
+    with contextlib.suppress(Exception):  # noqa: BLE001 - before the migration ran: the default
         from . import backup_schedule as bs
         from .db import get_engine
         with get_engine().connect() as conn:
@@ -290,8 +291,6 @@ def check_backup() -> dict:
             return _result("Backup", "Backup (ours)", "warning", "the nightly backup is switched off (Administration > Backups)",
                            started, str(BACKUP_DIR))
         max_hours = float(sched.get("warn_after_hours") or 36)
-    except Exception:  # noqa: BLE001 - before the migration ran: the default
-        pass
     if not BACKUP_DIR.is_dir():
         return _result("Backup", "Backup (ours)", "warning", "backups folder not mounted in the api container", started)
     newest = None

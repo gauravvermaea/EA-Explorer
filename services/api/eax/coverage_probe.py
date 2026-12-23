@@ -22,6 +22,7 @@ line by line (combine): a line counts when either the live run or the unit tests
 from __future__ import annotations
 
 import atexit
+import contextlib
 import os
 import re
 import shutil
@@ -102,10 +103,8 @@ def save() -> None:
     """Writes the coverage measured so far."""
     c = _cov["c"]
     if c is not None:
-        try:
+        with contextlib.suppress(Exception):  # noqa: BLE001 - a measurement never breaks a request
             c.save()
-        except Exception:  # noqa: BLE001 - a measurement never breaks a request
-            pass
 
 
 def area_of(path: str) -> str:

@@ -25,6 +25,7 @@ login that may tidy every database; no logic is added to the database (D248).
 from __future__ import annotations
 
 import base64
+import contextlib
 import hashlib
 import hmac
 import json
@@ -207,27 +208,21 @@ def check(memory_bytes: int | None = None, idle_minutes: int = 30) -> dict:
 # ---------------------------------------------------------------- the guards, the window
 def busy_reason() -> str:
     """Why maintenance must wait ("" when it may run): a backup, a restore, a self-test, maintenance."""
-    try:
+    with contextlib.suppress(Exception):  # noqa: BLE001
         from . import maintenance
         if maintenance.state():
             return "a restore or an update is running"
-    except Exception:  # noqa: BLE001
-        pass
-    try:
+    with contextlib.suppress(Exception):  # noqa: BLE001
         from . import test_lock
         from .testing import store
         with store.engine().connect() as t:
             if test_lock.active(t):
                 return "a self-test is running"
-    except Exception:  # noqa: BLE001
-        pass
-    try:
+    with contextlib.suppress(Exception):  # noqa: BLE001
         from .mcp_operations import helper
         b = helper("GET", "/backups", timeout=10)
         if (b.get("state") or {}).get("running"):
             return "a backup is running"
-    except Exception:  # noqa: BLE001
-        pass
     return ""
 
 

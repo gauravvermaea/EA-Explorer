@@ -30,7 +30,7 @@ import os
 import re
 import sys
 from collections.abc import Iterator
-from contextlib import contextmanager
+from contextlib import contextmanager, suppress
 from dataclasses import dataclass
 from functools import lru_cache
 from typing import Any
@@ -317,11 +317,9 @@ def ensure(say=print) -> int:
             continue
         with base_engine().connect() as shared, engine_for(key).begin() as conn:
             if key == "library_models":
-                try:
+                with suppress(Exception):  # noqa: BLE001 - its contains-search indexes are left out then
                     with conn.begin_nested():
                         conn.execute(text("CREATE EXTENSION IF NOT EXISTS pg_trgm"))
-                except Exception:  # noqa: BLE001 - its contains-search indexes are left out then
-                    pass
                 _run_all(conn, plan(shared, conn, DIRECTORY, with_fks=False), say)
             steps = plan(shared, conn, tables)
             _run_all(conn, steps, say)

@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import contextlib
 from functools import lru_cache
 
 from sqlalchemy import create_engine, event
@@ -49,14 +50,12 @@ def base_engine() -> Engine:
     @event.listens_for(engine, "checkin")
     def _discard_temp(dbapi_connection, _record):
         """A pooled connection goes back clean: no temporary tables (eax.get_entity) and no user carry over."""
-        try:
+        with contextlib.suppress(Exception):  # a broken connection is replaced by the pool anyway
             dbapi_connection.rollback()
             with dbapi_connection.cursor() as cur:
                 cur.execute("DISCARD TEMP")
                 cur.execute("SELECT set_config('eax.actor', '', false), set_config('eax.user_roles', '', false)")
             dbapi_connection.commit()
-        except Exception:  # a broken connection is replaced by the pool anyway
-            pass
 
     return engine
 

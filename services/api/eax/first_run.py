@@ -9,6 +9,7 @@ System admin > Wizards). Kept in core.settings under the key first_run (not a se
 
 from __future__ import annotations
 
+import contextlib
 import json
 
 from sqlalchemy import text
@@ -70,21 +71,15 @@ def _seen(conn) -> dict[str, bool]:
     """What the installation shows is done already."""
     seen: dict[str, bool] = {}
     from . import settings as st
-    try:
+    with contextlib.suppress(Exception):  # noqa: BLE001 - only a hint
         app = [s for s in st.describe(conn)["application"] if s.get("modified_by")]
         seen["settings"] = bool(app)
-    except Exception:  # noqa: BLE001 - only a hint
-        pass
-    try:                                   # OCR chosen, on or off, by a person (D903)
+    with contextlib.suppress(Exception):  # OCR chosen, on or off, by a person (D903); noqa: BLE001 - only a hint
         seen["ocr"] = any(s.get("key") == "documents_ocr" and s.get("modified_by") for s in st.describe(conn)["documents"])
-    except Exception:  # noqa: BLE001 - only a hint
-        pass
-    try:                                   # virus scanning on (D1237)
+    with contextlib.suppress(Exception):  # virus scanning on (D1237); noqa: BLE001 - only a hint
         from . import services as sv
         seen["antivirus"] = sv.enabled("antivirus")
-    except Exception:  # noqa: BLE001 - only a hint
-        pass
-    try:
+    with contextlib.suppress(Exception):  # noqa: BLE001 - projects may be switched off or not set up
         from . import org_repository as orgr
         from . import projects as pj
         with pj.connections(False) as pc:
@@ -94,8 +89,6 @@ def _seen(conn) -> dict[str, bool]:
             seen["_org"] = orgr.org_base(pc)
             seen["guides"] = bool(pj._one(pc, "SELECT 1 AS x FROM proj.org_ref_entries WHERE :t = ANY (tags) LIMIT 1",
                                           t="Organisation guide"))
-    except Exception:  # noqa: BLE001 - projects may be switched off or not set up
-        pass
     return seen
 
 

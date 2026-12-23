@@ -5,6 +5,8 @@ reach the API: the SSH key goes straight through to the helper, which keeps them
 
 from __future__ import annotations
 
+import contextlib
+
 from sqlalchemy import text
 
 from . import databases
@@ -41,11 +43,9 @@ def sync(conn, runs: list[dict]) -> int:
                   IS DISTINCT FROM (EXCLUDED.status, EXCLUDED.finished_at, EXCLUDED.address)"""), row)
         n += 1
     if n:
-        try:                                     # a finished deployment's site goes into the sites list (R2.1, D646)
+        with contextlib.suppress(Exception):  # a finished deployment's site goes into the sites list (R2.1, D646); noqa: BLE001 - the sites job adds it within 5 minutes anyway
             from . import sites
             sites.from_deployments(conn, history(conn))
-        except Exception:  # noqa: BLE001 - the sites job adds it within 5 minutes anyway
-            pass
     return n
 
 
