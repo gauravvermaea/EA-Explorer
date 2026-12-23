@@ -8,6 +8,8 @@ between two canvases, and the documents behind a canvas (when Documents is up).
 
 from __future__ import annotations
 
+import contextlib
+
 from sqlalchemy import text
 
 B = {"kp": "key_partners", "ka": "key_activities", "kr": "key_resources", "vp": "value_propositions", "cr": "customer_relationships",
@@ -90,11 +92,9 @@ def run() -> list[str]:
                 cv.add_item(conn, pg, ar, sc, {"block": B["kp"], "text": "Claims administration partner (outsourced first notice of loss)"})
                 cv.remove_item(conn, pg, ar, _find(cv, conn, pg, ar, sc, "WhatsApp"))
                 cv.from_compare(conn, pg, la, today, target, {"name": "Protea claims 2026 to 2028 changes (working copy)"})
-                try:                    # the documents behind the current state, when Documents is up
+                with contextlib.suppress(Exception):  # the documents behind the current state, when Documents is up; noqa: BLE001 - Documents not up yet: the canvas stands without it
                     cv.add_document(conn, pg, la, today, {"note": "Workshop with the claims managers"}, "Claims business model workshop notes.md",
                                     b"# Claims business model workshop (sample)\n\nWho our claimants are, how they reach us, what it costs.\n")
-                except Exception:  # noqa: BLE001 - Documents not up yet: the canvas stands without it
-                    pass
                 said.append("Protea Claims Transformation 2028 (sample): 5 canvases")
             pg = project("Fynbos Pet Insurance launch (sample)")
             if pg:

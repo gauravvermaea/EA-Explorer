@@ -15,6 +15,7 @@ from __future__ import annotations
 
 import json
 import re
+from datetime import date
 from decimal import Decimal, InvalidOperation
 from typing import Any
 
@@ -63,8 +64,19 @@ def snake(code: str) -> str:
     return re.sub(r"[^a-z0-9]+", "_", s.lower()).strip("_")
 
 
+MAX_VALUE = 1000                       # a filter's words, at most (D1264)
+
+
 def _q(value: str) -> str:
-    return "'" + str(value).replace("'", "''") + "'"
+    """A text as one SQL string literal (D800, D1264: this SQL is kept as text for Superset, so its values are checked, not
+    bound): every quote doubled; a NUL or a text longer than MAX_VALUE refused. Standard-conforming strings are on in
+    PostgreSQL (backslashes are plain characters), so nothing else ends the literal."""
+    v = str(value)
+    if "\x00" in v:
+        raise EditError("A filter's words cannot hold a NUL character.")
+    if len(v) > MAX_VALUE:
+        raise EditError(f"A filter's words are at most {MAX_VALUE} characters.")
+    return "'" + v.replace("'", "''") + "'"
 
 
 def _ident(name: str) -> str:
@@ -127,12 +139,19 @@ def choices(conn, model: Any) -> dict:
 def _literal(value: Any, data_type: str) -> str:
     if data_type in ("numeric", "bigint", "integer"):
         try:
-            return str(Decimal(str(value).replace(",", "").strip()))
+            n = Decimal(str(value).replace(",", "").strip())
         except InvalidOperation as exc:
             raise EditError(f"'{value}' is not a number.") from exc
+        if not n.is_finite():                    # NaN and Infinity are no numbers to compare with (D1264)
+            raise EditError(f"'{value}' is not a number.")
+        return str(n)
     if data_type == "date":
         if not re.fullmatch(r"\d{4}-\d{2}-\d{2}", str(value).strip()):
             raise EditError(f"'{value}' is not a date (YYYY-MM-DD).")
+        try:
+            date.fromisoformat(str(value).strip())   # a real day, not 2026-13-45 (D1264)
+        except ValueError as exc:
+            raise EditError(f"'{value}' is not a date (YYYY-MM-DD).") from exc
         return f"DATE {_q(str(value).strip())}"
     return _q(str(value))
 

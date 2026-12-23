@@ -13,6 +13,7 @@ Reference area (D296).
 
 from __future__ import annotations
 
+import contextlib
 import mimetypes
 import re
 from typing import Any
@@ -245,11 +246,90 @@ def add_zip(conn, user, content: bytes, d: dict | None = None) -> dict:
     (Organisation guides unless another is given) keeping the zip's folders, each file stored in Documents (Mayan) and
     tagged "Organisation guide". A file already there with the same name in the same folder gets a new version when it
     has changed, and is left alone when it has not, so the same zip can be uploaded again after changes."""
+    return add_collection(conn, user, "guides", zip_files(content) if may_write(user) else [], d)
+
+
+# ---------------------------------------------------------------- TOGAF and ArchiMate books, and other reference material (D1269)
+# Owner, 23 Dec 2026, 08:16: "just the way we can upload TOGAF books, can we also add archimate books. Also add the
+# ability to add other reference material, which can be a folder or a zip". Each collection is uploaded as a zip or as a
+# folder (the browser's folder picker: every file with its path inside the folder), unpacked under its own folder in the
+# Reference library with the folders inside kept, each file stored in Documents. The books are the organisation's own
+# licensed copies of The Open Group's publications: kept in this installation only, never copied, published or sent
+# anywhere by EA Explorer, and marked not for AI unless the person uploading says the licence allows it.
+NOT_FOR_AI = "NOT FOR AI USE OR AUTOMATED PROCESSING"
+LICENSED_TAG = "Licensed copy"
+COLLECTIONS: dict[str, dict] = {
+    "guides": {"folder": GUIDES_FOLDER, "tag": GUIDE_TAG, "source": "The organisation", "licensed": False,
+               "what": "The guides"},
+    "togaf": {"folder": "Standards/TOGAF", "tag": "TOGAF book", "source": "The Open Group (your licensed copy)",
+              "licensed": True, "what": "The TOGAF books"},
+    "archimate": {"folder": "Standards/ArchiMate", "tag": "ArchiMate book", "source": "The Open Group (your licensed copy)",
+                  "licensed": True, "what": "The ArchiMate books"},
+    "other": {"folder": "Other reference material", "tag": "Reference material", "source": "The organisation",
+              "licensed": False, "what": "The reference material"},
+}
+
+
+def licence_note(ai_allowed: bool) -> str:
+    """What a licensed book says about itself: whose copy it is and, unless the licence allows it, not for AI."""
+    note = "Your organisation's licensed copy, for reading in this installation only: not to be copied or published."
+    return note if ai_allowed else f"{note} {NOT_FOR_AI}."
+
+
+def folder_files(paths: list[str], datas: list[bytes]) -> list[tuple[str, str, bytes]]:
+    """The files of an uploaded folder, as (folder inside it, file name, bytes): each path checked as a zip's is (none
+    that climbs out or starts at the root or a drive), the same limits (500 files, 500 MB), hidden files and the
+    folders a computer adds of its own left out. The top folder (the one chosen) is dropped: its name is the
+    collection's folder."""
+    import posixpath
+    if len(paths) != len(datas):
+        raise EditError("Each file of the folder needs its path.")
+    out = []
+    for raw, data in zip(paths, datas, strict=True):
+        name = str(raw or "").replace("\\", "/")
+        parts = name.split("/")
+        if not name or any((p.startswith(".") and p not in (".", "..")) or p == "__MACOSX" for p in parts):
+            continue
+        norm = posixpath.normpath(name)
+        if name.startswith("/") or norm.startswith("..") or "/../" in f"/{norm}/" or ":" in parts[0]:
+            raise EditError(f"The folder has a path that leaves it ({name}): nothing is uploaded.")
+        out.append((norm, data))
+    if not out:
+        raise EditError("The folder holds no files.")
+    if len(out) > ZIP_MAX_FILES:
+        raise EditError(f"The folder holds {len(out)} files: {ZIP_MAX_FILES} at most at a time.")
+    total = sum(len(d) for _n, d in out)
+    if total > ZIP_MAX_BYTES:
+        raise EditError(f"The folder holds {total // (1024 * 1024)} MB: {ZIP_MAX_BYTES // (1024 * 1024)} MB at most at a time.")
+    tops = {n.split("/", 1)[0] for n, _d in out}
+    drop = len(tops) == 1 and all("/" in n for n, _d in out)
+    files = []
+    for n, d in out:
+        n = n.split("/", 1)[1] if drop else n
+        folder, _, file_name = n.rpartition("/")
+        files.append((folder, file_name, d))
+    return files
+
+
+def add_collection(conn, user, collection: str, files: list[tuple[str, str, bytes]], d: dict | None = None) -> dict:
+    """A collection's files (from a zip or a folder) unpacked into the Reference library under the collection's folder
+    (or another given), the folders inside kept, each file stored in Documents, tagged with the collection's tag. A
+    file already there with the same name in the same folder gets a new version when it has changed and is left alone
+    when it has not, so the same zip or folder can be uploaded again after changes. Licensed books are tagged Licensed
+    copy and say so, not for AI unless {ai: true}."""
     _need_write(user)
+    c = COLLECTIONS.get(collection or "")
+    if not c:
+        raise EditError(f"Upload to one of: {', '.join(COLLECTIONS)}.")
     d = d or {}
-    base = clean_folder(d.get("folder") or GUIDES_FOLDER) or GUIDES_FOLDER
-    files = zip_files(content)
-    tags = _tags([GUIDE_TAG, *(_tags(d.get("tags")) or [])])
+    base = clean_folder(d.get("folder") or c["folder"]) or c["folder"]
+    ai_ok = str(d.get("ai") or "").lower() in ("1", "true", "yes", "on")
+    tags = _tags([c["tag"], *([LICENSED_TAG] if c["licensed"] else []), *(_tags(d.get("tags")) or [])])
+    description = (d.get("description") or "").strip()
+    if c["licensed"]:
+        description = f"{description} {licence_note(ai_ok)}".strip()
+    if not files:
+        raise EditError("Nothing to upload.")
     added = updated = same = 0
     for folder, file_name, data in files:
         where = clean_folder(f"{base}/{folder}" if folder else base)
@@ -261,14 +341,15 @@ def add_zip(conn, user, content: bytes, d: dict | None = None) -> dict:
                     conn, "SELECT search_text FROM proj.org_ref_entries WHERE guid = CAST(:g AS uuid)", g=have["guid"]) or {}).get("search_text"):
                 same += 1
                 continue
-            new_version(conn, user, have["guid"], file_name, data, "From the guides zip")
+            new_version(conn, user, have["guid"], file_name, data, f"From the {c['tag'].lower()} upload")
             updated += 1
             continue
-        add_file(conn, user, {"folder": where, "source": d.get("source") or "The organisation", "tags": tags}, file_name, data)
+        add_file(conn, user, {"folder": where, "source": d.get("source") or c["source"], "tags": tags,
+                              "description": description}, file_name, data)
         added += 1
     parts = [f"{added} added"] + ([f"{updated} updated (a new version kept)"] if updated else []) + ([f"{same} unchanged"] if same else [])
-    return {"folder": base, "added": added, "updated": updated, "unchanged": same,
-            "message": f"The guides are in the Reference library under {base}: {', '.join(parts)}."}
+    return {"folder": base, "collection": collection, "added": added, "updated": updated, "unchanged": same,
+            "message": f"{c['what']} are in the Reference library under {base}: {', '.join(parts)}."}
 
 
 def new_version(conn, user, eid: str, file_name: str, content: bytes, note: str = "") -> dict:
@@ -313,10 +394,8 @@ def delete(conn, user, eid: str) -> dict:
     docs = [x["m"] for x in _rows(conn, "SELECT mayan_document_id AS m FROM proj.org_ref_versions WHERE entry_id = :e", e=r["id"]) if x["m"]]
     conn.execute(text("DELETE FROM proj.org_ref_entries WHERE id = :i"), {"i": r["id"]})
     for m in docs:                          # to the document store's trash (it can be got back from there)
-        try:
+        with contextlib.suppress(Exception):  # noqa: BLE001 - the entry is gone either way
             mayan.trash(m)
-        except Exception:                   # noqa: BLE001 - the entry is gone either way
-            pass
     return {"message": f"{r['title']} deleted from the reference library{' (its files are in the document store trash)' if docs else ''}."}
 
 

@@ -16,6 +16,7 @@ Rules are here, never in the database (D248).
 
 from __future__ import annotations
 
+import contextlib
 import json
 import mimetypes
 import re
@@ -847,10 +848,8 @@ def finish(conn, project: Any, user, d: dict) -> dict:
         with get_projects_engine().begin() as c1:  # back as it was: its status, and no copies left in Documents
             c1.execute(text("UPDATE proj.projects SET status = :s WHERE id = :p"), {"s": p["status"], "p": p["id"]})
         for mid in uploaded:
-            try:
+            with contextlib.suppress(Exception):  # noqa: BLE001
                 mayan.trash(mid)
-            except Exception:  # noqa: BLE001
-                pass
         raise
 
 

@@ -11,6 +11,8 @@ from the starter template, partly filled in (a draft).
 
 from __future__ import annotations
 
+import contextlib
+
 from sqlalchemy import text
 
 # (stage, note, [(part, text, score or None, note)])
@@ -123,11 +125,9 @@ def run() -> list[str]:
                     jy.add_item(conn, pg, ar, target, {"stage": by_name[stage], "part": part, "text": t, "score": score})
                 jy.add_stage(conn, pg, ar, target, {"name": "Tell us how it went", "note": "A two-question survey in the app",
                                                      "after": by_name["Settle"]})
-                try:                    # the documents behind it, when Documents is up
+                with contextlib.suppress(Exception):  # the documents behind it, when Documents is up; noqa: BLE001 - Documents not up yet: the journey stands without it
                     jy.add_document(conn, pg, la, today, {"note": "Five claimants interviewed"}, "Motor claim interviews.md",
                                     b"# Motor claim interviews (sample)\n\nFive policyholders who claimed this year, in their own words.\n")
-                except Exception:  # noqa: BLE001 - Documents not up yet: the journey stands without it
-                    pass
                 said.append(f"Protea Claims Transformation 2028 (sample): 2 journeys, {linked} links to the model")
             pg = project("Fynbos Pet Insurance launch (sample)")
             if pg:

@@ -23,6 +23,7 @@ frozen by the project's iteration) is said and the rest goes on.
 
 from __future__ import annotations
 
+import contextlib
 from datetime import date, timedelta
 
 from sqlalchemy import text
@@ -238,13 +239,11 @@ def _scenario(pg) -> str:
             sc.make_scenario(pc, pg, la, SCENARIO, "copy", "Protea claims target 2028", confirm=True)
     with pj.connections(True) as pc:
         pj.core(pc).execute(text("SELECT set_config('eax.actor', 'user_lead_architect', true)"))
-        try:
+        with contextlib.suppress(Exception):  # noqa: BLE001 - the assessment still shows the scenario
             sc.apply_what_ifs(pc, pg, la, SCENARIO, [{"add": "Claims administration partner (outsourced first notice of loss)",
                                                        "type": "ApplicationComponent",
                                                        "description": "A partner takes first notice of loss (demo scenario)."}],
                               confirm=True)
-        except Exception:  # noqa: BLE001 - the assessment still shows the scenario
-            pass
     with pj.connections(True) as pc:
         pj.core(pc).execute(text("SELECT set_config('eax.actor', 'user_lead_architect', true)"))
         out = sc.record_assessment(

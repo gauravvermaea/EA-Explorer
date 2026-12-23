@@ -19,6 +19,7 @@ carry on; the next start tries again (a step already loaded is skipped). Several
 
 from __future__ import annotations
 
+import contextlib
 import os
 import time
 
@@ -155,6 +156,8 @@ def plan(settings, with_sample: bool) -> list[tuple[str, object]]:
         steps.append(("Sample scenario planning study: futures, signposts, players and games, two versions (Release 10)", sample_planning))
         steps.append(("Sample Monte Carlo studies: a roadmap, a business case, risks and options across futures (Release 14.7)",
                       sample_monte_carlo))
+        steps.append(("Sample architecture trade-offs: waiting for sign-off, signed off, options weighed, open (D1263)",
+                      sample_tradeoffs))
         steps.append(("Sample ADM iterations: full, development then transition, governance, custom, none chosen", sample_iterations))
         steps.append(("Release 12 samples: project plans, an Agile backlog with Sprint zero, a risk register, data governance, "
                       "building blocks", sample_release_12))
@@ -361,6 +364,13 @@ def sample_planning() -> None:
         _say(line)
 
 
+def sample_tradeoffs() -> None:
+    """Laptop (D1263): four architecture trade-offs in Protea Claims Transformation 2028, one in each state."""
+    from . import sample_tradeoffs as st
+    for line in st.run():
+        _say(line)
+
+
 def sample_monte_carlo() -> None:
     """Laptop (Release 14.7, D962): four Monte Carlo studies in Protea build or buy, each run once."""
     from . import sample_monte_carlo as sm
@@ -438,11 +448,9 @@ def industry_packs_beside(wait_minutes: float = 20, pause: float = 20) -> None:
         industry_packs()
     except Exception as exc:  # noqa: BLE001 - the job tries again in 10 minutes
         _say(f"industry packs: FAILED ({exc}); tried again in 10 minutes")
-        try:
+        with contextlib.suppress(Exception):  # noqa: BLE001
             from ..db import get_engine
             ip._part(get_engine(), "down", 0, 0, f"{exc}"[:300] + "; tried again in 10 minutes", finish=True)
-        except Exception:  # noqa: BLE001
-            pass
 
 
 def first_measurements() -> None:

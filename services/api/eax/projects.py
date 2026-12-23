@@ -21,7 +21,7 @@ import logging
 import mimetypes
 import os
 import re
-from contextlib import contextmanager
+from contextlib import contextmanager, suppress
 from pathlib import Path
 from typing import Any
 
@@ -1667,10 +1667,8 @@ def undo_check_out(conn, project: Any, user, doc: str) -> dict:
     d = _doc(conn, p, doc)
     if not d["checked_out_by"]:
         _need(conn, p, user, "contribute")
-        try:
+        with suppress(Exception):  # noqa: BLE001
             mayan.check_in(d["mayan_document_id"])     # left checked out in Documents only: freed there
-        except Exception:  # noqa: BLE001
-            pass
         raise EditError("It is not checked out.", 409)
     _need(conn, p, user, "contribute" if d["checked_out_by"].lower() == user.username.lower() else "undo")
     mayan.check_in(d["mayan_document_id"])

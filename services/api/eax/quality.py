@@ -28,6 +28,7 @@ weekly digest (eax.jobs).
 
 from __future__ import annotations
 
+import contextlib
 import json
 import re
 import time
@@ -568,7 +569,7 @@ def measure(conn, model: Any, *, only: set[int] | None = None, metamodel_checks:
         names_model[n] += 1
     checks = defaultdict(list)
     if metamodel_checks and data["entities"]:
-        try:
+        with contextlib.suppress(Exception):  # noqa: BLE001 - the metamodel checks are a part; quality still measures the rest
             if only is not None:     # one entity or one type: only its types' checks
                 tids = {data["entities"][i]["entity_type_id"] for i in only if i in data["entities"]}
                 guids = [data["types"][x]["guid"] for x in tids if x in data["types"]]
@@ -580,8 +581,6 @@ def measure(conn, model: Any, *, only: set[int] | None = None, metamodel_checks:
                 eid = gid.get(str(r["entity_id"]))
                 if eid:
                     checks[eid].append(r)
-        except Exception:  # noqa: BLE001 - the metamodel checks are a part; quality still measures the rest
-            pass
     findings, per_entity = [], []
     parts = cfg.get("score_parts") or SCORE_PARTS
     for e in data["entities"].values():
@@ -1767,15 +1766,13 @@ def queue_model(conn, m: dict, by: str) -> None:
     class _Who:
         username = by or "system"
         roles = ()
-    try:
+    with contextlib.suppress(Exception):  # noqa: BLE001 - no job runner: the next scheduled measurement catches up
         r = request_run(conn, m, _Who())
         if r["new"]:
             from .jobs import app as jobs_app
             from .jobs import quality_measure
             with jobs_app.open():
                 quality_measure.configure(schedule_in={"seconds": 3}).defer(request_id=r["id"])
-    except Exception:  # noqa: BLE001 - no job runner: the next scheduled measurement catches up
-        pass
 
 
 

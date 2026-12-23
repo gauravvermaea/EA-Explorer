@@ -10,9 +10,13 @@ text, or an empty file made in the project's files when Documents is up).
 
 from __future__ import annotations
 
+import contextlib
+
 from sqlalchemy import text
 
-# a question: (question, asked by, expected answer or approach, views, what happens, answer, placeholder)
+# a question: (question, asked by, expected answer or approach, views, what happens, answer, placeholder[, template key])
+#   template key: one of the template's suggested questions (D1262): its question, asker and approach are the
+#   template's own (project_templates.json), so the warning on the project home counts it
 #   what happens: open | answered | accepted (user_stakeholder, in the application) | recorded (accepted, recorded for
 #   the one who asks) | rejected (rejected with a reason, open again) | reopened (accepted, then opened again)
 #   placeholder: None or {name, kind: text | file, file_type, description}
@@ -164,7 +168,45 @@ BY_TEMPLATE: dict[str, list[Q]] = {
         ("In which order do we move, and what does each transition give the customer?", "Chief Executive",
          "The roadmap of transitions and the benefits of each.", ["VP-24"], "open", "", None),
     ],
+    # the EA capability kind of project: its template's twelve suggested questions (D1262), made as the wizard makes
+    # them (each keeps its suggestion's key), in every state, so the project home's warning shows the ones still to be
+    # accepted (owner, 23 Dec 2026: the videos on the architecture project's set-up, D1268); the two of before follow
     "ea-capability": [
+        ("Which work will the EA capability support: strategy, portfolio, projects or solutions, and in which order?",
+         "Chief Information Officer", "", [], "accepted",
+         "Portfolio first, then projects: the architecture board reviews every investment over R5 million from April, and "
+         "every claims and policy project from July. Strategy support follows in 2028.", None, "what-it-serves"),
+        ("What is the EA capability expected to achieve, for whom, and why now?", "Chief Information Officer", "", [],
+         "accepted", "Fewer duplicate applications (eleven today), investment decisions with their reasons kept, and a "
+         "repository the board trusts, before the claims transformation spends its budget.", None, "expected-outcomes"),
+        ("How broad and how deep should the architecture work go?", "Chief Architect", "", [], "answered",
+         "The whole enterprise at capability level 2, claims and policy administration to level 4, technology only "
+         "where it hosts claims.", None, "depth-and-breadth"),
+        ("Which parts of the EA capability are in place today, and which must be built or improved?", "Chief Architect",
+         "", [], "open", "", None, "capability-model"),
+        ("How will the EA team be organised: function-centric, strategy-centric or IT-centric?",
+         "Chief Information Officer", "", [], "accepted",
+         "IT-centric for the first year, reporting to the CIO, because the claims transformation is where the value is; "
+         "reviewed in March 2028 for a move to strategy-centric.", None, "team-type"),
+        ("Which roles and skills does the capability need, how many people, and how will the gaps be filled?",
+         "Chief Architect", "", [], "rejected",
+         "Four architects: a lead, two solution architects, a data architect.", None, "roles-skills-capacity"),
+        ("How will architecture decisions be governed?", "Architecture board", "", [], "answered",
+         "An architecture board every second Tuesday, decision records in the Governance log, dispensations for six "
+         "months at most.", None, "governance"),
+        ("Where does architecture join the organisation's existing processes?", "Programme management office", "", [],
+         "recorded", "At project start-up (a charter needs an architect's review), at the budget round and at change "
+         "approval.", None, "touch-points"),
+        ("Which architecture principles will guide decisions, and who agreed them?", "Architecture board", "", [],
+         "accepted", "Twelve principles, from the EA Explorer library, refined and agreed by the board on 3 March.", None,
+         "principles"),
+        ("What will the repository hold, in which framework, with which tools, and who keeps it current?", "Architects",
+         "", [], "open", "", None, "content-and-repository"),
+        ("How will success be measured?", "Chief Information Officer", "", [], "answered",
+         "Duplicates down from eleven to four, every investment over R5 million reviewed, the repository's quality score "
+         "above 80%: each with its baseline and owner as a project KPI.", None, "success-measures"),
+        ("In which order will the capability be built, and what does each step deliver?", "Chief Architect", "", [],
+         "open", "", None, "roadmap"),
         ("How mature is our architecture practice today?", "Chief Information Officer",
          "The architecture capability maturity survey, and the gap to the target.", [], "answered",
          "Level 2 overall: governance and the repository are weakest. See the maturity survey's results.", None),
@@ -192,6 +234,17 @@ SAMPLE_PROJECT = [   # Protea Target Architecture 2028 (sample project): no temp
     ("How do our applications work together in 2028?", "Chief Information Officer", "The application cooperation view of the target.",
      ["VP-11"], "accepted", "Through the integration layer only: the twelve point-to-point interfaces are gone.", None),
 ]
+
+
+def _suggested() -> dict[str, dict]:
+    """The templates' suggested key questions by key (project_templates.json, D1262)."""
+    import json
+    from pathlib import Path
+    doc = json.loads((Path(__file__).resolve().parent / "project_templates.json").read_text(encoding="utf-8"))
+    return {q["key"]: q for t in doc["templates"] for q in t.get("key_questions") or []}
+
+
+SUGGESTED = _suggested()
 
 
 def _p(name, roles=("user",)):
@@ -233,9 +286,13 @@ def _one_project(conn, kq, pj, pg: str, qs: list[Q], la, ar, pa, st) -> int:
     doc = conn.execute(text("""SELECT guid::text FROM proj.documents WHERE project_id = :p AND item_id IS NOT NULL AND file_name <> ''
                                 ORDER BY id LIMIT 1"""),
                        {"p": p["id"]}).scalar()
-    for i, (question, asked_by, approach, vps, what, answer, ph) in enumerate(qs):
+    for i, (question, asked_by, approach, vps, what, answer, ph, *key) in enumerate(qs):
         who = la if i % 2 == 0 else ar
-        out = kq.add_question(conn, pg, who, {"question": question, "asked_by": asked_by, "approach": approach, "views": vps})
+        if key and key[0] in SUGGESTED:
+            question, asked_by, approach = (SUGGESTED[key[0]][k] for k in ("question", "asked_by", "approach"))
+        # a template's suggestion keeps its key (D1262), as the wizard's Key questions step gives it
+        out = kq.add_question(conn, pg, who, {"question": question, "asked_by": asked_by, "approach": approach, "views": vps,
+                                              **({"template_key": key[0]} if key else {})})
         qid = out["id"]
         if ph:
             kq.add_placeholder(conn, pg, who, {**ph, "questions": [qid]})
@@ -259,8 +316,6 @@ def _one_project(conn, kq, pj, pg: str, qs: list[Q], la, ar, pa, st) -> int:
         elif what == "reopened":
             kq.decide(conn, pg, st, qid, "accepted", "Agreed.")
             kq.reopen(conn, pg, la, qid, "The archive server's retirement moved to 2030: the answer needs updating.")
-    try:                            # the empty files of file placeholders, when Documents is up (otherwise from the tab)
+    with contextlib.suppress(Exception):  # the empty files of file placeholders, when Documents is up (otherwise from the tab); noqa: BLE001 - Documents not up yet
         kq.make_files(conn, pg, la)
-    except Exception:  # noqa: BLE001 - Documents not up yet
-        pass
     return len(qs)
