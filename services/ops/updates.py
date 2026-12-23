@@ -20,6 +20,7 @@ A thread starts a scheduled update when its time comes.
 
 from __future__ import annotations
 
+import contextlib
 import json
 import os
 import re
@@ -116,11 +117,9 @@ def _own_container() -> dict:
     """This helper's own container, inspected: by HOSTNAME (its id), or else by its Compose service label (a hostname set
     in the compose file, or HOSTNAME not passed through)."""
     cid = os.environ.get("HOSTNAME", "")
-    try:
+    with contextlib.suppress(Exception):  # noqa: BLE001 - not a container id: look it up by its label below
         if cid:
             return json.loads(hooks["docker"]("inspect", cid))[0]
-    except Exception:  # noqa: BLE001 - not a container id: look it up by its label below
-        pass
     ids = hooks["docker"]("ps", "-q", "--filter", "label=com.docker.compose.service=ops").split()
     if not ids:
         raise RuntimeError("The operations helper cannot find its own container (HOSTNAME is not its id and no running "
@@ -233,10 +232,8 @@ def _start_container(run_id: str, args: list[str], host: bool = False) -> str:
     hooks["docker"]("create", "--name", name, "--label", f"eax.updater={me['project']}", "--label", f"eax.update={run_id}",
                     "-v", "/var/run/docker.sock:/var/run/docker.sock", *mount_args(me),
                     *env, "--entrypoint", "sh", me["image"], "-c", _shell(me["inside"], run_id, "updater", args))
-    try:
+    with contextlib.suppress(Exception):  # noqa: BLE001 - started anyway; it says when it cannot reach the helper
         hooks["docker"]("network", "connect", f"{me['project']}_backend", name)
-    except Exception:  # noqa: BLE001 - started anyway; it says when it cannot reach the helper
-        pass
     hooks["docker"]("start", name)
     return name
 

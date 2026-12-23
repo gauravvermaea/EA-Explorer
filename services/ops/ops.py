@@ -81,6 +81,7 @@ Docker Compose project label of the helper's own container, so nothing outside t
 from __future__ import annotations
 
 import base64
+import contextlib
 import fcntl
 import hashlib
 import hmac
@@ -965,17 +966,16 @@ def _volume_sizes() -> dict:
 
         def run():
             try:
-                out = json.loads(docker("system", "df", "-v", "--format", "{{json .}}", timeout=120) or "{}")
-                _disk_cache["data"] = {v.get("Name"): _size(v.get("Size", "")) for v in out.get("Volumes") or []}
-                # what Docker keeps on its disk, by kind, and how much could be freed
-                kinds = []
-                for line in docker("system", "df", "--format", "{{json .}}", timeout=120).splitlines():
-                    k = json.loads(line)
-                    kinds.append({"kind": k.get("Type", ""), "count": k.get("TotalCount", ""), "active": k.get("Active", ""),
-                                  "bytes": _size(k.get("Size", "")), "reclaimable": k.get("Reclaimable", "")})
-                _disk_cache["docker"] = kinds
-            except Exception:  # noqa: BLE001 - disk sizes are a nicety
-                pass
+                with contextlib.suppress(Exception):     # disk sizes are a nicety
+                    out = json.loads(docker("system", "df", "-v", "--format", "{{json .}}", timeout=120) or "{}")
+                    _disk_cache["data"] = {v.get("Name"): _size(v.get("Size", "")) for v in out.get("Volumes") or []}
+                    # what Docker keeps on its disk, by kind, and how much could be freed
+                    kinds = []
+                    for line in docker("system", "df", "--format", "{{json .}}", timeout=120).splitlines():
+                        k = json.loads(line)
+                        kinds.append({"kind": k.get("Type", ""), "count": k.get("TotalCount", ""), "active": k.get("Active", ""),
+                                      "bytes": _size(k.get("Size", "")), "reclaimable": k.get("Reclaimable", "")})
+                    _disk_cache["docker"] = kinds
             finally:
                 _disk_cache.update(at=time.time(), busy=False)
         threading.Thread(target=run, daemon=True).start()
@@ -991,13 +991,11 @@ _mounts_cache: dict = {"at": 0.0, "data": {}}
 def _volume_mounts() -> dict:
     """Each container's named volumes {container name: [volume, ...]} (one docker inspect, read again every five minutes)."""
     if time.time() - _mounts_cache["at"] >= 300:
-        try:
+        with contextlib.suppress(Exception):  # noqa: BLE001 - the volume sizes are a nicety
             ids = [c["id"] for c in containers()]
             data = json.loads(docker("inspect", *ids, timeout=60) or "[]") if ids else []
             _mounts_cache["data"] = {(d.get("Name") or "").lstrip("/"): [m.get("Name") for m in d.get("Mounts") or []
                                                                       if m.get("Type") == "volume" and m.get("Name")] for d in data}
-        except Exception:  # noqa: BLE001 - the volume sizes are a nicety
-            pass
         _mounts_cache["at"] = time.time()
     return _mounts_cache["data"]
 
@@ -1391,7 +1389,8 @@ class TerminalHandler(BaseHTTPRequestHandler):
         key = self.headers.get("Sec-WebSocket-Key", "")
         if self.headers.get("Upgrade", "").lower() != "websocket" or not key:
             return self._refuse(400, "A WebSocket is needed.")
-        accept = base64.b64encode(hashlib.sha1((key + WS_GUID).encode()).digest()).decode()
+        # SHA-1 is what RFC 6455 asks for here, a handshake, not a secret (bandit B324, D1264)
+        accept = base64.b64encode(hashlib.sha1((key + WS_GUID).encode(), usedforsecurity=False).digest()).decode()
         self.send_response(101, "Switching Protocols")
         self.send_header("Upgrade", "websocket")
         self.send_header("Connection", "Upgrade")
@@ -2316,11 +2315,9 @@ def _restore_steps(name: str, what: str, by: str, version: str, force: bool, rec
         if "keycloak" not in {c["service"] for c in stopped}:   # everyone signs in again after a restore
             k = _container("keycloak")
             if k and k["state"] == "running":
-                try:
+                with contextlib.suppress(Exception):  # noqa: BLE001
                     docker("restart", "--time", "20", k["id"], timeout=180)
                     rlog(rec, "restarted keycloak: everyone signs in again")
-                except Exception:  # noqa: BLE001
-                    pass
         _set_maintenance(False)
     backup_events.append({"kind": "restore", "by": by, "at": time.time(), **result})
     rlog(rec, f"restore {name}: {result['status']}{' - ' + result.get('error', '') if result.get('error') else ''}")
@@ -2372,11 +2369,9 @@ def secret_keys() -> list[str]:
     from pathlib import Path
     template = Path("/eax-repo/deploy/templates/eaexplorer.server.env").read_text(encoding="utf-8")
     keys = set(re.findall(r"^([A-Z0-9_]+)=change-me", template, re.MULTILINE))
-    try:
+    with contextlib.suppress(Exception):  # noqa: BLE001 - the repository's eaxcli not mounted: the template's own
         from eaxcli.core import EXTRA_SECRET_KEYS
         keys |= set(EXTRA_SECRET_KEYS)
-    except Exception:  # noqa: BLE001 - the repository's eaxcli not mounted: the template's own
-        pass
     return sorted(keys)
 
 
@@ -2473,10 +2468,8 @@ def tls_install(body: dict, d: str | None = None, reload=None) -> dict:
         if had:
             shutil.copy2(prev_c, cur_c)
             shutil.copy2(prev_k, cur_k)
-            try:
+            with contextlib.suppress(Exception):  # noqa: BLE001
                 reload()
-            except Exception:  # noqa: BLE001
-                pass
         raise ValueError(f"the front door refused the certificate, so the one in use was kept: {str(exc)[:300]}") from exc
     return {"installed": True, "how": how, "previous_kept": had, "by": str(body.get("by") or "")}
 

@@ -23,6 +23,7 @@ Bound to ops.py's helpers with bind(globals()) (ops.py runs as __main__, so it i
 
 from __future__ import annotations
 
+import contextlib
 import json
 import os
 import re
@@ -815,20 +816,16 @@ def run_sequence(level: str, suites: list[str], role: str = "", area: str = "", 
     except Exception as exc:  # noqa: BLE001 - closes the run as an error, with the reason, when it was recorded
         say(f"ERROR: {exc}")
         if run_id:
-            try:
+            with contextlib.suppress(Exception):  # noqa: BLE001, S110
                 _collect(_api_container(), name, folder, run_id, ["--error", str(exc)[:1500]])
-            except Exception:  # noqa: BLE001, S110
-                pass
         return {"run_id": run_id, "folder": folder, "code": 1, "error": str(exc)}
     finally:
         if current.get("folder") == folder:
             forget_tokens(f"{WORK}/tests/{folder}")
-            try:                                            # nothing of this run left running, however it ended
+            with contextlib.suppress(Exception):  # nothing of this run left running, however it ended; noqa: BLE001, S110 - never in the way of closing the run
                 left = _attackscans().sweep(folder)
                 if left:
                     say(f"removed {len(left)} test container(s) of this run still there: {', '.join(left)}")
-            except Exception:  # noqa: BLE001, S110 - never in the way of closing the run
-                pass
         if limiter is not None:
             limiter.cancel()
         if beating is not None:
