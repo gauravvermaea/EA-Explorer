@@ -195,7 +195,7 @@ WRITABLE = ("/eax-work", "/backups", "/eax-logs", "/eax-persist", "/var/lib/post
 
 
 def _mid(source: str) -> str:
-    return hashlib.sha1(source.encode()).hexdigest()[:12]
+    return hashlib.sha1(source.encode(), usedforsecurity=False).hexdigest()[:12]   # a short name, not a secret (D1264)
 
 
 def mounts(with_sizes: bool = True) -> dict:

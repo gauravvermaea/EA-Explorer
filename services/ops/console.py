@@ -17,6 +17,7 @@ container: python -m eax.console_cli.
 
 from __future__ import annotations
 
+import contextlib
 import json
 import os
 import secrets
@@ -169,13 +170,11 @@ def config() -> dict[str, str]:
 def set_secret(key: str, value: str, why: str) -> str:
     """A password into the config file (its age noted for the Secrets tab, R6-S1)."""
     where = set_config(key, value, why)
-    try:
+    with contextlib.suppress(Exception):  # noqa: BLE001 - the age is a convenience; the password is changed
         if "/eax-repo" not in sys.path:
             sys.path.insert(0, "/eax-repo")
         from eaxcli import secretsrot
         secretsrot.note_changed(key, "the console", why)
-    except Exception:  # noqa: BLE001 - the age is a convenience; the password is changed
-        pass
     return where
 
 

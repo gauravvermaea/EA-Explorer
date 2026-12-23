@@ -376,6 +376,10 @@ def test_every_data_file_is_as_built_and_loads():
             assert zipfile.ZipFile(p).testzip() is None, name
         elif name.endswith(".json"):
             json.loads(p.read_text())
+        elif name.startswith("xml/"):           # XML exchange (D1255): the formats' files; the DOCTYPE one is never parsed
+            assert p.read_bytes().startswith(b"<?xml"), name
+            if "DOCTYPE" not in p.read_text(encoding="utf-8"):
+                assert ET.parse(p).getroot().tag.split("}")[-1] in ("model", "schema", "stylesheet"), name
         elif name.endswith(".xml"):
             assert ET.parse(p).getroot().tag == "mxfile"
         elif name.endswith(".pdf"):

@@ -81,7 +81,7 @@ def test_overview_has_every_scenario_not_run_without_results():
     cat = api_scenarios.catalogue(api_scenarios.DOC_IDS)
     assert [r["id"] for r in rows] == [s["id"] for s in cat]
     assert {r["outcome"] for r in rows} == {"not run"} and all(r["steps"] and r["roles"] for r in rows)
-    assert sum(r["kind"] == "positive" for r in rows) == 79 and sum(r["kind"] == "negative" for r in rows) == 64   # AS-142, AS-143 (D1262)
+    assert sum(r["kind"] == "positive" for r in rows) == 103 and sum(r["kind"] == "negative" for r in rows) == 73   # AS-173 to AS-176 (D1269); AS-148 to AS-172 (D1267); AS-142, AS-143 (D1262); AS-144, AS-145 (D1263); AS-146, AS-147 (D1255)
 
 
 def test_overview_takes_each_scenarios_outcome_by_its_id():

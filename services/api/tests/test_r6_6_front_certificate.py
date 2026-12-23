@@ -85,7 +85,7 @@ def test_what_is_wrong_is_refused_in_words(case, words):
 def _ops_slice():
     src = (REPO / "services/ops/ops.py").read_text()
     ns: dict = {}
-    exec("import os, shutil\n" + src[src.index("TLS_DIR = "):src.index("def secrets_rotate(")], ns)
+    exec("import contextlib, os, shutil\n" + src[src.index("TLS_DIR = "):src.index("def secrets_rotate(")], ns)   # contextlib: D1264
     return ns
 
 

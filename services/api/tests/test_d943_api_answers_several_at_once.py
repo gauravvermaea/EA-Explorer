@@ -43,4 +43,4 @@ def test_no_request_state_kept_in_module_globals():
         for n, ln in enumerate(f.read_text(encoding="utf-8").splitlines(), 1):
             if re.fullmatch(r"\s+global \w+(\s*,\s*\w+)*\s*", ln):
                 found.append(f"{f.relative_to(root)}:{n}: {ln.strip()}")
-    assert found == ["operations.py:78: global _last_flush"], found      # a flush time, the same for every request
+    assert found == ["operations.py:79: global _last_flush"], found      # a flush time, the same for every request

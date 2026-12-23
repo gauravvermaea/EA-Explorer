@@ -20,6 +20,7 @@ run's folder (memory.md) and in work/footprint.
 
 from __future__ import annotations
 
+import contextlib
 import json
 import os
 import re
@@ -193,14 +194,12 @@ def resources(project: str | None = None) -> dict:
     project = project if project is not None else (hooks["project"]() if hooks.get("project") else "")
     size = hooks.get("_size") or (lambda t: 0)
     states = []
-    try:
+    with contextlib.suppress(Exception):  # noqa: BLE001 - the sample is still taken from docker stats
         for line in hooks["docker"]("ps", "-a", "--filter", f"label=com.docker.compose.project={project}",
                                     "--format", "{{json .}}", timeout=30).splitlines():
             c = json.loads(line)
             states.append({"name": c.get("Names", ""), "service": service_of(c.get("Names", ""), project),
                            "state": c.get("State", ""), "status": c.get("Status", "")})
-    except Exception:  # noqa: BLE001 - the sample is still taken from docker stats
-        pass
     vols = (hooks.get("volumes") or (lambda: {}))() or {}
     mounts = (hooks.get("mounts") or (lambda: {}))() or {}
     rows: dict[str, dict] = {}

@@ -60,7 +60,8 @@ def test_too_many_files_refused(monkeypatch):
 
 
 def test_the_guides_go_into_documents_tagged_and_again_as_versions():
-    src = inspect.getsource(rl.add_zip)
+    src = inspect.getsource(rl.add_collection)                        # the guides are one collection of several (D1269)
+    assert '"guides"' in inspect.getsource(rl.add_zip)
     assert "add_file(conn, user," in src and "new_version(conn, user," in src and "same += 1" in src
     assert rl.GUIDES_FOLDER == "Organisation guides" and rl.GUIDE_TAG == "Organisation guide"
     assert "_need_write(user)" in src                                # Super Admins
@@ -73,8 +74,8 @@ def test_an_optional_setup_step():
     assert "(optional)" in step[1] and step[3] == "#/reference-library?upload=guides"
     assert '"Organisation guide"' in inspect.getsource(fr._seen)
     ui = (WEB / "ReferenceLibrary.jsx").read_text(encoding="utf-8")
-    assert "function GuidesZipDialog(" in ui and "upload=guides" in ui and "⬆ Guides as a zip" in ui
-    assert "button:⬆ Guides as a zip" in json.loads((WEB / "help" / "catalogue.json").read_text(encoding="utf-8"))
+    assert "function CollectionDialog(" in ui and "guides|togaf|archimate|other" in ui and "⬆ Guides</button>" in ui   # D1269
+    assert "button:⬆ Guides" in json.loads((WEB / "help" / "catalogue.json").read_text(encoding="utf-8"))
 
 
 # ---------------------------------------------------------------- the samples
