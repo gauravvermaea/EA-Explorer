@@ -1,0 +1,40 @@
+{
+  "id": "manufacturing-starter-pack",
+  "name": "Manufacturing starter pack",
+  "industry": "Manufacturing",
+  "version": "1.0.0",
+  "about": "A starter pack for enterprise architects in manufacturing: the book, the worked example's TOGAF content metamodel (Kestrel Industrial Group, invented) and its reference model on ArchiMate 4.",
+  "publisher": "EA Explorer",
+  "needs_ea_explorer": "17.1.1",
+  "files": [
+    {
+      "path": "files/read-me-first.md",
+      "kind": "readme",
+      "title": "Read me first",
+      "size": 1413,
+      "sha256": "48c43a4c919ac0eaa1f575bbfa346f30498d4d323f01595d92131660cbe9fa71"
+    },
+    {
+      "path": "files/Manufacturing - a starter pack for enterprise architects.pdf",
+      "kind": "book",
+      "title": "The book: Manufacturing, a starter pack for enterprise architects",
+      "size": 5521274,
+      "sha256": "1fbf43c41efea55e594f8f5612863f5094591103e24830349eb85d7dfb4115a8"
+    },
+    {
+      "path": "files/Manufacturing_TOGAF_Metamodel.xlsx",
+      "kind": "metamodel",
+      "title": "Metamodel Excel to study (Kestrel Industrial Group)",
+      "size": 275633,
+      "sha256": "272c2c762b14b7a34e6178fcba68be82d6937e10187e64ffd58b2263a3b671ef"
+    },
+    {
+      "path": "files/Manufacturing reference model.zip",
+      "kind": "model",
+      "title": "Manufacturing reference model",
+      "model_name": "Manufacturing reference model (Kestrel Industrial Group)",
+      "size": 11315,
+      "sha256": "dae83cd58a2e9e377f5ce1d40c87364a07e626db65accf595323ff9bd78a738e"
+    }
+  ]
+}

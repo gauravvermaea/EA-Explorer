@@ -1,0 +1,40 @@
+{
+  "id": "electricity-starter-pack",
+  "name": "Electricity starter pack",
+  "industry": "Electricity",
+  "version": "1.0.0",
+  "about": "A starter pack for enterprise architects in the electricity supply industry: the book, the worked example's TOGAF content metamodel (Alstroom Energy, an invented South African electricity group) and its reference model on ArchiMate 4.",
+  "publisher": "EA Explorer",
+  "needs_ea_explorer": "17.1.1",
+  "files": [
+    {
+      "path": "files/read-me-first.md",
+      "kind": "readme",
+      "title": "Read me first",
+      "size": 1288,
+      "sha256": "eee8093616e02b9e6f401fc527315996fad5cf6796b801aaf548a70664c754d4"
+    },
+    {
+      "path": "files/Electricity - a starter pack for enterprise architects.pdf",
+      "kind": "book",
+      "title": "The book: Electricity, a starter pack for enterprise architects",
+      "size": 6358630,
+      "sha256": "e122f0957f434383428a5dea1d9b65297b04b70a803a56553fe19356f0bd0526"
+    },
+    {
+      "path": "files/Electricity_TOGAF_Metamodel.xlsx",
+      "kind": "metamodel",
+      "title": "Metamodel Excel to study (Alstroom Energy)",
+      "size": 174686,
+      "sha256": "e504b750e8d0fafc000f22418aaf6fa42a5b4331f28f6251773cf462a35d655b"
+    },
+    {
+      "path": "files/Electricity reference model.zip",
+      "kind": "model",
+      "title": "Electricity reference model",
+      "model_name": "Electricity reference model",
+      "size": 12838,
+      "sha256": "b3e6761b98c2278c22471bda3256dc4eb65499c5fe711d55557ad3966a716628"
+    }
+  ]
+}

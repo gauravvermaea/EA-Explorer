@@ -1,0 +1,40 @@
+{
+  "id": "oil-gas-and-liquid-fuels-starter-pack",
+  "name": "Oil, Gas and Liquid Fuels starter pack",
+  "industry": "Oil, Gas and Liquid Fuels",
+  "version": "1.0.0",
+  "about": "A starter pack for enterprise architects in fuels: refining, wholesale, storage and pipelines, and retail: the book, the worked example's TOGAF content metamodel (Soutrivier Fuels Group, invented) and its reference model on ArchiMate 4.",
+  "publisher": "EA Explorer",
+  "needs_ea_explorer": "17.1.1",
+  "files": [
+    {
+      "path": "files/read-me-first.md",
+      "kind": "readme",
+      "title": "Read me first",
+      "size": 1388,
+      "sha256": "4f8d98e9ca2d2e27870d1d5be16084bea290136ac9cc7b8094ed28d70d8c30c7"
+    },
+    {
+      "path": "files/Oil Gas and Liquid Fuels - a starter pack for enterprise architects.pdf",
+      "kind": "book",
+      "title": "The book: Oil, Gas and Liquid Fuels, a starter pack for enterprise architects",
+      "size": 6736607,
+      "sha256": "53fd321d0c514165ae7b48a32c30438f44e741357e97ca873b2da6dd4256bd95"
+    },
+    {
+      "path": "files/OilGas_TOGAF_Metamodel.xlsx",
+      "kind": "metamodel",
+      "title": "Metamodel Excel to study (Soutrivier Fuels Group)",
+      "size": 184496,
+      "sha256": "ec9d213f923b09960ba54a123136ca1612827a396cd8681b4f24ee084633f8de"
+    },
+    {
+      "path": "files/Oil Gas and Liquid Fuels reference model.zip",
+      "kind": "model",
+      "title": "Oil, Gas and Liquid Fuels reference model",
+      "model_name": "Oil, Gas and Liquid Fuels reference model (Soutrivier Fuels Group)",
+      "size": 14692,
+      "sha256": "475ef776f48c6678823a6b0b01bed8c4752677ebb2ab1c386953de5827ba4d84"
+    }
+  ]
+}

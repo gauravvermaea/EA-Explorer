@@ -1,0 +1,40 @@
+{
+  "id": "mining-and-resources-starter-pack",
+  "name": "Mining and Resources starter pack",
+  "industry": "Mining and Resources",
+  "version": "1.0.0",
+  "about": "A starter pack for enterprise architects in mining and mineral resources: the book, the worked example's TOGAF content metamodel (Thabazibo Mining Group, invented) and its reference model on ArchiMate 4.",
+  "publisher": "EA Explorer",
+  "needs_ea_explorer": "17.1.1",
+  "files": [
+    {
+      "path": "files/read-me-first.md",
+      "kind": "readme",
+      "title": "Read me first",
+      "size": 1408,
+      "sha256": "6bdbf287b0e3afa9de47bdb7077e84d96d8b315aca9138cc2146765b16d75182"
+    },
+    {
+      "path": "files/Mining and Resources - a starter pack for enterprise architects.pdf",
+      "kind": "book",
+      "title": "The book: Mining and Resources, a starter pack for enterprise architects",
+      "size": 5234304,
+      "sha256": "a513577c19934508772c1129f47e9564fea7e32298285f02a06debaf04ac1445"
+    },
+    {
+      "path": "files/Mining_TOGAF_Metamodel.xlsx",
+      "kind": "metamodel",
+      "title": "Metamodel Excel to study (Thabazibo Mining Group)",
+      "size": 167376,
+      "sha256": "fc0068cba4b280968157ffa07021cbb5fda4949fb038ddac4d654a3ff02178ff"
+    },
+    {
+      "path": "files/Mining and Resources reference model.zip",
+      "kind": "model",
+      "title": "Mining and Resources reference model",
+      "model_name": "Mining and Resources reference model (Thabazibo Mining Group)",
+      "size": 12428,
+      "sha256": "cd5a05d6a60e65694496689a92aaec4c6a3b059e6ad6f93929ab11753719f1ae"
+    }
+  ]
+}
