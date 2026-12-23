@@ -17,6 +17,7 @@ Bringing back makes the model again from its file (backups._restore_new: new ids
 
 from __future__ import annotations
 
+import contextlib
 import json
 from typing import Any
 
@@ -101,11 +102,9 @@ def move_model(conn, user, model: Any, state: str, note: str = "", progress=lamb
                     "f": data, "b": len(data), "note": (note or "")[:2000], "by": user.username,
                     "c": _contents_where_it_is(conn, m["_id"])})
     progress(70, "Taking it out of the working database")
-    try:
+    with contextlib.suppress(Exception):  # noqa: BLE001 - no drawn views, or the views service is off: they are in the file anyway
         from . import views_client as vc
         vc.delete_model(str(m["id"]), user.username)
-    except Exception:  # noqa: BLE001 - no drawn views, or the views service is off: they are in the file anyway
-        pass
     history = _purge_models(conn, [int(m["_id"])], user.username)
     from . import audit
     audit.record(conn, actor=user.username, action=f"model.{state}", object_type="model", object_id=str(m["id"]),
@@ -303,11 +302,9 @@ def move_project(pc, user, project: Any, state: str, note: str = "", progress=la
                     "c": "\n".join([p.get("description") or "", *[f"Model: {x}" for x in refs.get("moving") or [] if isinstance(x, str)]])})
     progress(70, "Taking it out of the working databases")
     if p.get("mayan_cabinet_id"):
-        try:
+        with contextlib.suppress(Exception):  # noqa: BLE001 - Documents off: its files are in the backup file anyway
             from . import mayan
             mayan.delete_cabinet(p["mayan_cabinet_id"])       # its folders and files (D1020: was never there)
-        except Exception:  # noqa: BLE001 - Documents off: its files are in the backup file anyway
-            pass
     pc.execute(text("DELETE FROM proj.projects WHERE id = :i"), {"i": p["id"]})
     if refs["moving"]:
         _purge_models(core, [m["id"] for m in refs["moving"]], user.username)

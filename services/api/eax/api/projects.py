@@ -68,6 +68,8 @@ The organisation's reference library (phase 13.0.8, D300): everyone reads, Super
 GET    /reference-library                          folders, tags, entries (?folder, q searches inside documents, tag, kind)
 GET    /reference-library/guides                   the TOGAF guides EA Explorer follows (Release 12, R12.9)
 POST   /reference-library/guides-zip               the organisation's own guides as a zip, folders kept (R12.12)
+POST   /reference-library/collections/<c>          TOGAF books, ArchiMate books, guides or other reference material: a zip
+                                                    ("file") or a folder ("files" with "paths"), folders kept (D1269)
 POST   /reference-library/folders | /links | /files  add; GET/PUT/DELETE /reference-library/<e>; POST .../versions; GET .../file
 
 Operating models (Release 17, D1109): states (current, transitions, target), every area a list, gaps to tasks
@@ -2764,6 +2766,39 @@ class RefLibraryGuidesZip(MethodView):
         _name, data = _file()
         return _run(lambda c: rl.add_zip(c, g.user, data, _form("folder", "source", "tags")),
                     write=True, action="reference_library.guides_zip", obj="")
+
+
+@blp.route("/reference-library/collections/<string:collection>")
+class RefLibraryCollection(MethodView):
+    """/api/v1/reference-library/collections/{collection}: POST TOGAF books (togaf), ArchiMate books (archimate), the
+    organisation's guides (guides) or other reference material (other), as a zip (multipart "file") or as a folder
+    (multipart "files", one for each file, with "paths", each file's path inside the folder, in the same order), with
+    folder, description, source, tags and, for the books, ai (true only when your licence allows AI to read them).
+    Unpacked into the Reference library, its folders kept, each file stored in Documents (D1269; Super Admins)."""
+    @blp.doc(security=SECURITY)
+    @blp.response(201, Free)
+    @require_auth()
+    def post(self, collection):
+        """TOGAF or ArchiMate books, guides or other reference material, as a zip or a folder (Super Admins)"""
+        from .. import reference_library as rl
+        d = _form("folder", "description", "source", "tags", "ai")
+        many = request.files.getlist("files")
+        if many:
+            paths = request.form.getlist("paths")
+            datas, total = [], 0
+            for f in many:
+                data = f.read(MAX_UPLOAD + 1)
+                if len(data) > MAX_UPLOAD:
+                    abort(413, message=f"{f.filename or 'A file'} is larger than 200 MB.")
+                total += len(data)
+                if total > rl.ZIP_MAX_BYTES:
+                    abort(413, message="The folder holds more than 500 MB: upload it in parts.")
+                datas.append(data)
+            return _run(lambda c: rl.add_collection(c, g.user, collection, rl.folder_files(paths, datas), d), write=True,
+                        action="reference_library.collection", obj=collection)
+        _name, data = _file()
+        return _run(lambda c: rl.add_collection(c, g.user, collection, rl.zip_files(data) if rl.may_write(g.user) else [], d),
+                    write=True, action="reference_library.collection", obj=collection)
 
 
 @blp.route("/reference-library/<string:eid>")

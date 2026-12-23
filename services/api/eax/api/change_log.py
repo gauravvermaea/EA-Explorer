@@ -4,6 +4,8 @@ deletes rows (eax/change_log.py)."""
 
 from __future__ import annotations
 
+import contextlib
+
 from flask import Response, g, request
 from flask.views import MethodView
 from flask_smorest import Blueprint, abort
@@ -46,10 +48,8 @@ def _filters() -> dict:
 def _run(fn, write: bool = False):
     """fn(conn, cl): the repository (who administers which model) and the change log's own database (D180).
     New changes are shipped first, so the screen is up to date even between the shipper's rounds."""
-    try:
+    with contextlib.suppress(Exception):  # noqa: BLE001 - the background shipper tries again; the screen shows what is there
         cl.ship_now(limit=20_000)
-    except Exception:  # noqa: BLE001 - the background shipper tries again; the screen shows what is there
-        pass
     try:
         with get_engine().connect() as conn, get_changelog_engine().connect() as log:
             if not write:

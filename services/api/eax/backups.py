@@ -604,10 +604,8 @@ def restore(conn, user, p: dict) -> tuple[str, dict]:
         conn.execute(text("RELEASE SAVEPOINT restore_model"))
     except Exception as exc:
         if locked:
-            try:
+            with contextlib.suppress(Exception):  # noqa: BLE001 - the savepoint was not made yet
                 conn.execute(text("ROLLBACK TO SAVEPOINT restore_model"))
-            except Exception:  # noqa: BLE001 - the savepoint was not made yet
-                pass
             unlock_after_restore(None, target, user)
         record_log(rec, f"failed: {exc} (nothing was changed: the restore runs in one transaction)")
         record_end(rec, "failed", str(exc))

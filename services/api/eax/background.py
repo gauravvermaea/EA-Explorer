@@ -24,7 +24,7 @@ the kind; "-" for none) and _details (more audit details).
 
 from __future__ import annotations
 
-from contextlib import contextmanager
+from contextlib import contextmanager, suppress
 from typing import Any
 
 from sqlalchemy import text
@@ -90,7 +90,7 @@ def _package(conn, t: dict) -> dict:
     from .metamodel_edit import EditError
     data, name = tk.input_of(conn, t)
     try:
-        return mo.read_package(data, name)
+        return mo.read_package(data, name, conn)
     except EditError:
         raise
     except Exception as exc:  # a damaged file
@@ -124,9 +124,11 @@ def package_export(conn, t: dict, user) -> tuple[str, dict]:
     """Background task: exports a model as a package (zip or Excel) to download."""
     from . import model_ops as mo
     p = t["params"]
-    fmt = "xlsx" if p.get("format") == "xlsx" else "zip"
-    data, name, ctype = mo.export_package(conn, str(t["model_guid"]), fmt, user.username, p.get("content"))
-    return _file(conn, t, data, name, ctype, {"_details": {"format": fmt, "content": p.get("content")}})
+    fmt = p.get("format") if p.get("format") in ("xlsx", "xml") else "zip"
+    data, name, ctype = mo.export_package(conn, str(t["model_guid"]), fmt, user.username, p.get("content"),
+                                          p.get("xml_format") or "eax")
+    return _file(conn, t, data, name, ctype, {"_details": {"format": fmt, "content": p.get("content"),
+                                                           "xml_format": p.get("xml_format")}})
 
 
 # ---------------------------------------------------------------- comparing and gaps
@@ -296,10 +298,8 @@ def changelog_export(conn, t: dict, user) -> tuple[str, dict]:
     from . import change_log as cl
     from .db import get_changelog_engine
     p = t["params"]
-    try:
+    with suppress(Exception):  # noqa: BLE001 - exports what is there
         cl.ship_now(limit=20_000)
-    except Exception:  # noqa: BLE001 - exports what is there
-        pass
     with get_changelog_engine().connect() as log:
         data, name, ctype = cl.export(conn, user, p.get("filters") or {}, p.get("format", "csv"), cl=log)
     return _file(conn, t, data, name, ctype, {"_action": "-"})

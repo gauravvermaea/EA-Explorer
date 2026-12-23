@@ -18,6 +18,7 @@ to the API itself, with the role's own token."""
 
 from __future__ import annotations
 
+import contextlib
 import json
 import re
 import shlex
@@ -80,10 +81,8 @@ def test_data_ids(conn) -> set[str]:
     """The guids of every model and project marked as test data (R2.11)."""
     conn.execute(text("SELECT set_config('eax.rls_bypass', 'on', true)"))
     ids = {r[0] for r in conn.execute(text("SELECT guid::text FROM core.models WHERE is_test_data")).all()}
-    try:
+    with contextlib.suppress(Exception):  # noqa: BLE001 - projects in a database of their own: their writes are refused below
         ids |= {r[0] for r in conn.execute(text("SELECT guid::text FROM proj.projects WHERE is_test_data")).all()}
-    except Exception:  # noqa: BLE001 - projects in a database of their own: their writes are refused below
-        pass
     conn.execute(text("SELECT set_config('eax.rls_bypass', '', true)"))
     return {i.lower() for i in ids}
 

@@ -129,7 +129,10 @@ class DeleteQuery(Schema):
 
 class PackageQuery(Schema):
     """The shape of package query in the API's answers: format, content."""
-    format = fields.String(load_default="zip", metadata={"description": "zip (manifest, metamodel JSON, CSV) or xlsx (one workbook)"})
+    format = fields.String(load_default="zip", metadata={"description": "zip (manifest, metamodel JSON, CSV), xlsx (one workbook) or "
+                                                                         "xml (one XML file in xml_format, D1255)"})
+    xml_format = fields.String(load_default="eax", metadata={"description": "format xml: eax (EA Explorer's own, eax-model/1), "
+                                                                             "archimate4-draft, or a custom format's code (GET /exchange-formats)"})
     content = fields.String(load_default="content", metadata={"description": "metamodel (no data), content (with the data) or history "
                                                                              "(deep: the data, its change history and the metamodel's history, D132)"})
 
@@ -461,18 +464,22 @@ class Package(MethodView):
     def get(self, query, model_id):
         """Download a model as a package (D116): a zip (manifest.json, metamodel.json, one CSV per entity type,
         relationships.csv) or one Excel workbook. Change it and upload it again, here or elsewhere."""
-        fmt = "xlsx" if query["format"] == "xlsx" else "zip"
+        fmt = query["format"] if query["format"] in ("xlsx", "xml") else "zip"
+        xf = query["xml_format"] if fmt == "xml" else None
         if request.args.get("background") == "true":   # D273: made in the background, downloaded from the task
-            return start("model.downloaded", model_id, f"Download the model package ({fmt}, {query['content']})",
-                         {"format": fmt, "content": query["content"]}, f"#/metamodel/{model_id}")
+            return start("model.downloaded", model_id, f"Download the model package ({xf or fmt}, {query['content']})",
+                         {"format": fmt, "content": query["content"], "xml_format": xf}, f"#/metamodel/{model_id}")
         try:
             with get_engine().connect() as conn:
-                data, filename, ctype = mo.export_package(conn, model_id, fmt, g.user.username, query["content"])
+                data, filename, ctype = mo.export_package(conn, model_id, fmt, g.user.username, query["content"], xf or "eax")
         except repo.NotFound as exc:
             abort(404, message=str(exc))
+        except EditError as exc:
+            abort(exc.status, message=str(exc))
         with get_engine().begin() as conn:
             audit.record(conn, actor=g.user.username, action="model.downloaded", object_type="model", object_id=str(model_id),
-                         details={"format": fmt, "content": query["content"]}, request_id=getattr(g, "request_id", None))
+                         details={"format": fmt, "content": query["content"], "xml_format": xf},
+                         request_id=getattr(g, "request_id", None))
         return Response(data, mimetype=ctype, headers={"Content-Disposition": f'attachment; filename="{filename}"'})
 
 
@@ -497,7 +504,8 @@ def _uploaded() -> dict:
     if f is None:
         abort(400, message="Send the package as the form field 'file'.")
     try:
-        return mo.read_package(f.read(), f.filename or "")
+        with get_engine().connect() as conn:          # the custom XML formats are rows (D1255)
+            return mo.read_package(f.read(), f.filename or "", conn)
     except EditError as exc:
         abort(exc.status, message=str(exc))
     except Exception as exc:  # a damaged file
@@ -784,3 +792,60 @@ class DraftCommentResolve(MethodView):
         return _write(lambda conn: mo.draft_resolve_comment(conn, g.user, draft_id, comment_id, data["resolved"]),
                       "draft.comment_resolved", draft_id, {"comment": str(comment_id), "resolved": data["resolved"]})
 
+
+
+# ---------------------------------------------------------------- XML formats (Release 19.8, D1255)
+@blp.route("/exchange-formats")
+class ExchangeFormats(MethodView):
+    """/api/v1/exchange-formats: GET the XML formats a model can be downloaded in and uploaded from; POST add a custom
+    one (a Model Admin of any model, or a Super Admin): its XSD and two XSLTs."""
+    @blp.doc(security=SECURITY)
+    @blp.response(200, Free)
+    @require_auth()
+    def get(self):
+        """The XML formats: EA Explorer's own (eax), the ArchiMate 4 exchange draft and the custom ones. Download a model in one
+        with GET /models/{id}/package?format=xml&xml_format=<code>; upload or merge a file of one as any package."""
+        from .. import xml_exchange as xe
+        with get_engine().connect() as conn:
+            return {"formats": xe.listed(conn), "may_manage": xe.may_manage(conn, g.user) is None}
+
+    @blp.doc(security=SECURITY, requestBody={"content": {"multipart/form-data": {"schema": {
+        "type": "object", "required": ["code", "name", "xsd", "to_eax", "from_eax"],
+        "properties": {"code": {"type": "string"}, "name": {"type": "string"}, "description": {"type": "string"},
+                       "xsd": {"type": "string", "format": "binary"}, "to_eax": {"type": "string", "format": "binary"},
+                       "from_eax": {"type": "string", "format": "binary"}}}}}})
+    @blp.response(201, Free)
+    @require_auth()
+    def post(self):
+        """Add a custom XML format: code, name, description, and three files: xsd (the format's schema, with a targetNamespace),
+        to_eax (XSLT: a file of the format into EA Explorer's XML, eax-model/1) and from_eax (XSLT: eax-model/1 into the format).
+        The XSLTs run with no access to files or the network."""
+        from .. import xml_exchange as xe
+        part = lambda k: (request.files[k].read(xe.MAX_FORMAT_BYTES + 1) if k in request.files else b"")  # noqa: E731
+        return _write(lambda conn: xe.add(conn, g.user, request.form.get("code", ""), request.form.get("name", ""),
+                                          request.form.get("description", ""), part("xsd"), part("to_eax"), part("from_eax")),
+                      "exchange_format.added", None, {"code": request.form.get("code")})
+
+
+@blp.route("/exchange-formats/<string:code>")
+class ExchangeFormat(MethodView):
+    """/api/v1/exchange-formats/{code}: GET a format's files (its XSD and XSLTs); DELETE remove a custom one."""
+    @blp.doc(security=SECURITY)
+    @blp.response(200, Free)
+    @require_auth()
+    def get(self, code):
+        """A format's files: its XSD and (not EA Explorer's own) its two XSLTs, to read or to start another from"""
+        from .. import xml_exchange as xe
+        try:
+            with get_engine().connect() as conn:
+                return {"code": code, **xe.files_of(conn, code)}
+        except EditError as exc:
+            abort(exc.status, message=str(exc))
+
+    @blp.doc(security=SECURITY)
+    @blp.response(200, Free)
+    @require_auth()
+    def delete(self, code):
+        """Remove a custom format (a Model Admin of any model, or a Super Admin). The built-in ones stay"""
+        from .. import xml_exchange as xe
+        return _write(lambda conn: xe.remove(conn, g.user, code), "exchange_format.removed", None, {"code": code})

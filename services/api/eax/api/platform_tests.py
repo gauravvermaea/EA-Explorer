@@ -44,6 +44,7 @@ from __future__ import annotations
 
 import base64
 import binascii
+import contextlib
 import io
 import json
 import os
@@ -69,10 +70,8 @@ WORK_TESTS = Path(os.environ.get("EAX_WORK_DIR", "/eax-work")) / "tests"
 
 def _ops_message(exc: Exception) -> str:
     msg = getattr(exc, "reason", None) or str(exc)
-    try:
+    with contextlib.suppress(Exception):  # noqa: BLE001
         msg = json.load(exc).get("message", msg)          # an HTTP error from the helper: its own words
-    except Exception:  # noqa: BLE001
-        pass
     return str(msg)
 
 
@@ -779,10 +778,8 @@ class TestStop(MethodView):
             if not store.ask_stop(tc, run_id, g.user.username):
                 abort(409, message=f"Self-test {run_id} is not running.")
             audit.record(conn, actor=g.user.username, action="selftest.stopped", object_type="test_run", object_id=str(run_id))
-        try:
+        with contextlib.suppress(Exception):  # noqa: BLE001 - the runner also sees the request at its next step
             _ops_raw("POST", "/tests/stop", {"run_id": run_id, "by": g.user.username}, timeout=30)
-        except Exception:  # noqa: BLE001 - the runner also sees the request at its next step
-            pass
         return {"message": "Stopping: it ends at its next step."}
 
 

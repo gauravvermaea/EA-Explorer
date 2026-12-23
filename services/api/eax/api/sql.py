@@ -4,6 +4,8 @@ now"); in certificate mode nobody types one: the window's own login for the pers
 
 from __future__ import annotations
 
+import contextlib
+
 from flask import Response, g
 from flask.views import MethodView
 from flask_smorest import Blueprint, abort
@@ -42,15 +44,13 @@ def _who(query: dict) -> str:
 
 
 def _audit(query: dict, outcome: str, **extra) -> None:
-    try:
+    with contextlib.suppress(Exception):  # the audit must never hide the query's own result
         with get_engine().begin() as conn:
             audit.record(conn, actor=g.user.username, action="sql.query", object_type="database",
                          object_id=query.get("database") or "eaexplorer", source="api",
                          request_id=getattr(g, "request_id", None),
                          details={"db_user": _who(query),
                                   "outcome": outcome, "sql": query["sql"][:2000], **extra})
-    except Exception:  # the audit must never hide the query's own result
-        pass
 
 
 @blp.route("/query")
