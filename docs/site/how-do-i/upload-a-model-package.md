@@ -21,7 +21,8 @@ A model's life has stages: started, worked on, copied or split, handed over, loc
 ## Steps
 
 1. Open **Model Admin › Wizards** and choose **Upload a model**.
-2. Choose the file (or take it from git).
+2. Choose the file: a zip, an Excel workbook or an XML file (EA Explorer XML, ArchiMate 4 exchange, or a format your
+   organisation added; EA Explorer knows which by its namespace). Or take it from git.
 3. As a new model, or over the model it came from; **Upload**.
 
 ## On this screen

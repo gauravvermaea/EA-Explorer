@@ -67,3 +67,25 @@ only listed.
 `tools/build_industry_models.py` (default folder: `library/industry-packs`) writes `services/api/eax/seed/industry_<code>.py`
 from each `<Industry>_TOGAF_Metamodel.xlsx`; the seed loads any that is missing at start-up. Meridian Assurance's
 workbook has its own layout and its own reader (D549).
+
+## Packs from GitHub (D1118, D1119)
+Since D1118 a new industry is a folder in `industry-packs/` and a push, with no release: `industry-packs/<id>/pack.json`, its `files/`, and `index.json` written by `python tools/industry_packs_index.py`. The packs there:
+
+| Pack | Industry | What it holds |
+|---|---|---|
+| sample-dummy-industry-pack | Sample industry | Stand-in files and a small model, for testing |
+| electricity-starter-pack | Electricity | Read me, the book, the worked example's workbook (Alstroom Energy) and the Electricity reference model (D1265) |
+| manufacturing-starter-pack | Manufacturing | Read me, the book, the worked example's workbook (Kestrel Industrial Group) and its reference model, "Manufacturing reference model (Kestrel Industrial Group)" (D1270) |
+| mining-and-resources-starter-pack | Mining and Resources | Read me, the book, the worked example's workbook (Thabazibo Mining Group) and its reference model, "Mining and Resources reference model (Thabazibo Mining Group)" (D1270) |
+| retail-starter-pack | Retail | Read me, the book, the worked example's workbook (Halverson Stores Group) and its reference model, "Retail reference model (Halverson Stores Group)" (D1270) |
+| telecommunications-starter-pack | Telecommunications | Read me, the book, the worked example's workbook (Northwind Telecom) and its reference model, "Telecommunications reference model (Northwind Telecom)" (D1270) |
+| oil-gas-and-liquid-fuels-starter-pack | Oil, Gas and Liquid Fuels | Read me, the book, the worked example's workbook (Soutrivier Fuels Group) and its reference model, "Oil, Gas and Liquid Fuels reference model (Soutrivier Fuels Group)" (D1270) |
+
+A pack's reference model is a model package (kind model). `tools/industry_pack_model.py` makes one from a pack's `<Industry>_TOGAF_Metamodel.xlsx`:
+
+```
+python tools/industry_pack_model.py Electricity_TOGAF_Metamodel.xlsx "industry-packs/electricity-starter-pack/files/Electricity reference model.zip" --industry Electricity --company "Alstroom Energy" --version 1.0.0
+python tools/industry_packs_index.py
+```
+
+Raise the pack's version in pack.json and the model's `--version` together when its content changes: an installation then shows it as an update, and the new model version goes beside the old one.

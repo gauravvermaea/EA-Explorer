@@ -91,9 +91,10 @@ The people are the run's own test accounts: the admin (`super-admin`), the model
 5. **The architect**: Gaps between the current state and the target, the models and their reports (`#/projects/{id}/analysis`, `#/projects/{id}/models`, `#/projects/{id}/reports`, `#/projects/{id}/quality`)
 6. **The architect**: Scenarios and scenario planning (the study itself is made with an AI through MCP) (`#/projects/{id}/scenarios`, `#/projects/{id}/planning`)
 7. **The architect**: Monte Carlo: how sure is the roadmap? (`#/projects/{id}/montecarlo`)
-8. **The architect**: Sprints, the enterprise repository in the project's scope and the content framework (`#/projects/{id}/sprints`, `#/projects/{id}/archrepo`, `#/projects/{id}/content`)
-9. **The architect**: The project's library and its reference material (`#/projects/{id}/library`, `#/projects/{id}/library/reference`)
-10. **The project lead**: A decision in the governance log, and the risk register (`#/projects/{id}/governance`)
+8. **The architect**: An architecture trade-off: where do claim documents live? (D1263) (`#/projects/{id}/tradeoffs`)
+9. **The architect**: Sprints, the enterprise repository in the project's scope and the content framework (`#/projects/{id}/sprints`, `#/projects/{id}/archrepo`, `#/projects/{id}/content`)
+10. **The architect**: The project's library and its reference material (`#/projects/{id}/library`, `#/projects/{id}/library/reference`)
+11. **The project lead**: A decision in the governance log, and the risk register (`#/projects/{id}/governance`)
 
 ## Part 7: Documents, ADM phases and sign-off
 
@@ -143,4 +144,4 @@ The people are the run's own test accounts: the admin (`super-admin`), the model
 - `#/break-glass`: the emergency sign-in, in a browser of its own: the page sweep opens it
 - `#/notifications/requests`: one request's own page, opened from its notification: the story makes no such request
 
-105 scenes in 9 parts; 182 screens opened.
+106 scenes in 9 parts; 183 screens opened.

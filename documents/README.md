@@ -8,16 +8,16 @@ changes, and only the newest is kept.
 
 | No. | Guide | Version | Date | For |
 |---|---|---|---|---|
-| 01 | [Overview: capabilities and roles](EA-Explorer-01-overview-v3.pdf) | 3 | 8 Dec 2026 | Everyone: sponsors, architects, administrators and developers |
-| 02 | [System architecture and platform developer guide](EA-Explorer-02-architecture-and-platform-developer-v5.pdf) | 5 | 19 Dec 2026 | Platform developers who change EA Explorer itself, and architects who review how it is built |
-| 03 | [Install guide](EA-Explorer-03-install-v10.pdf) | 10 | 15 Dec 2026 | System administrators installing EA Explorer on a laptop or a server |
+| 01 | [Overview: capabilities and roles](EA-Explorer-01-overview-v4.pdf) | 4 | 23 Dec 2026 | Everyone: sponsors, architects, administrators and developers |
+| 02 | [System architecture and platform developer guide](EA-Explorer-02-architecture-and-platform-developer-v6.pdf) | 6 | 23 Dec 2026 | Platform developers who change EA Explorer itself, and architects who review how it is built |
+| 03 | [Install guide](EA-Explorer-03-install-v11.pdf) | 11 | 23 Dec 2026 | System administrators installing EA Explorer on a laptop or a server |
 | 04 | [System administrator guide](EA-Explorer-04-system-admin-v3.pdf) | 3 | 8 Dec 2026 | Super Admins, IT Admins and User Admins |
 | 05 | [Day-to-day operations guide](EA-Explorer-05-day-to-day-operations-v3.pdf) | 3 | 8 Dec 2026 | IT Admins and Super Admins who keep EA Explorer running |
 | 06 | [Tuning and optimisation guide](EA-Explorer-06-tuning-and-optimisation-v2.pdf) | 2 | 8 Dec 2026 | IT Admins and Super Admins sizing and tuning an installation |
-| 07 | [Administrator guide for models](EA-Explorer-07-model-admin-v4.pdf) | 4 | 16 Dec 2026 | Model Admins |
-| 08 | [Administrator guide for projects](EA-Explorer-08-project-admin-v6.pdf) | 6 | 19 Dec 2026 | Project Admins |
-| 09 | [Architects' guide](EA-Explorer-09-architects-v5.pdf) | 5 | 16 Dec 2026 | Practising architects |
-| 10 | [Industry expert guide: making an industry model](EA-Explorer-10-industry-expert-v3.pdf) | 3 | 8 Dec 2026 | Industry modellers who build reference models for an industry |
+| 07 | [Administrator guide for models](EA-Explorer-07-model-admin-v5.pdf) | 5 | 23 Dec 2026 | Model Admins |
+| 08 | [Administrator guide for projects](EA-Explorer-08-project-admin-v7.pdf) | 7 | 23 Dec 2026 | Project Admins |
+| 09 | [Architects' guide](EA-Explorer-09-architects-v6.pdf) | 6 | 23 Dec 2026 | Practising architects |
+| 10 | [Industry expert guide: making an industry model](EA-Explorer-10-industry-expert-v4.pdf) | 4 | 23 Dec 2026 | Industry modellers who build reference models for an industry |
 | 11 | [Developer guide: connectors and integrations](EA-Explorer-11-developer-v3.pdf) | 3 | 8 Dec 2026 | Developers who write ETLs, scripts, connectors and reports against EA Explorer |
 | 12 | [Disaster recovery guide](EA-Explorer-12-disaster-recovery-v3.pdf) | 3 | 8 Dec 2026 | Super Admins and IT Admins responsible for recovery |
 | 13 | [Site pairing for hot-standby DR](EA-Explorer-13-site-pairing-v4.pdf) | 4 | 13 Dec 2026 | Super Admins setting up a second site |
@@ -38,6 +38,6 @@ changes, and only the newest is kept.
 | 28 | [Scenario planning and Monte Carlo with your AI](EA-Explorer-28-scenario-planning-and-monte-carlo-v1.pdf) | 1 | 2 Dec 2026 | Architects and Lead Architects who run studies, and the sponsors and boards who read them |
 | 29 | [Discovery with your AI](EA-Explorer-29-discovery-v1.pdf) | 1 | 2 Dec 2026 | Architects who keep models up to date, the model admins who review what arrives, and the Discovery Admins and IT staff who set sources up |
 | 30 | [The Architect's Bible, Part 1: In a project](EA-Explorer-30-architects-bible-1-project-v4.pdf) | 4 | 16 Dec 2026 | Practising architects and Lead Architects, and the Project Admins who support them |
-| 31 | [The Architect's Bible, Part 2: In a model](EA-Explorer-31-architects-bible-2-model-v3.pdf) | 3 | 16 Dec 2026 | Practising architects, Committers and the Model Admins who support them |
+| 31 | [The Architect's Bible, Part 2: In a model](EA-Explorer-31-architects-bible-2-model-v4.pdf) | 4 | 23 Dec 2026 | Practising architects, Committers and the Model Admins who support them |
 | 32 | [The Architect's Bible, Part 3: The library, reference models and your AI](EA-Explorer-32-architects-bible-3-library-and-ai-v2.pdf) | 2 | 8 Dec 2026 | Practising architects and Library Admins |
 | 33 | [The Architect's Bible, Part 4: Worked examples](EA-Explorer-33-architects-bible-4-worked-examples-v3.pdf) | 3 | 8 Dec 2026 | Practising architects learning the whole of the work |

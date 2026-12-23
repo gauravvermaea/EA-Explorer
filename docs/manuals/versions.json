@@ -1,30 +1,30 @@
 {
  "guides": {
   "01-overview": {
-   "version": 3,
-   "date": "8 Dec 2026",
-   "for": "17.0.2",
-   "fingerprint": "2c2d36ec26a939b2baabf1328ca575740dcc39bc91a0db5cf6faa8dfa3c2c308",
+   "version": 4,
+   "date": "23 Dec 2026",
+   "for": "19.6.0",
+   "fingerprint": "e7a60fca0263343fd9ce5e372a0feed9fe6145a09eaf83d77e840f0de762645f",
    "chapters": {
     "What EA Explorer is": "63c1a86060a7af2839ae3666c6454a09f6b3c80776c295da77fdb2e73fd8f209",
     "EA Explorer and the TOGAF Standard": "284ae7d01bacb6015349a20f1dd0e4f5a64c60c15c9df85ec51f795a2ff7f495",
-    "What it can do": "c5277b156572a1da30d6099b2fa9bc2ef7637f7b339968caf29157bc73054b42",
+    "What it can do": "7a082dcf1145df96c48667529750d93b46668e876d2d7da2d1c62ffda9ad74b3",
     "Roles: who does what": "c554e3ef5f2b53cd8b4587035c86ad8cbfeb778c04357389060c3245b18bfbeb",
     "Finding your way": "3dc7dd5d779e0b25ba9f7eeef89340ff8a361d05e0ae505c04162f1ca955c11b"
    },
    "changed": [
-    "Finding your way"
+    "What it can do"
    ]
   },
   "02-architecture-and-platform-developer": {
-   "version": 5,
-   "date": "19 Dec 2026",
-   "for": "19.5.0",
-   "fingerprint": "37ae89f31cb7c45658ff093bcce423ee77c7776035116ac0c5b7a27a6f483912",
+   "version": 6,
+   "date": "23 Dec 2026",
+   "for": "19.6.0",
+   "fingerprint": "7fefea1a0f4197954ba5a33816a6fa409d9beaf039fe4cbe4c5e14088fe226da",
    "chapters": {
     "Your role": "39c28f8af25b6eff869d2f768c7f8b8f3e4c1cba5dec33d3647e8315385504ec",
     "How EA Explorer is built": "6a93ba84c84c145b5e302b16362c812cadbcc1f330fa9c18dd315eb70b9ab5c6",
-    "The repository database": "054b9238db2fd577a5ca4a1c782555edf798a430502f8690801593548053e944",
+    "The repository database": "918460d9185a815b24866bfc02d02921b0779187356f419716d333be6b67740f",
     "Working on the platform": "c65a4d8ba5ac459825adb084d5b11a256b4f5b54c73f80093928d9db7a26244c",
     "Contributing and releasing": "57da87f324b5b5fe7d1b2ed64263f0d9898c5913e0709c59ccf7a07c60e3931e"
    },
@@ -33,14 +33,14 @@
    ]
   },
   "03-install": {
-   "version": 10,
-   "date": "15 Dec 2026",
-   "for": "19.5.0",
-   "fingerprint": "079b15e3975482cf99010dce9d2adefadfc45707b8f8c95cbb6332707c05300a",
+   "version": 11,
+   "date": "23 Dec 2026",
+   "for": "19.6.0",
+   "fingerprint": "da4f3f44ec0cbd4e037251750b93cf5c825c52f88a20c822eaf0117293e759d1",
    "chapters": {
     "Choosing where it runs": "43b334e15e4ac987e1971c5b697973858d52185b38ad11baea8b7e1a4a9f0310",
     "Preparing the machine": "afd6039c3192f3c63cea2dc81b39e3b36faa48e61445c54c2907b0a1be3f45a1",
-    "Deploying from the deploy project": "08ceed7b159f87d65b64808ebd6e07c025c7e60045c21844891856cd45e48255",
+    "Deploying from the deploy project": "2d812786cf201b9616dedb55b8c531db2e8863d97c3bdb66c9a14c6029fb6d8d",
     "In the cloud: AWS and Azure": "4037d0b5bb137ab4bc3f3c3ca81d9c9a6eef0ea08d4901672670084a33063e14",
     "Installing": "48245674028859bdf4645bd8527e6006b3073e61ebab9cc5549f675b59b241af",
     "Your own database server": "36bfa0c91b3c871d72885da3b6e8b585bd29af121dbc30a48569ecdca768359f",
@@ -109,13 +109,13 @@
    ]
   },
   "07-model-admin": {
-   "version": 4,
-   "date": "16 Dec 2026",
-   "for": "19.5.0",
-   "fingerprint": "176f24ca352c26b27dab0a1a9348881258c6ed278db4a20b09f6a4cecbe66c31",
+   "version": 5,
+   "date": "23 Dec 2026",
+   "for": "19.6.0",
+   "fingerprint": "009a4bd08c2839fbe49d35dad56aa4bbb73ad567550462483d2b4723c7ee449d",
    "chapters": {
     "Your role": "ddbe60157977287328d82abf4e3a6a27f3c3e8b84a2ee671bb4cd8ef2c73dd1d",
-    "Creating models": "8d9ba8126b54b7696c937e4dc09f1769265448a40cd545ed1745afc903b82a5b",
+    "Creating models": "a427f20a9b8c112327ac0c287185e4943b25cd6b0089c13b3a172b7c76d3841f",
     "Metamodels": "b28de250adc2328885c703e026314e693bae4c77f7ab8eafa6d27ade3d9a6038",
     "Versions, tags and merging": "68e364c60fe4b49171aec9a0a97977dfe7c5eba7ab0d88e48f9499054c60e7b0",
     "Data quality": "9f2db4c3bcba39aa9f4bbcc6f53a3251d0d24971f9fbae83ed73e68aaa2756dc"
@@ -125,15 +125,15 @@
    ]
   },
   "08-project-admin": {
-   "version": 6,
-   "date": "19 Dec 2026",
-   "for": "19.5.0",
-   "fingerprint": "7c0129932bf914ad7fe3f73dad36bece2bccbb21ee92c56420f6e216755e01ae",
+   "version": 7,
+   "date": "23 Dec 2026",
+   "for": "19.6.0",
+   "fingerprint": "2c88090c2195009667d1ba0f34e8e201730133565c8b4b76096ce676d3c30743",
    "chapters": {
     "Your role": "7d6fc404f42719210972df5ac0d7f4ef5bee3af89785c69f0a9aebc34a159f37",
     "Starting a project": "8072ed2a5e30844e4a54fc5b7f2a00a97748de1bfd68b33eb18cefd956c631e8",
     "The ADM and its steps": "4b7dbd3204c6023450dd5c0a3d76de4d5c38d06699c75c9e6e6b7a9b171189c6",
-    "Governance and sign-off": "53f11d7a8efd06153d8bbdd0eb805810e0bf6b4fff8c615842cdf2da16831de4",
+    "Governance and sign-off": "4953b5ebbbc4b0ec2a6bcc9b41d8513e4c035ce7e6f2a0a62416eba713db6cc1",
     "Surveys and maturity": "f4d7dbe91df737a0602ddc84550ef29db409496c6e99b258f20829d7d673d4eb"
    },
    "changed": [
@@ -141,35 +141,35 @@
    ]
   },
   "09-architects": {
-   "version": 5,
-   "date": "16 Dec 2026",
-   "for": "19.5.0",
-   "fingerprint": "b5475c86cdf7a35aa5a3229dba6699adb32654d0163cb34d1654fe3369163efd",
+   "version": 6,
+   "date": "23 Dec 2026",
+   "for": "19.6.0",
+   "fingerprint": "43605fde89e227c19f75cf341b5d7046628b78a1a1b902ba2d11430d9711d3fd",
    "chapters": {
     "Your role": "aa1f9a800353e154cadfa434d5172b6fa0cdc71e52d9493b83607a35c37dfeaa",
     "Working with content": "3ce4460540a8b5cb72b87ac611c30ecd21c5314573cef4de166f274791cd7215",
     "Views and reports": "766029ab944e69e9422fce639bdc4359cb4618d379d0e02292842126a618f7b9",
     "Bringing data in and taking it out": "44c8af5b28c103dfcdfeb4c9f0d53fd502b8cba6c9af1f7d270168b8a6710d89",
     "Stakeholders and key questions": "06e1da90f827472cffcdedbf958dd95fa3b779ff7b6ff30eb104ddd3952f3491",
-    "Working in projects": "d6ee4c4adf346514e6e2c689d179cc573d171d9878e247b8e07ea2e69c324a28"
+    "Working in projects": "beebea300f3b84a9cde32acb4af8e53108982137eac872ddf805d425092f661b"
    },
    "changed": [
-    "Working with content"
+    "Working in projects"
    ]
   },
   "10-industry-expert": {
-   "version": 3,
-   "date": "8 Dec 2026",
-   "for": "17.0.2",
-   "fingerprint": "2959d445e3ba48cc9171449db5c0481cdce87cef33b4ca92f60809df20b06ab9",
+   "version": 4,
+   "date": "23 Dec 2026",
+   "for": "19.6.0",
+   "fingerprint": "bc1753f7f19237a174dcf1afb22aec0d1187e3092654910086a0a3af93f5b0e7",
    "chapters": {
     "Your role": "b48cfcd9084627fa7dfcb1b1efd0c2821025273c86afd53c4ee48305e646b2f2",
-    "The industry packs": "eb2b0b7cab443f47b3ef3de79b3d5ad5cf3442ef7bd0a7a44b18b2d530f8441d",
+    "The industry packs": "3fc9c034a604653f4ad4cb19154976e87bb35ebedc2f5cb00819ea51fd87cdce",
     "Building the metamodel": "8837fe7a052c165919cef25122e609568cf84f446b8783f864c0d4d2388444e3",
-    "Making and publishing the model": "9ff73f9f8ddd69df868d21ae7f4a837ad40df71dad656bbfca640b1b71785d72"
+    "Making and publishing the model": "2b05d1c3426e2c40faf1fb667a948c4177f8617aea81c5607b463d877cbf5c5f"
    },
    "changed": [
-    "Building the metamodel",
+    "The industry packs",
     "Making and publishing the model"
    ]
   },
@@ -634,10 +634,10 @@
    ]
   },
   "31-architects-bible-2-model": {
-   "version": 3,
-   "date": "16 Dec 2026",
-   "for": "19.5.0",
-   "fingerprint": "2c19f3eb126bd568bc723caba86afd8054abcd3b93d18688c9d9a696a66d1dd6",
+   "version": 4,
+   "date": "23 Dec 2026",
+   "for": "19.6.0",
+   "fingerprint": "db31ec35a7851e9b2952766d0c253810f849bb8623d6f3c077b1a293a16426ea",
    "chapters": {
     "About this part": "4c13a28ab9bd04080e65149a90df2ca04465929563d32a72229f421a4bc10f3a",
     "Who does what in a model": "cc96b8aa32b2c35aba34e48e7244b8bc333ea534a7e60e548d4a7d7879bc184b",
@@ -649,13 +649,11 @@
     "Versions, tags and the model family": "92eb8e45df03ac1802cdca4ad201b144bd65bdc1d76a8923f28606c16635cc87",
     "Data quality": "5e4fea7ce93d844cff085059ebdf744e3ca9b762b8bb6ed2b71d5a29698898c8",
     "Reports, dashboards and KPIs": "bd54e9dfaaa73dff87a43a3217ab729c8b12b75b6bd8952d6b74aa91e88aeacf",
-    "Bringing data in and taking it out": "9e5fdcf7f024377b1d889ad60d2197136563beaf8a3b4670a386cbcc716f4cf3",
+    "Bringing data in and taking it out": "02e27664c5285c516e3c4a750a981b7b000a81d2a4e1b96b32ac398eb370b836",
     "Journeys, canvases and documents on a model": "fcfed1f2652ac3507120cfdbe11180db5ee8b823fe2d7d22c18d2296f7c93e24"
    },
    "changed": [
-    "Finding content",
-    "Changing content: private until committed",
-    "Journeys, canvases and documents on a model"
+    "Bringing data in and taking it out"
    ]
   },
   "32-architects-bible-3-library-and-ai": {
@@ -764,18 +762,20 @@
    "changed": []
   },
   "Tutorials-capstones": {
-   "version": 2,
-   "date": "13 Dec 2026",
-   "for": "19.0.0",
-   "fingerprint": "ae635547f1ec7bba272c2d95dea158ac1578dd8917498fa545024ff2ffdaae70",
+   "version": 3,
+   "date": "23 Dec 2026",
+   "for": "19.6.0",
+   "fingerprint": "26103eff2ef9085ccc826b23799ebdb028558a4d61b35a06638ab2116a698c98",
    "chapters": {
     "Finding your way": "f3ed605a161f409756c67899a322036a58949e4361113f7e77f1b5e538978faa",
     "C-01 Acquisition due diligence: two estates, one target": "9368110eb34ffd7a9b18dc166699635409db751bd35cc4d4862f836eeb6c1d28",
     "C-02 Application rationalisation board pack": "925f6e90c02a073644f30b3786c88c7e3ade4b032fd19b68bbc08daaa2aad59a",
     "C-03 Regulatory change from start to finish": "6de2e3bb345b0bbb1736348f91a1b8973da25a399106ab88cdb1cacdd7cea3f9",
-    "C-04 Establish the EA capability": "eba3b46daca0586e11d332767326f9e8fe7c02b87b73b34171acbd8e51e0343d"
+    "C-04 Establish the EA capability": "f87fa25900a825c6ec504334e17e1f4698bb43b7053b004789cbb718b61dbcef"
    },
-   "changed": []
+   "changed": [
+    "C-04 Establish the EA capability"
+   ]
   },
   "Tutorials-data": {
    "version": 2,
@@ -869,10 +869,10 @@
    "changed": []
   },
   "Tutorials-project-lead": {
-   "version": 2,
-   "date": "13 Dec 2026",
-   "for": "19.0.0",
-   "fingerprint": "b2a80f4866502377cf25b307dc51b95510834efe1a4d418c3fd47415e7e5c1f6",
+   "version": 3,
+   "date": "23 Dec 2026",
+   "for": "19.6.0",
+   "fingerprint": "7afc042a68b6bb3ef04c273c6a12ea23db05e3b2518527d79bd3502097cb738e",
    "chapters": {
     "Finding your way": "f3ed605a161f409756c67899a322036a58949e4361113f7e77f1b5e538978faa",
     "P-01 Choose and tailor a project template": "5ba46c7515d97f123da60a57e89b176a4e730b781de4c1fabdca29b54b8f3ec9",
@@ -886,9 +886,13 @@
     "P-09 Phases G and H: implementation governance and change": "e6ec1e262265b7653a2d954849861fdc8b3f6a153d7fa4fb5dc61178ca50c601",
     "P-10 Requirements management across the phases": "a454dc7eac4d04fc18e55fd945ede990d1296ca1c28c846919721a0b9e52b4ad",
     "P-11 Agile architecture in sprints": "de48c707ceb2990c116479c1680a27b2a14dc9395d312a82cfbec7d49a787506",
-    "P-12 Reviews, sign-off and the project report": "2f79c1b18637c48efa52aed12f8654a3bbc03a5a81af08eb6879097b8b46dba8"
+    "P-12 Reviews, sign-off and the project report": "50990f9d7d126a7f43d4f1c739bee0dac5be3c0c8954c93fd704b80226b61c1b",
+    "P-13 Make an architecture trade-off and sign it off": "d2b172ebac53d75778df4dae7bfaba36e10759ef61973863326c7acac1db8401"
    },
-   "changed": []
+   "changed": [
+    "P-12 Reviews, sign-off and the project report",
+    "P-13 Make an architecture trade-off and sign it off"
+   ]
   },
   "Tutorials-risk": {
    "version": 2,
@@ -904,10 +908,10 @@
    "changed": []
   },
   "Tutorials-system-admin": {
-   "version": 3,
-   "date": "15 Dec 2026",
-   "for": "19.5.0",
-   "fingerprint": "aedd73bb53c2e3e1557f3da859838fe12fea4af080506e577638071cfc43b384",
+   "version": 4,
+   "date": "23 Dec 2026",
+   "for": "19.6.0",
+   "fingerprint": "7341ce75896e56024e18b313efc09befc1952826d46ee19ef993eeed43136500",
    "chapters": {
     "Finding your way": "f3ed605a161f409756c67899a322036a58949e4361113f7e77f1b5e538978faa",
     "S-01 Install the full EA Explorer": "d08a3a3116b0334774d01ea6d836155961460eb63a4f9c8c4e7f90ea4d91259d",
@@ -916,12 +920,12 @@
     "S-04 Back up, restore and a disaster recovery drill": "9d423257615984216204979d45dbb9ce1003bdd256108b5b8f50e4933d11d591",
     "S-05 Upgrade and roll back": "dbf7811f31448c7fa34380e644d716ff4cd5e98e8575aaff47d8c5cbc5e07c5c",
     "S-06 Diagnose and self-test": "d638a98d34d920dbb9caa61be24e3506b94d9bce0e52dce3a0e5a5d2417c0ddc",
-    "S-07 Lite: backups to OneDrive or GitHub": "8b315e3cdaff42fdbb0d528e1e5626ae2895f61e4ef1c8a6cf3ed891ab57d864"
+    "S-07 Lite: backups to OneDrive or GitHub": "379cdf1d133f10e911f4ed279a03d41948d1c637f41ff6c865fedfe8760d4cc4",
+    "S-08 Keep the standards and reference material in the library": "3de3300f72c4b31ee6dffb042361963ed756055baa9be41f8cc4a48e4f9617b8"
    },
    "changed": [
-    "S-01 Install the full EA Explorer",
-    "S-04 Back up, restore and a disaster recovery drill",
-    "S-05 Upgrade and roll back"
+    "S-07 Lite: backups to OneDrive or GitHub",
+    "S-08 Keep the standards and reference material in the library"
    ]
   },
   "Tutorials-technology": {

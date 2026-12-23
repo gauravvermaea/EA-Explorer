@@ -770,6 +770,12 @@
   "file": "make-a-work-package-from-a-gap.png"
  },
  {
+  "page": "make-an-architecture-trade-off",
+  "title": "Make an architecture trade-off",
+  "screen": "#/projects/{p}/tradeoffs",
+  "file": "make-an-architecture-trade-off.png"
+ },
+ {
   "page": "map-a-customer-journey",
   "title": "Map a customer journey",
   "screen": "#/projects/{p}/journeys",
@@ -1685,6 +1691,12 @@
   "title": "Upload a model package",
   "screen": "#/model-admin/wizards?wizard=upload",
   "file": "upload-a-model-package.png"
+ },
+ {
+  "page": "upload-books-and-reference-material",
+  "title": "Upload TOGAF and ArchiMate books, and other reference material",
+  "screen": "#/reference-library",
+  "file": "upload-books-and-reference-material.png"
  },
  {
   "page": "upload-project-files",

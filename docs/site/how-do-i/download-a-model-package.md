@@ -21,8 +21,11 @@ A model's life has stages: started, worked on, copied or split, handed over, loc
 ## Steps
 
 1. Open **Model Admin › Wizards** on the model and choose **Download**.
-2. Choose Excel or zip, and without data, with data, or deep with its history.
-3. **Download**, or **Put it on git**.
+2. Choose Excel, zip or **XML**, and without data, with data, or deep with its history (XML has no history). For XML
+   choose its format: **EA Explorer XML** (everything a package holds), **ArchiMate 4 exchange (draft)** for other
+   ArchiMate tools, or a format your organisation added. **The XML formats...** lists them, gives each one's XSD and
+   XSLTs, and lets a Model Admin add one (an XSD and two XSLTs).
+3. **Download**, or **Put it on git** (Excel and zip).
 
 ## On this screen
 

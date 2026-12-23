@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import contextlib
 import os
 import shutil
 import sys
@@ -254,11 +255,9 @@ def cleanup(options: list[str]) -> None:
         say("Nothing deleted.")
         return
     if (WORK / "jenkins" / "agent.pid").exists():   # the Jenkins agent holds its log open in work/logs (18 Nov 2026)
-        try:
+        with contextlib.suppress(Exception):  # noqa: BLE001 - never stops the cleanup
             from . import jenkins
             say(jenkins.stop_agent())
-        except Exception:  # noqa: BLE001 - never stops the cleanup
-            pass
     try:                                   # the logs first, where no reset deletes them (R2.30)
         from . import logkeep
         base = logkeep.folder(WORK.parent)
@@ -600,10 +599,8 @@ def init(rest: list[str]) -> None:
         ENV_FILE.chmod(0o600)
     except OSError:
         pass
-    try:
+    with contextlib.suppress(Exception):  # noqa: BLE001 - remembering the choice is a convenience
         P.write_json(P.folder() / "auth.json", {"mode": mode})
-    except Exception:  # noqa: BLE001 - remembering the choice is a convenience
-        pass
     say(f"Created {ENV_REL} ({kind_}) from deploy/templates/eaexplorer.{kind_}.env; the services sign in with "
         f"{'certificates' if mode == 'certificate' else 'passwords'} ({how}; {EAX} init --certificate or --password to choose).")
     if kind_ == "lite":
