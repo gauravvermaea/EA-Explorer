@@ -15,6 +15,7 @@ import zipfile
 from pathlib import Path
 
 import pytest
+
 from eax import model_ops as mo
 from eax import pack_sources as ps
 from eax.metamodel_edit import EditError

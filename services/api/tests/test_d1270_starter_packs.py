@@ -19,9 +19,10 @@ import json
 from pathlib import Path
 
 import pytest
-from eax.seed import industries
+
 from eax import model_ops as mo
 from eax import pack_sources as ps
+from eax.seed import industries
 
 API = Path(__file__).resolve().parents[1]
 REPO = API.parents[1]
