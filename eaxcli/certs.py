@@ -3,6 +3,7 @@
   eax certs                      every certificate: who issued it, until when, renewed by itself or not
   eax certs renew [--force]      each one that is due (two-thirds of its life gone) made again, the database told
                                  (the schedule runs this every day); --force: every one now
+  eax certs reload               the database reads its certificate and the revocation list again (no restart)
   eax certs renew --authority    a new authority and every certificate with it (about every ten years; alerted months
                                  ahead): the database and the services are made again
   eax certs revoke <service>     a service's certificate refused at once and a new one issued (when a key may have
@@ -162,7 +163,7 @@ def check(run=subprocess.run) -> list[dict]:
 
 
 def main(options: list[str]) -> int:
-    """eax certs [list|check|renew [--force|--authority]|revoke <service>|switch certificate|password]."""
+    """eax certs [list|check|reload|renew [--force|--authority]|revoke <service>|switch certificate|password]."""
     if not ENV_FILE.exists():
         raise Failure(f"No {ENV_REL} yet: run {EAX} init first.")
     action = options[0] if options else "list"
@@ -209,9 +210,12 @@ def main(options: list[str]) -> int:
             recreate(["db", "api", "library", "views", "keycloak", "reports", "dms", "backup"])
             say("A new authority and every certificate: the database and the services were made again.")
             return 0
-        if out.get("renewed"):
-            _reload_db()
+        _reload_db()            # the revocation list is written again every time: the database reads it at once
         say(f"Renewed: {', '.join(out['renewed'])}." if out.get("renewed") else "Every certificate is current.")
+        return 0
+    if action == "reload":      # the database reads its certificate and the revocation list again (24 Dec 2026)
+        _reload_db()
+        say("The database read its certificate, the authority and the revocation list again; nobody was signed out.")
         return 0
     if action == "revoke":
         svc = rest[0] if rest else ""
@@ -224,4 +228,4 @@ def main(options: list[str]) -> int:
         say(f"{svc}'s certificate (serial {out['serial']}) is refused from now on; a new one was issued and {svc} uses it "
             "from its next connection.")
         return 0
-    raise Failure(f"{EAX} certs [list|check|renew [--force|--authority]|revoke <service>|switch certificate|password]")
+    raise Failure(f"{EAX} certs [list|check|reload|renew [--force|--authority]|revoke <service>|switch certificate|password]")

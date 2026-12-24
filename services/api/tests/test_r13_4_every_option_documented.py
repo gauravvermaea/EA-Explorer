@@ -24,7 +24,7 @@ OPTION = re.compile(r"(?<![\w-])--[a-z][a-z0-9-]*")
 PASSED_ON = {
     # docker and docker compose
     "--ansi": "docker compose", "--progress": "docker compose", "--env-file": "docker compose", "--profile": "docker compose",
-    "--profiles": "docker compose", "--rm": "docker compose run", "--no-deps": "docker compose", "--entrypoint": "docker compose run",
+    "--no-log-prefix": "docker compose logs (eaxcli/stuck.py)", "--profiles": "docker compose", "--rm": "docker compose run", "--no-deps": "docker compose", "--entrypoint": "docker compose run",
     "--force-recreate": "docker compose up",
     "--exclude": "tar, copying the code into the test runner (R14.27, eaxcli/dev_cli.py)",
     "--no-recreate": "docker compose up", "--pull": "docker compose up", "--scale": "docker compose up",

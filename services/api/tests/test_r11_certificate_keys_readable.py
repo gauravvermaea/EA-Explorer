@@ -85,7 +85,7 @@ def test_certs_check_fails_when_a_service_cannot_read_its_key(monkeypatch):
 
 def test_help_and_the_command_test_know_certs_check():
     h = (REPO / "eaxcli" / "help.txt").read_text(encoding="utf-8")
-    assert "### certs [list|check|renew|revoke|switch|front]" in h and "  check          each running service" in h
+    assert "### certs [list|check|reload|renew|revoke|switch|front]" in h and "  check          each running service" in h
     assert '(["certs", "check"], [], 120, False)' in (REPO / "eaxcli" / "command_tests.py").read_text(encoding="utf-8")
 
 

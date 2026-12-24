@@ -19,5 +19,28 @@ if [ -f /eax-db/memory.env ]; then
     esac
   done < /eax-db/memory.env
 fi
+# Certificate mode (R6-C1): PostgreSQL keeps the certificate, the authority and the revocation list it read at its start.
+# The setup service writes new ones at every start of EA Explorer and eax certs renew when they are due, while the
+# database may go on running: then the API was refused ("ssl/tls alert certificate expired", 24 Dec 2026). So, when they
+# are here, a watcher looks every minute and tells PostgreSQL to read them again when any of them changed (a reload:
+# nobody is signed out). It runs as long as the database and never stops it; PostgreSQL is process 1 after the exec below.
+if [ -f /eax-certs/crl.pem ] || [ -f /eax-certs/server.crt ]; then
+  (
+    set +e
+    look() { cat /eax-certs/server.crt /eax-certs/ca.crt /eax-certs/crl.pem 2>/dev/null | cksum; }
+    seen="$(look)"
+    while :; do
+      sleep 60
+      now="$(look)"
+      if [ "$now" != "$seen" ]; then
+        if kill -HUP 1 2>/dev/null; then
+          echo "db-start: the certificates or the revocation list changed: PostgreSQL told to read them again"
+          seen="$now"
+        fi
+      fi
+    done
+  ) &
+  echo "db-start: certificate mode: watching the certificates and the revocation list (read again when they change)"
+fi
 echo "db-start: cache memory${said:- as PostgreSQL's own defaults (shared_buffers 128MB, effective_cache_size 4GB)}"
 exec docker-entrypoint.sh "$@"

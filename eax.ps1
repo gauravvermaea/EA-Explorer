@@ -393,9 +393,26 @@ function Write-DockerMiss($err) {
 }
 # waits until the API (every copy) and Keycloak say healthy; shows each change; false when one stopped or it took too long.
 # $Want: how many must answer; 1 where there is no Keycloak (EA Explorer Lite, D1092), which waited the whole 15 minutes
+# what a core service still starting after a minute, or one that stopped, is stuck on: a known cause in its log, said
+# once, with the commands that put it right, on the screen and in this log (owner, 24 Dec 2026, 09:53: "If something like
+# this happens it should tell us with a log and also print out commands"; eaxcli/stuck.py)
+function Show-Stuck([hashtable]$Said) {
+    $env:EAX_TYPED = ".\eax"
+    try { $lines = @(Invoke-Quiet (Join-Path $PSScriptRoot "eaxpy.ps1") @("stuck", "api", "keycloak")) } catch { $lines = @() }
+    $global:LASTEXITCODE = 0
+    $skip = $false; $first = $false
+    foreach ($line in $lines) {
+        $text = "$line"
+        if (-not $text.Trim()) { continue }
+        if ($text -match "^\S+ is stuck: ") { $skip = $Said.ContainsKey($text); $Said[$text] = $true; $first = $true }
+        if ($skip) { continue }
+        Write-Log $text $(if ($first) { "Red" } else { "Yellow" }); $first = $false
+    }
+}
 function Wait-Core([int]$Minutes = 15, [int]$Want = 2) {
     $until = (Get-Date).AddMinutes($Minutes)
     $last = ""
+    $t0 = Get-Date; $looked = [datetime]::MinValue; $said = @{}
     while ((Get-Date) -lt $until) {
         $old = $ErrorActionPreference; $ErrorActionPreference = "Continue"
         # R5.41: Windows could not start docker.exe for one look ("The paging file is too small", 16 Nov 2026): that
@@ -408,11 +425,14 @@ function Wait-Core([int]$Minutes = 15, [int]$Want = 2) {
         if ($rows.Count -ge $Want -and -not ($rows | Where-Object { ($_ -split "\|")[2] -ne "healthy" })) { return $true }
         if ($rows | Where-Object { ($_ -split "\|")[1] -in @("exited", "dead") }) {
             Write-Log "A core container stopped; see .\eax logs api (or keycloak)." "Red"
+            Show-Stuck $said
             return $false
         }
+        if (((Get-Date) - $t0).TotalSeconds -ge 60 -and ((Get-Date) - $looked).TotalSeconds -ge 30) { $looked = Get-Date; Show-Stuck $said }
         Start-Sleep -Seconds 5
     }
     Write-Log "The API or sign-in was not ready after $Minutes minutes; see .\eax logs api (or keycloak)." "Yellow"
+    Show-Stuck $said
     return $false
 }
 # --wait-all: waits until every part is up (the API's start-up status, D255): Reports, Documents, Diagrams, the sample data
@@ -1189,7 +1209,7 @@ if ($Command -eq "menu") {   # the numbered menu (R2.29): one Python program for
     & (Join-Path $PSScriptRoot "eaxpy.ps1") menu
     exit $LASTEXITCODE
 }
-if (($Command -in @("init", "certs", "deploy", "secrets", "packs", "schedule", "persist", "folders", "allow", "drill", "dr-pack", "sign", "verify", "db", "ticket", "jobs", "optimise", "estimate", "dev", "jenkins", "setup", "upgrade", "release-pack", "update-here", "sync-sim", "sync-demo", "access", "hostname", "settings", "site", "errors", "sonar", "images", "diag")) -or ($Command -eq "logs" -and $RestArgs.Count -gt 0 -and $RestArgs[0] -in @("backup", "clean")) -or ($Command -eq "test" -and ($RestArgs -contains "--reset-survival" -or $RestArgs -contains "backup-restore" -or $RestArgs -contains "restore" -or $RestArgs -contains "full" -or $RestArgs -contains "sonar" -or $RestArgs[0] -eq "jenkins" -or $RestArgs[0] -eq "commands" -or $RestArgs[0] -eq "backup-cases" -or $RestArgs[0] -eq "release" -or $RestArgs[0] -eq "upgrade" -or $RestArgs[0] -eq "release-pack" -or $RestArgs[0] -eq "lifecycle" -or $RestArgs[0] -eq "status" -or $RestArgs[0] -eq "site-mirror" -or $RestArgs[0] -eq "ocr" -or $RestArgs -contains "--url"))) {   # packs (D546); schedule (D559); test --reset-survival (D561); test backup-restore, restore, full (R5.6-B1)
+if (($Command -in @("init", "certs", "deploy", "secrets", "packs", "schedule", "persist", "folders", "allow", "drill", "dr-pack", "sign", "verify", "db", "ticket", "jobs", "optimise", "estimate", "dev", "jenkins", "setup", "upgrade", "release-pack", "update-here", "sync-sim", "sync-demo", "access", "hostname", "settings", "site", "errors", "sonar", "images", "diag")) -or ($Command -eq "stuck") -or ($Command -eq "logs" -and $RestArgs.Count -gt 0 -and $RestArgs[0] -in @("backup", "clean")) -or ($Command -eq "test" -and ($RestArgs -contains "--reset-survival" -or $RestArgs -contains "backup-restore" -or $RestArgs -contains "restore" -or $RestArgs -contains "full" -or $RestArgs -contains "sonar" -or $RestArgs[0] -eq "jenkins" -or $RestArgs[0] -eq "commands" -or $RestArgs[0] -eq "backup-cases" -or $RestArgs[0] -eq "release" -or $RestArgs[0] -eq "upgrade" -or $RestArgs[0] -eq "release-pack" -or $RestArgs[0] -eq "lifecycle" -or $RestArgs[0] -eq "status" -or $RestArgs[0] -eq "site-mirror" -or $RestArgs[0] -eq "ocr" -or $RestArgs -contains "--url"))) {   # packs (D546); schedule (D559); test --reset-survival (D561); test backup-restore, restore, full (R5.6-B1)
     # phase 36 (D498, D504): one Python program for every form (D500); eaxpy.ps1 fetches uv and Python into work\tools
     $env:EAX_TYPED = ".\eax"   # messages then say .\eax, as typed, not .\eaxpy (R14)
     & (Join-Path $PSScriptRoot "eaxpy.ps1") $Command @RestArgs

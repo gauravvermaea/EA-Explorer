@@ -133,9 +133,31 @@ def core_ready(parts: list[list[str]], lite: bool) -> bool:
     return lite or (bool(keycloak) and all(p[2] == "healthy" for p in keycloak))
 
 
+STUCK_AFTER = 60          # seconds of "starting" before the logs are read for a known cause (24 Dec 2026)
+STUCK_EVERY = 30
+
+
+def say_stuck(parts: list[list[str]], said: set[str]) -> None:
+    """For each core service not yet healthy: a known cause in its log, said once, with the commands (eaxcli.stuck)."""
+    from . import stuck
+    for p in parts:
+        if p[2] == "healthy":
+            continue
+        service = "keycloak" if "keycloak" in p[0] else "api"
+        key, lines = stuck.explain(service, stuck.log_lines(service))
+        if key and f"{service}:{key}" not in said:
+            said.add(f"{service}:{key}")
+            for i, line in enumerate(lines):
+                say(line, "red" if i == 0 else "yellow")
+
+
 def wait_core(minutes: int = 15) -> bool:
-    """Until the API (every copy) and Keycloak say healthy; each change shown; False when one stopped or too long."""
-    until, last = time.time() + minutes * 60, ""
+    """Until the API (every copy) and Keycloak say healthy; each change shown; False when one stopped or too long. A
+    service still starting after a minute, or one that stopped, has its log read: a known cause is said with the
+    commands that put it right (owner, 24 Dec 2026: "it should tell us with a log and also print out commands")."""
+    t0 = time.time()
+    until, last, looked, said = t0 + minutes * 60, "", 0.0, set()
+    parts: list[list[str]] = []
     while time.time() < until:
         rows = [r for r in compose_out(["ps", "-a", "--format", "{{.Name}}|{{.State}}|{{.Health}}", "api", "keycloak"]) if "|" in r]
         parts = [r.split("|") for r in rows]
@@ -147,9 +169,14 @@ def wait_core(minutes: int = 15) -> bool:
             return True
         if any(p[1] in ("exited", "dead") for p in parts):
             say(f"A core container stopped; see {EAX} logs api (or keycloak).", "red")
+            say_stuck(parts, said)
             return False
+        if time.time() - t0 >= STUCK_AFTER and time.time() - looked >= STUCK_EVERY:
+            looked = time.time()
+            say_stuck(parts, said)
         time.sleep(5)
     say(f"The API or sign-in was not ready after {minutes} minutes; see {EAX} logs api (or keycloak).", "yellow")
+    say_stuck(parts, said)
     return False
 
 

@@ -62,6 +62,16 @@
   "commit-your-changes": "https://www.youtube.com/watch?v=Lf-at-m_ZCc",
   "compare-business-scenarios": "https://www.youtube.com/watch?v=gsWPidxt5fM",
   "compare-two-models": "https://www.youtube.com/watch?v=GymmZYA48rI",
+  "connect-to-another-site": "https://www.youtube.com/watch?v=KVZA55UF-OM",
+  "connect-your-ai-assistant": "https://www.youtube.com/watch?v=5bxT-C0RO8I",
+  "copy-a-model-from-the-library": "https://www.youtube.com/watch?v=VUXYe8m0Mxc",
+  "copy-a-view-into-your-model": "https://www.youtube.com/watch?v=LSW7nhktTks",
+  "correct-a-row-that-failed-to-load": "https://www.youtube.com/watch?v=A3xu2Fjo-AI",
+  "decline-a-delivery": "https://www.youtube.com/watch?v=wQWx39NSTZw",
+  "delete-a-model": "https://www.youtube.com/watch?v=SvIC-R9Gd7g",
+  "delete-an-entity": "https://www.youtube.com/watch?v=-aSw__SXNyE",
+  "delete-old-change-log-entries": "https://www.youtube.com/watch?v=Qmq3zeyCdE8",
+  "derive-a-new-project": "https://www.youtube.com/watch?v=X5GnWqtF1I0",
   "try-ea-explorer-in-the-lab": "https://www.youtube.com/watch?v=lZHBs1GXwKI"
  },
  "guides": {
@@ -772,6 +782,56 @@
    "title": "How do I compare two models or two moments",
    "url": "https://www.youtube.com/watch?v=GymmZYA48rI",
    "id": "GymmZYA48rI"
+  },
+  "connect-to-another-site": {
+   "title": "How do I connect to another EA Explorer site",
+   "url": "https://www.youtube.com/watch?v=KVZA55UF-OM",
+   "id": "KVZA55UF-OM"
+  },
+  "connect-your-ai-assistant": {
+   "title": "How do I connect your AI assistant",
+   "url": "https://www.youtube.com/watch?v=5bxT-C0RO8I",
+   "id": "5bxT-C0RO8I"
+  },
+  "copy-a-model-from-the-library": {
+   "title": "How do I copy a model from the library",
+   "url": "https://www.youtube.com/watch?v=VUXYe8m0Mxc",
+   "id": "VUXYe8m0Mxc"
+  },
+  "copy-a-view-into-your-model": {
+   "title": "How do I copy a view into your model",
+   "url": "https://www.youtube.com/watch?v=LSW7nhktTks",
+   "id": "LSW7nhktTks"
+  },
+  "correct-a-row-that-failed-to-load": {
+   "title": "How do I correct a row that failed to load",
+   "url": "https://www.youtube.com/watch?v=A3xu2Fjo-AI",
+   "id": "A3xu2Fjo-AI"
+  },
+  "decline-a-delivery": {
+   "title": "How do I decline a delivery",
+   "url": "https://www.youtube.com/watch?v=wQWx39NSTZw",
+   "id": "wQWx39NSTZw"
+  },
+  "delete-a-model": {
+   "title": "How do I delete a model",
+   "url": "https://www.youtube.com/watch?v=SvIC-R9Gd7g",
+   "id": "SvIC-R9Gd7g"
+  },
+  "delete-an-entity": {
+   "title": "How do I delete an entity",
+   "url": "https://www.youtube.com/watch?v=-aSw__SXNyE",
+   "id": "-aSw__SXNyE"
+  },
+  "delete-old-change-log-entries": {
+   "title": "How do I delete old change log entries",
+   "url": "https://www.youtube.com/watch?v=Qmq3zeyCdE8",
+   "id": "Qmq3zeyCdE8"
+  },
+  "derive-a-new-project": {
+   "title": "How do I derive a new project from another",
+   "url": "https://www.youtube.com/watch?v=X5GnWqtF1I0",
+   "id": "X5GnWqtF1I0"
   },
   "try-ea-explorer-in-the-lab": {
    "title": "How do I try EA Explorer in the Lab",

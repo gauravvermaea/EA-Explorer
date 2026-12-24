@@ -86,7 +86,7 @@ def test_a_real_database_accepts_and_refuses_as_designed():
             f"-c hba_file={base}/pg_hba.conf -c ident_file={base}/pg_ident.conf")
     su(f'{PG}/pg_ctl -D {base}/data -l {base}/log -o "{opts}" -w start')
     try:
-        su(f"psql -h {base} -p {port} -U postgres -c \"CREATE ROLE eax_app LOGIN; CREATE ROLE mayan LOGIN; "
+        su(f"psql -h {base} -p {port} -U postgres -c \"CREATE ROLE eax_app LOGIN; CREATE ROLE mayan LOGIN; CREATE ROLE keycloak LOGIN; "
            f"ALTER ROLE postgres PASSWORD 'pw-of-postgres'\"")
         mine = tmp_path / "mine"
         shutil.copytree(root / "api", mine)
@@ -100,7 +100,7 @@ def test_a_real_database_accepts_and_refuses_as_designed():
                                env=env, capture_output=True, text=True)
             return r.stdout.strip() if r.returncode == 0 else "refused"
         assert who("eax_app") == "eax_app"
-        assert who("mayan") == "refused"                                # not its login
+        assert who("keycloak") == "refused"                             # not its login (mayan is the API's since D893)
         assert who("postgres", password="wrong") == "refused"           # never the superuser by certificate
         assert who("eax_app", cert=False) == "refused"
         assert who("postgres", cert=False, password="pw-of-postgres") == "postgres"   # the superuser: password, over TLS

@@ -100,7 +100,9 @@ def test_the_deploy_repositorys_compose_file_has_no_empty_volumes():
 
 
 def test_sonarqubes_code_findings_of_this_week_are_fixed():
-    assert ".sort((a, b) => String(a).localeCompare(String(b)))" in (WEB / "Viewpoints.jsx").read_text(encoding="utf-8")
+    # Viewpoints.jsx, which no screen showed (D1203), is gone (19.6.1): nothing may bring it back by an import
+    assert not (WEB / "Viewpoints.jsx").exists()
+    assert not [f.name for f in WEB.glob("*.js*") if '"./Viewpoints"' in f.read_text(encoding="utf-8")]
     assert 'm.replace(/\\.+$/, "")' not in (WEB / "errorText.js").read_text(encoding="utf-8")
     src = (ROOT / "services/api/eax/testing/ui_popups.py").read_text(encoding="utf-8")
     assert 'r"^pop-up: .* \\((#/' not in src and 'n.rfind(" (#/")' in src

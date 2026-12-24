@@ -1188,14 +1188,6 @@
    "reach": ""
   },
   {
-   "file": "Viewpoints.jsx",
-   "title": "Change ${start._code}",
-   "alts": [
-    "New viewpoint"
-   ],
-   "reach": ""
-  },
-  {
    "file": "Views.jsx",
    "title": "Change ${start.code}, this model's view",
    "alts": [

@@ -554,7 +554,7 @@ SYSTEM_SCHEDULES = [
     {"id": "r6rotate", "name": "Rotate the passwords and keys that are due (R6-R1)", "argv": ["secrets", "rotate", "--due"],
      "cron": "17 3 * * *", "enabled": False},   # off until an admin chooses it (first-run setup, 18 Nov 2026, 10:21)
     {"id": "r6certs", "name": "Renew the certificates that are due (R6-R1; nothing in password mode)", "argv": ["certs", "renew"],
-     "cron": "41 2 * * *", "enabled": False},
+     "cron": "41 2 * * *", "enabled": True},   # on (owner, 24 Dec 2026, 09:57: "certs should be auto renewed"; D1271)
     # the test results' detailed files, the summaries kept (D825; owner, 21 Nov 2026, 13:30: "In the regular mantiance
     # tab please add ability to clean up logs and all these test result files"): off until chosen on Scheduled upkeep
     {"id": "r12tests", "name": "Delete the test results' detailed files older than 14 days; the summaries stay (D825)",
@@ -568,7 +568,10 @@ SYSTEM_SCHEDULES = [
 # off by default until rotation and renewal are fully tested (the owner, 18 Nov 2026, 10:58: "For now disable key and
 # certificate rotation by default until this is fully tested"): switched off once on installations that have them,
 # unless an admin has switched them on since (chosen)
-OFF_UNTIL_CHOSEN = ("r6rotate", "r6certs")
+OFF_UNTIL_CHOSEN = ("r6rotate",)
+# the certificates renew by themselves (owner, 24 Dec 2026, 09:57: "certs should be auto renewed"; D1271): switched back
+# on where the rule above had switched them off, unless an admin chose off since (an admin's change marks it chosen)
+ON_UNLESS_CHOSEN = ("r6certs",)
 # the images check's time before D1140 (every third month): an installation still on it is moved to monthly; a time an
 # admin chose is kept
 IMAGES_QUARTERLY = "23 5 1 1,4,7,10 *"
@@ -585,6 +588,9 @@ def ensure_system_schedules(now: str | None = None) -> int:
     for x in items:
         if x.get("id") in OFF_UNTIL_CHOSEN and x.get("enabled") and not x.get("chosen"):
             x["enabled"] = False
+            made += 1
+        if x.get("id") in ON_UNLESS_CHOSEN and not x.get("enabled") and not x.get("chosen"):
+            x["enabled"] = True
             made += 1
     for x in items:                    # the images check made every 3 months before D1140: monthly now, unless changed
         if x.get("id") == "r9images" and x.get("cron") == IMAGES_QUARTERLY:

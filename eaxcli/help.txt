@@ -950,7 +950,7 @@ $ {eax} secrets rotate --all
 $ {eax} secrets schedule monthly
 $ {eax} secrets schedule --at 2026-11-20T17:00
 
-### certs [list|check|renew|revoke|switch|front] [WHAT] [--force] [--authority] [--cert FILE] [--key FILE] [--chain FILE]
+### certs [list|check|reload|renew|revoke|switch|front] [WHAT] [--force] [--authority] [--cert FILE] [--key FILE] [--chain FILE]
 > Certificate mode: EA Explorer's own certificates, which the services sign in to the database with.
 With EAX_AUTH_MODE=certificate the setup service makes EA Explorer's own certificate authority and a certificate for
 each service at every start, on this machine, in the Docker volume eax-certs: never in a backup or a DR pack (a DR copy
@@ -958,6 +958,8 @@ makes its own). The database then accepts only TLS, each service by its certific
   list           every certificate: who issued it, until when (the default).
   check          each running service: the user it runs as, and whether it can read its own key (a service that
                  cannot never reaches the database).
+  reload         the database reads its certificate, the authority and the revocation list again (no restart,
+                 nobody signed out); the database also does it by itself within a minute of any of them changing.
   renew          each one that is due made again (two-thirds of its 30 days gone: EAX_CERT_DAYS); a schedule runs this
                  every night at 02:41. --force: every one now. --authority: a new authority and every certificate with
                  it (about every ten years; the database and the services are made again).
@@ -970,6 +972,7 @@ makes its own). The database then accepts only TLS, each service by its certific
                  checked as System Admin > Secrets checks an upload, the one in use kept, reloaded with no restart.
   front undo     the certificate in use before the last one put back.
 $ {eax} certs
+$ {eax} certs reload
 $ {eax} certs revoke api
 $ {eax} certs switch certificate
 $ {eax} certs front install --cert ea.crt --key ea.key --chain chain.pem
@@ -1244,6 +1247,7 @@ $ {eax} document --web
 $ {eax} document --console
 
 @internal start-later Run by up itself: starts Reports, Documents, draw.io and the sample data in the background.
+@internal stuck Run by up while it waits: what a core service still starting after a minute is stuck on, and the commands to run.
 
 @footer
 Colours: in a terminal, status shows each container in its state's colour (green up, yellow starting, red down or

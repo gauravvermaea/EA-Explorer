@@ -162,11 +162,21 @@ def _revoked(root: Path) -> list[dict]:
         return []
 
 
+def crl_until(ca_cert, now: dt.datetime | None = None) -> dt.datetime:
+    """When the revocation list's next update is due: the authority's own end, never less than a year from now."""
+    now = now or _now()
+    return max(ca_cert.not_valid_after_utc, now + dt.timedelta(days=365))
+
+
 def write_crl(root: Path, ca_key, ca_cert, revoked: list[dict]) -> None:
-    """The revocation list PostgreSQL checks (ssl_crl_file), next updated within a day."""
+    """The revocation list PostgreSQL checks (ssl_crl_file). It is valid until the authority itself ends: PostgreSQL
+    keeps the list it read at its start, and once a list's next update has passed it refuses every certificate as
+    expired ("ssl/tls alert certificate expired"). With two days, a database left running for more than two days
+    refused the API at its next start (owner's installation, 24 Dec 2026). A revocation writes a new list and the
+    database reads it at once (eax certs revoke), so a long list never keeps a revoked certificate in."""
     x509, hashes, serialization, _, _, _ = _x509()
     now = _now()
-    b = x509.CertificateRevocationListBuilder().issuer_name(ca_cert.subject).last_update(now).next_update(now + dt.timedelta(days=2))
+    b = x509.CertificateRevocationListBuilder().issuer_name(ca_cert.subject).last_update(now).next_update(crl_until(ca_cert, now))
     for r in revoked:
         b = b.add_revoked_certificate(x509.RevokedCertificateBuilder().serial_number(int(r["serial"]))
                                       .revocation_date(dt.datetime.fromisoformat(r["at"])).build())

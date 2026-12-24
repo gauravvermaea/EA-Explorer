@@ -4,7 +4,7 @@ Every release of EA Explorer in short, newest last, each linked to its notes; ev
 decisions: [build-phases.md](../docs/build-phases.md). What it does today, area by area:
 [capabilities.md](../docs/capabilities.md).
 
-**Now: version 19.6.0 (Release 19.6), made 23 Dec 2026.** Next: training by role with certificates, done with Marketing; industry
+**Now: version 19.6.0 (Release 19.6), released 24 Dec 2026.** Next: training by role with certificates, done with Marketing; industry
 packs are added from GitHub without a release (D1118, D1119), and every release is published in full (D1123). The
 releases are numbered in the order they are built, with no gaps (D1075); the rest of the upgrade work is done in every
 release that builds new features (D1062).
@@ -53,7 +53,7 @@ release that builds new features (D1062).
 | 19 | [19.0.0](19.0.0.md) | The Lab: EA Explorer to try in your browser, with nothing to install, in a GitHub Codespace on your own account, launched from the website and the deploy page; what it does not run greyed and refused; each tutorial says whether it works there; `eax site links` checks every published link (D1171, D1173) | released 13 Dec 2026 |
 | 19 | [19.0.2](19.0.2.md) | Upgrading made simple: `eax upgrade` with nothing to type, `eax upgrade latest` one release at a time to the newest; the upgrade test from the last three releases, straight and one at a time; the website's Deploy button beside Launch the Lab; the deploy page's six videos; the GitHub home page's links (D1192 to D1194) | released 14 Dec 2026 |
 | 19.5 | [19.5.0](19.5.0.md) | Install and upgrade with no internet (release packs); `eax update` on Windows; the smoke test on a release installation; the lifecycle test: backups, restores, DR and upgrades end to end with eax commands only; the upgrade test also from 18 (D1196 to D1198) | made 15 Dec 2026 |
-| 19.6 | [19.6.0](19.6.0.md) | Architecture trade-offs in each project, signed off as decision records; models in XML (EA Explorer XML, an ArchiMate 4 exchange draft, your own formats with an XSD and two XSLTs); the security fixes (every SQL statement reviewed, an injection test, three more web security headers); the EA capability project's key questions; sample projects at each stage; the full tests of 19 and 20 Dec put right | made 23 Dec 2026 |
+| 19.6 | [19.6.0](19.6.0.md) | Architecture trade-offs in each project, signed off as decision records; models in XML (EA Explorer XML, an ArchiMate 4 exchange draft, your own formats with an XSD and two XSLTs); the security fixes (every SQL statement reviewed, an injection test, three more web security headers); the EA capability project's key questions; sample projects at each stage; the full tests of 19 and 20 Dec put right | released 24 Dec 2026 |
 Not releases of their own: Release 21 (deploying in a container or on distributed servers) was done by 14.8 and the
 rest dropped (D983); the rest of the upgrade work (once Release 22) is done in every release that builds new features
 (D1062). Releases 16 to 19 and 23 of the earlier plan (the pictures, the website and the four books) were built in

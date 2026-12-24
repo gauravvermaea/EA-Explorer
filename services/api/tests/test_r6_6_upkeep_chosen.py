@@ -49,8 +49,9 @@ def test_rotating_when_due_is_off_until_chosen_and_the_first_run_asks():
     import commandcentre as CC
     rot = next(s for s in CC.SYSTEM_SCHEDULES if s["id"] == "r6rotate")
     assert rot["enabled"] is False
-    # "For now disable key and certificate rotation by default until this is fully tested" (10:58)
-    assert next(s for s in CC.SYSTEM_SCHEDULES if s["id"] == "r6certs")["enabled"] is False
+    # "For now disable key and certificate rotation by default until this is fully tested" (10:58); the certificates
+    # renew by themselves since D1271 (owner, 24 Dec 2026, 09:57: "certs should be auto renewed")
+    assert next(s for s in CC.SYSTEM_SCHEDULES if s["id"] == "r6certs")["enabled"] is True
     from eax import first_run as F
     assert "upkeep" in [s[0] for s in F.STEPS]
     web = REPO / "services/web/src"

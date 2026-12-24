@@ -425,19 +425,37 @@ tiers() {  # sets FIRST, LATER and OFF
   done
 }
 # waits until the API (every copy) and Keycloak say healthy; shows each change
+# what a core service still starting after a minute, or one that stopped, is stuck on: a known cause in its log, said
+# once, with the commands that put it right (owner, 24 Dec 2026: "it should tell us with a log and also print out
+# commands"; eaxcli/stuck.py). STUCK_SAID holds what was said already.
+STUCK_SAID=""
+show_stuck() {
+  local out line skip=0
+  out=$(EAX_TYPED=./eax.sh "$BASH" ./eaxpy.sh stuck api keycloak 2>/dev/null || true)
+  while IFS= read -r line; do
+    [ -n "$line" ] || continue
+    case "$line" in
+      *" is stuck: "*) case "$STUCK_SAID" in *"|$line|"*) skip=1 ;; *) skip=0; STUCK_SAID="$STUCK_SAID|$line|" ;; esac ;;
+    esac
+    [ "$skip" = 1 ] || echo "$line"
+  done <<< "$out"
+}
 wait_core() {
-  local until=$(( $(date +%s) + 900 )) last="" rows now
+  local until=$(( $(date +%s) + 900 )) last="" rows now t0 looked=0
+  t0=$(date +%s)
   while [ "$(date +%s)" -lt "$until" ]; do
     rows=$(compose ps -a --format '{{.Name}}|{{.State}}|{{.Health}}' api keycloak 2>/dev/null | grep '|' || true)
     now=$(echo "$rows" | awk -F'|' 'NF { printf "%s%s: %s", (n++ ? ", " : ""), $1, ($3 != "" ? $3 : $2) }')
     if [ -n "$now" ] && [ "$now" != "$last" ]; then echo "  $now"; last=$now; fi
     if [ "$(echo "$rows" | grep -c '|')" -ge 2 ] && ! echo "$rows" | awk -F'|' '$3 != "healthy"' | grep -q .; then return 0; fi
     if echo "$rows" | awk -F'|' '$2 == "exited" || $2 == "dead"' | grep -q .; then
-      echo "A core container stopped; see ./eax.sh logs api (or keycloak)."; return 1
+      echo "A core container stopped; see ./eax.sh logs api (or keycloak)."; show_stuck; return 1
     fi
+    if [ $(( $(date +%s) - t0 )) -ge 60 ] && [ $(( $(date +%s) - looked )) -ge 30 ]; then looked=$(date +%s); show_stuck; fi
     sleep 5
   done
   echo "The API or sign-in was not ready after 15 minutes; see ./eax.sh logs api (or keycloak)."
+  show_stuck
   return 1
 }
 # --wait-all: waits until every part is up (the API's start-up status, D255): Reports, Documents, Diagrams, the sample data
@@ -859,6 +877,7 @@ unknown_command() {
 # and restore test runs one command after another from eax itself (R5.6-B1): one Python program for every form
 if [ "$CMD" = "test" ]; then case " $* " in *" test backup-cases "*|*" test release "*|*" test upgrade "*|*" test release-pack "*|*" test lifecycle "*|*" test status "*|*" --reset-survival "*|*" backup-restore "*|*" restore "*|*" full "*|*" sonar "*|*" test jenkins "*|*" test commands "*|*" test site-mirror "*|*" test ocr "*|*" --url "*) exec "$BASH" ./eaxpy.sh "$@" ;; esac; fi
 [ "$CMD" = upgrade ] && exec "$BASH" ./eaxpy.sh "$@"   # one release up, the safe way (Release 22, D982)
+[ "$CMD" = stuck ] && exec "$BASH" ./eaxpy.sh "$@"   # what a core service is stuck on (D1271): run by up while it waits
 [ "$CMD" = release-pack ] && exec "$BASH" ./eaxpy.sh "$@"   # a release whole in one folder, for no internet (D1196)
 [ "$CMD" = update-here ] && exec "$BASH" ./eaxpy.sh "$@"    # the updater on this computer (Windows; D1197)
 [ "$CMD" = sync-sim ] && exec "$BASH" ./eaxpy.sh "$@"   # the site mirror simulator (owner, 29 Nov 2026)

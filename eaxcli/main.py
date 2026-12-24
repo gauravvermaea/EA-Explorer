@@ -1137,6 +1137,9 @@ def main(argv: list[str]) -> int:
         if command == "allow":                  # the IP allow lists from the machine (R5.2, D686): every form
             from . import allow_cli
             return allow_cli.main(rest)
+        if command == "stuck":                  # what a service that is not getting ready is stuck on (24 Dec 2026),
+            from . import stuck  # called by .\\eax and ./eax.sh while they wait, not typed
+            return stuck.main(rest)
         if command == "folders":                # where the data lives (R5.4, D687): every form
             from . import datafolders
             return datafolders.main(rest)
