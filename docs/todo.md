@@ -27,6 +27,7 @@ Tick an item (`[x]`) when it is done; remove it at the next tidy-up.
 - [ ] The owner: after the commit, `.\eax restart` (the database starts with its watcher), then `.\eax certs` (every certificate current) and System Admin > Schedules (Renew the certificates that are due: on).
 - [x] Release 20 demos told as stories, fifteen of them, 20.2 the longest (D1268); the TOGAF and ArchiMate books and other reference material as a zip or a folder (D1269).
 - [ ] 20: the whole YouTube set-up (owner, 15 Dec 2026, 12:04: "20 is entirer youtube setup"): the channel and its playlists; every video uploaded (the How do I videos, the guides, EA Explorer at work, the overviews, the Lab) with its title, description, captions and playlist from the videos workbook; the website and the deploy page linked to each; the role-wise demos (Admin, Architect, PM, Model Admin, others; about 45 minutes each, on the screens; playlist "Role-wise demos").
+- [ ] **20.16 to 20.18: upload the new videos to YouTube** (owner, 24 Dec 2026, 13:39: "add an element in R 20, that we also need to upload the new videos to Youtube"): the 11 How do I videos and the 15 demos made on 24 Dec 2026 (make-videos.ps1), uploaded in YouTube Studio with their file names as titles, then `.\videos\publish-videos.ps1`, `.\eax site build` and the website pushed, `-Public` after a look; then the 216 made earlier and not uploaded (the workbook's Still to do tab); the 7 AI How do I pages: a story video or none (owner to decide).
 
 ## Release 19: the Lab (D1170, docs/build-phases.md R19.0 to R19.9)
 
