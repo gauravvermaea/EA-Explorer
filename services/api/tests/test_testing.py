@@ -167,7 +167,7 @@ def test_fixtures_are_named_after_their_run_and_purged_by_record_only():
     from eax.testing import fixtures, ui_journeys
     src = (API / "eax/testing/fixtures.py").read_text()
     assert 'f"self_test_{sid}_1"' in src and 'f"self_test_{sid}_2"' in src and 'f"self_test_{sid}_3"' in src
-    assert "DISABLE TRIGGER row_versions_no_change" in src and "ENABLE TRIGGER row_versions_no_change" in src
+    assert "db_owner.history_deletes(conn, True)" in src and "db_owner.history_deletes(conn, False)" in src   # D1274
     assert "The history guard did not come back on" in src            # D445: checked before commit
     assert "not this run's" in src                                     # refuses anything not the run's, whatever its name
     assert callable(fixtures.purge)

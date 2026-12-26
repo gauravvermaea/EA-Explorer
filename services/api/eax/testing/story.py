@@ -885,6 +885,9 @@ def captions(data: dict) -> str:
     return "\n".join(lines)
 
 
+MAINTENANCE_WAIT = 600     # how long a scene waits for EA Explorer to come out of a short maintenance (s)
+
+
 def _scene_entry(n: int, part: int, sc: dict, ids: dict[str, str], outcome: str, detail: str = "", **kw) -> dict:
     """One scene in story.json."""
     return {"n": n, "part": part, "who": sc["who"], "who_name": CAST[sc["who"]], "caption": fill(sc["caption"], ids, sc["who"]),
@@ -920,6 +923,23 @@ class _Teller:
         self.page.goto(f"{self.base}/?eaxselftest={self.ticket}&eaxrole={role or self.state['role']}{route}",
                        wait_until="domcontentloaded", timeout=60000)
 
+    def wait_out_maintenance(self, seconds: int = MAINTENANCE_WAIT) -> bool:
+        """True when the page showed the maintenance page and EA Explorer answers again within `seconds` (its health
+        asked every 10 s); False when it was not under maintenance, or still is."""
+        page = self.state.get("tab") or self.page
+        try:
+            shown = page.locator("text=Under maintenance >> visible=true").count() > 0
+        except Exception:  # noqa: BLE001 - no page to look at
+            shown = False
+        if not shown:
+            return False
+        end = time.time() + seconds
+        while time.time() < end:
+            time.sleep(10)
+            if self.uf._api_answers(page).startswith(" · the API answered its health check in"):
+                return True
+        return False
+
     def _steps(self, steps: list[dict]) -> tuple[str, int]:
         """Runs the steps; ("", 0) when done, else why and the step's number. An optional step that fails is passed."""
         for i, s in enumerate(steps, 1):
@@ -943,6 +963,12 @@ class _Teller:
         t0 = time.time()
         steps = fill(sc["steps"], self.ids, who)
         why, at = self._steps(steps)
+        if why and self.wait_out_maintenance():
+            # EA Explorer was briefly under maintenance (the full test of 26 Dec 2026: the Users screen showed "Under
+            # maintenance", the API's health 503, for a moment): the scene again, once it answers, rather than a failure
+            self.state.pop("tab", None)
+            self.errors.clear()
+            why, at = self._steps(steps)
         if not why and self.errors:
             why = "; ".join(self.errors[:5])
         detail = ""

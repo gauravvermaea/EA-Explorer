@@ -193,7 +193,7 @@ def make(version: str, out: Path, with_tests: bool = False, run=capture, publish
         raise Failure(f"{pack} is there already: remove it, or choose another --out.")
     (pack / "images").mkdir(parents=True, exist_ok=True)
     tag = f"v{version}"
-    deploy = setting("EAX_DEPLOY_GIT_URL", "") or DEPLOY_REPO
+    deploy = setting("EAX_DEPLOY_GIT_URL", "") or R.deploy_source(DEPLOY_REPO, tag)   # the tests: local (D1275)
     say(f"1. The deploy files of {version} ({deploy}, tag {tag})", "cyan")
     with tempfile.TemporaryDirectory() as tmp:
         clone = Path(tmp) / "deploy"

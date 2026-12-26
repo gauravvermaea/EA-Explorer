@@ -133,18 +133,29 @@ on templates and reference models.
 - The API sets `eax.actor` and `eax.user_roles` (global roles) on every connection (`eax/db.py`). Empty
   means no user (installer, seed, jobs, an administrator's psql): nothing is restricted. A signed-in
   person with no global role gets `none`.
-- Reading: row-level security (`FORCE`, since the API's login owns the tables) on `core.models`,
+- Reading: row-level security (`FORCE`, so it holds for the tables' owner too) on `core.models`,
   `entities`, `relationships` and `attribute_values`: Super Admins read every model; everyone else the
   models they have a role on, their ancestors, and the library (templates and reference models, D98).
   `core.can_read_model()` (used by `eax.get_entity`) asks the same question. `core.assignments()` lists
   every model role for the Users page (User Admins read no model); it uses `eax.rls_bypass` for the
-  length of the call, which counts only for the tables' owner.
+  length of the call, which counts only for the tables' owner and the API's own login (D1274).
 - Writing: triggers `<table>_00_access` (before the lock triggers) call `core.refuse_unpermitted()`,
   which asks `core.why_not(model, part)`: the metamodel, the model row (locks, properties) and its
   people need that model's Model Admin; content needs its Model Admin, Model Sub Admin or Architect;
   a new model needs Model Creator (or Model Admin of the model it derives from), and its creator
   becomes its Model Admin (D97). `role_mappings` needs User Admin. Super Admin passes everything.
 - Checks: `tests/sql/phase3_1_checks.sql`, run as `eax_app`.
+
+## Who owns the database (D1274)
+
+- `eax_migrator`, the installer's login, owns the repository database, its schemas, tables, views, sequences and
+  functions, and runs the migrations, the job queue's schema and the change log's tables.
+- `eax_app`, the API's login, connects, makes session-only tables, reads and changes rows, uses the sequences and runs
+  the functions; it creates, drops and alters nothing.
+- `python -m eax.db_owner settle` (at each start of the API, before and after the migrations, as the superuser) hands
+  over what `eax_app` owns and gives it those rights; what the owner makes later is open to it by default privileges.
+- `history.row_versions` is append-only; a transaction that sets `eax.history_forget` may DELETE from it (the history
+  rule, a condensed history, the library move, the self-test's purge), never UPDATE.
 
 ## The SQL window
 

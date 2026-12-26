@@ -22,6 +22,8 @@ import re
 import time
 from collections.abc import Callable
 
+from . import browser_memory
+
 Record = Callable[..., None]
 
 # the top-level pages of App.jsx; {m} the run's model, {p} its project. test_selftest_coverage.py checks every route of
@@ -212,7 +214,8 @@ def sweep(page, open_route: Callable[[str], None], ids: dict[str, str], record: 
         errors.clear()
         mine.clear()
         try:
-            if renew is not None and every and opened and opened % every == 0:   # Chromium afresh (D1231)
+            if renew is not None and opened and ((every and opened % every == 0) or browser_memory.high()):
+                # Chromium afresh every `every` pages (D1231), or sooner when the runner holds too much (D1278)
                 page, open_route = renew()
                 watch(page)
                 loaded = 0

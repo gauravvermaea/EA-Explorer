@@ -17,6 +17,13 @@
                         (Enterprise_Architecture\\Industry Specific Guidance and Sample_Repo\\Metamodels_And_Views_by_Industry
                         and Sample_Repo\\MetaModel_And_Views in the home folder)
 
+  packs start <folder> --name "<pack>" --industry "<industry>" [--id <id>] [--company "..."] [--publisher "..."]
+                        an industry pack of your own (D1273): a pack repository set up in the folder, for your own Git,
+                        with one pack started and HOW-TO-MAKE-A-PACK.md
+  packs build <folder> [--check]
+                        its sizes, SHA-256 and index.json written, then every check an installation makes; push only
+                        when it says every pack is right
+
 One Python program for every form (D331, D500): eax.ps1 and eax.sh hand `packs` to eaxpy.
 """
 
@@ -291,8 +298,28 @@ def ocr(clear: bool, run=None) -> int:
     return waiting
 
 
+def kit(sub: str, rest: list[str]) -> int:
+    """eax packs start|build <folder> (D1273): an industry pack of your own, in a folder you choose and keep in your own
+    Git. Run by eax.pack_kit in a short-lived setup container with the folder mounted at /pack: the same image, so the
+    same checks, as the API's. Nothing is sent anywhere."""
+    import subprocess
+
+    from .core import compose_args
+    if not rest or rest[0].startswith("--"):
+        raise Failure(f'Which folder? {EAX} packs {sub} "<folder>"' + (' --name "<pack name>" --industry "<industry>"'
+                                                                         if sub == "start" else ""))
+    folder = Path(rest[0]).expanduser().resolve()
+    if sub == "start":
+        folder.mkdir(parents=True, exist_ok=True)
+    elif not folder.is_dir():
+        raise Failure(f"No folder {folder}.")
+    return subprocess.run(compose_args(["run", "--rm", "--no-deps", "-T", "-v", f"{folder}:/pack", "setup",
+                                        "python", "-m", "eax.pack_kit", sub, "/pack", *rest[1:]]),
+                          cwd=ROOT, check=False).returncode
+
+
 def main(args: list[str]) -> int:
-    """eax packs: the industry packs (status, sources, load)."""
+    """eax packs: the industry packs (status, sources, load), and a pack of your own (start, build)."""
     from . import stack
     sub = args[0] if args else "status"
     rest = args[1:]
@@ -333,6 +360,8 @@ def main(args: list[str]) -> int:
             return 0
         stack.interactive(["api", "python", "-m", "eax.industry_packs", "load", "shipped"], [a for a in rest if a.startswith("--")])
         return 0
+    if sub in ("start", "build"):
+        return kit(sub, rest)
     if sub == "status":
         stack.interactive(["api", "python", "-m", "eax.industry_packs", "status"], [])
         return 0

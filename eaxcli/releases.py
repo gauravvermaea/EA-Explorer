@@ -127,9 +127,19 @@ def check_url(url: str) -> str:
     return url
 
 
+def code_source(url: str) -> str:
+    """Where a version's code is read from: the local code repository when the tests read locally (D1275; owner,
+    26 Dec 2026, 08:32: "we wont get code from github but from the local repo") and url is the product's own GitHub
+    repository, else url."""
+    folders = local_folders()
+    if folders and re.match(r"^(?:https?://|git@)github\.com[/:]gauravvermaea/EA-Explorer(?:\.git)?/?$", (url or "").strip()):
+        return str(folders[0])
+    return url
+
+
 def remote_refs(url: str) -> dict[str, str]:
     """Every tag and branch head of the repository: {'refs/tags/v0.19.0': commit, 'refs/heads/main': commit}."""
-    out = git("ls-remote", "--tags", "--heads", check_url(url), timeout=60)
+    out = git("ls-remote", "--tags", "--heads", check_url(code_source(url)), timeout=60)
     refs: dict[str, str] = {}
     for line in out.splitlines():
         sha, _, ref = line.partition("\t")
@@ -158,7 +168,10 @@ def cache_repo(folder: str | os.PathLike) -> Path:
 def fetch(cache: str | os.PathLike, url: str, ref: str, depth: int = 1) -> str:
     """Fetches one tag or branch into the cache repository; its commit."""
     spec = f"+refs/tags/{ref}:refs/tags/{ref}" if TAG.match(ref) else f"+refs/heads/{ref}:refs/remotes/origin/{ref}"
-    git("fetch", "--quiet", "--no-tags", *(["--depth", str(depth)] if depth else []), check_url(url), spec, cwd=cache)
+    src = code_source(url)
+    if src != url:                       # a local repository: a shallow fetch needs its file:// address
+        src = Path(src).resolve().as_uri()
+    git("fetch", "--quiet", "--no-tags", *(["--depth", str(depth)] if depth else []), check_url(src), spec, cwd=cache)
     local = f"refs/tags/{ref}" if TAG.match(ref) else f"refs/remotes/origin/{ref}"
     return git("rev-parse", f"{local}^{{commit}}", cwd=cache).strip()
 
@@ -250,10 +263,138 @@ def _memo_write(url: str, rel: list[dict]) -> None:
         pass
 
 
+# the tests read the releases from the local folders, never GitHub (D1275; the full test of 26 Dec 2026: the upgrade,
+# release pack and lifecycle tests all stopped at "GitHub refused: its limit on calls without a sign-in is reached";
+# owner, 08:10: "dont rely on github just copy data from local folder"). Set only by the tests (use_local): a site's
+# updater and the operations helper always ask GitHub.
+LOCAL = "EAX_RELEASES_LOCAL"              # the code repository's folder
+LOCAL_DEPLOY = "EAX_RELEASES_LOCAL_DEPLOY"  # the deploy repository's folder (default: EA-Explorer-Deploy beside it)
+
+
+_MIRROR: dict = {}
+
+
+def use_local(code_folder: str | os.PathLike, mirror: bool = True) -> None:
+    """From now on, in this process and the commands it starts, the published releases are read from the local
+    repositories (local_releases) and a release's deploy files cloned from the local deploy repository. An installed
+    older release's own updater (it knows EAX_GITHUB_API from 19.5.0, not EAX_RELEASES_LOCAL) is pointed at a mirror
+    of GitHub's releases list made from the same local repositories (serve_mirror)."""
+    os.environ.setdefault(LOCAL, str(code_folder))
+    if mirror and not os.environ.get("EAX_GITHUB_API"):
+        try:
+            os.environ["EAX_GITHUB_API"] = serve_mirror()
+        except OSError:
+            pass                               # no mirror: an older release's updater asks GitHub itself
+
+
+def mirror_rows(rel: list[dict]) -> list[dict]:
+    """local_releases() as GitHub's API gives a releases page (pure): what an updater reads from it."""
+    return [{"tag_name": r["tag"], "name": r["title"], "body": r["notes"], "published_at": r["date"],
+             "prerelease": r["prerelease"], "draft": False} for r in rel]
+
+
+def serve_mirror() -> str:
+    """A read-only mirror of GitHub's releases list for this machine only (127.0.0.1, a free port), made from the local
+    repositories, for as long as this process runs: GET /repos/<owner>/<name>/releases?page=N answers the releases on
+    page 1 and nothing after; anything else is a 404. Its address, for EAX_GITHUB_API."""
+    if _MIRROR.get("url"):
+        return _MIRROR["url"]
+    import threading
+    from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
+    from urllib.parse import parse_qs, urlparse
+
+    class Mirror(BaseHTTPRequestHandler):
+        def do_GET(self):  # noqa: N802 - http.server's name
+            u = urlparse(self.path)
+            parts = u.path.strip("/").split("/")
+            if len(parts) != 4 or parts[0] != "repos" or parts[3] != "releases":
+                self.send_error(404)
+                return
+            page = (parse_qs(u.query).get("page") or ["1"])[0]
+            try:
+                folders = local_folders()
+                rows = mirror_rows(local_releases(*folders)) if folders and page == "1" else []
+            except ReleaseError:
+                rows = []
+            body = json.dumps(rows).encode("utf-8")
+            self.send_response(200)
+            self.send_header("Content-Type", "application/json")
+            self.send_header("Content-Length", str(len(body)))
+            self.end_headers()
+            self.wfile.write(body)
+
+        def log_message(self, *_a):
+            pass
+
+    server = ThreadingHTTPServer(("127.0.0.1", 0), Mirror)
+    threading.Thread(target=server.serve_forever, name="eax-releases-mirror", daemon=True).start()
+    _MIRROR.update(url=f"http://127.0.0.1:{server.server_address[1]}", server=server)
+    return _MIRROR["url"]
+
+
+def local_folders() -> tuple[Path, Path] | None:
+    """(the code repository, the deploy repository) when the tests read the releases locally, else None."""
+    code = os.environ.get(LOCAL, "")
+    if not code:
+        return None
+    deploy = os.environ.get(LOCAL_DEPLOY, "") or str(Path(code).parent / "EA-Explorer-Deploy")
+    return Path(code), Path(deploy)
+
+
+def _local_tags(folder: Path) -> dict[str, str]:
+    """{tag: its date} of a local repository's version tags."""
+    if not (folder / ".git").exists():
+        raise ReleaseError(f"{folder} is not a git repository here: the tests read the published releases from it.")
+    out = git("for-each-ref", "--format=%(refname:short)|%(creatordate:iso-strict)", "refs/tags", cwd=folder, timeout=60)
+    found = {}
+    for line in out.splitlines():
+        tag, _, date = line.partition("|")
+        if TAG.match(tag.strip()):
+            found[tag.strip()] = date.strip()
+    return found
+
+
+def local_releases(code: str | os.PathLike, deploy: str | os.PathLike) -> list[dict]:
+    """The published releases as the local repositories hold them, newest first, in github_releases' form: a version is
+    published when the code repository and the deploy repository both carry its tag (the release script tags both when
+    it publishes). Its notes: releases/<version>.md at the tag. Nothing is read from GitHub."""
+    code, deploy = Path(code), Path(deploy)
+    mine, theirs = _local_tags(code), _local_tags(deploy)
+    out = []
+    for tag, date in mine.items():
+        if tag not in theirs:
+            continue
+        version = name_of(tag)
+        out.append({"tag": tag, "version": version, "title": f"Release {version}",
+                    "notes": notes_for(code, tag, version), "date": date, "prerelease": is_rc(version)})
+    if not out:
+        raise ReleaseError(f"No release is tagged in both {code} and {deploy}: nothing is offered.")
+    out.sort(key=lambda x: parse(x["version"]), reverse=True)
+    return out
+
+
+def deploy_source(default: str, tag: str) -> str:
+    """Where a release's deploy files are cloned from: the local deploy repository when the tests read locally and it
+    has the tag (a file:// address, so git clone --depth works), else default."""
+    folders = local_folders()
+    if folders:
+        deploy = folders[1]
+        try:
+            if tag in _local_tags(deploy):
+                return deploy.resolve().as_uri()
+        except ReleaseError:
+            pass
+    return default
+
+
 def github_releases(url: str, fetcher=None) -> list[dict]:
     """The repository's published releases, newest first: {tag, version, title, notes, date, prerelease}. Drafts and
     tags that are not versions are left out. During a full test (EAX_RELEASES_MEMO set) they are read from GitHub once
-    and kept for the run's other tests (D1252)."""
+    and kept for the run's other tests (D1252); when the tests read locally (EAX_RELEASES_LOCAL, D1275), from the local
+    repositories and never GitHub."""
+    folders = local_folders() if fetcher is None else None
+    if folders:
+        return local_releases(*folders)
     if fetcher is None:
         kept = _memo_read(url)
         if kept is not None:
@@ -368,7 +509,7 @@ def export(url: str, ref: str, dest: str | os.PathLike, cache: str | os.PathLike
         try:
             sha = fetch(c, url, ref)
         except ReleaseError:
-            git("fetch", "--quiet", "--depth", "1", check_url(url), ref, cwd=c)   # a commit id
+            git("fetch", "--quiet", "--depth", "1", check_url(code_source(url)), ref, cwd=c)   # a commit id
             sha = git("rev-parse", "FETCH_HEAD", cwd=c).strip()
         Path(dest).mkdir(parents=True, exist_ok=True)
         archive = Path(tempfile.mkdtemp(prefix="eax-archive-")) / "v.tar"

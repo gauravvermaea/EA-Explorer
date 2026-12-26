@@ -128,7 +128,8 @@ def l1_install(life: Life) -> None:
             t.rec("L1 the earlier test's folder removed", False, f"{f} could not be removed (a file in it still open?)")
             return
     code, out = t.sh("the deploy repository at the release", ["git", "clone", "-q", "--depth", "1", "--branch",
-                                                             f"v{life.n}", UT.DEPLOY_REPO, str(f)], seconds=900)
+                                                             f"v{life.n}", R.deploy_source(UT.DEPLOY_REPO, f"v{life.n}"), str(f)],
+                     seconds=900)
     if not t.rec(f"L1 the deploy repository cloned at v{life.n}", code == 0, _last(out)):
         life.result("L1", start)
         return
@@ -347,6 +348,7 @@ def main(args: list[str], published=None) -> int:
     rdir = WORK / "tests" / f"lifecycle-{datetime.now(UTC).strftime('%Y%m%dT%H%M%SZ')}"
     t = Test(lifecycle_folder(), rdir, True)
     try:
+        R.use_local(ROOT)          # the releases from the local folders, never GitHub (D1275)
         rel = published if published is not None else R.github_releases(R.DEFAULT_REPO)
     except R.ReleaseError as exc:
         t.rec("which release", False, str(exc))

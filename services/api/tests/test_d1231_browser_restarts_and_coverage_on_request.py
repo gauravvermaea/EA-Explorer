@@ -54,17 +54,17 @@ def test_a_fresh_chromium_only_when_nothing_is_open():
 def test_how_often(monkeypatch):
     from eax.testing import ui_journeys as J
     monkeypatch.delenv("EAX_TEST_BROWSER_EVERY", raising=False)
-    assert J.browser_every() == J.BROWSER_EVERY == 25
+    assert J.browser_every() == J.BROWSER_EVERY == 15                    # 25 until D1278
     monkeypatch.setenv("EAX_TEST_BROWSER_EVERY", "0")
     assert J.browser_every() == 0                                        # never
     monkeypatch.setenv("EAX_TEST_BROWSER_EVERY", "ten")
-    assert J.browser_every() == 25
+    assert J.browser_every() == 15
 
 
 def test_the_journeys_and_tutorials_use_it():
     src = (ROOT / "eax" / "testing" / "ui_journeys.py").read_text(encoding="utf-8")
     assert "browser = Browser(lambda: pw.chromium.launch(" in src
-    assert "if every and made[0] and made[0] % every == 0:" in src
+    assert "if made[0] and ((every and made[0] % every == 0) or browser_memory.high()):" in src   # D1278
     journeys = src.index("# the journeys")
     assert "browser.fresh()" in src[journeys:journeys + 200]             # the sweeps' memory left behind
     assert 'counts["browser restarts"] = browser.restarts' in src
@@ -134,7 +134,8 @@ def test_the_sweeps_are_given_it():
     src = (ROOT / "eax" / "testing" / "ui_journeys.py").read_text(encoding="utf-8")
     assert src.count("renew=renew, every=every") == 3                    # the page sweep and both pop-up sweeps
     pops = (ROOT / "eax" / "testing" / "ui_popups.py").read_text(encoding="utf-8")
-    assert "if renew is not None and every and opened and opened % every == 0:" in pops and "watch(page)" in pops
+    assert ("if renew is not None and opened and ((every and opened % every == 0) or browser_memory.high()):" in pops
+            and "watch(page)" in pops)                                    # D1278
 
 
 # ---------------------------------------------------------------- code coverage when asked for

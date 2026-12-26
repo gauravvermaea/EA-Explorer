@@ -205,7 +205,7 @@ def _remove(conn, model_id: int, schema: str, tables, history: str) -> None:
             pass
         conn.execute(text(f"DELETE FROM {schema}.{t} WHERE {_where(t).format(src=schema)}"), {"m": model_id})  # noqa: S608
     if history == "history.row_versions":
-        pass     # the repository's history is append-only: drop_core_history() removes it after, as its owner
+        pass     # the repository's history is append-only: drop_core_history() removes it after (D1274)
     else:
         conn.execute(text(f"DELETE FROM {history} WHERE model_id = :m"), {"m": model_id})  # noqa: S608
 
@@ -244,16 +244,17 @@ def move_in(conn, model_id: int, by: str = "system") -> dict:
 
 def drop_core_history(conn) -> int:
     """The repository's history rows of models whose content (and history) moved into the library schema, removed with
-    the append-only guard lifted inside this transaction only, as the table's owner (the application's login). Rows the
-    move added while removing (its deletions) go too. Returns the rows removed."""
+    the append-only guard letting this transaction's DELETE through (eax.history_forget, D1274). Rows the move added
+    while removing (its deletions) go too. Returns the rows removed."""
     ids = [r[0] for r in conn.execute(text("""SELECT DISTINCT h.model_id FROM history.row_versions h
                                                JOIN core.models m ON m.id = h.model_id AND m.content_schema = :s"""),
                                       {"s": SCHEMA}).all()]
     if not ids:
         return 0
-    conn.execute(text("ALTER TABLE history.row_versions DISABLE TRIGGER row_versions_no_change"))
+    from . import db_owner
+    db_owner.history_deletes(conn, True)     # the guard lets this transaction's DELETE through (D1274)
     n = conn.execute(text("DELETE FROM history.row_versions WHERE model_id = ANY(:i)"), {"i": ids}).rowcount
-    conn.execute(text("ALTER TABLE history.row_versions ENABLE TRIGGER row_versions_no_change"))
+    db_owner.history_deletes(conn, False)
     on = conn.execute(text("SELECT tgenabled FROM pg_trigger WHERE tgname = 'row_versions_no_change' "
                            "AND tgrelid = 'history.row_versions'::regclass")).scalar()
     if on != "O":

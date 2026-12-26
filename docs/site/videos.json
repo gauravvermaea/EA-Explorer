@@ -72,6 +72,10 @@
   "delete-an-entity": "https://www.youtube.com/watch?v=-aSw__SXNyE",
   "delete-old-change-log-entries": "https://www.youtube.com/watch?v=Qmq3zeyCdE8",
   "derive-a-new-project": "https://www.youtube.com/watch?v=X5GnWqtF1I0",
+  "design-a-survey": "https://www.youtube.com/watch?v=-mM8N3aPq6Q",
+  "design-an-operating-model": "https://www.youtube.com/watch?v=9C-4So-uYK0",
+  "detach-a-model-from-its-parent": "https://www.youtube.com/watch?v=V6WnWyqMQJ0",
+  "discover-the-enterprise-with-ai": "https://www.youtube.com/watch?v=RRfZP_vQ8-4",
   "try-ea-explorer-in-the-lab": "https://www.youtube.com/watch?v=lZHBs1GXwKI"
  },
  "guides": {
@@ -832,6 +836,26 @@
    "title": "How do I derive a new project from another",
    "url": "https://www.youtube.com/watch?v=X5GnWqtF1I0",
    "id": "X5GnWqtF1I0"
+  },
+  "design-a-survey": {
+   "title": "How do I design a survey",
+   "url": "https://www.youtube.com/watch?v=-mM8N3aPq6Q",
+   "id": "-mM8N3aPq6Q"
+  },
+  "design-an-operating-model": {
+   "title": "How do I design an operating model",
+   "url": "https://www.youtube.com/watch?v=9C-4So-uYK0",
+   "id": "9C-4So-uYK0"
+  },
+  "detach-a-model-from-its-parent": {
+   "title": "How do I detach a model from its parent",
+   "url": "https://www.youtube.com/watch?v=V6WnWyqMQJ0",
+   "id": "V6WnWyqMQJ0"
+  },
+  "discover-the-enterprise-with-ai": {
+   "title": "How do I discover the enterprise with AI",
+   "url": "https://www.youtube.com/watch?v=RRfZP_vQ8-4",
+   "id": "RRfZP_vQ8-4"
   },
   "try-ea-explorer-in-the-lab": {
    "title": "How do I try EA Explorer in the Lab",

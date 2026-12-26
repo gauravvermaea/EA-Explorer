@@ -2561,7 +2561,7 @@ Kept for the run's end: the project and its model (no delete in the API; removed
 | 4 | the projects list holds it | `GET /api/v1/projects?test_data=1` | super-admin | 200 | keeps {proj} (recorded as the run's test data) |
 | 5 | its page warns: twelve not accepted, the type of team among them | `GET /api/v1/projects/{proj}` | super-admin | 200 | template_checks.total = 12; an item with key = "team-type", state = "open"; keeps {pmodel} (recorded as the run's test data) |
 | 6 | its questions: the type of team one, known by its key | `GET /api/v1/projects/{proj}/key-questions` | super-admin | 200 | keeps {kq} |
-| 7 | answer it | `POST /api/v1/projects/{proj}/key-questions/{kq}/answer` `{"answer": "<p>Strategy-centric, reporting to the strategy office</p>"}` | super-admin | 200 |  |
+| 7 | answer it | `POST /api/v1/projects/{proj}/key-questions/{kq}/answer` `{"answer": "<p>Strategy-centric, reporting to the strategy office</p>", "links": [{"url": "#/projects", "label": "the steering meeting's minutes"}]}` | super-admin | 200 |  |
 | 8 | the warning says it waits for acceptance | `GET /api/v1/projects/{proj}` | super-admin | 200 | an item with key = "team-type", state = "answered" |
 | 9 | record the CIO's acceptance | `POST /api/v1/projects/{proj}/key-questions/{kq}/record` `{"by": "self_test_<run>_as142 CIO", "decision": "accepted", "note": "agreed at the steering meeting"}` | super-admin | 200 |  |
 | 10 | the warning holds it no more: eleven left | `GET /api/v1/projects/{proj}` | super-admin | 200 | template_checks.total = 12; no item with key = "team-type" |
@@ -3226,9 +3226,9 @@ A zip of two books in two folders (Specification, Guides) uploaded as ArchiMate 
 | # | Step | Call | As | Passes on | Checks |
 |---|---|---|---|---|---|
 | 1 | upload the ArchiMate books as a zip | `POST /api/v1/reference-library/collections/archimate` | super-admin | 200, 201 | holds "The ArchiMate books are in"; added = 2; collection = "archimate" |
-| 2 | the specification is in its sub-folder | `GET /api/v1/reference-library?folder=self_test_%3Crun%3E_as173_library/Specification` | architect | 200 | keeps {spec} |
+| 2 | the specification is in its sub-folder | `GET /api/v1/reference-library?folder=self_test_%3Crun%3E_as173_library/Self-test%20data%20books/Specification` | architect | 200 | keeps {spec} |
 | 3 | tagged ArchiMate book and Licensed copy, and kept from AI | `GET /api/v1/reference-library/{spec}` | architect | 200 | holds "ArchiMate book"; holds "Licensed copy"; holds "NOT FOR AI USE" |
-| 4 | the guide is in its own | `GET /api/v1/reference-library?folder=self_test_%3Crun%3E_as173_library/Guides` | architect | 200 | keeps {guide} |
+| 4 | the guide is in its own | `GET /api/v1/reference-library?folder=self_test_%3Crun%3E_as173_library/Self-test%20data%20books/Guides` | architect | 200 | keeps {guide} |
 | 5 | a word inside the specification finds it | `GET /api/v1/reference-library?q=kingfisherwren` | architect | 200 | holds "Self-test data specification" |
 | 6 | the same zip again changes nothing | `POST /api/v1/reference-library/collections/archimate` | super-admin | 200, 201 | added = 0; unchanged = 2 |
 | 7 | clean-up: remove spec | `DELETE /api/v1/reference-library/{spec}` | super-admin | 200, 204, 404 |  |
@@ -3257,7 +3257,7 @@ One file of a folder uploaded as other reference material tagged Regulation: 1 a
 
 | # | Step | Call | As | Passes on | Checks |
 |---|---|---|---|---|---|
-| 1 | upload other material as a folder | `POST /api/v1/reference-library/collections/other` (uploads a folder: Regulations/Self-test data notes.md) | super-admin | 200, 201 | added = 1; collection = "other" |
+| 1 | upload other material as a folder | `POST /api/v1/reference-library/collections/other` (uploads a folder: Self-test data other/Regulations/Self-test data notes.md) | super-admin | 200, 201 | added = 1; collection = "other" |
 | 2 | it is in the folder, under Regulations | `GET /api/v1/reference-library?folder=self_test_%3Crun%3E_as175_library/Regulations` | architect | 200 | keeps {note} |
 | 3 | it is tagged, and not licensed | `GET /api/v1/reference-library/{note}` | architect | 200 | holds "Reference material"; holds "Regulation"; does not hold "Licensed copy"; does not hold "NOT FOR AI" |
 | 4 | clean-up: remove note | `DELETE /api/v1/reference-library/{note}` | super-admin | 200, 204, 404 |  |

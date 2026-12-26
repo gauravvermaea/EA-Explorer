@@ -169,7 +169,13 @@ def code_label() -> str:
 
 def code_on_github(t: Test) -> None:
     """The code tested is what is on GitHub's main, committed (D1195; owner: "Before we begin testing we can checkin code
-    into github"): a difference is a warning."""
+    into github"): a difference is a warning. When the tests read the local repositories (D1275; owner, 26 Dec 2026:
+    "we wont get code from github but from the local repo"), GitHub is not asked: only that it is all committed."""
+    if R.local_folders():
+        _c, dirty = t.sh("this code's changes", ["git", "status", "--porcelain", "--untracked-files=no"], cwd=ROOT, seconds=60)
+        t.rec("the code tested is committed (read from the local repository, not GitHub)", "warn" if dirty.strip() else True,
+              "changes not committed: commit, then test again" if dirty.strip() else "all committed")
+        return
     code, out = t.sh("GitHub's main", ["git", "ls-remote", "https://github.com/gauravvermaea/EA-Explorer", "refs/heads/main"],
                      cwd=ROOT, seconds=120)
     remote = (out.split() or [""])[0] if code == 0 else ""
@@ -409,7 +415,8 @@ def fresh(t: Test, frm: str, label: str = "2") -> bool:
                   f"{f} could not be removed (a file in it still open?): close what uses it, or delete it by hand")
             return False
     code, out = t.sh("the deploy repository at the release before",
-                     ["git", "clone", "-q", "--depth", "1", "--branch", f"v{frm}", DEPLOY_REPO, str(f)], seconds=900)
+                     ["git", "clone", "-q", "--depth", "1", "--branch", f"v{frm}", R.deploy_source(DEPLOY_REPO, f"v{frm}"), str(f)],
+                     seconds=900)
     if not t.rec(f"{label} the deploy repository cloned at v{frm}", code == 0, _last(out)):
         return False
     (f / MARK).write_text("made by eax test upgrade; emptied by the next one\n", encoding="utf-8")
@@ -850,6 +857,7 @@ def main(args: list[str], published=None) -> int:
     rdir = WORK / "tests" / f"upgrade-test-{datetime.now(UTC).strftime('%Y%m%dT%H%M%SZ')}"
     t = Test(upgrade_folder(), rdir, True)
     try:
+        R.use_local(ROOT)          # the releases from the local folders, never GitHub (D1275)
         rel = published if published is not None else R.github_releases(R.DEFAULT_REPO)
     except R.ReleaseError as exc:
         t.rec("1 the published releases read", False, str(exc))

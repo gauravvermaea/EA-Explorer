@@ -213,8 +213,38 @@ def ensure(cl, again: bool = False) -> None:
         key, again = "", True
     if key in _ENSURED and not again:
         return
+    if key and ensure_as_owner():
+        _ENSURED.add(key)
+        return
     _do_ensure(cl)
     _ENSURED.add(key)
+
+
+def in_repository_database() -> bool:
+    """The change log kept in the repository's own database (no EAX_CHANGELOG_DB_URL, or one naming the same)."""
+    from .config import get_settings
+    s = get_settings()
+    return s.changelog_sqlalchemy_url == s.sqlalchemy_url
+
+
+def ensure_as_owner() -> bool:
+    """In the repository's own database the application's login creates nothing (D1274): the change log's schema and
+    tables made by its owner, the installer's login. True when done; False when the change log is elsewhere, there is
+    no installer's password, or the owner could not (a database not handed over yet: the application's login, its
+    owner then, makes them as before). The full test of 25 Dec 2026 found them made as eax_app: "permission denied for
+    database eaexplorer", the change log's screen a server error."""
+    from .config import get_settings
+    if not in_repository_database() or not get_settings().db_migrator_password:
+        return False
+    try:
+        from .db import installer_engine
+        with installer_engine().begin() as owner:
+            _do_ensure(owner)
+        return True
+    except Exception as exc:  # noqa: BLE001 - said; the application's login tries next
+        print(f"EA Explorer change log: not made as the owner: {str(exc).splitlines()[0][:200] if str(exc) else type(exc).__name__}",
+              flush=True)
+        return False
 
 
 def _do_ensure(cl) -> None:

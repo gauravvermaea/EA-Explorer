@@ -22,7 +22,7 @@ def laptop_limits() -> dict:
     for name, svc in yaml.safe_load((REPO / "deploy/compose/docker-compose.laptop.yml").read_text())["services"].items():
         mem = (((svc.get("deploy") or {}).get("resources") or {}).get("limits") or {}).get("memory")
         if mem:
-            out[name] = int(mem.rstrip("g")) * 1024
+            out[name] = int(mem[:-1]) if mem.endswith("m") else int(mem.rstrip("g")) * 1024   # 3584m (D1279)
     return out
 
 

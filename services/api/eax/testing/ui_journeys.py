@@ -20,6 +20,8 @@ import time
 from collections.abc import Callable
 from pathlib import Path
 
+from . import browser_memory
+
 
 def _csp(kind: str, text: str) -> bool:
     from .ui_pages import csp_blocked
@@ -31,7 +33,7 @@ Record = Callable[..., None]
 # 2026, 18:23: "Implement restarts"): over hours and a thousand pages it keeps memory it no longer needs (caches, pages
 # long closed). Every journey has a context of its own and signs in again, so a fresh browser changes nothing a journey
 # sees; never while a context is open. EAX_TEST_BROWSER_EVERY changes how often (0: never).
-BROWSER_EVERY = 25
+BROWSER_EVERY = 15       # 25 until D1278: the full test of 25 Dec 2026 peaked at 6.3 GB in the runner
 
 
 def browser_every() -> int:
@@ -300,8 +302,8 @@ def run_all(ids: dict[str, str], ticket: str, folder: Path, record: Record, role
             browser.fresh()                                               # the sweeps' memory left behind (D1231)
 
             def factory(as_role: str, name: str = ""):
-                if every and made[0] and made[0] % every == 0:
-                    browser.fresh()                                       # every `every` journeys, nothing open (D1231)
+                if made[0] and ((every and made[0] % every == 0) or browser_memory.high()):
+                    browser.fresh()      # every `every` journeys (D1231), or sooner when the runner holds too much (D1278)
                 made[0] += 1
                 ctx, page, open_route = context(as_role, label=f"journey: {name}" if name else "")
                 if live.get("keep"):                     # a run started to be watched: its trace too (R5.20 (4))

@@ -892,6 +892,9 @@ def dispatch(command: str, rest: list[str], wait_all: bool) -> None:
                 atexit.register(_sonar.after_tests)    # and at the end however it ends: a failure, Ctrl+C
                 stack.mark_full_test(True)             # a scheduled backup waits until it has finished (D1014)
                 atexit.register(stack.mark_full_test, False)
+                # virus scanning off until its own test needs it, and on again at the end when it was on (D1279)
+                if stack.antivirus_off_for_full_test():
+                    atexit.register(stack.antivirus_back_after_full_test)
                 if os.environ.get("EAX_WATCH_KEEP") != "1":    # memory and CPU through the run (D1233)
                     from . import resource_watch
                     atexit.register(resource_watch.Watch(WORK / "tests" / resource_watch.FILE).start(fresh=True).stop)

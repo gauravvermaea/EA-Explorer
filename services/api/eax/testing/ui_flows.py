@@ -1420,7 +1420,8 @@ BATCH_1_JOURNEYS: list[dict] = [
          {"click": "Roll back", "exact": True, "within": DIALOG},
          # the roll back is the journey's own change until committed: Details shows the description empty and the old value
          # beside it, "was self_test_… changed, uncommitted" (Changes.jsx WasValue; the full test of 18 Dec 2026, D1230)
-         {"click": "Details", "exact": True},
+         # the entity's own Details tab: the model header has a "Details" button of its own (Metamodel.jsx), found first
+         {"click": "Details", "exact": True, "within": ".entity-card [role=tablist]"},
          {"expect": "uncommitted", "timeout": 15000},
          *_commit_mine("self_test_{sid} roll me rolled back"),
          *_open_entity("Roll me {sid} {role}"),
@@ -1529,7 +1530,8 @@ BATCH_1_JOURNEYS: list[dict] = [
          {"click": "Save", "exact": True, "within": DIALOG},
          {"expect": "self_test_{sid} quality rule", "timeout": 30000},
          {"click": "Delete", "exact": True, "row": "self_test_{sid} quality rule"},
-         {"expect_not": "self_test_{sid} quality rule", "timeout": 30000},
+         # gone from the rules (Quality.jsx Settings); the last measurement's findings name it until it is measured again
+         {"expect_not": "self_test_{sid} quality rule", "within": ".q-settings table", "timeout": 30000},
          {"open": "#/metamodel/{m}/checks", "expect_sel": "main h2, main h3, main table, main .quiet", "timeout": 60000},
          {"fill": "Search entity or message", "value": "Self-test", "optional": True},
      ]},
@@ -2285,6 +2287,10 @@ BATCH_5_JOURNEYS: list[dict] = [
          {"fill": "Name", "value": _COPY, "within": DIALOG},
          {"click": "Create", "exact": True, "within": DIALOG, "wait": 2000},
          {"expect": _COPY, "timeout": 120000},
+         # its content is copied in the background (ModelOps.jsx CopyBanner, polled): a model still being copied is not
+         # moved to the archive (archive.move_model; the full test of 26 Dec 2026: the purge raced the copy, "violates
+         # foreign key constraint domains_model_id_fkey")
+         {"expect_not": "Copying the content from", "timeout": 600000},
          *_wizard_on("archive", _COPY),                     # the Move to the archive dialog (D1222, D1223)
          {"fill": "Why", "value": "self_test_{sid} archived", "within": DIALOG},
          {"fill": "Type the model's name", "value": _COPY, "within": DIALOG},
@@ -2749,18 +2755,22 @@ EA_CAPABILITY_JOURNEYS: list[dict] = [
          {"fill": "Name", "value": "self_test_{sid} EA practice to be {role}", "within": DIALOG},
          {"click": "Add the model", "within": DIALOG},
          {"expect": "self_test_{sid} EA practice to be {role}"},
+         # the wizard lets no one past a step still missing something (Projects.jsx blockedAt): Basics before Key questions
+         *_basics(_EACAP),
          _to_step("Key questions"),
          {"expect": "Which work will the EA capability support: strategy, portfolio, projects or solutions"},
          {"expect": "How will the EA team be organised: function-centric, strategy-centric or IT-centric?"},
          {"expect": "Which parts of the EA capability are in place today"},
          {"expect": "How will success be measured?"},
          {"expect": "suggested"},
-         *_basics(_EACAP), *_create(_EACAP),
+         *_create(_EACAP),
          {"expect": "12 of 12 key questions suggested for this kind of project", "timeout": 60000},
          {"expect": "nothing is blocked"},
          {"open": "#/projects/{$pid}/questions", "expect": "How will the EA team be organised", "timeout": 30000},
          {"click": "✎ Answer it", "within": _EA_TEAM},
          {"type": "self_test_{sid} strategy-centric, reporting to the strategy office", "into": ".kq-answer-form .rich-edit", "then": ""},
+         {"click": "+ a link", "within": ".kq-answer-form"},            # an answer points to what holds it
+         {"fill": "Link 1", "value": "#/projects/{$pid}", "within": ".kq-answer-form"},
          {"click": "Answer it", "exact": True, "within": ".kq-answer-form"},
          {"click": "Record the stakeholder's decision…", "within": _EA_TEAM},
          {"fill": "Who decided", "value": "self_test_{sid} CIO"},

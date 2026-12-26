@@ -7,6 +7,7 @@ the request as before (scripts and tests)."""
 
 from __future__ import annotations
 
+import contextlib
 import logging
 
 from flask import g, request
@@ -135,6 +136,10 @@ def upload(field: str = "file", limit: int = 200 * 1024 * 1024) -> tuple[str, st
     f = request.files.get(field)
     if f is None:
         abort(400, message=f"Send the file as the form field '{field}'.")
+    # read from its start: the route may have read it already (packages/import checks the package first, then hands
+    # it to the task: the full test of 26 Dec 2026 uploaded an empty file, "Document is empty")
+    with contextlib.suppress(AttributeError, OSError, ValueError):
+        f.stream.seek(0)
     data = f.read(limit + 1)
     if len(data) > limit:
         abort(413, message=f"The file is larger than {limit // (1024 * 1024)} MB.")

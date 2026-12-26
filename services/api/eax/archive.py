@@ -72,6 +72,10 @@ def _may_move(conn, user, m: dict, state: str) -> None:
         raise EditError(f"Archiving {m['name']} needs the Model Admin role on it.", 403)
     if m["kind"] != "project":
         raise EditError("Only a working model is archived or deleted (root and library models stay).", 409)
+    if m.get("copy_state") == "copying":
+        # its content is still being copied in the background: taking it out now races the copy (the full test of
+        # 26 Dec 2026: "violates foreign key constraint domains_model_id_fkey", the copy's rows arriving after the purge)
+        raise EditError(f"{m['name']} is still being copied: move it when the copy is done (its page says so).", 409)
 
 
 def move_model(conn, user, model: Any, state: str, note: str = "", progress=lambda _p, _n: None) -> dict:

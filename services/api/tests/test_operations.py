@@ -75,7 +75,9 @@ def test_old_history_is_removed_only_as_the_owner_set_it():
     assert "row_guid = ANY" in due and "pin.at >= v.changed_at AND pin.at < v.next_at" in due
     src = (ROOT / "eax" / "operations.py").read_text()
     body = src[src.index("def history_due"):src.index("def scheduled")]
-    assert body.index("DISABLE TRIGGER") < body.index("DELETE FROM history.row_versions") < body.index("ENABLE TRIGGER")
+    # D1274: the guard lets this transaction's DELETE through (eax.history_forget) rather than being switched off
+    assert (body.index("history_deletes(conn, True)") < body.index("DELETE FROM history.row_versions")
+            < body.index("history_deletes(conn, False)"))
     assert "tgenabled" in body and "housekeeping.history_removed" in body
     pins = src[src.index("def _pins"):src.index("def history_due")]
     for what in ("core.model_tags", "proj.view_evidence", "proj.gov_records"):

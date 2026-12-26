@@ -2,9 +2,11 @@
 # Runs once, when the PostgreSQL data folder is first created.
 # Creates the four databases and their logins. Each product gets its own login and cannot read
 # the others' databases.
-#   eaexplorer : ours (owner eax_app; eax_report is a read-only login for reports, granted on
-#                the rpt schema by our migrations; eax_migrator is the installer's login, the only
-#                one that may load or change locked reference models)
+#   eaexplorer : ours (made with owner eax_app; at the API's first start eax.db_owner settle hands it to
+#                eax_migrator, the installer's login, which owns the schema and runs the migrations, and eax_app
+#                reads and changes rows only (D1274); eax_report is a read-only login for reports, granted on
+#                the rpt schema by our migrations; eax_migrator is also the only one that may load or change
+#                locked reference models)
 #   keycloak, superset, mayan : created empty here; each product creates its own tables
 set -eu
 # the passwords and keys as files of their own (Docker secrets under /run/secrets, R6-F1, D745): read into this

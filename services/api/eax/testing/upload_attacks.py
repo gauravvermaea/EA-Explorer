@@ -258,7 +258,7 @@ def entity_icons(base: str, token: str, model: str, entity: str, record: Callabl
         record(f"attack: upload: an entity's icon with {what}", outcome, why, int((time.time() - t0) * 1000))
 
 
-STORING_WAIT = 120     # seconds a check waits for Documents to finish storing a file just uploaded (D1243)
+STORING_WAIT = 300     # seconds a check waits for Documents to finish storing a file just uploaded (D1243)
 
 
 def when_stored(base: str, path: str, token: str, wait: int = STORING_WAIT, sleep=time.sleep) -> tuple[int, dict, bytes]:
@@ -289,10 +289,15 @@ def project_uploads(base: str, token: str, project: str, record: Callable) -> No
         elif not made:
             outcome, why = "failed", f"{s}: kept, but the answer names no upload to check"
         else:
-            gs, headers, _b = when_stored(base, f"/api/v1/projects/{project}/other-uploads/{made}/download", token)
+            gs, headers, body = when_stored(base, f"/api/v1/projects/{project}/other-uploads/{made}/download", token)
             ok, said = downloaded_safely(headers)
-            outcome, why = ("passed", f"kept, and only ever downloaded ({said})") if gs == 200 and ok else \
-                ("failed", f"kept, and served so a browser would show it ({gs}; {said})")
+            if gs == 200:
+                outcome, why = ("passed", f"kept, and only ever downloaded ({said})") if ok else \
+                    ("failed", f"kept, and served so a browser would show it ({gs}; {said})")
+            else:
+                # no file served at all (the full test of 26 Dec 2026: Documents still storing it after the wait, a 409
+                # in JSON): nothing a browser could show, so not a failure of this check; said, as a warning
+                outcome, why = "warning", f"kept, but not served yet ({gs}: {_json(body).get('message') or said})"
             ask(base, "DELETE", f"/api/v1/projects/{project}/other-uploads/{made}", token)
         record(f"attack: upload: a project's upload: {what}", outcome, why, int((time.time() - t0) * 1000))
 

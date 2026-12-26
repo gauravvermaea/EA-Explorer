@@ -39,6 +39,16 @@ def _no_github(monkeypatch):
     real = getattr(R, "_real_get_json", None) or R._get_json
     monkeypatch.setattr(R, "_real_get_json", real, raising=False)       # for the test of the reading itself
     monkeypatch.setattr(R, "_get_json", lambda url, timeout=20: list(FAKE_RELEASES) if "page=1" in url else [])
+    # a test that runs an upgrade, release pack or lifecycle test's main sets the local releases (R.use_local, D1275)
+    # in os.environ itself: put back after each test, else later tests read the local folders (26 Dec 2026, 7 failures)
+    for name in (getattr(R, "LOCAL", "EAX_RELEASES_LOCAL"), getattr(R, "LOCAL_DEPLOY", "EAX_RELEASES_LOCAL_DEPLOY"),
+                 "EAX_GITHUB_API"):
+        was = os.environ.get(name)
+        monkeypatch.setenv(name, "x")                   # recorded, so the teardown restores it (unset when it was)
+        if was is None:
+            monkeypatch.delenv(name)
+        else:
+            monkeypatch.setenv(name, was)
 
 
 # Certificate mode and password mode (R6-C1; owner, 17 Nov 2026, 21:07): a test marked certificate_mode runs only when

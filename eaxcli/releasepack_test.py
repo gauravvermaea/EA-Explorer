@@ -237,6 +237,7 @@ def main(args: list[str], published=None) -> int:
     rdir = WORK / "tests" / f"release-pack-test-{datetime.now(UTC).strftime('%Y%m%dT%H%M%SZ')}"
     t = Test(pack_folder(), rdir, True)
     try:
+        R.use_local(ROOT)          # the releases from the local folders, never GitHub (D1275)
         rel = published if published is not None else R.github_releases(R.DEFAULT_REPO)
     except R.ReleaseError as exc:
         t.rec("1 the published releases read", False, str(exc))

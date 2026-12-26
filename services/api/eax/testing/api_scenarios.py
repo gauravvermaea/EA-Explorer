@@ -2358,7 +2358,9 @@ def catalogue(ids: dict[str, str]) -> list[dict]:
         st("its questions: the type of team one, known by its key", "get", "/api/v1/projects/{proj}/key-questions",
            save="kq", find={"template_key": "team-type"}),
         st("answer it", "post", "/api/v1/projects/{proj}/key-questions/{kq}/answer",
-           body={"answer": "<p>Strategy-centric, reporting to the strategy office</p>"}, ok={200}),
+           # an answer points to what holds it (key_questions.answer: a document, a link or a view)
+           body={"answer": "<p>Strategy-centric, reporting to the strategy office</p>",
+                 "links": [{"url": "#/projects", "label": "the steering meeting's minutes"}]}, ok={200}),
         st("the warning says it waits for acceptance", "get", "/api/v1/projects/{proj}",
            finds={"key": "team-type", "state": "answered"}),
         st("record the CIO's acceptance", "post", "/api/v1/projects/{proj}/key-questions/{kq}/record",
@@ -2598,11 +2600,14 @@ def reference_collections(sc, T) -> None:
        "saying NOT FOR AI USE; a word inside the specification finds it; the same zip again: 2 unchanged, none added.",
        [st("upload the ArchiMate books as a zip", "post", f"{C}/archimate", SU, ok={200, 201}, parts={"file": "reference/books.zip"},
            form={"folder": f}, has={"added": 2, "collection": "archimate"}, shows="The ArchiMate books are in"),
-        st("the specification is in its sub-folder", "get", f"{RL}?folder={quote(f + '/Specification')}", AR, save="spec",
+        # a zip keeps every folder it holds, its own top one too (reference_library.zip_files; only a folder upload drops
+        # the chosen folder's own name): books.zip holds "Self-test data books/Specification/..."
+        st("the specification is in its sub-folder", "get", f"{RL}?folder={quote(f + '/Self-test data books/Specification')}", AR,
+           save="spec",
            find={"title": "Self-test data specification"}),
         st("tagged ArchiMate book and Licensed copy, and kept from AI", "get", f"{RL}/{{spec}}", AR,
            shows=["ArchiMate book", "Licensed copy", "NOT FOR AI USE"]),
-        st("the guide is in its own", "get", f"{RL}?folder={quote(f + '/Guides')}", AR, save="guide",
+        st("the guide is in its own", "get", f"{RL}?folder={quote(f + '/Self-test data books/Guides')}", AR, save="guide",
            find={"title": "Self-test data guide"}),
         st("a word inside the specification finds it", "get", f"{RL}?q=kingfisherwren", AR, shows="Self-test data specification"),
         st("the same zip again changes nothing", "post", f"{C}/archimate", SU, ok={200, 201}, parts={"file": "reference/books.zip"},
@@ -2635,7 +2640,8 @@ def reference_collections(sc, T) -> None:
        "One file of a folder uploaded as other reference material tagged Regulation: 1 added, tagged Reference material and "
        "Regulation, neither Licensed copy nor NOT FOR AI.",
        [st("upload other material as a folder", "post", f"{C}/other", SU, ok={200, 201},
-           folder=[("Regulations/Self-test data notes.md", "reference/folder-notes.md")],
+           # the chosen folder's own name is dropped (reference_library.folder_files): Regulations is a folder inside it
+           folder=[("Self-test data other/Regulations/Self-test data notes.md", "reference/folder-notes.md")],
            form={"folder": f, "tags": "Regulation"}, has={"added": 1, "collection": "other"}),
         st("it is in the folder, under Regulations", "get", f"{RL}?folder={quote(f + '/Regulations')}", AR, save="note",
            find={"title": "Self-test data notes"}),

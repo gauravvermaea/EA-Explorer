@@ -593,8 +593,8 @@ def _pins(conn) -> tuple[list, list, list]:
 
 def history_due(conn, cut, action: str, dry_run: bool, actor: str = "schedule") -> dict:
     """What the history rule finds (per model) and, on a confirmed run with "delete", removes. History stays append-only
-    for everything else: the guard is lifted only inside this transaction, by the table's owner, and checked back on
-    before it ends, so no other session ever sees it off (D445, D248: nothing of this is logic in the database)."""
+    for everything else: the guard lets a DELETE through only inside this transaction (eax.history_forget, D1274), and
+    is checked still on before it ends (D445, D248)."""
     pm, pt, keep = _pins(conn)
     p = {"pm": _arr(pm), "pt": _arr(pt), "keep": _arr(keep), "cut": cut}
     by = _rows(conn, f"""SELECT d.model_id, coalesce(m.name, '(no model)') AS model, count(*) AS versions
@@ -605,10 +605,11 @@ def history_due(conn, cut, action: str, dry_run: bool, actor: str = "schedule") 
            "pinned_moments": len(pt), "pinned_rows": len(keep), "note": HISTORY_NOTE}
     if dry_run or action != "delete" or not found:
         return out
-    conn.execute(text("ALTER TABLE history.row_versions DISABLE TRIGGER row_versions_no_change"))
+    from . import db_owner
+    db_owner.history_deletes(conn, True)     # the guard lets this transaction's DELETE through (D1274)
     n = conn.execute(text(f"DELETE FROM history.row_versions WHERE id IN (SELECT id FROM ({_DUE}) d ORDER BY id LIMIT :n)"),
                      {**p, "n": HISTORY_BATCH})
-    conn.execute(text("ALTER TABLE history.row_versions ENABLE TRIGGER row_versions_no_change"))
+    db_owner.history_deletes(conn, False)
     on = _scalar(conn, """SELECT tgenabled FROM pg_trigger WHERE tgname = 'row_versions_no_change'
                             AND tgrelid = 'history.row_versions'::regclass""")
     if on != "O":

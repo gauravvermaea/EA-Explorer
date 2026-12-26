@@ -89,3 +89,13 @@ python tools/industry_packs_index.py
 ```
 
 Raise the pack's version in pack.json and the model's `--version` together when its content changes: an installation then shows it as an update, and the new model version goes beside the old one.
+
+## A pack of your own (D1273)
+For an industry expert who keeps their own packs in their own Git (owner, 24 Dec 2026: "just ask them a folder location where a template will be setup and they can manage git themselves"). EA Explorer sets the folder up and checks it; the expert commits and pushes with their own client, to any host that serves raw files. No credential is ever given to EA Explorer.
+
+```
+.\eax packs start "D:\Packs\water" --name "Water utilities" --industry "Water" --company "Rivermoor Water"
+.\eax packs build "D:\Packs\water"
+```
+
+`start` writes `.gitattributes` (every file byte for byte), `HOW-TO-MAKE-A-PACK.md` (the layout, the kinds, the rules, the steps), `README.md`, `index.json` and the pack's folder with its `pack.json` and `files/read-me-first.md`. It never overwrites a pack that is there. `build` writes each file's size and SHA-256 and `index.json`, then runs every check an installation makes (pack.json as installations accept it, no comma and nothing outside the pack, the size limits, nothing marked not for AI use, a model that is a model package and does not take a built-in reference model's name); `--check` only says. Push only when it says every pack is right. Both run `eax.pack_kit` in a short-lived setup container with the folder mounted, so the checks are the API's own. The reference model is made in EA Explorer itself (import the workbook or model it on the screens) and downloaded as a model package.

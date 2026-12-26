@@ -354,10 +354,11 @@ def trim_history(conn, model: str, tag_at: datetime, choice: str, actor: str) ->
                     JOIN unnest(CAST(:moments AS timestamptz[])) AS k(at) ON h.changed_at <= k.at
                    WHERE h.model_id = :m ORDER BY h.row_guid, k.at, h.changed_at DESC, h.id DESC"""
     p = {"m": m, "cut": tag_at, "moments": _arr(moments), "keep": _arr(keep)}
-    conn.execute(text("ALTER TABLE history.row_versions DISABLE TRIGGER row_versions_no_change"))
+    from . import db_owner
+    db_owner.history_deletes(conn, True)     # the guard lets this transaction's DELETE through (D1274)
     n = conn.execute(text(f"""DELETE FROM history.row_versions WHERE model_id = :m AND changed_at < :cut
                                 AND id NOT IN ({keep_sql}) AND NOT (row_guid::text = ANY (CAST(:keep AS text[])))"""), p).rowcount
-    conn.execute(text("ALTER TABLE history.row_versions ENABLE TRIGGER row_versions_no_change"))
+    db_owner.history_deletes(conn, False)
     on = conn.execute(text("""SELECT tgenabled FROM pg_trigger WHERE tgname = 'row_versions_no_change'
                                 AND tgrelid = 'history.row_versions'::regclass""")).scalar()
     if on != "O":

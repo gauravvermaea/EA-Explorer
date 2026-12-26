@@ -64,6 +64,10 @@ def container_state(c: dict) -> str:
         if "unhealthy" in status:
             return "down"
         return "up"
+    if c.get("switched_off") and state != "running":
+        # an optional service switched off (the ops helper says so) is created and never started, or stopped (D191):
+        # off, not starting (the owner, 26 Dec 2026, 10:11: "says ... clam av is starting" with virus scanning off)
+        return "off"
     if state in ("created", "restarting"):
         return "starting"
     return "down"             # exited, dead, paused, removing
@@ -178,10 +182,11 @@ def status(conn, fresh: bool = False) -> dict:
         parts.append({"key": key, "name": name, "product": product, "status": st, "detail": detail})
     data = {"parts": parts, "containers": [
         {"key": c.get("key") or c.get("service"), "service": c.get("service"), "state": c.get("state"),
-         "status": c.get("status"), "startup": container_state(c),
+         "status": c.get("status"), "startup": container_state(c), "switched_off": bool(c.get("switched_off")),
          "tier": "first" if c.get("service") in core() else "after"} for c in (containers or [])],
             "helper": containers is not None, "api_started": STARTED, "checked_at": now,
-            "code_version": (got or {}).get("code_version") or None}
+            "code_version": (got or {}).get("code_version") or None,
+            "antivirus": _antivirus()}                  # kept with the rest: ClamAV is asked at most every KEEP_SECONDS
     with _lock:
         _kept.update(at=now, data=data)
     data = dict(data)
@@ -190,6 +195,28 @@ def status(conn, fresh: bool = False) -> dict:
     data["ocr"] = _ocr(conn)
     data["version"] = _version(conn, data.get("code_version"))
     return _finish(data)
+
+
+def _antivirus() -> dict | None:
+    """Virus scanning in the start-up list (D1279; owner, 26 Dec 2026, 08:51: "AV status needs to be shown in this"): off
+    (grey: the switch is off and ClamAV's container stopped), working (on, ClamAV loading its virus list: shown, never
+    counted against EA Explorer being up or loaded) or up (answering, with its version). None in Lite, which has none
+    (D1236)."""
+    import os
+    if os.environ.get("EAX_DEPLOYMENT", "laptop").strip().lower() == "lite":
+        return None
+    try:
+        from . import antivirus as av
+        st = av.status()
+    except Exception:  # noqa: BLE001 - nothing to say: left out of the list
+        return None
+    base = {"key": "antivirus", "name": "Virus scan", "product": "ClamAV: uploaded files checked"}
+    if not st.get("on"):
+        return {**base, "status": "off",
+                "detail": "off: uploaded files are not checked (Settings > Antivirus, or eax service antivirus on)"}
+    if st.get("answering"):
+        return {**base, "status": "up", "detail": f"answering ({st.get('engine') or 'ClamAV'})"}
+    return {**base, "status": "working", "detail": "on, loading its virus list: " + (st.get("warning") or "not answering yet")}
 
 
 def _ocr(conn) -> dict | None:
@@ -257,9 +284,11 @@ def _packs(conn) -> dict | None:
 
 def _finish(data: dict) -> dict:
     parts = list(data["parts"]) + ([data["later"]] if data.get("later") else []) + ([data["packs"]] if data.get("packs") else []) \
-        + ([data["ocr"]] if data.get("ocr") else [])
+        + ([data["ocr"]] if data.get("ocr") else []) + ([data["antivirus"]] if data.get("antivirus") else [])
     parts += [data["version"]] if data.get("version") else []
-    states = [p["status"] for p in parts]
+    # virus scanning loading its list is shown, never held against EA Explorer being up or loaded (D1279): its test
+    # switches it on in the middle of a full test
+    states = [p["status"] for p in parts if p.get("key") != "antivirus"]
     data["overall"] = "down" if "down" in states else "starting" if "starting" in states else "up"
     # fully loaded (owner, 4 Dec 2026, 15:27: "let everything load and then run tests. We can have a status to tell if
     # system is fully loaded"; D1097): everything up and Documents not still reading pages. OCR working stays out of

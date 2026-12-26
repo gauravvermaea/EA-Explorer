@@ -52,8 +52,12 @@ def call(base: str, method: str, path: str, token: str | None, body: dict | None
     try:
         return status, json.loads(raw) if raw else {}
     except ValueError:
-        return status, raw[:1500]
+        # a file answered (a model as XML): kept whole up to 8 MB, so a step finds what it shows anywhere in it (the full
+        # test of 26 Dec 2026: AS-146's "<entities" comes after the metamodel, past the 1,500 characters kept before)
+        return status, raw[:TEXT_KEPT]
 
+
+TEXT_KEPT = 8_000_000
 
 # a project's upload goes on to Documents, which the API waits on for up to 300 s (mayan.upload): the run waits longer
 # than that, so a slow Documents answers late rather than "no answer" (run 16: 599 after 120 s)

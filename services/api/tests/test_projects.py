@@ -77,7 +77,7 @@ def test_seeds_and_start_up():
     compose = (REPO / "docker-compose.yml").read_text()
     assert "${EAX_LIBRARY_DIR:-./library}:/data/library:ro" in compose
     laptop = (REPO / "deploy" / "compose" / "docker-compose.laptop.yml").read_text()
-    assert "MAYAN_GUNICORN_WORKERS" in laptop and "3g" in laptop             # Mayan's memory (D263)
+    assert "MAYAN_GUNICORN_WORKERS" in laptop and "3584m" in laptop          # Mayan's memory (D263; 3g until D1279)
     for script in ("eax.ps1", "eax.sh"):
         assert "publications.opengroup.org/i094" in (REPO / script).read_text(encoding="utf-8"), script
 

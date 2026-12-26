@@ -44,7 +44,8 @@ export function useStartup() {
 }
 
 const partText = (p) => ((p.key === "later" || p.key === "packs") && p.status === "starting" && p.total ? `loading ${p.done} of ${p.total}`
-  : p.key === "ocr" && p.status === "working" ? `${p.percent || 0}% done` : WORD[p.status] || p.status);
+  : p.key === "ocr" && p.status === "working" ? `${p.percent || 0}% done`
+  : p.key === "antivirus" && p.status === "working" ? "loading" : WORD[p.status] || p.status);   // its virus list (D1279)
 
 export default function StartupStatus() {
   const data = useStartup();
@@ -114,6 +115,8 @@ export function containerStartup(c) {
     if (health === "unhealthy" || status.includes("unhealthy")) return "down";
     return "up";
   }
+  // an optional service switched off (the ops helper says so) is created and never started, or stopped: off (D1279)
+  if (c.switched_off && state !== "running") return "off";
   if (state === "created" || state === "restarting") return "starting";
   if (state === "exited" && (c.exit_code === 0 || status.includes("exited (0)"))) return "off";   // stopped (switched off)
   return "down";

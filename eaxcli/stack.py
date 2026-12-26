@@ -687,6 +687,45 @@ def mark_full_test(on: bool) -> None:
         pass
 
 
+# virus scanning off through the full test (D1279; owner, 26 Dec 2026, 08:51: "when full test starts it should shut down
+# AV. It can turn on AV for the AV test"): ClamAV holds about 1 GB; the antivirus check switches it on for its own test
+# and off again (D1236); it is switched on again at the end when it was on before, however the test ends (atexit), or
+# at the next full test when a test was cut off before it could (this mark)
+AV_MARK = "antivirus-on-after-full-test"
+
+
+def antivirus_off_for_full_test(set_=None) -> bool:
+    """Switches virus scanning off (the setting and the container) when it is on; True when it is to be on again after
+    the test (it was on, now or before a test that was cut off)."""
+    set_ = set_ or set_service
+    mark = WORK / "tests" / AV_MARK
+    was = service_on("antivirus") or mark.exists()
+    if service_on("antivirus"):
+        say("Virus scanning (ClamAV) switched off for the full test: its own test switches it on and off; it is on again "
+            "at the end (D1279).", "cyan")
+        set_("antivirus", "off")
+    if was:
+        try:
+            mark.parent.mkdir(parents=True, exist_ok=True)
+            mark.write_text("on\n", encoding="utf-8")
+        except OSError:
+            pass
+    return was
+
+
+def antivirus_back_after_full_test(set_=None) -> None:
+    """Virus scanning on again after the full test, when it was on before it."""
+    mark = WORK / "tests" / AV_MARK
+    if not mark.exists():
+        return
+    try:
+        say("Virus scanning (ClamAV) switched on again, as it was before the full test (D1279).", "cyan")
+        (set_ or set_service)("antivirus", "on")
+        mark.unlink()
+    except (Failure, OSError) as exc:
+        say(f"Virus scanning could not be switched on again: {exc}. Switch it on: {EAX} service antivirus on", "yellow")
+
+
 def compose_attached(args: list[str]) -> int:
     """docker compose in this terminal."""
     from .core import attached

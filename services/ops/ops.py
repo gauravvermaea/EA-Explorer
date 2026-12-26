@@ -215,6 +215,18 @@ def is_service_container(config_hash: str, oneoff: str) -> bool:
     return bool(config_hash.strip()) and oneoff.strip().lower() != "true"
 
 
+def switched_off_services(lines: list[str] | None = None) -> set[str]:
+    """The services of the optional parts switched off in the config file (virus scanning on a laptop, D191): created and
+    left so, shown off and not starting in the start-up list (owner, 26 Dec 2026: "clam av is starting" with it off,
+    D1279). The API serves several switches (the MCP server, the change log): never marked. Empty when the file is not
+    readable."""
+    try:
+        sw = switches(lines)
+    except Exception:  # noqa: BLE001 - nothing marked; the list shows the states as Docker gives them
+        return set()
+    return {c for k, (_s, cs) in SERVICES.items() if not sw.get(k, True) for c in cs if c != "api"}
+
+
 def containers() -> list[dict]:
     """This installation's containers."""
     out = docker("ps", "-a", "--filter", f"label=com.docker.compose.project={project()}",
@@ -243,8 +255,10 @@ def containers() -> list[dict]:
     for r in rows:
         r["key"] = f"{r['service']}-{r['number']}" if count[r["service"]] > 1 or r["service"] == "api" and r["number"] > 1 else r["service"]
     me = socket.gethostname()
+    off = switched_off_services()
     for r in rows:
         r["self"] = r["id"].startswith(me) or me.startswith(r["id"])
+        r["switched_off"] = r["service"] in off
     return sorted(rows, key=lambda r: (ORDER.index(r["service"]) if r["service"] in ORDER else 50, r["service"], r["number"]))
 
 

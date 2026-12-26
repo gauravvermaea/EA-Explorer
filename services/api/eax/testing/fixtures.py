@@ -481,9 +481,10 @@ def _purge_models(conn, model_ids: list[int], by: str) -> int:
         held = "; ".join(f"{t}: {why.get(t, 'refused')}" for t, _c in left[:5]) or "nothing the purge could see"
         raise EditError(f"The models could not be removed ({str(getattr(exc, 'orig', exc)).splitlines()[0][:200]}). "
                         f"Still referring to them: {held}", 409) from exc
-    conn.execute(text("ALTER TABLE history.row_versions DISABLE TRIGGER row_versions_no_change"))
+    from .. import db_owner
+    db_owner.history_deletes(conn, True)     # the guard lets this transaction's DELETE through (D1274)
     n = conn.execute(text("DELETE FROM history.row_versions WHERE model_id = ANY(:ids)"), {"ids": model_ids})
-    conn.execute(text("ALTER TABLE history.row_versions ENABLE TRIGGER row_versions_no_change"))
+    db_owner.history_deletes(conn, False)
     on = conn.execute(text("SELECT tgenabled FROM pg_trigger WHERE tgname = 'row_versions_no_change' "
                            "AND tgrelid = 'history.row_versions'::regclass")).scalar()
     if on != "O":

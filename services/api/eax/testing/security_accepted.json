@@ -329,6 +329,13 @@
       "reason": "A command by its name, not its full path (bandit B607, low): docker, git and pg_dump are found on the PATH of EA Explorer's own images, which nobody else writes to.",
       "until": "2099-12-31",
       "by": "Release 19.9 (D1264): accepted with its reason, as the owner decided for findings that cannot be used (19 Dec 2026, 08:12)"
+    },
+    {
+      "id": "GHSA-rr9w-vmjp-9cg9",
+      "where": "",
+      "reason": "Pillow 13.0.0 (pip-audit, the full test of 26 Dec 2026): ImageMath's integer divide and modulo crash on INT32_MIN / -1. No Pillow release fixes it yet (the fix is merged, not released). EA Explorer never calls ImageMath (it makes a view's PNG only). To clear with the next Pillow release; looked at again by the date.",
+      "until": "2027-02-28",
+      "by": "D1277"
     }
   ]
 }

@@ -40,7 +40,9 @@ esac
 python -m eax.wait_for_db
 # several API and job servers may start together (D249): the upgrade and the seed run on one at a time
 echo "EA Explorer: applying database migrations"
-python -m eax.startup serial -- sh -c "alembic upgrade head && python -m eax.databases ensure && python -m eax.jobs_schema && python -m eax.seed"
+# the repository database owned by the installer's login, the application's login reading and changing rows only
+# (D1274): handed over before the migrations (which then run as the owner) and settled again after them (never fatal)
+python -m eax.startup serial -- sh -c "python -m eax.db_owner settle && alembic upgrade head && python -m eax.databases ensure && python -m eax.jobs_schema && python -m eax.db_owner changelog && python -m eax.seed && python -m eax.db_owner settle"
 
 echo "EA Explorer: starting the API and the job runner"
 # a request may take up to two minutes (gunicorn's own 30 seconds stopped a project's download and a busy page with a

@@ -30,6 +30,8 @@ import time
 from collections.abc import Callable
 from pathlib import Path
 
+from . import browser_memory
+
 Record = Callable[..., None]
 
 MAX_POPUPS = 700
@@ -420,7 +422,8 @@ def sweep(page, open_route: Callable[[str], None], routes: list[str], record: Re
             record("pop-up sweep", "warning", f"stopped at {max_popups} pop-ups", 0)
             break
         try:
-            if renew is not None and every and opened and opened % every == 0:   # Chromium afresh (D1231)
+            if renew is not None and opened and ((every and opened % every == 0) or browser_memory.high()):
+                # Chromium afresh every `every` pages (D1231), or sooner when the runner holds too much (D1278)
                 page, open_route = renew()
                 watch(page)
             opened += 1

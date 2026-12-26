@@ -147,4 +147,4 @@ def test_the_laptop_stays_as_it_is():
     dms = yaml.safe_load((REPO / "deploy" / "compose" / "docker-compose.laptop.yml").read_text())["services"]["dms"]
     assert dms["environment"]["MAYAN_GUNICORN_WORKERS"] == "2"
     assert all(dms["environment"][f"MAYAN_WORKER_{w}_CONCURRENCY"] == "1" for w in "ABCDE")
-    assert dms["deploy"]["resources"]["limits"]["memory"] == "3g"
+    assert dms["deploy"]["resources"]["limits"]["memory"] == "3584m"                 # 3g until D1279

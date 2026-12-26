@@ -88,7 +88,7 @@ def test_the_report_as_excel():
 def test_history_trim_keeps_the_tag_and_the_guard():
     src = (REPO / "services/api/eax/optimise.py").read_text()
     body = src.split("def trim_history(")[1].split("\ndef ")[0]
-    assert "changed_at < :cut" in body and "ENABLE TRIGGER row_versions_no_change" in body and "did not come back on" in body
+    assert "changed_at < :cut" in body and "db_owner.history_deletes(conn, False)" in body and "did not come back on" in body
     assert "_pins(conn)" in body                                                       # tags, baselines, evidence (D445)
 
 

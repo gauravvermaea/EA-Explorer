@@ -53,7 +53,8 @@ CHECKS: list[tuple[str, str, str]] = [
         SELECT 'eax_report may ' || p FROM unnest(ARRAY['INSERT', 'UPDATE', 'DELETE']) p
          WHERE EXISTS (SELECT 1 FROM pg_roles WHERE rolname = 'eax_report')
            AND has_table_privilege('eax_report', 'core.entities', p)""", "failed"),
-    # Release 19.9 (D1264): even a query a person got SQL into could not drop or change the schema
+    # Release 19.9 (D1264): even a query a person got SQL into could not drop or change the schema; the installer's login
+    # owns the database since D1274 (eax/db_owner.py); a session's own temporary tables (eax.get_entity) are not the schema
     ("the application's login cannot drop or change tables", """
         SELECT 'eax_app ' || x FROM (
             SELECT 'is a superuser or may make roles or databases' AS x FROM pg_roles
@@ -65,7 +66,7 @@ CHECKS: list[tuple[str, str, str]] = [
             UNION ALL
             SELECT 'owns ' || c.relnamespace::regnamespace::text || '.' || c.relname FROM pg_class c
               JOIN pg_roles r ON r.oid = c.relowner
-             WHERE r.rolname = 'eax_app' AND c.relkind IN ('r', 'p', 'v', 'm', 'S')
+             WHERE r.rolname = 'eax_app' AND c.relkind IN ('r', 'p', 'v', 'm', 'S') AND c.relpersistence <> 't'
         ) z LIMIT 50""", "failed"),
     ("self-test fixtures are named after their run", """
         SELECT f.kind || ' ' || f.name FROM tests.test_fixtures f JOIN tests.test_runs r ON r.id = f.run_id
@@ -322,11 +323,73 @@ def views_dsn() -> str | None:
                          dbname=e("EAX_VIEWS_DB_NAME", "eaxviews"), user=e("EAX_VIEWS_DB_USER", "eax_views"), password=pw)
 
 
+# D1274: each login tried for real, each in a transaction rolled back. The application's login is refused before any
+# lock is taken (PostgreSQL checks the owner first); the owner's own tries touch only a table it makes there and then
+APP_TRIES = (
+    ("change a table (ALTER TABLE)", "ALTER TABLE core.models ADD COLUMN eax_probe_d1274 integer"),
+    ("make a table (CREATE TABLE)", "CREATE TABLE core.eax_probe_d1274 (x integer)"),
+    ("make a schema (CREATE SCHEMA)", "CREATE SCHEMA eax_probe_d1274"),
+    ("drop a table (DROP TABLE)", "DROP TABLE core.models"),
+    ("switch the history guard off", "ALTER TABLE history.row_versions DISABLE TRIGGER row_versions_no_change"),
+    ("empty the history (TRUNCATE)", "TRUNCATE history.row_versions"),
+)
+OWNER_TRIES = (
+    "CREATE TABLE core.eax_probe_d1274 (x integer)",
+    "ALTER TABLE core.eax_probe_d1274 ADD COLUMN y integer",
+    "DROP TABLE core.eax_probe_d1274",
+)
+REFUSED = ("must be owner", "permission denied")
+
+
+def _try(engine, statements) -> str:
+    """'' when every statement ran, else the database's answer (first line); always rolled back."""
+    from sqlalchemy import text
+    with engine.connect() as c:
+        tx = c.begin()
+        try:
+            c.execute(text("SET LOCAL lock_timeout = '3s'"))
+            c.execute(text("SET LOCAL statement_timeout = '10s'"))
+            for s in statements:
+                c.execute(text(s))
+            return ""
+        except Exception as exc:  # noqa: BLE001 - the answer is what is judged
+            return (str(getattr(exc, "orig", exc)).splitlines() or [type(exc).__name__])[0][:200]
+        finally:
+            tx.rollback()
+
+
+def logins_tried(app=None, owner=None, split=None) -> tuple[str, str]:
+    """The application's login tries to change, make, drop and empty tables and switch the history guard off, and is
+    refused every time; the installer's login, the owner, makes, changes and drops a table of its own (D1274)."""
+    from .. import db, db_owner
+    if not (db_owner.split() if split is None else split):
+        return "failed", ("the installer's login does not own the repository database, so the application's login still "
+                          "does: python -m eax.db_owner settle did not hand it over (the API's start log says why)")
+    app, owner = app or db.base_engine(), owner or db.installer_engine()
+    allowed, unclear = [], []
+    for what, sql in APP_TRIES:
+        said = _try(app, [sql])
+        if not said:
+            allowed.append(what)
+        elif not any(r in said.lower() for r in REFUSED):
+            unclear.append(f"{what}: {said}")
+    if allowed:
+        return "failed", "the application's login may " + "; ".join(allowed) + " (every try rolled back)"
+    said = _try(owner, OWNER_TRIES)
+    if said:
+        return "failed", f"the owner (the installer's login) could not make, change and drop a table: {said}"
+    if unclear:
+        return "warning", "refused, but not for its rights: " + "; ".join(unclear)
+    return "passed", (f"the application's login was refused all {len(APP_TRIES)} (" + ", ".join(w for w, _s in APP_TRIES)
+                      + "); the owner made, changed and dropped a table; every try rolled back")
+
+
 def run_outside(conn, record: Callable[..., None]) -> None:
-    """The checks outside the main database: persist/ and the drawn views' bindings."""
+    """The checks outside the main database: persist/, the drawn views' bindings, and the logins tried (D1274)."""
     import time
     for name, fn in (("persist/ settings are valid JSON", lambda: persist_json(os.environ.get("EAX_SELFTEST_PERSIST", "/persist"))),
-                     ("drawn views are bound only to their own model's entities", lambda: drawn_view_bindings(conn, views_dsn()))):
+                     ("drawn views are bound only to their own model's entities", lambda: drawn_view_bindings(conn, views_dsn())),
+                     ("the application's login is refused changing tables and the owner is not (tried)", logins_tried)):
         t0 = time.time()
         try:
             outcome, detail = fn()
