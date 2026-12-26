@@ -196,7 +196,8 @@ def main(argv: list[str]) -> int:
         with teng.connect() as conn:
             d = store.run_detail(conn, pick["id"], "failed")
         for x in d["results"][:200]:
-            print(f"  FAILED  {x['suite']:<9}{x['name']}: {x['detail'][:300]}")
+            # 1,500 characters: the end of a journey's detail says what the page showed (D1284: cut at 300, it was lost)
+            print(f"  FAILED  {x['suite']:<9}{x['name']}: {x['detail'][:1500]}")
             if x["request"]:
                 print(f"          asked: {x['request']}")
                 print(f"          answer: {x['response'][:300]}")

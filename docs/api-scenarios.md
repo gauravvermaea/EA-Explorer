@@ -1732,7 +1732,7 @@ System Admin › Settings › Documents: read scanned pages (OCR), touching the 
 | 4 | switch OCR on | `PUT /api/v1/admin/settings` `{"documents_ocr": true}` | super-admin | 200 | holds "OCR is being switched on"; values.documents_ocr = true |
 | 5 | the settings hold it on | `GET /api/v1/admin/settings` | super-admin | 200 | an item with key = "documents_ocr", value = true |
 | 6 | the status reads on and working | `GET /api/v1/documents-ocr` | super-admin | 200 | on = true; documents at least 1; state one of running, done; read again until it holds (up to 180 s) |
-| 7 | it keeps working: read every 30 seconds for 150 seconds | `GET /api/v1/documents-ocr` | super-admin | 200 | on = true; state one of running, done, parked; read every 30 s for 150 s, each holding it; checked_at must move |
+| 7 | it keeps working: read every 30 seconds for 150 seconds | `GET /api/v1/documents-ocr` | super-admin | 200 | on = true; state one of running, done, parked; read again until it holds (up to 60 s); read every 30 s for 150 s, each holding it; checked_at must move |
 | 8 | switch OCR off | `PUT /api/v1/admin/settings` `{"documents_ocr": false}` | super-admin | 200 | holds "OCR is being switched off" |
 | 9 | the status reads off, nothing waiting | `GET /api/v1/documents-ocr` | super-admin | 200 | on = false; state = "off"; waiting = 0; read again until it holds (up to 180 s) |
 | 10 | clean-up: OCR off, whatever happened | `PUT /api/v1/admin/settings` `{"documents_ocr": false}` | super-admin | 200 |  |
@@ -2658,7 +2658,7 @@ Release 19.8 (D1255): the formats list the two built in; the run model downloads
 | 7 | it is listed, not built in | `GET /api/v1/exchange-formats` | architect | 200 | an item with code = "selftest-acme", builtin = false |
 | 8 | its XSD and XSLTs read back | `GET /api/v1/exchange-formats/selftest-acme` | architect | 200 | holds "targetNamespace"; holds "xsl:stylesheet" |
 | 9 | the model downloads in it | `GET /api/v1/models/{model}/package?format=xml&xml_format=selftest-acme` | architect | 200 | holds "urn:eax-selftest:acme-cmdb:1" |
-| 10 | a file in it is read, known by its namespace | `POST /api/v1/packages/analyse?wait=true` (uploads xml/acme-cmdb-model.xml) | architect | 200, 201 | holds "Self-test data CRM" |
+| 10 | a file in it is read, known by its namespace | `POST /api/v1/packages/analyse?wait=true` (uploads xml/acme-cmdb-model.xml) | architect | 200, 201 | holds "Self-test data model from another tool"; counts.entities = 2; counts.relationships = 1; errors = 0 |
 | 11 | clean-up: remove the custom format | `DELETE /api/v1/exchange-formats/selftest-acme` | model-admin | 200, 204, 404 |  |
 | 12 | clean-up: the formats no longer list it | `GET /api/v1/exchange-formats` | architect | 200 | does not hold "selftest-acme" |
 

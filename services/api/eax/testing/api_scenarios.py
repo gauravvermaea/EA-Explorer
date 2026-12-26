@@ -1572,8 +1572,11 @@ def catalogue(ids: dict[str, str]) -> list[dict]:
            finds={"key": "documents_ocr", "value": True}),
         st("the status reads on and working", "get", ocr, has={"on": True}, one_of={"state": ["running", "done"]},
            at_least={"documents": 1}, poll={"seconds": 180, "every": 10}),
+        # poll first: each API worker keeps its own copy of the settings for 15 seconds, so a read just after the switch
+        # can still say off (26 Dec 2026: "step 7 ...: 200, but on is False", 10 s after it was switched on; D1282)
         st("it keeps working: read every 30 seconds for 150 seconds", "get", ocr, has={"on": True},
-           one_of={"state": ["running", "done", "parked"]}, watch={"seconds": 150, "every": 30, "advances": "checked_at"}),
+           one_of={"state": ["running", "done", "parked"]}, poll={"seconds": 60, "every": 5},
+           watch={"seconds": 150, "every": 30, "advances": "checked_at"}),
         st("switch OCR off", "put", "/api/v1/admin/settings", body={"documents_ocr": False}, ok={200},
            shows="OCR is being switched off"),
         st("the status reads off, nothing waiting", "get", ocr, has={"on": False, "state": "off", "waiting": 0},
@@ -2505,8 +2508,12 @@ def catalogue(ids: dict[str, str]) -> list[dict]:
         st("its XSD and XSLTs read back", "get", f"{XF}/selftest-acme", AR, shows=["targetNamespace", "xsl:stylesheet"]),
         st("the model downloads in it", "get", f"{M}/package?format=xml&xml_format=selftest-acme", AR,
            shows="urn:eax-selftest:acme-cmdb:1"),
+        # the answer is the package's summary (its manifest, counts, checks and placements), never its entities' names:
+        # it was asked for 'Self-test data CRM', an element's name (26 Dec 2026, full test, step 10; D1283). A 200 is
+        # the namespace found: no other format reads urn:eax-selftest:acme-cmdb:1
         st("a file in it is read, known by its namespace", "post", "/api/v1/packages/analyse?wait=true", AR, ok={200, 201},
-           data="xml/acme-cmdb-model.xml", shows="Self-test data CRM")],
+           data="xml/acme-cmdb-model.xml", shows="Self-test data model from another tool",
+           has={"counts.entities": 2, "counts.relationships": 1, "errors": 0})],
        [st("remove the custom format", "delete", f"{XF}/selftest-acme", MA, ok={200, 204, 404}),
         gone("the formats no longer list it", XF, "selftest-acme", AR)],
        needs=("model",))

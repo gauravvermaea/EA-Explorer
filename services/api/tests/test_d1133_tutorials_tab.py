@@ -24,8 +24,8 @@ def test_the_tutorials_are_a_suite_of_their_own_in_the_full_test():
     assert store.clean_suites("tutorials") == ["tutorials"]
     assert store.estimate_minutes("detailed", ["tutorials"]) == (6, 17)
     spec = importlib.util.spec_from_file_location("ops_testruns_d1133", REPO / "services" / "ops" / "testruns.py")
-    assert '"story", "tutorials", "db"' in _src("services/ops/testruns.py") and spec
-    assert '"story", "tutorials", "db"' in _src("services/web/src/selfTestDriver.js")
+    assert '"story", "demos", "tutorials", "db"' in _src("services/ops/testruns.py") and spec
+    assert '"story", "demos", "tutorials", "db"' in _src("services/web/src/selfTestDriver.js")
 
 
 def test_the_run_calls_it_as_its_own_suite_not_inside_the_api_suite():
@@ -151,6 +151,6 @@ def test_the_database_takes_every_suite_the_code_runs():
     text = newest.read_text(encoding="utf-8")
     runs = set(re.findall(r"'([a-z-]+)'", text.split("test_runs_suites_check", 2)[2].split(";", 1)[0]))
     results = set(re.findall(r"'([a-z-]+)'", text.split("test_results_suite_check", 2)[2].split(";", 1)[0]))
-    assert newest.name == "0141_selftest_tutorials_suite.sql"
+    assert newest.name == "0158_r19_9_demos_suite.sql"           # the demos suite (D1286)
     assert set(SUITES) <= runs, set(SUITES) - runs
     assert set(SUITES) | {"smoke", "risky", "replication"} <= results, (set(SUITES) | {"smoke"}) - results

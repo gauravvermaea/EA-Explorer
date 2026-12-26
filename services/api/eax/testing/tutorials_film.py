@@ -78,7 +78,9 @@ class ScreenDoer:
                  if self.filmed else {})
         from .ui_journeys import browser_every
         every = browser_every()
-        if every and self.chains and self.chains % every == 0 and self.ctx is None:   # Chromium afresh (D1231)
+        from . import browser_memory
+        if self.chains and self.ctx is None and ((every and self.chains % every == 0) or browser_memory.high()):
+            # Chromium afresh every BROWSER_EVERY chains (D1231), and when the runner holds too much (D1278, D1288)
             with contextlib.suppress(Exception):  # noqa: BLE001 - already gone
                 self.browser.close()
             self.browser = self.pw.chromium.launch(args=self._args)

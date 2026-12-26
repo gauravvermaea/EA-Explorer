@@ -858,6 +858,8 @@ def dispatch(command: str, rest: list[str], wait_all: bool) -> None:
             # and restore test should not ask me anything"); it runs from eax itself, one command after another
             from . import backup_restore
             last = "full" in rest and "--ci" not in rest
+            from . import demo_scripts
+            demo_scripts.stage(ROOT, WORK)            # the demos suite's scripts, from the videos folder (D1286)
             # code coverage only when asked for (D1231; owner, 18 Dec 2026, 18:23: "Have full test and code coverage as
             # an option so that we enable it when needed"): the API measures for this test, the dev check measures its
             # unit tests; without --coverage neither does (lighter and quicker)

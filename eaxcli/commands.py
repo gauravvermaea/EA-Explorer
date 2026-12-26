@@ -209,8 +209,8 @@ OVERRIDES = {
               "placeholder": "days"},                                     # with delete: runs older than DAYS (R2.43)
              {"key": "--smoke/--detailed", "type": "flags", "choices": ["--smoke", "--detailed"], "required": False},
              {"key": "--suite", "type": "flag-value", "flags": ["--suite"], "required": False,
-              "placeholder": "api|api-scenario|ui|story|tutorials|db|jobs|mcp|security|reports|performance|attack|backup|all",
-              "choices": ["api", "api-scenario", "ui", "story", "tutorials", "db", "jobs", "mcp", "security", "reports", "performance", "attack", "backup", "all"]},
+              "placeholder": "api|api-scenario|ui|story|demos|tutorials|db|jobs|mcp|security|reports|performance|attack|backup|all",
+              "choices": ["api", "api-scenario", "ui", "story", "demos", "tutorials", "db", "jobs", "mcp", "security", "reports", "performance", "attack", "backup", "all"]},
              {"key": "--size", "type": "flag-value", "flags": ["--size"], "required": False, "placeholder": "small|medium|large",
               "choices": ["small", "medium", "large"]},                    # performance: the benchmark's data (R5.18)
              {"key": "--users", "type": "flag-value", "flags": ["--users"], "required": False, "placeholder": "people at once"},

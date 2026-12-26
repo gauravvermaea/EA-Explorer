@@ -164,7 +164,8 @@ class Run:
                 return
             with self.engine.begin() as conn:
                 store.add_result(conn, self.id, suite, name, outcome, detail, ms, screenshot, video, request, response, browser)
-            print(f"  {outcome.upper():<8}{suite:<9}{name}" + (f": {detail[:160]}" if outcome in ("failed", "warning") else ""),
+            # 1,500 characters: a journey's detail ends with what the page showed (cut at 160, it was lost; D1284)
+            print(f"  {outcome.upper():<8}{suite:<9}{name}" + (f": {detail[:1500]}" if outcome in ("failed", "warning") else ""),
                   flush=True)
         # whether a check is wanted at all: a repeat skips the slow work behind checks it does not repeat (D944)
         record.wants = lambda name: self.only is None or (suite, repeat.canon(name, self.ids)) in self.only
@@ -562,6 +563,18 @@ def story_tests(r: Run, ids: dict[str, str], ticket: str) -> dict[str, int]:
     with dog.allow(STORY_WAIT) if dog is not None else contextlib.nullcontext():
         counts = story.run(ids, ticket, r.dir, r.recorder(story.SUITE), r.log, touch=(dog.touch if dog is not None else lambda: None))
     r.counts.update({f"story {k}": v for k, v in counts.items()})
+    return counts
+
+
+def demo_tests(r: Run, ids: dict[str, str], ticket: str) -> dict[str, int]:
+    """The demos suite (D1286): every demo of the videos played scene by scene in the run's browser, watchable live,
+    never recorded: one result a demo, "demo: <number> <title>"."""
+    from . import demos_check
+    r.log("the demos: every scene of every demo opened and looked at, as the run's Super Admin (nothing filmed)")
+    dog = getattr(r, "dog", None)
+    counts = demos_check.run(ids, ticket, r.dir, r.recorder(demos_check.SUITE), r.log,
+                             touch=(dog.touch if dog is not None else lambda: None), live=_live(r))
+    r.counts.update({f"demos {k}": v for k, v in counts.items()})
     return counts
 
 
@@ -1353,6 +1366,8 @@ def cmd_run(args) -> int:
                     _admin_guard(tokens, admin_before, r.log, sid=ids.get("sid", ""))
             if "story" in suites and not area and not role and not args.watch and not args.pages_only and not journeys:
                 story_tests(r, ids, ticket)                  # the story, after the journeys (D1026)
+            if "demos" in suites and not area and not role and not args.pages_only and not journeys:
+                demo_tests(r, ids, ticket)                   # every demo played as it is filmed, nothing filmed (D1286)
             if "ui" in suites and args.watch:
                 for why in ui_flows.skipped_in_browser():
                     name, _, reason = why.partition(": ")
@@ -1434,7 +1449,7 @@ def _close_access(engine, run_id: int, by: str, repo=None) -> None:
 
 STORY_WAIT = 30 * 60              # seconds the story may wait for its project's repository (story.REPO_READY, D1052)
 WHOLE_AGAIN = ("story", "tutorials")          # suites a repeat plays again whole: any failure in them is recorded (D1046)
-SUITE_NAMES = {"smoke": "Smoke", "api": "API", "api-scenario": "API scenarios", "ui": "Pages and journeys", "story": "The story", "db": "Database", "jobs": "Jobs", "mcp": "MCP", "tutorials": "Tutorials", "security": "Security", "reports": "Reports",
+SUITE_NAMES = {"smoke": "Smoke", "api": "API", "api-scenario": "API scenarios", "ui": "Pages and journeys", "story": "The story", "demos": "Demos", "db": "Database", "jobs": "Jobs", "mcp": "MCP", "tutorials": "Tutorials", "security": "Security", "reports": "Reports",
                "performance": "Performance", "attack": "Attack", "backup": "Backups", "restore": "Restore",
                "risky": "Risky", "replication": "Full site replication"}
 

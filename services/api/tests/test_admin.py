@@ -22,8 +22,10 @@ def test_settings_are_checked():
         with pytest.raises(EditError):
             st.check(key, bad)
     assert {v[0] for v in st.REGISTRY.values()} == {"application", "system", "hidden", "security", "documents"}   # security: R5.3; documents: D903
-    # antivirus_unavailable: what an upload does while ClamAV is not answering (D1236)
-    assert {k for k, v in st.REGISTRY.items() if v[0] == "security"} == {"mfa_mode", "antivirus_unavailable"}
+    # antivirus_unavailable: what an upload does while ClamAV is not answering (D1236); antivirus_scan_uploads: uploads
+    # checked while ClamAV runs (D1281)
+    assert {k for k, v in st.REGISTRY.items() if v[0] == "security"} == {"mfa_mode", "antivirus_unavailable",
+                                                                          "antivirus_scan_uploads"}
     assert {k for k, v in st.REGISTRY.items() if v[0] == "hidden"} == {"resource_boost_every", "resource_boost_until", "web_log_debug_until"}  # R3.5-M8, R5.6
     assert {"base_currency", "time_zone", "date_format", "financial_year_start"} <= {k for k, v in st.REGISTRY.items() if v[0] == "application"}
 

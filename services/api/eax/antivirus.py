@@ -53,9 +53,23 @@ class VirusFound(EditError):
         self.virus = virus
 
 
-def on() -> bool:
-    """Whether virus scanning is switched on."""
+def container_on() -> bool:
+    """Whether the ClamAV container is switched on (the service switch, EAX_SERVICE_ANTIVIRUS; D1281)."""
     return services.enabled("antivirus")
+
+
+def scan_uploads() -> bool:
+    """The admin setting antivirus_scan_uploads: whether uploads are sent to ClamAV while it runs (on by default, D1281)."""
+    try:
+        from . import settings as st
+        return bool(st.values().get("antivirus_scan_uploads", True))
+    except Exception:  # noqa: BLE001 - no database at hand: the default, checked
+        return True
+
+
+def on() -> bool:
+    """Whether uploads are checked for viruses: the ClamAV container on and the check of uploads on (D1281)."""
+    return container_on() and scan_uploads()
 
 
 def when_down() -> str:
@@ -95,14 +109,18 @@ def engine(connect=socket.create_connection) -> str:
 
 def status(connect=socket.create_connection) -> dict:
     """For the screens and the health page: on, answering, its version."""
-    if not on():
-        return {"on": False, "answering": False, "engine": "",
+    if not container_on():
+        return {"on": False, "container_on": False, "scan_uploads": scan_uploads(), "answering": False, "engine": "",
                 "warning": "Virus scanning is switched off: uploaded files are not checked for viruses (System Admin › "
                            "Settings › Antivirus)."}
     got = engine(connect)
+    if not scan_uploads():         # ClamAV runs, uploads are not sent to it (D1281)
+        return {"on": False, "container_on": True, "scan_uploads": False, "answering": bool(got), "engine": got,
+                "warning": "Checking uploads for viruses is switched off: uploaded files are not checked, though ClamAV "
+                           "runs (System Admin › Settings › Antivirus)."}
     down = ("uploads are refused until it does" if when_down() == "refuse" else
             "files are kept unchecked, without the mark, until it does")
-    return {"on": True, "answering": bool(got), "engine": got,
+    return {"on": True, "container_on": True, "scan_uploads": True, "answering": bool(got), "engine": got,
             **({} if got else {"warning": f"Virus scanning is on but ClamAV is not answering (it may still be loading or "
                                           f"downloading its signatures): {down}."})}
 

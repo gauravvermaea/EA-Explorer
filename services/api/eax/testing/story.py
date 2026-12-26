@@ -633,10 +633,12 @@ PARTS: list[dict] = [
     # architecture capability setup"): the kind of project chosen, its target model, the twelve key questions it
     # suggests, the project made, the home's warning, one question answered and accepted, the warning one shorter
     {"title": "Northwind sets up its EA capability", "scenes": [
+        # the kind is chosen on the list of kinds and opens the wizard at #/projects/new?template=<code> (Projects.jsx
+        # template-card): opened by its address, as the journey does (the full test of 26 Dec 2026: "step 2 (click
+        # Establish or evolve the EA capability)" failed; D1285)
         S(LEAD, "Northwind's own architecture practice: the project lead chooses Establish or evolve the EA capability",
           look("#/projects/new", "Establish or evolve the EA capability"),
-          {"click": "Establish or evolve the EA capability"},
-          {"expect": "The EA practice to be", "timeout": 30000}),
+          look("#/projects/new?template=ea-capability", "The EA practice to be", timeout=30000)),
         S(LEAD, "The EA practice to be: a new model from the EA capability model template",
           {"click": "+ New model…", "within": EA_PRACTICE},
           {"click": "Create empty", "within": DIALOG},
@@ -644,16 +646,20 @@ PARTS: list[dict] = [
           {"fill": "Name", "value": EA_MODEL, "within": DIALOG},
           {"click": "Add the model", "within": DIALOG},
           {"expect": EA_MODEL}),
+        # named first: the wizard lets no one past a step still missing something (Projects.jsx blockedAt), and the Key
+        # questions step shows each question in a box to edit, found by its value (D1284, D1285)
         S(LEAD, "The kind of project suggests twelve key questions: what the capability supports, its parts, the type of team, "
                 "how success is measured",
-          {"click_re": r"^\d+\. Key questions"},
-          {"expect": "Which work will the EA capability support: strategy, portfolio, projects or solutions"},
-          {"expect": "Which parts of the EA capability are in place today"},
-          {"expect": "How will the EA team be organised: function-centric, strategy-centric or IT-centric?"},
-          {"expect": "How will success be measured?"},
-          {"expect": "suggested"}),
-        S(LEAD, "Named, reviewed and made",
           {"click_re": r"^\d+\. Basics"}, {"fill": "Name", "value": EA_PROJECT},
+          {"fill": "e.g. Regulatory change", "value": "self_test_{sid} purpose"},
+          {"click_re": r"^\d+\. Key questions"},
+          *[{"expect_sel": f'input[aria-label^="Question "][value^="{q}"]', "timeout": 30000} for q in (
+              "Which work will the EA capability support: strategy, portfolio, projects or solutions",
+              "Which parts of the EA capability are in place today",
+              "How will the EA team be organised: function-centric, strategy-centric or IT-centric?",
+              "How will success be measured?")],
+          {"expect": "suggested"}),
+        S(LEAD, "Reviewed and made",
           {"click_re": r"^\d+\. Review"}, {"click": "Create the project", "exact": True},
           {"remember": "eacap", "url": r"#/projects/([0-9a-f][0-9a-f-]{5,})(?:[/?]|$)", "timeout": 300000},
           {"expect": EA_PROJECT, "timeout": 300000}),

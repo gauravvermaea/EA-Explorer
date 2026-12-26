@@ -470,9 +470,9 @@ def test_the_story_is_a_suite_of_the_full_test_everywhere():
     from eax.testing import FULL_SUITES, SUITES, WEB_FULL_SUITES
     assert "story" in SUITES and "story" in FULL_SUITES and "story" in WEB_FULL_SUITES
     assert SUITES.index("story") == SUITES.index("ui") + 1
-    assert '"ui", "story", "tutorials", "db"' in _src("services/ops/testruns.py")
+    assert '"ui", "story", "demos", "tutorials", "db"' in _src("services/ops/testruns.py")
     assert store.PHASE_NAMES["story"] == "The story" and store.estimate_minutes("detailed", ["story"])[1] >= 45
-    assert '"ui", "story", "tutorials", "db"' in _src("services/web/src/selfTestDriver.js")
+    assert '"ui", "story", "demos", "tutorials", "db"' in _src("services/web/src/selfTestDriver.js")
     assert '["story", "The story",' in _src("services/web/src/TestRuns.jsx")
     assert "story" in _src("eaxcli/commands.py") and "  story   only the story (part of full, D1026" in _src("eaxcli/help.txt")
     run = _src("services/api/eax/testing/run.py")

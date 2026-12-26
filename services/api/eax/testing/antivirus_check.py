@@ -76,7 +76,13 @@ def run(base: str, tokens: dict[str, str], ids: dict[str, str], record: Callable
         record(NAME, "skipped", "this kind of installation has no virus scanning (Lite and the Lab, D1236)", 0)
         return
     switched = False
+    checks_off = _status(base, admin).get("scan_uploads") is False     # the check of uploads set off (D1281)
     try:
+        if checks_off:
+            s, _h, raw = ask(base, "PUT", "/api/v1/admin/settings", admin, {"antivirus_scan_uploads": True}, timeout=60)
+            if s != 200:
+                record(f"{NAME}: the check of uploads on for this check", "failed", f"{s}: {raw.decode('utf-8', 'replace')[:200]}", 0)
+                return
         if not before:
             s, said = switch(base, admin, True)
             if s not in (200, 202):
@@ -114,6 +120,8 @@ def run(base: str, tokens: dict[str, str], ids: dict[str, str], record: Callable
         finally:
             ask(base, "DELETE", f"{base_up}/{made}", member)
     finally:
+        if checks_off:             # back to off, as the admin had it
+            ask(base, "PUT", "/api/v1/admin/settings", admin, {"antivirus_scan_uploads": False}, timeout=60)
         if switched:
             s, said = switch(base, admin, False)
             record(f"{NAME}: switched off again", "passed" if s in (200, 202) else "failed",

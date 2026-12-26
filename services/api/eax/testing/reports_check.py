@@ -44,6 +44,7 @@ from collections.abc import Callable
 from datetime import UTC, datetime
 
 from .. import httpopen
+from . import browser_memory
 from .negative import send as _send_part
 
 
@@ -255,7 +256,7 @@ class Session:
     """One person signed in to Reports in their own browser context."""
 
     def __init__(self, browser, who: str, user: str, pw: str, base: str):
-        self.who, self.base = who, base
+        self.who, self.base, self.browser = who, base, browser
         self.ctx = browser.new_context(ignore_https_errors=True, viewport={"width": 1600, "height": 4000})
         self.user, self.pw = user, pw
         self.pending: set = set()
@@ -350,6 +351,22 @@ class Session:
         self.page = self._new_page()
         self.pending.clear()
 
+    def _fresh_context(self) -> None:
+        """The person's browser context made afresh, still signed in (its cookies carried over): what Chromium kept for
+        every dashboard opened so far is given back. The full test of 26 Dec 2026: the runner grew from 0.9 to 5.8 GB
+        in 17 minutes of dashboards with only the page renewed (D1287)."""
+        try:
+            state = self.ctx.storage_state()
+        except Exception:  # noqa: BLE001 - the context gone: a fresh page in it is all that can be done
+            self._fresh_page()
+            return
+        with contextlib.suppress(Exception):  # noqa: BLE001 - already closed
+            self.ctx.close()
+        self.ctx = self.browser.new_context(ignore_https_errors=True, viewport={"width": 1600, "height": 4000},
+                                            storage_state=state)
+        self.page = self._new_page()
+        self.pending.clear()
+
     def _goto(self, url: str):
         """Opens a page; while the front door answers with the maintenance page (503), waits and opens it again (D1168).
         The time waited is kept in waited_ms; it is not the dashboard's own time."""
@@ -364,7 +381,9 @@ class Session:
         """Opens a dashboard and waits until its charts have answered (quiet for QUIET_MS) or FAIL_MS has passed."""
         self.gen += 1
         self.waited_ms = 0
-        if self.gen > 1 and (self.gen - 1) % PAGE_EVERY == 0:
+        if self.gen > 1 and browser_memory.high():
+            self._fresh_context()          # the runner holds too much: Chromium's memory for this person given back
+        elif self.gen > 1 and (self.gen - 1) % PAGE_EVERY == 0:
             self._fresh_page()
         self.pending.clear()
         self.answers = []
@@ -510,7 +529,10 @@ def run(base: str, tokens: dict[str, str], ids: dict[str, str], record: Record, 
                         f"sees {len(seen)}: {', '.join(str(d.get('dashboard_title')) for d in seen[:5])}" if seen
                         else "no report dashboard (IT Admins see no content, D98)")
                 ours = [d for d in dashboards if d.get("slug") in want] or dashboards
-                viewer_rows: list[dict] = []
+                # what the Report Viewer's charts showed, kept as the models and names only: every chart's rows of every
+                # dashboard were kept to the end and held the runner at 5.8 GB until it ended (26 Dec 2026, D1288)
+                seen_models: set[str] = set()
+                found: set[str] = set()
                 # the Report Viewer's checks across every chart need every dashboard opened as them
                 every_one = any(wanted(n) for n in VIEWER_WIDE)
                 for who, s in (("super-admin", admin), ("report-viewer", viewer)):
@@ -527,7 +549,9 @@ def run(base: str, tokens: dict[str, str], ids: dict[str, str], record: Record, 
                                 errors.append(why)
                             rows += got
                         if who == "report-viewer":
-                            viewer_rows += rows
+                            seen_models |= models_in(rows)
+                            found |= names_in(rows)
+                        s.answers = []                # the charts' answers given back: each was read above
                         outcome, detail = verdict(ms, errors, len(answers))
                         waited = getattr(s, "waited_ms", 0)
                         if waited:
@@ -536,7 +560,6 @@ def run(base: str, tokens: dict[str, str], ids: dict[str, str], record: Record, 
                         rec(f"{d.get('dashboard_title') or d.get('slug')} as {who}", outcome, detail, ms,
                             screenshot=s.shot() if outcome != "passed" else None)
                 if viewer is not None and ours:
-                    seen_models = models_in(viewer_rows)
                     other = sorted(seen_models - allowed) if allowed else []
                     rec("only their own models: the Report Viewer", "failed" if other else "passed",
                         f"shows models they do not have: {', '.join(other[:10])}" if other
@@ -544,7 +567,6 @@ def run(base: str, tokens: dict[str, str], ids: dict[str, str], record: Record, 
                     name = ids.get("model_name", "")
                     rec("the run's own model is in the reports", "passed" if name in seen_models else "failed",
                         f"{name} shown" if name in seen_models else f"{name} in no chart (shown: {', '.join(sorted(seen_models)[:10])})")
-                    found = names_in(viewer_rows)
                     rec("committed content shows", "passed" if committed in found else "failed",
                         f"{committed} shown" if committed in found else f"{committed} in no chart")
                     rec("uncommitted content never shows", "failed" if uncommitted in found else "passed",

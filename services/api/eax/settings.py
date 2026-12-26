@@ -118,6 +118,14 @@ REGISTRY: dict[str, tuple] = {
     # virus scanning (D1236; owner, 18 Dec 2026, 19:53: "this needs to be an admin setting, what to do. By default enable
     # documents to be uploaded"): what happens to an upload while ClamAV is on but not answering (starting, loading its
     # signatures, stopped); a file with a virus is always refused
+    # the check of uploads apart from the ClamAV container (owner, 26 Dec 2026, 10:56: "On the anti virus page give me
+    # seperate control to turn the clam av on and off from GUI", D1281): the container is the service switch
+    # (EAX_SERVICE_ANTIVIRUS); this says whether uploads are sent to it while it runs
+    "antivirus_scan_uploads": ("security", "Virus scan: check uploads", "bool", True, None,
+                               "On (the default): while the ClamAV container is on, every upload is checked before it is "
+                               "kept. Off: uploads are kept unchecked, without the 'Scanned by ClamAV' mark, even while "
+                               "ClamAV runs. The container itself is switched on System Admin › Settings › Antivirus or "
+                               "System admin › Services."),
     "antivirus_unavailable": ("security", "Virus scan: while ClamAV is not answering", "choice", "keep", ["keep", "refuse"],
                               "keep (the default): uploads go on and the files are kept unchecked, without the 'Scanned by "
                               "ClamAV' mark, until ClamAV answers again. refuse: uploads are refused until it answers. A file "

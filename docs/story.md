@@ -117,7 +117,7 @@ The people are the run's own test accounts: the admin (`super-admin`), the model
 1. **The project lead**: Northwind's own architecture practice: the project lead chooses Establish or evolve the EA capability (`#/projects/new`)
 2. **The project lead**: The EA practice to be: a new model from the EA capability model template
 3. **The project lead**: The kind of project suggests twelve key questions: what the capability supports, its parts, the type of team, how success is measured
-4. **The project lead**: Named, reviewed and made
+4. **The project lead**: Reviewed and made
 5. **The project lead**: Its home warns: twelve questions this kind of project should settle, and nothing is blocked (`#/projects/{id}`)
 6. **The project lead**: The type of team is answered: strategy-centric, reporting to the strategy office (`#/projects/{id}/questions`)
 7. **The project lead**: The CIO agreed in the steering meeting: the project lead records the acceptance

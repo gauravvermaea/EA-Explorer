@@ -33,6 +33,7 @@ const SUITES = [
   ["api-scenario", "API scenarios", "each screen's and workflow's calls in order, without a browser: positive and negative, each making and removing its own data, the data read back and checked, each refusal's words checked (D1019, docs/api-scenarios.md)"],
   ["ui", "Browser", "the main journeys through the screens"],
   ["story", "The story", "one connected story through the screens: the admin, model admin, project lead, architect, approver and stakeholder taking turns, a picture a scene (the Story tab; D1026)"],
+  ["demos", "Demos", "every demo of the videos played scene by scene as it is filmed, nothing filmed or spoken: each screen opened, its tabs followed and looked at; watch it live (D1286)"],
   ["tutorials", "Tutorials", "every tutorial's files downloaded from the tutorials repository, every lesson's loads done in models of the run's own, every answer file read (the Tutorials tab, where it can also be filmed; D1131, D1133)"],
   ["db", "Database", "read-only checks of the database"],
   ["jobs", "Jobs", "the job queue: the runner takes jobs, the alert checks run, nothing stuck or left by a stopped runner, every scheduled job has its lock, and Cancel, Move and Kill work (on probe jobs, rolled back) (R5.46)"],

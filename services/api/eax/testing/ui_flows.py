@@ -2314,9 +2314,14 @@ BATCH_5_JOURNEYS: list[dict] = [
          *_wizard_on("delete", "self_test_{sid} split {role}"),
          {"fill": "Type the model's name", "value": "self_test_{sid} split {role}", "within": DIALOG},
          {"click": "Delete the model", "within": DIALOG},
+         # a delete saves a package of the model first, then closes its dialog and refreshes every screen
+         # (ModelOps.jsx DeleteDialog: refreshAll): waited for, so that refresh does not land on the next delete's
+         # dialog after its name is typed (the full test of 26 Dec 2026, step 46: "Delete the model" is disabled; D1284)
+         {"expect_not": "Type the model's name", "timeout": 300000},
          *_wizard_on("delete", _COPY),
          {"fill": "Type the model's name", "value": _COPY, "within": DIALOG},
          {"click": "Delete the model", "within": DIALOG},
+         {"expect_not": "Type the model's name", "timeout": 300000},
          {"open": "#/model-admin/list", "expect": "Model admin"},
          {"fill": "Search name, description, owner, industry", "value": _COPY},
          {"expect_not": _COPY, "timeout": 120000},
@@ -2758,10 +2763,13 @@ EA_CAPABILITY_JOURNEYS: list[dict] = [
          # the wizard lets no one past a step still missing something (Projects.jsx blockedAt): Basics before Key questions
          *_basics(_EACAP),
          _to_step("Key questions"),
-         {"expect": "Which work will the EA capability support: strategy, portfolio, projects or solutions"},
-         {"expect": "How will the EA team be organised: function-centric, strategy-centric or IT-centric?"},
-         {"expect": "Which parts of the EA capability are in place today"},
-         {"expect": "How will success be measured?"},
+         # the step shows each question in its own box to edit (KeyQuestions.jsx KeyQuestionsStep: <input value>), not as
+         # text: found by the box's value (the full test of 26 Dec 2026, step 12: never found as text; D1284)
+         *[{"expect_sel": f'input[aria-label^="Question "][value^="{q}"]', "timeout": 30000} for q in (
+             "Which work will the EA capability support: strategy, portfolio, projects or solutions",
+             "How will the EA team be organised: function-centric, strategy-centric or IT-centric?",
+             "Which parts of the EA capability are in place today",
+             "How will success be measured?")],
          {"expect": "suggested"},
          *_create(_EACAP),
          {"expect": "12 of 12 key questions suggested for this kind of project", "timeout": 60000},

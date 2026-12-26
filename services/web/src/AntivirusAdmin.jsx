@@ -1,4 +1,5 @@
-// System Admin › Settings › Antivirus (D1242; owner, 18 Dec 2026, 22:08: "antivurus need its own tab"): virus scanning of
+// System Admin › Settings › Antivirus (D1242; two controls since D1281: the ClamAV container on or off, and whether uploads
+// are checked while it runs; owner, 18 Dec 2026, 22:08: "antivurus need its own tab"): virus scanning of
 // every upload with ClamAV (D1236) on or off, whether ClamAV answers and its version, what happens to an upload while it
 // does not answer (the setting antivirus_unavailable, keep by default), how many files were scanned, kept unchecked and
 // refused, and the newest viruses found. Only a Super Admin changes the switch and the setting; IT Admins see them. The
@@ -20,26 +21,41 @@ export default function AntivirusAdmin() {
   }, []);
   if (!d) return msg ? <p className="status bad">{msg}</p> : <p className="quiet">Loading...</p>;
   if (!d.used) return <p className="quiet">This kind of installation has no virus scanning: your computer's own antivirus checks files.</p>;
+  // the ClamAV container (the service switch, as System admin › Services and .\eax service antivirus on|off)
   const turn = async (on) => {
     setBusy(true);
     setMsg(on ? "Starting ClamAV..." : "Stopping ClamAV...");
     try {
       await apiFetch("/api/v1/admin/services/antivirus", { method: "PUT", body: JSON.stringify({ on }) });
-      setMsg(on ? "On. ClamAV downloads its virus list in the background (a few minutes the first time); uploads keep working meanwhile."
-        : "Off. Uploaded files are no longer checked for viruses.");
+      setMsg(on ? "ClamAV started. It downloads its virus list in the background (a few minutes the first time); uploads keep working meanwhile."
+        : "ClamAV stopped: its memory (about 1 to 1.5 GB) is free. Uploaded files are not checked while it is off.");
       await load();
     } catch (e) { setMsg(e.message); }
     setBusy(false);
   };
+  // the check of uploads, apart from the container (the setting antivirus_scan_uploads, D1281)
+  const setChecks = async (v) => {
+    try {
+      const out = await apiFetch("/api/v1/admin/settings", { method: "PUT", body: JSON.stringify({ antivirus_scan_uploads: v }) });
+      setMsg(out.note || (v ? "Uploads are checked while ClamAV runs." : "Uploads are no longer checked; ClamAV keeps running until you stop it."));
+      await load();
+    } catch (e) { setMsg(e.message); }
+  };
+  const container = d.container_on ?? d.on;
+  const checks = d.scan_uploads ?? true;
   const setWhenDown = async (v) => {
     try {
       const out = await apiFetch("/api/v1/admin/settings", { method: "PUT", body: JSON.stringify({ antivirus_unavailable: v }) });
       setMsg(out.note || "Saved."); await load();
     } catch (e) { setMsg(e.message); }
   };
-  const state = !d.on ? ["off", "Off: uploaded files are not checked"]
-    : d.answering ? ["running", `On: ClamAV is answering (${d.engine})`]
-    : ["busy", "On: ClamAV is not answering yet (starting, or loading its virus list)"];
+  const state = !container ? ["off", "Off: the ClamAV container is stopped"]
+    : d.answering ? ["running", `Running: ClamAV is answering (${d.engine})`]
+    : ["busy", "Starting: ClamAV is not answering yet (starting, or loading its virus list)"];
+  const checking = !checks ? ["off", "Off: uploaded files are not checked"]
+    : !container ? ["off", "On, but nothing is checked while the ClamAV container is off"]
+    : d.answering ? ["running", "On: every upload is checked before it is kept"]
+    : ["busy", "On: waiting for ClamAV to answer"];
   return (
     <div className="antivirus-admin">
       <h2>Antivirus: check uploaded files for viruses (ClamAV)</h2>
@@ -47,10 +63,17 @@ export default function AntivirusAdmin() {
         a model's imports, the service desk's attachments and backups uploaded to be restored. A file with a virus is refused with the
         virus's name and written to the audit trail; a clean file is marked "Scanned by ClamAV" on the file screens. ClamAV keeps its
         virus list up to date by itself and uses about 1 to 1.5 GB of memory, so it is off on a laptop unless you switch it on.</p>
-      <label className="switch-label">
-        <input type="checkbox" checked={!!d.on} disabled={!mine || busy} onChange={(e) => turn(e.target.checked)} />
-        {" "}Check uploads for viruses (ClamAV): <b>{d.on ? "on" : "off"}</b></label>
+      <h3>The ClamAV container</h3>
+      <label className="switch-label av-container">
+        <input type="checkbox" checked={!!container} disabled={!mine || busy} onChange={(e) => turn(e.target.checked)} />
+        {" "}ClamAV container: <b>{container ? "on" : "off"}</b></label>
       <p><span className={`svc-state ${state[0]}`}>{state[1]}</span></p>
+
+      <h3>Checking uploads</h3>
+      <label className="switch-label av-checks">
+        <input type="checkbox" checked={!!checks} disabled={!mine || busy} onChange={(e) => setChecks(e.target.checked)} />
+        {" "}Check uploads for viruses: <b>{checks ? "on" : "off"}</b></label>
+      <p><span className={`svc-state ${checking[0]}`}>{checking[1]}</span></p>
       {d.warning && <p className="small status warn">⚠ {d.warning}</p>}
       {!mine && <p className="small quiet">Only a Super Admin changes these.</p>}
 
