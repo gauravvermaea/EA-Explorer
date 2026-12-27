@@ -76,6 +76,17 @@ def scene(page, A, target: str, do: str, before: list[str] | None) -> list[str]:
     return out + A.screen_problems(page)
 
 
+# what a screen shows because of how the run is signed in or what is outside it, never because the demo is wrong: kept as
+# a note on the demo, not a problem (the full test of 27 Dec 2026; D1289). The run signs in with its own token, and
+# Machine access is managed only by a person signed in (D530); GitHub refuses calls without a sign-in past its limit.
+EXPECTED = ("Credentials are managed by a person signed in, not with a credential",
+            "GitHub refused: its limit on calls without a sign-in is reached")
+
+
+def expected(problem: str) -> bool:
+    return any(e in problem for e in EXPECTED)
+
+
 def play(v: dict, page, MD, url: str, ids: dict[str, str], tick: Callable[[str], None],
          touch: Callable[[], None]) -> tuple[list[str], bytes | None]:
     """Every scene of one demo: its problems ("scene n (screen): what") and a picture of the first scene that had one."""
@@ -194,13 +205,17 @@ def run(ids: dict[str, str], ticket: str, folder: Path, record: Callable[..., No
                 problems, picture = play(v, page, MD, url, samples, tick, touch)
                 counts["scenes"] += shown
                 ms = int((time.time() - t0) * 1000)
+                notes = [p for p in problems if expected(p)]
+                problems = [p for p in problems if not expected(p)]
+                note = (f"; {len(notes)} screen(s) showed what the run's own sign-in or GitHub's limit allows: "
+                        + "; ".join(notes)) if notes else ""
                 if problems:
                     counts["failed"] += 1
-                    record(name, "failed", f"{len(problems)} problem(s): " + "; ".join(problems), ms, screenshot=picture,
+                    record(name, "failed", f"{len(problems)} problem(s): " + "; ".join(problems) + note, ms, screenshot=picture,
                            browser=version)
                 else:
                     counts["passed"] += 1
-                    record(name, "passed", f"{shown} screens looked at, {len(v['scenes']) - shown} cards", ms,
+                    record(name, "passed", f"{shown} screens looked at, {len(v['scenes']) - shown} cards" + note, ms,
                            browser=version)
         finally:
             close(ctx, caster)

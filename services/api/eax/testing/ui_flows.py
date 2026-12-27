@@ -3497,8 +3497,10 @@ def step(page, s: dict, open_route: Callable[..., None], state: dict | None = No
                 opts = el.locator("option").all_inner_texts()
                 if s["option"] == "*":                 # any real choice: the first that is not "(not set)"
                     pick = next((o for o in opts if o.strip() and not o.strip().startswith(("(", "Choose"))), None)
-                else:
-                    pick = next((o for o in opts if o.strip().lower().startswith(s["option"].lower())), None)
+                else:                                  # the option named exactly first, then one it begins: a model
+                    want = s["option"].strip().lower()  # "... copy super-admin" is not "... copy super-admin metamodel"
+                    pick = next((o for o in opts if o.strip().lower() == want), None) or \
+                        next((o for o in opts if o.strip().lower().startswith(want)), None)   # (D1289)
             if pick is not None or time.time() > end:
                 break
             page.wait_for_timeout(300)

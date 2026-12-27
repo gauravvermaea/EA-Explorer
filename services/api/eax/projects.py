@@ -414,7 +414,7 @@ def detail(conn, project: Any, user) -> dict:
     out["class_templates"] = class_templates(conn, p)
     out["documents"] = documents(conn, p)
     from . import antivirus
-    out["virus_scan"] = {"on": antivirus.on()}         # the documents' screens say when uploads are not checked (D1236)
+    out["virus_scan"] = {"on": antivirus.on(), "chosen": not antivirus.on()}   # off is always someone's choice (D1292)         # the documents' screens say when uploads are not checked (D1236)
     out["hidden_documents"] = _one(conn, """SELECT count(*) FILTER (WHERE archived_at IS NOT NULL AND deleted_at IS NULL) AS archived,
                                                   count(*) FILTER (WHERE deleted_at IS NOT NULL) AS deleted
                                              FROM proj.documents WHERE project_id = :p AND origin <> 'other'""", p=p["id"])

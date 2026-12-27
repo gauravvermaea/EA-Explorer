@@ -9,8 +9,10 @@ export function ScannedMark({ by, at }) {
     aria-label="Scanned by ClamAV">🛡 Scanned by ClamAV</span>;
 }
 
+// switched off by someone (the ClamAV container or the check of uploads): no banner (owner, 27 Dec 2026, 06:42: "if clamav
+// has stopped because the user has stopped it, please do not show the red banner"; D1292)
 export function VirusScanOff({ scan }) {
-  if (!scan || scan.on) return null;
+  if (!scan || scan.on || scan.chosen) return null;
   return <p className="small status warn virus-scan-off">⚠ Virus scanning is switched off: uploaded files are not checked for
     viruses. An IT Admin switches it on under System Admin › Settings › Antivirus.</p>;
 }

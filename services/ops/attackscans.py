@@ -184,12 +184,18 @@ def versions(folder: str, say, run=_run) -> dict:
     return got
 
 
+def _zap_memory() -> list[str]:
+    """Java's ceiling for ZAP, as the full test's own ZAP scans (testruns.zap_memory, D1290)."""
+    size = os.environ.get("EAX_TEST_ZAP_MEMORY", "2g").strip().lower()
+    return ["-z", f"-Xmx{size}"] if re.fullmatch(r"[1-9][0-9]{0,5}[mg]", size) else []
+
+
 def zap_full(hostdir: str, front: str, say, run=_run) -> None:
     """OWASP ZAP full scan of the front door: the spider, then every active rule, as someone not signed in."""
     say("attack: OWASP ZAP full scan of the front door (spider and active rules; up to an hour)")
     code, out = run(tag(["docker", "run", "--rm", *(["--network", front] if front else []), "-v", f"{hostdir}:/zap/wrk:rw",
                          "-t", IMAGES["zap"], "zap-full-scan.py", "-t", "https://proxy/", "-J", "zap-full.json", "-I",
-                         "-m", "10", "-T", "60"], os.path.basename(hostdir), "zap")[0])
+                         "-m", "10", "-T", "60", *_zap_memory()], os.path.basename(hostdir), "zap")[0])
     if code not in (0, 1, 2, 3):
         say(f"attack: ZAP did not finish ({code}): {out.strip()[-300:]}")
 

@@ -74,7 +74,7 @@ export default function AntivirusAdmin() {
         <input type="checkbox" checked={!!checks} disabled={!mine || busy} onChange={(e) => setChecks(e.target.checked)} />
         {" "}Check uploads for viruses: <b>{checks ? "on" : "off"}</b></label>
       <p><span className={`svc-state ${checking[0]}`}>{checking[1]}</span></p>
-      {d.warning && <p className="small status warn">⚠ {d.warning}</p>}
+      {d.warning && !d.chosen && <p className="small status warn">⚠ {d.warning}</p>}
       {!mine && <p className="small quiet">Only a Super Admin changes these.</p>}
 
       <h3>While ClamAV is not answering</h3>

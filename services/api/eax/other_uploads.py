@@ -84,7 +84,7 @@ def listing(conn, project: Any, user) -> dict:
         r["type"] = _type_of(r["file_name"])
         r["may_change"] = _may_change(r, roles, user)
     return {"uploads": rows, "may_upload": p.get("status") not in READ_ONLY, "max_bytes": MAX_BYTES, "max_files": MAX_FILES,
-            "virus_scan": {"on": antivirus.on()}}     # the screen says when uploads are not checked (D1236)
+            "virus_scan": {"on": antivirus.on(), "chosen": not antivirus.on()}}     # the screen says when uploads are not checked (D1236)
 
 
 def upload(conn, project: Any, user, files: list[tuple[str, bytes]], title: str = "", description: str = "") -> dict:

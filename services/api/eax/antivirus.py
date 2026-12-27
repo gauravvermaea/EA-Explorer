@@ -110,12 +110,16 @@ def engine(connect=socket.create_connection) -> str:
 def status(connect=socket.create_connection) -> dict:
     """For the screens and the health page: on, answering, its version."""
     if not container_on():
-        return {"on": False, "container_on": False, "scan_uploads": scan_uploads(), "answering": False, "engine": "",
+        # chosen: switched off by someone, so no red banner says so (owner, 27 Dec 2026, 06:42: "if clamav has stopped
+        # because the user has stopped it, please do not show the red banner"; D1292)
+        return {"on": False, "chosen": True, "container_on": False, "scan_uploads": scan_uploads(), "answering": False,
+                "engine": "",
                 "warning": "Virus scanning is switched off: uploaded files are not checked for viruses (System Admin › "
                            "Settings › Antivirus)."}
     got = engine(connect)
     if not scan_uploads():         # ClamAV runs, uploads are not sent to it (D1281)
-        return {"on": False, "container_on": True, "scan_uploads": False, "answering": bool(got), "engine": got,
+        return {"on": False, "chosen": True, "container_on": True, "scan_uploads": False, "answering": bool(got),
+                "engine": got,
                 "warning": "Checking uploads for viruses is switched off: uploaded files are not checked, though ClamAV "
                            "runs (System Admin › Settings › Antivirus)."}
     down = ("uploads are refused until it does" if when_down() == "refuse" else

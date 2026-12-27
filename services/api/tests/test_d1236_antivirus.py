@@ -175,7 +175,7 @@ def test_the_mark_comes_from_the_newest_scan_of_the_newest_file():
     eax = REPO / "services/api/eax"
     assert "antivirus.mark_columns()" in (eax / "projects.py").read_text(encoding="utf-8")
     other = (eax / "other_uploads.py").read_text(encoding="utf-8")
-    assert "antivirus.mark_columns()" in other and '"virus_scan": {"on": antivirus.on()}' in other
+    assert "antivirus.mark_columns()" in other and '"virus_scan": {"on": antivirus.on(), "chosen": not antivirus.on()}' in other
     mig = (REPO / "services/api/migrations/sql/0149_virus_scans.sql").read_text(encoding="utf-8")
     assert "CREATE TABLE IF NOT EXISTS core.file_scans" in mig and "'not scanned'" in mig
     assert 'down_revision = "0148_release_19_5_0"' in (REPO / "services/api/migrations/versions/0149_virus_scans.py").read_text()

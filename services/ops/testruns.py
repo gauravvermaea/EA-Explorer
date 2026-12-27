@@ -48,6 +48,17 @@ QUICK_MINUTES = 15
 LIMIT_MARGIN = 75                               # seconds before the limit the stop is asked: the runner is removed a minute later
 ALIASES = {"backup-restore": "restore"}   # R5.6-B1: eax runs it itself (eaxcli/backup_restore.py); a run leaves it out
 ZAP_IMAGE = os.environ.get("EAX_IMAGE_ZAP", "ghcr.io/zaproxy/zaproxy:2.16.1")     # R5.17: 2.15.0 was out of date
+# ZAP's Java given a ceiling (owner, 27 Dec 2026, 06:34: "Yes add ZAP cealing"; D1290): left to itself zap.sh gives Java a
+# quarter of the machine's memory, and the full test of 27 Dec rose by 4.5 GB in the signed-in scan and 6 GB in the full
+# scan (the peak, 12.9 GB). "-z" hands it to zap.sh, which takes an argument starting with -Xmx as Java's (zap.sh 2.16:
+# after its own sizing, so it wins); Java then collects its garbage sooner, nothing is stopped. EAX_TEST_ZAP_MEMORY: 1g, 3g
+ZAP_MEMORY = os.environ.get("EAX_TEST_ZAP_MEMORY", "2g")
+
+
+def zap_memory() -> list[str]:
+    """The packaged scans' -z option that sets Java's ceiling: -Xmx<EAX_TEST_ZAP_MEMORY> (a number and m or g only)."""
+    size = ZAP_MEMORY.strip().lower()
+    return ["-z", f"-Xmx{size}"] if re.fullmatch(r"[1-9][0-9]{0,5}[mg]", size) else []
 TRIVY_IMAGE = os.environ.get("EAX_IMAGE_TRIVY", "aquasec/trivy:0.60.0")
 K6_IMAGE = os.environ.get("EAX_IMAGE_K6", "grafana/k6:0.54.0")                  # the load test (R5.18, D695)
 WORK = "/eax-work"
@@ -550,7 +561,7 @@ def _zap(hostdir: str, front: str, say) -> None:
     try:
         code, out = _attackscans().run_tagged(["docker", "run", "--rm", *(["--network", front] if front else []), "-v",
                                                f"{hostdir}:/zap/wrk:rw", "-t", ZAP_IMAGE, "zap-baseline.py", "-t",
-                                               "https://proxy/", "-J", "zap.json", "-I"], os.path.basename(hostdir),
+                                               "https://proxy/", "-J", "zap.json", "-I", *zap_memory()], os.path.basename(hostdir),
                                               "zap-baseline", 3600)
         if code in (124, 127):
             say(f"ZAP did not run: {out.strip()[-300:]}")
@@ -584,7 +595,7 @@ def _zap_api(folder: str, hostdir: str, front: str, say) -> None:
             ["docker", "run", "--rm", *(["--network", front] if front else []), "-v", f"{hostdir}:/zap/wrk:rw",
              "-e", "ZAP_AUTH_HEADER=Authorization", "-e", "ZAP_AUTH_HEADER_VALUE",   # the value from env: not on the command line
              "-t", ZAP_IMAGE, "zap-api-scan.py", "-t", "/zap/wrk/zap-openapi.json", "-f", "openapi", "-O", "https://proxy",
-             "-J", "zap-api.json", "-I", "-T", "30"], folder, "zap-api", 3600, env)
+             "-J", "zap-api.json", "-I", "-T", "30", *zap_memory()], folder, "zap-api", 3600, env)
         if code in (124, 127):
             say(f"ZAP signed-in scan did not run: {out.strip()[-300:]}")
     except OSError as exc:

@@ -438,6 +438,26 @@ class Session:
         except Exception:  # noqa: BLE001
             return None
 
+    def keep(self) -> dict | None:
+        """This person's sign-in (cookies and storage), to carry to a new Chromium (D1291); None: nothing to keep."""
+        try:
+            return self.ctx.storage_state()
+        except Exception:  # noqa: BLE001 - the context is gone: the person signs in again
+            return None
+
+    def rebind(self, browser, state: dict | None) -> None:
+        """This person's session in a new Chromium, still signed in (their cookies carried over), on Reports' list of
+        dashboards so its own API calls (same origin) work at once. Without the cookies: signed in again."""
+        self.browser = browser
+        self.ctx = browser.new_context(ignore_https_errors=True, viewport={"width": 1600, "height": 4000},
+                                       **({"storage_state": state} if state else {}))
+        self.page = self._new_page()
+        self.pending.clear()
+        if state:
+            self._goto(f"{self.base}/dashboard/list/")
+        else:
+            self.sign_in()
+
     def close(self) -> None:
         """Closes the browser session."""
         with contextlib.suppress(Exception):  # noqa: BLE001
@@ -502,7 +522,11 @@ def run(base: str, tokens: dict[str, str], ids: dict[str, str], record: Record, 
         proxy = os.environ.get("EAX_TEST_PROXY_HOST", "proxy")
         try:
             with playwright() as pw:
-                browser = pw.chromium.launch(args=[f"--host-resolver-rules=MAP {host} {proxy}, MAP *.{host} {proxy}", "--disable-dev-shm-usage"])
+                def launch(p):
+                    return p.chromium.launch(args=[f"--host-resolver-rules=MAP {host} {proxy}, MAP *.{host} {proxy}",
+                                                   "--disable-dev-shm-usage"])
+                browser = launch(pw)
+                opened, every = 0, restart_every()
                 sessions: dict[str, Session] = {}
                 for who in PEOPLE:
                     t1 = time.time()
@@ -541,7 +565,12 @@ def run(base: str, tokens: dict[str, str], ids: dict[str, str], record: Record, 
                     for d in ours:
                         if not (who == "report-viewer" and every_one) and not wanted(f"{d.get('dashboard_title') or d.get('slug')} as {who}"):
                             continue
+                        if every and opened and opened % every == 0:
+                            browser = restart_chromium(pw, browser, sessions, launch, log)
+                        opened += 1
                         ms, answers = s.open(d)
+                        if any(_superset_hiccup(st, body) for st, body in answers):
+                            ms, answers = s.open(d)   # once more: Superset's own error, gone on a second ask (D1289)
                         errors, rows = [], []
                         for status, body in answers:
                             ok, why, got = chart_answer(status, body)
@@ -591,6 +620,44 @@ def run(base: str, tokens: dict[str, str], ids: dict[str, str], record: Record, 
 
     _checks()
     return counts                     # the counts the checks filled in
+
+
+# Chromium itself started again every RESTART_EVERY dashboards opened (owner, 27 Dec 2026, 06:41: "I had assumed you are
+# restarting chromium, if you are not please do it every 10 reports"; D1291): the full test of 27 Dec held the runner at
+# 5.5 GB for 45 minutes of dashboards with only a page or a context made afresh. Every person stays signed in (their
+# cookies carried over). EAX_TEST_REPORTS_RESTART_EVERY changes it (0: never).
+RESTART_EVERY = 10
+
+
+def restart_every() -> int:
+    try:
+        return max(0, int(os.environ.get("EAX_TEST_REPORTS_RESTART_EVERY") or RESTART_EVERY))
+    except ValueError:
+        return RESTART_EVERY
+
+
+def restart_chromium(pw, browser, sessions: dict, launch, log: Callable[[str], None]):
+    """Every person's sign-in kept, their sessions and Chromium closed, Chromium started again and each person's session
+    made in it, signed in; the new browser. The runner's memory before and after goes in the log."""
+    before = browser_memory.used_mb()
+    states = {who: s.keep() for who, s in sessions.items()}
+    for s in sessions.values():
+        s.close()
+    with contextlib.suppress(Exception):  # noqa: BLE001 - already gone: a new one is started all the same
+        browser.close()
+    browser = launch(pw)
+    for who, s in sessions.items():
+        s.rebind(browser, states.get(who))
+    after = browser_memory.used_mb()
+    shown = [f"{round(x)} MB" if x is not None else "not known" for x in (before, after)]
+    log(f"reports: Chromium started again (the runner: {shown[0]} before, {shown[1]} after)")
+    return browser
+
+
+def _superset_hiccup(status: int, body: str) -> bool:
+    """Superset's own passing error, not the report's (the full test of 27 Dec 2026, GR-04: "HTTP 500 ... threads can only
+    be started once"): a chart asked again then answers."""
+    return status >= 500 and "threads can only be started once" in (body or "")
 
 
 def _from_screens(base: str, tokens: dict[str, str], model: str, viewer: Session, want: set[str], rec, send) -> None:

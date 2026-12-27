@@ -670,6 +670,12 @@ PARTS: list[dict] = [
           look("#/projects/{$eacap}/questions", "How will the EA team be organised"),
           {"click": "✎ Answer it", "within": EA_TEAM},
           {"type": "Northwind {sid}: strategy-centric, reporting to the strategy office", "into": ".kq-answer-form .rich-edit", "then": ""},
+          # an answer points to a document, a link or a view (KeyQuestions.jsx: "Answer it" waits for one); this question
+          # has no view and the project's documents are still being made, so a link: the steering meeting's minutes
+          # (the full test of 27 Dec 2026: "Answer it" is disabled; D1289)
+          {"click": "+ a link", "within": ".kq-answer-form"},
+          {"fill": "Link 1", "value": "#/projects/{$eacap}", "within": ".kq-answer-form"},
+          {"fill": "Link 1: what it is", "value": "the steering meeting's minutes", "within": ".kq-answer-form"},
           {"click": "Answer it", "exact": True, "within": ".kq-answer-form"}),
         S(LEAD, "The CIO agreed in the steering meeting: the project lead records the acceptance",
           {"click": "Record the stakeholder's decision…", "within": EA_TEAM},
