@@ -175,6 +175,17 @@ def full_step(title: str, run) -> tuple[str, bool, str]:
 KEEP_STOPPED = "EAX_KEEP_STOPPED"     # release_test.KEEP_STOPPED: those tests leave this installation stopped (D1234)
 
 
+def docker_abilities() -> None:
+    """Before a full test, or a clean restart for one, starts (D1296; owner, 27 Dec 2026, 10:55: "Before anything starts
+    ensure you have permissions to run the docker commands"): Docker asked whether this user may use it; Failure with
+    what to do when not."""
+    from . import docker_room
+    try:
+        docker_room.require(say=say)
+    except RuntimeError as exc:
+        raise Failure(str(exc)) from exc
+
+
 def room_once(before: str, make=None, clock=time.time) -> tuple[str, bool, str]:
     """Room made before each of the release, upgrade, release pack and lifecycle tests (D1296; owner, 27 Dec 2026, 10:46:
     "would it make sense to restart docker before every upgrade test, update tests etc?"): every container of this
@@ -342,6 +353,8 @@ def clean(command: str, rest: list[str], wait_all: bool) -> int:
             steps.insert(0, ["down"])
         else:
             say(f"No {ENV_REL} yet: nothing running to bring down; going straight to clean-run.", "yellow")
+    if full_test:                              # first of all: may this user use Docker? (D1296)
+        docker_abilities()
     os.environ["EAX_BUILD_PULL"] = "1"         # the last step builds on fresh base images (R3.12, D673)
     watch: list = []
     try:
@@ -906,6 +919,8 @@ def dispatch(command: str, rest: list[str], wait_all: bool) -> None:
             began = time.time()                       # each step's files made since then go on the summary page (D825)
             if last:                                  # SonarQube left behind by a run cut off before: removed (D1011)
                 import atexit
+
+                docker_abilities()                     # first of all: may this user use Docker? (D1296)
 
                 from . import sonar as _sonar
                 _sonar.after_tests()

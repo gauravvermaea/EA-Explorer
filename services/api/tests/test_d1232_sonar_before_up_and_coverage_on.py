@@ -31,6 +31,7 @@ def test_clean_scans_after_init_and_before_up(monkeypatch):
     m = _main()
     ran = []
     monkeypatch.setattr(m, "run_self", lambda step: ran.append(step) or 0)
+    monkeypatch.setattr(m, "docker_abilities", lambda: None)     # D1296: no Docker here
     monkeypatch.setattr(m, "say", lambda *a, **k: None)
     monkeypatch.setattr(m.stack, "wait_all", lambda minutes: ran.append(["wait", minutes]))
     monkeypatch.setattr(m.stack, "coverage_switch", lambda on: ran.append(["coverage-on", on]))
@@ -49,6 +50,7 @@ def test_clean_restart_alone_only_runs_the_product(monkeypatch):
     m = _main()
     ran = []
     monkeypatch.setattr(m, "run_self", lambda step: ran.append(step) or 0)
+    monkeypatch.setattr(m, "docker_abilities", lambda: None)     # D1296: no Docker here
     monkeypatch.setattr(m, "say", lambda *a, **k: None)
     monkeypatch.setattr(m, "ENV_FILE", Path("/nonexistent/eaxexplorer.env"))
     assert m.clean("clean-restart", [], False) == 0
@@ -59,6 +61,7 @@ def test_no_sonar_and_no_coverage_in_the_clean_restart_full_test(monkeypatch):
     m = _main()
     ran = []
     monkeypatch.setattr(m, "run_self", lambda step: ran.append(step) or 0)
+    monkeypatch.setattr(m, "docker_abilities", lambda: None)     # D1296: no Docker here
     monkeypatch.setattr(m, "say", lambda *a, **k: None)
     monkeypatch.setattr(m.stack, "wait_all", lambda minutes: None)
     monkeypatch.setattr(m.stack, "coverage_switch", lambda on: ran.append(["coverage-on", on]))

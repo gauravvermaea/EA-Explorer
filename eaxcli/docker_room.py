@@ -15,7 +15,13 @@ Before each of the release, upgrade, release pack and lifecycle tests (D1234: th
   2. docker desktop restart, then waited for until docker info answers (up to 10 minutes; owner, 10:49: "docker can
      take 3-5 min"). Where Docker has no desktop command (Docker Engine on its own, as on a Linux server) nothing is
      restarted: there the containers' memory goes back when they are removed.
-EAX_TEST_DOCKER_RESTART=off leaves Docker as it is (the containers are still removed). Never asks anything."""
+EAX_TEST_DOCKER_RESTART=off leaves Docker as it is (the containers are still removed). Never asks anything.
+
+And first of all, before a full test or a clean restart for one starts (owner, 10:55: "Before anything starts ensure you
+have permissions to run the docker commands. This will be useful on linux. So first test should be do you have docker
+abilities"): abilities() asks Docker whether this user may use it (docker version, docker ps, docker compose version)
+and whether docker desktop is there to restart; a missing ability stops everything at once with what to do, rather
+than hours later."""
 
 from __future__ import annotations
 
@@ -62,6 +68,53 @@ def restart(run=_run, wait=wait_for) -> tuple[bool, str]:
     if wait(run):
         return True, "Docker Desktop restarted (docker desktop restart)" + ("" if code == 0 else f", though it said: {out[-200:]}")
     return False, f"docker desktop restart: {out[-200:] or code}; Docker did not answer within {WAIT // 60} minutes"
+
+
+DENIED = ("permission denied", "access is denied", "got permission denied")
+NO_ENGINE = ("cannot connect to the docker daemon", "failed to connect to the docker api", "is the docker daemon running", "error during connect",
+             "the system cannot find the file specified", "docker_engine")
+
+
+def abilities(run=_run) -> tuple[bool, list[tuple[str, bool | None, str]]]:
+    """Whether this user can use Docker here, each ability with what to do when it is missing; (all needed ones there,
+    [(ability, True/False, or None when only good to know, detail)])."""
+    out: list[tuple[str, bool | None, str]] = []
+    code, said = run(["docker", "version", "--format", "{{.Server.Version}}"], 60)
+    low = said.lower()
+    if code == 0 and said.strip():
+        out.append(("Docker answers this user (docker version)", True, f"Docker {said.strip().splitlines()[-1]}"))
+    elif any(w in low for w in DENIED):
+        out.append(("Docker answers this user (docker version)", False,
+                    "permission denied: this user may not use Docker. On Linux: sudo usermod -aG docker $USER, then sign "
+                    "out and in again (or run as a user in the docker group); on Windows or Mac: a user of Docker Desktop"))
+    elif code == 127 or "not found" in low or "not recognized" in low:
+        out.append(("Docker answers this user (docker version)", False, "the docker command is not installed here"))
+    else:
+        out.append(("Docker answers this user (docker version)", False,
+                    "Docker is not running" + (" (start Docker Desktop, or: sudo systemctl start docker)"
+                                               if any(w in low for w in NO_ENGINE) else "") + f": {said[-200:]}"))
+    if out[0][1]:
+        code, said = run(["docker", "ps", "-q"], 60)
+        out.append(("containers can be listed (docker ps)", code == 0, "" if code == 0 else said[-200:]))
+    code, said = run(["docker", "compose", "version"], 60)
+    out.append(("Docker Compose is there (docker compose version)", code == 0 and bool(said.strip()),
+                said.strip()[-80:] if code == 0 else "docker compose is missing: install the Docker Compose plugin"))
+    code, said = run(["docker", "desktop", "version"], 60)
+    out.append(("Docker Desktop can be restarted before the tests that stop EA Explorer (docker desktop)",
+                None if code != 0 else True,
+                "yes" if code == 0 else "no docker desktop command (Docker Engine on its own): not needed, nothing restarted"))
+    return all(ok is not False for _n, ok, _d in out), out
+
+
+def require(say=print, run=_run) -> None:
+    """abilities(), said; a missing one ends everything at once (RuntimeError with what to do)."""
+    ok, found = abilities(run)
+    say("Docker abilities (D1296):")
+    for name, good, detail in found:
+        say(f"  {'ok  ' if good else 'note' if good is None else 'FAIL'} {name}{': ' + detail if detail else ''}")
+    if not ok:
+        missing = "; ".join(f"{n}: {d}" for n, g, d in found if g is False)
+        raise RuntimeError(f"This user cannot use Docker as EA Explorer needs, so nothing was started: {missing}")
 
 
 def make_room(say=print, shutdown=None, run=_run) -> tuple[bool, str]:

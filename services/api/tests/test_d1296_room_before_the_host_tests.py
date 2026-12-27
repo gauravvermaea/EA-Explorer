@@ -120,3 +120,54 @@ def test_the_upgrade_test_goes_from_the_last_two_releases_only():
     rel = [{"version": v, "tag": f"v{v}"} for v in ("19.0.0", "19.0.1", "19.5.0")]
     starts = UT.starts_for(rel, "19.6.0")
     assert starts == ["19.5.0", "19.0.1"] and UT.also_from(rel, "19.6.0", starts) == []
+
+
+# ---------------------------------------------------------------- first of all: may this user use Docker? (10:55)
+def abilities_run(version=(0, "28.0.1"), ps=(0, ""), compose=(0, "2.31.0"), desktop=(0, "4.38.0")):
+    calls = []
+
+    def run(args, seconds=120):
+        calls.append(args)
+        return {"version": version, "ps": ps, "compose": compose, "desktop": desktop}[args[1]]
+    return run, calls
+
+
+def test_docker_abilities_all_there():
+    run, calls = abilities_run()
+    ok, found = DR.abilities(run)
+    assert ok and [g for _n, g, _d in found] == [True, True, True, True] and only_docker(calls)
+
+
+def test_a_user_not_allowed_to_use_docker_is_told_how_and_nothing_starts():
+    run, _calls = abilities_run(version=(1, "permission denied while trying to connect to the Docker daemon socket at "
+                                            "unix:///var/run/docker.sock"))
+    ok, found = DR.abilities(run)
+    assert not ok and "sudo usermod -aG docker $USER" in found[0][2]
+    said = []
+    import pytest
+    with pytest.raises(RuntimeError) as e:
+        DR.require(say=said.append, run=run)
+    assert "nothing was started" in str(e.value) and any("FAIL" in x for x in said)
+
+
+def test_docker_not_running_and_compose_missing_are_said():
+    run, _ = abilities_run(version=(1, "Cannot connect to the Docker daemon at unix:///var/run/docker.sock. Is the docker daemon running?"),
+                           compose=(1, "docker: 'compose' is not a docker command."))
+    ok, found = DR.abilities(run)
+    names = {n: (g, d) for n, g, d in found}
+    assert not ok and "systemctl start docker" in names["Docker answers this user (docker version)"][1]
+    assert names["Docker Compose is there (docker compose version)"][0] is False
+
+
+def test_no_docker_desktop_is_only_a_note():
+    run, _ = abilities_run(desktop=(1, "docker: 'desktop' is not a docker command."))
+    ok, found = DR.abilities(run)
+    assert ok and found[-1][1] is None and "not needed" in found[-1][2]
+
+
+def test_the_full_test_and_its_clean_restart_ask_docker_first():
+    main = _src("eaxcli/main.py")
+    clean = main[main.index("def clean(command"):main.index("def _clean_steps(")]
+    assert clean.index("docker_abilities()") < clean.index("_clean_steps(command")
+    full = main[main.index("if last:                                  # SonarQube left behind"):]
+    assert full.index("docker_abilities()") < full.index("_sonar.after_tests()")
