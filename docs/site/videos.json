@@ -76,6 +76,16 @@
   "design-an-operating-model": "https://www.youtube.com/watch?v=9C-4So-uYK0",
   "detach-a-model-from-its-parent": "https://www.youtube.com/watch?v=V6WnWyqMQJ0",
   "discover-the-enterprise-with-ai": "https://www.youtube.com/watch?v=RRfZP_vQ8-4",
+  "download-a-metamodel": "https://www.youtube.com/watch?v=xPvkwA5JFCk",
+  "download-a-model-package": "https://www.youtube.com/watch?v=NXlTFpbLAcM",
+  "download-an-empty-template": "https://www.youtube.com/watch?v=_Fxw6dayD1I",
+  "draw-a-view": "https://www.youtube.com/watch?v=LnfA75NSqdw",
+  "drop-a-file-in-the-import-folder": "https://www.youtube.com/watch?v=ia2SYeextyk",
+  "edit-a-project": "https://www.youtube.com/watch?v=BWfnR8Qf7Rg",
+  "edit-entities-in-the-grid": "https://www.youtube.com/watch?v=c3p_67yGKNg",
+  "export-a-drawn-view": "https://www.youtube.com/watch?v=iejYyrqBpQo",
+  "export-settings": "https://www.youtube.com/watch?v=N4Dv4GkzpgA",
+  "extend-from-another-model": "https://www.youtube.com/watch?v=7HMu-pjGciU",
   "try-ea-explorer-in-the-lab": "https://www.youtube.com/watch?v=lZHBs1GXwKI"
  },
  "guides": {
@@ -856,6 +866,56 @@
    "title": "How do I discover the enterprise with AI",
    "url": "https://www.youtube.com/watch?v=RRfZP_vQ8-4",
    "id": "RRfZP_vQ8-4"
+  },
+  "download-a-metamodel": {
+   "title": "How do I download a metamodel",
+   "url": "https://www.youtube.com/watch?v=xPvkwA5JFCk",
+   "id": "xPvkwA5JFCk"
+  },
+  "download-a-model-package": {
+   "title": "How do I download a model as a package",
+   "url": "https://www.youtube.com/watch?v=NXlTFpbLAcM",
+   "id": "NXlTFpbLAcM"
+  },
+  "download-an-empty-template": {
+   "title": "How do I download an empty template",
+   "url": "https://www.youtube.com/watch?v=_Fxw6dayD1I",
+   "id": "_Fxw6dayD1I"
+  },
+  "draw-a-view": {
+   "title": "How do I draw a view",
+   "url": "https://www.youtube.com/watch?v=LnfA75NSqdw",
+   "id": "LnfA75NSqdw"
+  },
+  "drop-a-file-in-the-import-folder": {
+   "title": "How do I drop a file in the import folder",
+   "url": "https://www.youtube.com/watch?v=ia2SYeextyk",
+   "id": "ia2SYeextyk"
+  },
+  "edit-a-project": {
+   "title": "How do I change a project's set-up",
+   "url": "https://www.youtube.com/watch?v=BWfnR8Qf7Rg",
+   "id": "BWfnR8Qf7Rg"
+  },
+  "edit-entities-in-the-grid": {
+   "title": "How do I edit entities in the grid",
+   "url": "https://www.youtube.com/watch?v=c3p_67yGKNg",
+   "id": "c3p_67yGKNg"
+  },
+  "export-a-drawn-view": {
+   "title": "How do I export a drawn view",
+   "url": "https://www.youtube.com/watch?v=iejYyrqBpQo",
+   "id": "iejYyrqBpQo"
+  },
+  "export-settings": {
+   "title": "How do I export settings to a file",
+   "url": "https://www.youtube.com/watch?v=N4Dv4GkzpgA",
+   "id": "N4Dv4GkzpgA"
+  },
+  "extend-from-another-model": {
+   "title": "How do I extend a model from another",
+   "url": "https://www.youtube.com/watch?v=7HMu-pjGciU",
+   "id": "7HMu-pjGciU"
   },
   "try-ea-explorer-in-the-lab": {
    "title": "How do I try EA Explorer in the Lab",
