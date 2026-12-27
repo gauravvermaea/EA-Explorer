@@ -1,0 +1,40 @@
+{
+  "id": "healthcare-starter-pack",
+  "name": "Healthcare starter pack",
+  "industry": "Healthcare",
+  "version": "1.0.0",
+  "about": "A starter pack for enterprise architects in healthcare: the book, the worked example's TOGAF content metamodel (Ravensmere Health Network, invented) and its reference model on ArchiMate 4.",
+  "publisher": "EA Explorer",
+  "needs_ea_explorer": "17.1.1",
+  "files": [
+    {
+      "path": "files/read-me-first.md",
+      "kind": "readme",
+      "title": "Read me first",
+      "size": 1261,
+      "sha256": "3d51d517f2f6e825a584b704692e9cede248136343b760a651bd56764b781113"
+    },
+    {
+      "path": "files/Healthcare - a starter pack for enterprise architects.pdf",
+      "kind": "book",
+      "title": "The book: Healthcare, a starter pack for enterprise architects",
+      "size": 6284768,
+      "sha256": "28ef16ad5f9eb32a924d70081b9fbf065bd73898925a99ac2cd3ff7db93c71bf"
+    },
+    {
+      "path": "files/Healthcare_TOGAF_Metamodel.xlsx",
+      "kind": "metamodel",
+      "title": "Metamodel Excel to study (Ravensmere Health Network)",
+      "size": 276964,
+      "sha256": "8100b3c7d3abdd8643568a2212d11f7fc8fe23118cc56ea229e8b06dd3dee249"
+    },
+    {
+      "path": "files/Healthcare reference model.zip",
+      "kind": "model",
+      "title": "Healthcare reference model",
+      "model_name": "Healthcare reference model (Ravensmere Health Network)",
+      "size": 11107,
+      "sha256": "12928a22fdaf42d405c7b87b05c5236f0232e5cc1b04614c8c6ce34abebd844f"
+    }
+  ]
+}
