@@ -344,13 +344,19 @@ def files() -> dict[str, tuple[bytes, str, list[str]]]:
     return out
 
 
+TEXT = (".xml", ".xsd", ".xsl", ".md", ".csv", ".txt")
+
+
 def canonical(name: str, data: bytes) -> bytes:
     """What must stay the same: for a PNG only its picture (IHDR, IDAT, IEND), since some file stores add provenance
     chunks to PNG files they keep; for a workbook its sheets and every cell's value, since another openpyxl writes the
-    same workbook with other bytes (the test runner's, on the owner's laptop, 19 Nov 2026); every other file byte for
-    byte."""
+    same workbook with other bytes (the test runner's, on the owner's laptop, 19 Nov 2026); for a text file its lines,
+    whatever their endings (the dev check of 27 Dec 2026 on the owner's Windows checkout: 5 XML and Markdown files
+    "not as built" only for their CRLF, D1298); every other file byte for byte."""
     if name.endswith(".xlsx") and data.startswith(b"PK"):
         return _workbook_values(data)
+    if name.endswith(TEXT):          # a Windows checkout writes these with CRLF (git's text=auto, D1298)
+        return data.replace(b"\r\n", b"\n")
     if not name.endswith(".png") or not data.startswith(b"\x89PNG"):
         return data
     out, i = bytearray(data[:8]), 8

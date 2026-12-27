@@ -17,14 +17,14 @@
    ]
   },
   "02-architecture-and-platform-developer": {
-   "version": 6,
-   "date": "23 Dec 2026",
+   "version": 7,
+   "date": "27 Dec 2026",
    "for": "19.6.0",
-   "fingerprint": "7fefea1a0f4197954ba5a33816a6fa409d9beaf039fe4cbe4c5e14088fe226da",
+   "fingerprint": "3b129fdf48cc377cc6cc38df5f2cdd7c5b3f0961f22d72da0d37907e81c7e6da",
    "chapters": {
     "Your role": "39c28f8af25b6eff869d2f768c7f8b8f3e4c1cba5dec33d3647e8315385504ec",
     "How EA Explorer is built": "6a93ba84c84c145b5e302b16362c812cadbcc1f330fa9c18dd315eb70b9ab5c6",
-    "The repository database": "918460d9185a815b24866bfc02d02921b0779187356f419716d333be6b67740f",
+    "The repository database": "0ae91c3b4adda1b6d32a1a31b8b2c15e897f4507d27159eee4560682a660a3b9",
     "Working on the platform": "c65a4d8ba5ac459825adb084d5b11a256b4f5b54c73f80093928d9db7a26244c",
     "Contributing and releasing": "57da87f324b5b5fe7d1b2ed64263f0d9898c5913e0709c59ccf7a07c60e3931e"
    },
@@ -158,19 +158,18 @@
    ]
   },
   "10-industry-expert": {
-   "version": 4,
-   "date": "23 Dec 2026",
+   "version": 5,
+   "date": "27 Dec 2026",
    "for": "19.6.0",
-   "fingerprint": "bc1753f7f19237a174dcf1afb22aec0d1187e3092654910086a0a3af93f5b0e7",
+   "fingerprint": "ab1a080264b4d193d2562270a1b8bcf62557af926d418bc99d84b185361eaabc",
    "chapters": {
     "Your role": "b48cfcd9084627fa7dfcb1b1efd0c2821025273c86afd53c4ee48305e646b2f2",
-    "The industry packs": "3fc9c034a604653f4ad4cb19154976e87bb35ebedc2f5cb00819ea51fd87cdce",
+    "The industry packs": "8a6df61a8847ce635cd8b7ffe5107cb6a729742f1ae72a3c2ab0c6a9e4e20049",
     "Building the metamodel": "8837fe7a052c165919cef25122e609568cf84f446b8783f864c0d4d2388444e3",
     "Making and publishing the model": "2b05d1c3426e2c40faf1fb667a948c4177f8617aea81c5607b463d877cbf5c5f"
    },
    "changed": [
-    "The industry packs",
-    "Making and publishing the model"
+    "The industry packs"
    ]
   },
   "11-developer": {
@@ -243,13 +242,13 @@
    ]
   },
   "15-eax-commands": {
-   "version": 7,
-   "date": "19 Dec 2026",
-   "for": "19.5.0",
-   "fingerprint": "219df72fa170a34b7f1dacccc5dab4da77d42ecc4add80826e8358fa63530a3f",
+   "version": 8,
+   "date": "27 Dec 2026",
+   "for": "19.6.0",
+   "fingerprint": "5bf1cb00d654ed41de9028a024c889f79a0d27dee0f949c5af8874fcdb7426ff",
    "chapters": {
     "The command line and the console": "28bda8eeb2b3defa5f748ae3249101eb6551fcb13c05e8fe35ffe31a681bb8a8",
-    "Every command": "3f019448ea247b478016ab0bebdcfb3ac603d65afb40d57820459473d525e399"
+    "Every command": "ec6fc9819030186469e2f1c3805dca3784f15c509c1b18c810a52497f76961b9"
    },
    "changed": [
     "Every command"

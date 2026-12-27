@@ -99,7 +99,10 @@ def test_history_deletes_is_for_this_transaction_only():
 
 
 def _change_log_fakes(monkeypatch, owner_fails: str = ""):
-    from eax import change_log, db
+    from eax import change_log, config, db
+    # no Docker secret behind the variables just set: in the dev check's container an empty EAX_CHANGELOG_DB_URL fell
+    # back to that installation's own (config._env, R2.44), so these 3 failed there (dev check of 27 Dec 2026)
+    monkeypatch.setattr(config, "secret", lambda name: "")
     made = []
     monkeypatch.setattr(change_log, "_do_ensure", lambda c: made.append(c))
 
