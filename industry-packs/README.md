@@ -34,6 +34,11 @@ its reference model): `manufacturing-starter-pack` (Kestrel Industrial Group), `
 Telecom) and `oil-gas-and-liquid-fuels-starter-pack` (Soutrivier Fuels Group). Each model is named "<Industry> reference
 model (<Company>)", never the name of a built-in industry model. A pack file's path holds no comma.
 
+Four more (D1299), the same four files each: `logistics-starter-pack` (Sandkruin Logistics Group), `public-sector-starter-pack`
+(Nolwandle Metropolitan Municipality), `healthcare-starter-pack` (Ravensmere Health Network) and
+`pharmaceuticals-starter-pack` (Calderon Therapeutics). All the starter packs are brought up to date from the owner's
+folder with `python tools/industry_packs_books.py`.
+
 `electricity-starter-pack` is the Electricity starter pack (D1265): the read me, the book, the worked example's
 workbook (Alstroom Energy) and the Electricity reference model. A pack's reference model is made from its
 `<Industry>_TOGAF_Metamodel.xlsx` with `python tools/industry_pack_model.py` (see docs/industry-packs.md).
