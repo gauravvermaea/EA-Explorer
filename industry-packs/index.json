@@ -8,6 +8,18 @@
       "version": "1.0.0"
     },
     {
+      "id": "healthcare-starter-pack",
+      "folder": "healthcare-starter-pack",
+      "name": "Healthcare starter pack",
+      "version": "1.0.0"
+    },
+    {
+      "id": "logistics-starter-pack",
+      "folder": "logistics-starter-pack",
+      "name": "Logistics starter pack",
+      "version": "1.0.0"
+    },
+    {
       "id": "manufacturing-starter-pack",
       "folder": "manufacturing-starter-pack",
       "name": "Manufacturing starter pack",
@@ -23,6 +35,18 @@
       "id": "oil-gas-and-liquid-fuels-starter-pack",
       "folder": "oil-gas-and-liquid-fuels-starter-pack",
       "name": "Oil, Gas and Liquid Fuels starter pack",
+      "version": "1.0.0"
+    },
+    {
+      "id": "pharmaceuticals-starter-pack",
+      "folder": "pharmaceuticals-starter-pack",
+      "name": "Pharmaceuticals starter pack",
+      "version": "1.0.0"
+    },
+    {
+      "id": "public-sector-starter-pack",
+      "folder": "public-sector-starter-pack",
+      "name": "Public Sector starter pack",
       "version": "1.0.0"
     },
     {
