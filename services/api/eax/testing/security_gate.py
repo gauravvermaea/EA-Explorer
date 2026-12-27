@@ -147,20 +147,33 @@ TESTSSL_SEVERITY = {"CRITICAL": "critical", "HIGH": "high", "MEDIUM": "medium", 
 # signed: testssl.sh says so as critical; listed as medium, since it is so by design there (a server's own certificate,
 # from a public authority, passes these checks anyway)
 OWN_CERTIFICATE = ("cert_chain_of_trust", "cert_trust", "cert_caIssuers", "cert_ocspURL", "cert_crlDistributionPoints",
-                   "OCSP_stapling", "cert_mustStapleExtension", "DNS_CAArecord")
+                   "OCSP_stapling", "cert_mustStapleExtension", "DNS_CAArecord",
+                   "cert_revocation")   # an own authority has no CRL or OCSP address (the full test of 27 Dec 2026; D1293)
+# the overall grade is as much the certificate's when every cap on it is: testssl.sh caps it at T for a chain of trust it
+# cannot follow and at M for a name that does not match, both so by design for an own certificate (the full test of
+# 27 Dec 2026: "testssl:overall_grade" critical, "T"); a cap for anything else (a protocol, a cipher, a flaw) stays as said
+OWN_CAPS = ("chain of trust", "domain name mismatch")
+
+
+def _grade_is_the_certificates(rows: list) -> bool:
+    caps = [str(r.get("finding") or "").lower() for r in rows
+            if isinstance(r, dict) and str(r.get("id") or "").startswith("grade_cap_reason")]
+    return bool(caps) and all(any(c in cap for c in OWN_CAPS) for cap in caps)
 
 
 def from_testssl(data) -> list[dict]:
     """testssl.sh's findings (D1235): its CRITICAL, HIGH, MEDIUM and LOW, the certificate's trust as medium (above)."""
     out = []
-    for r in data if isinstance(data, list) else []:
+    rows = data if isinstance(data, list) else []
+    grade_own = _grade_is_the_certificates(rows)
+    for r in rows:
         if not isinstance(r, dict):
             continue
         sev = TESTSSL_SEVERITY.get(str(r.get("severity") or "").upper())
         if not sev:
             continue
         fid = str(r.get("id") or "?")
-        if fid in OWN_CERTIFICATE and sev in SEVERE:
+        if (fid in OWN_CERTIFICATE or (fid == "overall_grade" and grade_own)) and sev in SEVERE:
             sev = "medium"
         out.append(finding("testssl", f"testssl:{fid}", sev, str(r.get("finding") or fid)[:300],
                            f"{r.get('ip', '')}:{r.get('port', '')}".strip(":")))

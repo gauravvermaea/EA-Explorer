@@ -83,8 +83,11 @@ def rel(*versions):
 
 def test_the_three_releases_are_read_each_time_from_github():
     published = rel("14.5.0", "16.5.0", "17.1.1", "18.0.0", "18.0.1", "19.0.0", "19.0.1-rc.1")
-    assert UT.starts_for(published, "19.0.1") == ["19.0.0", "18.0.1", "18.0.0"]      # newest first, this release's own
-    assert UT.starts_for(published, "20.0.0") == ["19.0.0", "18.0.1", "18.0.0"]
+    # newest first, this release's own; the last 2 since D1296 ("Always do this for last 3 releases only", the one
+    # tested counted)
+    assert UT.STARTS == 2
+    assert UT.starts_for(published, "19.0.1") == ["19.0.0", "18.0.1"]
+    assert UT.starts_for(published, "20.0.0") == ["19.0.0", "18.0.1"]
     assert UT.starts_for(rel("14.5.0", "14.8.0"), "15.0.0") == ["14.8.0"]              # nothing older than 14.8.0
     assert UT.path_from(published, "18.0.0", "19.0.1-rc.1") == ["18.0.1", "19.0.0", "19.0.1-rc.1"]
     assert UT.path_from(published, "19.0.0", "19.0.1-rc.1") == ["19.0.1-rc.1"]

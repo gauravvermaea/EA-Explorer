@@ -15,7 +15,8 @@ const STATUS = { key: "key made: waiting for the sending site", waiting: "waitin
   refused: "refused", stopped: "stopped" };
 const KIND = { content: "Content sync", dr: "DR sync" };
 const BATCH = { queued: "queued", sending: "sending", sent: "sent", failed: "failed", received: "received",
-  waiting: "waiting for a Super Admin", committing: "being committed", committed: "committed", discarded: "discarded" };
+  waiting: "waiting for a Super Admin", committing: "being committed", committed: "committed", discarded: "discarded",
+  duplicate: "duplicate: already in the queue, not taken again" };
 
 // what a content pairing sends (owner, 29 Nov 2026, 17:52: "when we sync what can we sync projects or models or both? Also
 // when selecting models or projects can I have a search"): the entire site, or chosen models, projects and the
@@ -209,6 +210,13 @@ function Batches({ p, onChange }) {
   const [msg, setMsg] = useState("");
   if (error) return <p className="status bad">{error}</p>;
   if (!data) return <p>Loading...</p>;
+  const clear = async () => {
+    if (!window.confirm("Clear the batches that are done with (committed, discarded and duplicates) from the list, with their files? "
+      + "Nothing waiting to be committed is touched, and a batch sent again later is still refused.")) return;
+    try { const r = await post(`/api/v1/pairings/${p.id}/clear`); setMsg(r.say); setGen((g) => g + 1); onChange(); }
+    catch (e) { setMsg(e.message); }
+  };
+  const done = (data.batches || []).filter((b) => b.direction === "in" && ["committed", "discarded", "duplicate"].includes(b.status)).length;
   const act = async (b, action) => {
     if (action === "discard" && !window.confirm(`Discard batch ${b.seq}? Its content is not taken; the next one may then be committed.`)) return;
     try { const r = await post(`/api/v1/sync-batches/${b.id}/${action}`); setMsg(r.message || r.status); setTimeout(() => { setGen((g) => g + 1); onChange(); }, 2500); }
@@ -217,17 +225,25 @@ function Batches({ p, onChange }) {
   return (
     <div className="pairing-batches">
       {msg && <p className="status ok small">{msg}</p>}
+      {p.side === "receiver" && (
+        <p className="small row-gap">
+          <span className="quiet">Batches done with (committed, discarded, duplicates) are cleared every 10 minutes once older than
+            the setting <i>Site sync: keep committed batches (hours)</i>.</span>
+          <button onClick={clear} disabled={!done}>Clear those done with now</button>
+        </p>)}
       {data.batches.length === 0 ? <p className="quiet small">No batches yet.</p> : (
         <table className="grid-table small">
           <thead><tr><th>#</th><th>State</th><th>Holds</th><th>Size</th><th>When</th><th>Answer and notes</th><th /></tr></thead>
           <tbody>{data.batches.map((b) => (
             <tr key={b.id}>
-              <td>{b.seq}</td>
+              <td title={b.batch_id ? `Batch id ${b.batch_id}` : "No batch id (sent before 19.9)"}>{b.seq}
+                {b.batch_id && <div className="quiet mono">{String(b.batch_id).slice(0, 13)}…</div>}</td>
               <td>{b.direction === "in" && b.status === "failed" ? "failed: not all of it taken; tried again in order, or discard it" : (BATCH[b.status] || b.status)}{b.error && <div className="bad-text">{b.error}</div>}</td>
               <td>{(b.items || []).map((i) => i.name || i.id).join(", ")}</td>
               <td>{Math.max(1, Math.round((b.size || 0) / 1024))} KB</td>
               <td>{fmtDateTime(b.committed_at || b.sent_at || b.created_at)}</td>
               <td className="quiet">{b.reply ? `${b.reply.status || ""}${b.reply.site2 ? `, on the other site: ${b.reply.site2}` : ""}` : ""}
+                {b.status === "duplicate" && b.attempts > 1 && <div>Sent {b.attempts} times.</div>}
                 {(b.notes || []).length > 0 && <ul>{b.notes.map((n, i) => <li key={i}>{n}</li>)}</ul>}</td>
               <td>{b.direction === "in" && ["waiting", "received", "failed"].includes(b.status) && (
                 <><button onClick={() => act(b, "commit")}>{b.status === "failed" ? "Try again" : "Commit"}</button> <button onClick={() => act(b, "discard")}>Discard</button></>)}</td>

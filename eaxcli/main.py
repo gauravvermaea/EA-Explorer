@@ -175,6 +175,24 @@ def full_step(title: str, run) -> tuple[str, bool, str]:
 KEEP_STOPPED = "EAX_KEEP_STOPPED"     # release_test.KEEP_STOPPED: those tests leave this installation stopped (D1234)
 
 
+def room_once(before: str, make=None, clock=time.time) -> tuple[str, bool, str]:
+    """Room made before each of the release, upgrade, release pack and lifecycle tests (D1296; owner, 27 Dec 2026, 10:46:
+    "would it make sense to restart docker before every upgrade test, update tests etc?"): every container of this
+    installation removed (the data kept) and, on Windows, Docker Desktop restarted, as a step of the full test; run
+    before each of those that runs, also with --failed (a test run again needs the memory too)."""
+    from . import docker_room
+    title = f"room made before the {before}: containers removed, Docker restarted"
+    say(f"\n=== the full test: {title}")
+    t0 = clock()
+    try:
+        ok, how = (make or (lambda: docker_room.make_room(say=say)))()
+    except Exception as exc:  # noqa: BLE001 - said, and the tests after it still run
+        ok, how = False, f"{type(exc).__name__}: {exc}"
+    STEP_TIMES[title] = (t0, clock())
+    say(("  ok   " if ok else "  FAIL ") + how)
+    return title, ok, "" if ok else how
+
+
 def start_once(run=None, clock=time.time) -> tuple[str, bool, str]:
     """This installation started once after the release, upgrade, release pack and lifecycle tests (D1234), as a step
     of the full test; always run, also with --failed (the summary needs EA Explorer up)."""
@@ -1010,17 +1028,27 @@ def dispatch(command: str, rest: list[str], wait_all: bool) -> None:
                     # without a sign-in stopped the release pack and lifecycle tests on 19 Dec 2026)
                     from .releases import MEMO
                     os.environ[MEMO] = str(WORK / "tests" / f"published-releases-{time.strftime('%Y%m%dT%H%M%SZ', time.gmtime())}.json")
+                # before each of them, the memory the run took given back (D1296): only before a test that runs
+                again = AGAIN["redo"]
+
+                def room(title: str) -> None:
+                    if again is None or title in again:
+                        steps.append(room_once(title))
                 if not no_release and not part:   # the release images and the basic install, as people get them (D980)
                     from . import release_test
+                    room("release test")
                     steps.append(full_step("release test", lambda: release_test.main([])))
                 if not no_upgrade and not part:   # the release before upgraded to this candidate and back (R22.12, D982)
                     from . import upgrade_test
+                    room("upgrade test")
                     steps.append(full_step("upgrade test", lambda: upgrade_test.main([])))
                 if not no_packs and not part:     # release packs, as a site with no internet uses them (D1196)
                     from . import releasepack_test
+                    room("release pack test")
                     steps.append(full_step("release pack test", lambda: releasepack_test.main([])))
                 if not no_lifecycle and not part:  # backups, restores, DR and upgrades end to end, eax commands only (D1198)
                     from . import lifecycle_test
+                    room("lifecycle test")
                     steps.append(full_step("lifecycle test", lambda: lifecycle_test.main([])))
                 if stopped_tests:
                     os.environ.pop(KEEP_STOPPED, None)

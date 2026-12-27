@@ -9,13 +9,15 @@ GET    /pairings/certificate?url=        Site 2's certificate's SHA-256 (to comp
 PUT    /pairings/<p>                     {action: accept|refuse|stop|resume|change, commit_mode, send_mode, every_minutes, scope}
 DELETE /pairings/<p>                     the pairing and its queue
 GET    /pairings/<p>/batches             its batches, newest first
+POST   /pairings/<p>/clear               Site 2: its committed, discarded and duplicate batches cleared now (D1294)
 POST   /pairings/<p>/send                Site 1: sync now {scope?} (in the background; then sent within a minute)
 POST   /sync-batches/<b>/commit          Site 2: a batch put in (in the background)
 POST   /sync-batches/<b>/discard         Site 2: a batch not taken
 
 Site 1 calling Site 2 (no person: the pairing key, "Authorization: Pairing <key>"):
 POST   /sync/hello                       introduce the sending site
-POST   /sync/batch                       one batch (the zip as the body; X-Eax-Seq, X-Eax-Sha256): answered at once
+POST   /sync/batch                       one batch (the zip as the body; X-Eax-Seq, X-Eax-Sha256, X-Eax-Batch): answered
+                                         at once; one already here is answered "duplicate" (D1294)
 GET    /sync/status                      the pairing's state and what became of the last batches
 
 Anyone who may download or upload the package (the repository's address, branch, user name and token typed each time):
@@ -160,6 +162,29 @@ class PairingBatches(MethodView):
         return {"batches": _run(lambda c: sp.batches(c, pid), write=False)}
 
 
+@blp.route("/pairings/<pid>/clear")
+class PairingClear(MethodView):
+    """/api/v1/pairings/{pid}/clear: POST the batches received here that are done with (committed, discarded, duplicate)
+    cleared now with their files (Super Admins; D1294). The 10-minute job does the same for those older than the setting
+    sync_keep_committed_hours."""
+    @blp.doc(security=SECURITY)
+    @blp.response(200, Free)
+    @require_auth("system.operate")
+    def post(self, pid):
+        """Clear the batches done with (committed, discarded, duplicate) now (Site 2, Super Admins)"""
+        _super()
+
+        def go(c):
+            p = sp._one(c, pid)
+            if p["side"] != "receiver":
+                raise EditError("Only the receiving site clears its batches: the sending site keeps its own, as a "
+                                   "restored Site 2 may ask for them again.", 409)
+            out = sp.clear_batches(c, pid)
+            _note(c, "pairing.clear", pid, {"cleared": out["cleared"], "by_status": out["by_status"]})
+            return out
+        return _run(go)
+
+
 @blp.route("/pairings/<pid>/send")
 class PairingSend(MethodView):
     """/api/v1/pairings/{pid}/send: POST sync now (Site 1, Super Admins): the batches are made in the background and
@@ -230,8 +255,9 @@ class SyncHello(MethodView):
 
 @blp.route("/sync/batch")
 class SyncBatch(MethodView):
-    """/api/v1/sync/batch: POST one batch from the sending site (the zip as the body; X-Eax-Seq, X-Eax-Sha256),
-    answered at once: received, already had, or the number expected next."""
+    """/api/v1/sync/batch: POST one batch from the sending site (the zip as the body; X-Eax-Seq, X-Eax-Sha256,
+    X-Eax-Batch: its time-ordered id, D1294), answered at once: received, already in the queue (duplicate), or the
+    number expected next."""
     @blp.doc(responses={"200": {"description": "received or already had"}, "409": {"description": "a gap: expect"}})
     def post(self):
         """One batch from the sending site (the zip as the body; X-Eax-Seq, X-Eax-Sha256), answered at once"""
@@ -240,7 +266,8 @@ class SyncBatch(MethodView):
         except ValueError:
             abort(400, message="X-Eax-Seq is the batch's number.")
         body = request.get_data(cache=False)
-        status, out = _run(lambda c: sp.receive(c, _key(), seq, request.headers.get("X-Eax-Sha256", ""), body))
+        status, out = _run(lambda c: sp.receive(c, _key(), seq, request.headers.get("X-Eax-Sha256", ""), body,
+                                                request.headers.get("X-Eax-Batch", "")))
         return out, status
 
 

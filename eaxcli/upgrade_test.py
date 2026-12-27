@@ -30,16 +30,17 @@ It runs whatever release this installation is on (owner, 6 Dec 2026, 10:18: "Eve
 this upgrade can be tested"): the upgrade is between published releases in a folder and Docker project of its own;
 this installation is only stopped for the ports and started again at the end. --from and --to choose another pair.
 
-From the last three releases, by both paths (D1194; owner, 14 Dec 2026, 16:48: "in the full test test upgrades from last 3
-releases"; "They need to be updated in each release"): the three newest published releases before this one, read from
-GitHub Releases every time it runs, so each release tests its own three. The newest of them goes one release up (the
-steps above). The two older ones each go to this release twice, each time from a fresh install with its own content:
+From the last releases, by both paths (D1194; owner, 14 Dec 2026, 16:48: "in the full test test upgrades from last 3
+releases"; "They need to be updated in each release"): since D1296 (owner, 27 Dec 2026, 10:35: "Always do this for last 3
+releases only") the last 3 releases counting the one tested, so the two newest published releases before it, read every
+time it runs, so each release tests its own. The newest of them goes one release up (the steps above). The older one
+goes to this release twice, each time from a fresh install with its own content (nothing from older releases):
   Test 1, straight to the latest: installed, content made and counted, upgraded to this release (eax upgrade latest when
      that release's eax knows it, else one eax upgrade per release on the way: an older eax moves one at a time and runs
      its smoke test after each), the smoke test, the content and the counts checked once, at the end.
   Test 2, one release at a time: installed, content made and counted, then for each release on the way: the upgrade to
      it, its smoke test, the content and the counts checked; and what the releases brought checked at the end.
---from <version> tests from that release alone; --starts N takes N releases (default 3). Hours: each start is installed
+--from <version> tests from that release alone; --starts N takes N releases (default 2). Hours: each start is installed
 twice, and each upgrade has its DR check and smoke test.
 
 Before a release is published (D1195; owner, 14 Dec 2026, 17:08: "We can take the last 2 published releases and the latest
@@ -78,13 +79,15 @@ from .release_test import WARN, Test, _last, basic_command, start_again
 PROJECT = "eaexplorer-upgrade-test"
 MARK = ".eax-upgrade-test"
 DEPLOY_REPO = "https://github.com/gauravvermaea/EA-Explorer-Deploy"
-STARTS = 3                       # the releases upgraded from (D1194)
+STARTS = 2                       # the releases upgraded from (D1194; 2, D1296: owner, 27 Dec 2026, 10:35: "This is too
+                                 # long - UPGRADE PATH 4 of 5: 19.0.0 ===> 19.6.0"; "Always do this for last 3 releases
+                                 # only", chosen as: the last 2 published releases plus the one tested)
 STARTS_TO_CODE = 2               # before a release is published: the two newest, then this code (D1195)
 CODE = "code"                    # the path's last stop when it is this code (D1195)
 # also from the first release of these, straight to the latest only, through every release on the way (D1197; owner,
 # 15 Dec 2026, 09:33: "In upgrade tests also for now add from 18 to latest"; 19 Dec 2026, 14:27: "The test we do from 18
 # to latest make that 19 to latest", D1253): from 19.0.0, the first of Release 19; nothing more while it is a start already
-ALSO_FROM = ("19",)
+ALSO_FROM: tuple[str, ...] = ()  # none since D1296 (was ("19",): 19.0.0 straight to the latest); also_from() kept
 # the first release whose eax update runs the updater on a Windows computer itself (D1197): an installation of an older
 # release on Windows is updated with this code's updater (eaxcli/hostupdate.py --bootstrap), as its release notes say
 HOST_UPDATE_FROM = "19.5.0"
@@ -726,7 +729,8 @@ def run_all(t: Test, starts: list[str], to: str, published: list[dict], also: li
     try:
         code, out = t.sh("this installation stopped", [*launcher(), "stop"], seconds=900)
         stopped = True
-        t.rec("this installation stopped (its data kept)", code == 0, _last(out))
+        if not t.rec("this installation stopped (its data kept)", code == 0, _last(out)):
+            return              # still running: every install here would only meet "Another EA Explorer is running" (D1296)
         todo = [(starts[0], "one release up", [starts[0], to], run, (t, starts[0], to, False))]
         for frm in starts[1:]:
             path = path_from(published, frm, to)
@@ -754,7 +758,8 @@ def run_all_to_code(t: Test, starts: list[str], published: list[dict], also: lis
     try:
         code, out = t.sh("this installation stopped", [*launcher(), "stop"], seconds=900)
         stopped = True
-        t.rec("this installation stopped (its data kept)", code == 0, _last(out))
+        if not t.rec("this installation stopped (its data kept)", code == 0, _last(out)):
+            return              # still running: every install here would only meet "Another EA Explorer is running" (D1296)
         here = code_label()
         todo = []
         for frm in starts:
@@ -792,7 +797,8 @@ def run(t: Test, frm: str, to: str, own_ports: bool = True) -> None:
         if own_ports:
             code, out = t.sh("this installation stopped", [*launcher(), "stop"], seconds=900)
             stopped = True
-            t.rec("2 this installation stopped (its data kept)", code == 0, _last(out))
+            if not t.rec("2 this installation stopped (its data kept)", code == 0, _last(out)):
+                return          # still running: the install would only meet "Another EA Explorer is running" (D1296)
         if not install(t, frm, env):
             return
         # 3. content made and counted

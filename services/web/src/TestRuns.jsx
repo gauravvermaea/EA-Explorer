@@ -17,6 +17,7 @@ import ApiHarness from "./ApiHarness";
 import CoverageCharts from "./CoverageCharts";
 import FullSummary from "./FullSummary";
 import ApiScenariosTab from "./ApiScenariosTab";
+import DemosTab from "./DemosTab";
 import StoryTab from "./StoryTab";
 import TutorialsTab from "./TutorialsTab";
 import TestWatch from "./TestWatch";
@@ -189,7 +190,7 @@ export default function SelfTest() {
         named <code>self_test_&lt;id&gt;_&lt;n&gt;</code> and tests only inside them, so nothing else changes and runs can be repeated.
         The same runs come from <code>eax test</code> and CI. Fixtures stay until you purge them (Test fixtures).</p>
       <div className="tabs sub" role="tablist" aria-label="Self-test">
-        {[["run", "Run"], ["summary", "Summary"], ["history", "History"], ["security", "Security"], ["performance", "Performance"], ["fixtures", "Test data"], ["harness", "API harness"], ["manual", "Manual tests"], ["risky", "Risky tests"], ["replication", "Full site replication"], ["story", "Story"], ["tutorials", "Tutorials"], ["api-scenarios", "API scenarios"]].map(([k, l]) => (
+        {[["run", "Run"], ["summary", "Summary"], ["history", "History"], ["security", "Security"], ["performance", "Performance"], ["fixtures", "Test data"], ["harness", "API harness"], ["manual", "Manual tests"], ["risky", "Risky tests"], ["replication", "Full site replication"], ["story", "Story"], ["demos", "Demos"], ["tutorials", "Tutorials"], ["api-scenarios", "API scenarios"]].map(([k, l]) => (
           <button key={k} role="tab" aria-selected={tab === k} className={`tab${tab === k ? " on" : ""}`} onClick={() => setTab(k)}>{l}</button>))}
       </div>
       {err && <p className="status bad">{err}</p>}
@@ -211,6 +212,7 @@ export default function SelfTest() {
       {tab === "risky" && data && <SuiteRunsTab kind="risky" runner={data.runner || {}} busy={!!live} onStarted={() => { setTab("run"); void load(); }} onOpen={setOpen} />}
       {tab === "replication" && data && <SuiteRunsTab kind="replication" runner={data.runner || {}} busy={!!live} onStarted={() => { setTab("run"); void load(); }} onOpen={setOpen} />}
       {tab === "story" && data && <StoryTab runs={data.runs} />}
+      {tab === "demos" && data && <DemosTab runs={data.runs} onOpen={setOpen} />}
       {tab === "tutorials" && data && <TutorialsTab busy={!!live} onStarted={() => { setTab("run"); void load(); }} onOpen={setOpen} />}
       {tab === "api-scenarios" && data && <ApiScenariosTab runs={data.runs} />}
       {open && <RunDetail id={open} busy={!!live} onRepeat={repeated} onClose={() => { setOpen(null); void load(); }} />}

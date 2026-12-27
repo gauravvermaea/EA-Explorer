@@ -35,6 +35,8 @@ sink"; 11:52: "can site mirror be tested in an automated case too"). Run inside 
   python -m eax.testing.site_mirror commit-seq|discard-seq NAME SEQ
                                                                one received batch committed or discarded (out of order refused)
   python -m eax.testing.site_mirror batches NAME               the pairing's batches, newest first
+  python -m eax.testing.site_mirror clear NAME                 a receiving pairing's batches done with cleared now (D1294)
+  python -m eax.testing.site_mirror rewind NAME SEQ            a sending pairing sends again from batch SEQ (as a gap does)
   python -m eax.testing.site_mirror commit NAME                every batch of a receiving pairing still waiting (or failed),
                                                                committed in order, stopping at one that fails (D1147)
   python -m eax.testing.site_mirror discard NAME               every batch of a receiving pairing still waiting, not taken
@@ -400,7 +402,7 @@ def main(argv: list[str]) -> int:
         if action in ("commit-seq", "discard-seq") and len(args) >= 2:
             with core_e.begin() as core:
                 g = _guid(core, args[0], "receiver")
-                b = [x for x in sp.batches(core, g) if int(x["seq"]) == int(args[1])]
+                b = [x for x in sp.batches(core, g) if int(x["seq"]) == int(args[1]) and x["status"] != "duplicate"]
                 if not b:
                     return _out({"error": f"no batch {args[1]}"}) or 1
             with core_e.begin() as core, pc_e.begin() as pc:
@@ -428,6 +430,13 @@ def main(argv: list[str]) -> int:
             mode = "auto" if args[1:2] == ["auto"] else "manual"
             with core_e.begin() as core:
                 return _out(sp.decide(core, who, _guid(core, args[0], "receiver"), action, {"commit_mode": mode}))
+        if action == "clear" and args:
+            with core_e.begin() as core:
+                return _out(sp.clear_batches(core, _guid(core, args[0], "receiver")))
+        if action == "rewind" and len(args) >= 2:
+            with core_e.begin() as core:
+                g = _guid(core, args[0], "sender")
+                return _out({"queued again": sp.rewind(core, sp._one(core, g)["_id"], int(args[1]))})
         if action == "batches" and args:
             with core_e.begin() as core:
                 side = "receiver" if core.execute(text("SELECT 1 FROM core.site_pairings WHERE side = 'receiver' AND lower(name) = lower(:n)"),

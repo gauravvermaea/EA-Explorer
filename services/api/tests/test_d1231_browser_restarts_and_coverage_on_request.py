@@ -69,7 +69,7 @@ def test_the_journeys_and_tutorials_use_it():
     assert "browser.fresh()" in src[journeys:journeys + 200]             # the sweeps' memory left behind
     assert 'counts["browser restarts"] = browser.restarts' in src
     film = (ROOT / "eax" / "testing" / "tutorials_film.py").read_text(encoding="utf-8")
-    assert "self.chains % every == 0 and self.ctx is None" in film
+    assert "self.chains and self.ctx is None and ((every and self.chains % every == 0) or browser_memory.high())" in film   # D1288
     story = (ROOT / "eax" / "testing" / "story.py").read_text(encoding="utf-8")
     assert "Browser(" not in story                                       # the story's people take turns in one browser
 

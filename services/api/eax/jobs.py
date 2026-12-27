@@ -252,6 +252,22 @@ def _commit(batch: str, by: str) -> None:
                          {"e": str(exc)[:2000], "g": batch})
 
 
+@app.periodic(cron="*/10 * * * *")
+@app.task(name="eax.sync_cleanup", queue="default", queueing_lock="sync_cleanup", lock="sync_cleanup")
+def sync_cleanup(timestamp: int) -> None:
+    """Every 10 minutes (D1294; owner, 27 Dec 2026, 07:39: "There should be a job running every 10 min to clean up"): the
+    batches received here that are done with (committed, discarded, duplicate) and older than the setting
+    sync_keep_committed_hours deleted with their files. Nothing waiting to be committed is touched."""
+    from . import pairing as sp
+    with get_engine().begin() as core:
+        if not core.execute(text("""SELECT 1 FROM core.sync_batches WHERE direction = 'in'
+                                     AND status IN ('committed', 'discarded', 'duplicate') LIMIT 1""")).first():
+            return
+        out = sp.clear_batches(core, hours=sp.keep_hours(core))
+    if out["cleared"]:
+        log.info("sync: %s", out["say"])
+
+
 @app.task(name="eax.sync_enqueue", queue="default")
 def sync_enqueue(pairing: str, by: str, scope: dict | None = None) -> None:
     """Sync now (a Super Admin on the sending site): the pairing's batches made and queued; the minute job sends them."""

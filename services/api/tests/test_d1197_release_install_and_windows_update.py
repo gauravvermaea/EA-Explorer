@@ -222,16 +222,20 @@ def rel(*versions: str) -> list[dict]:
 def test_the_upgrade_test_also_goes_from_the_first_19():
     """D1253 (owner, 19 Dec 2026, 14:27: "The test we do from 18 to latest make that 19 to latest"): from 19.0.0, the
     first of Release 19, no longer from 18."""
-    assert UT.ALSO_FROM == ("19",)
+    # D1296 (owner, 27 Dec 2026, 10:35: "Always do this for last 3 releases only"): no longer from 19.0.0 either; the
+    # function stays for a major named again
+    assert UT.ALSO_FROM == ()
     published = rel("17.1.1", "18.0.0", "18.0.1", "19.0.0", "19.0.1", "19.0.2")
     starts = UT.to_code_starts(published, "19.5.0")
     assert starts == ["19.0.2", "19.0.1"]
-    assert UT.also_from(published, "19.5.0", starts) == ["19.0.0"]
-    assert UT.also_from(published, "19.5.0", ["19.0.0"]) == []                # a start already: not twice
+    assert UT.also_from(published, "19.5.0", starts) == []
+    m = ("19",)
+    assert UT.also_from(published, "19.5.0", starts, m) == ["19.0.0"]
+    assert UT.also_from(published, "19.5.0", ["19.0.0"], m) == []           # a start already: not twice
     assert UT.path_from(published, "19.0.0", UT.CODE) == ["19.0.1", "19.0.2", UT.CODE]
     later = rel("18.0.1", "19.0.0", "19.0.1", "19.5.0", "19.7.0")
-    assert UT.also_from(later, "20.0.0", UT.to_code_starts(later, "20.0.0")) == ["19.0.0"]   # still from 19's first
-    assert "18.0.1" not in UT.also_from(published, "19.5.0", starts)
+    assert UT.also_from(later, "20.0.0", UT.to_code_starts(later, "20.0.0"), m) == ["19.0.0"]
+    assert "18.0.1" not in UT.also_from(published, "19.5.0", starts, m)
 
 
 def test_on_windows_the_older_releases_are_updated_with_this_codes_updater():

@@ -28,7 +28,8 @@ LEVELS = {"high": 100, "normal": 0, "low": -100}
 LOW = {"eax.quality_scheduler", "eax.quality_watch", "eax.quality_entities", "eax.quality_measure",
        "eax.quality_digest", "eax.surveys", "eax.servicedesk_overdue",
        "eax.kpi_monthly", "eax.resource_sample", "eax.reports_refresh",
-       "eax.industry_packs", "eax.sites_health", "eax.optimise_report", "eax.discovery_scheduler"}
+       "eax.industry_packs", "eax.sites_health", "eax.optimise_report", "eax.discovery_scheduler",
+       "eax.sync_cleanup"}
 # what people ask for, and the checks that must run whatever happens
 HIGH = {"eax.run_task", "eax.copy_model", "eax.record_heartbeat", "eax.admin_sign_in_check", "eax.project_repository",
         "eax.template_library_load", "eax.alerts_run", "eax.queue_keeper",

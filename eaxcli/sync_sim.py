@@ -19,13 +19,16 @@ without a second one:
     eax test site-mirror [--port 8080]
         the automated test: both of the above against this installation, no person needed, every path of the
         pairing, content sync and DR sync, chosen models and the entire site (DR is always the entire site). With a
-        model and a project of its own: sending (a gap, a damaged batch, Site 2 down and back, an
+        model and a project of its own: sending (each batch with its own time-ordered id, kept when it is sent again;
+        Site 2 answering "duplicate" and this site moving on, D1294; a gap, a damaged batch, Site 2 down and back, an
         incremental sync of only what changed, nothing when nothing changed, stopped by Site 2, resumed, stopped here),
         refused at once and later, waiting then sending by itself (the minute job), a certificate not trusted, what
         pairing refuses, the organisation's content, content of the entire site (never the people), DR (the entire
         site and its people, never a password); receiving
         (every answer, committed in order only, discarded, the model made again from the batch, a later change over
-        it, stopped, removed, refused, committed by itself, an item that cannot be taken (the batch failed, the later
+        it, the same batch sent twice and three times: answered "already in the queue", recorded as one duplicate and
+        never committed again, found by its id, by its SHA-256 and after Clear by its number, an id that the batch
+        does not carry refused (D1294), stopped, removed, refused, committed by itself, an item that cannot be taken (the batch failed, the later
         one waiting behind it, tried again by itself, discarded and Site 1 told: D1147), a batch with every kind an entire-site sync holds; DR: read only once accepted, a DR batch committed by
         itself with the model and the people, a test person made with their role, nobody else changed, then taken
         over). So content sync and DR sync are each tested both ways. Everything it makes is deleted at its end.
@@ -219,7 +222,8 @@ class Sink:
                                                 "message": "The SHA-256 does not match."})
                     if seq <= sink.last_seq:
                         sink.answers.append((seq, 200, "duplicate"))
-                        return self._send(200, {"status": "duplicate", "seq": seq, "expect": sink.last_seq + 1})
+                        return self._send(200, {"status": "duplicate", "seq": seq, "expect": sink.last_seq + 1,
+                                                "message": f"Already had: batch {seq} was taken before."})
                     if seq != sink.last_seq + 1:
                         sink.answers.append((seq, 409, "gap"))
                         return self._send(409, {"status": "gap", "seq": seq, "expect": sink.last_seq + 1,
@@ -228,7 +232,7 @@ class Sink:
                     sink.folder.mkdir(parents=True, exist_ok=True)
                     (sink.folder / f"{seq:08d}.zip").write_bytes(data)
                     sink.last_seq = seq
-                    sink.received.append({"seq": seq, "ok": ok, **info})
+                    sink.received.append({"seq": seq, "ok": ok, "batch": self.headers.get("X-Eax-Batch", ""), **info})
                     sink.answers.append((seq, 200, "received"))
                     if sink.stop_after and len(sink.received) >= sink.stop_after:
                         sink.status = "stopped"
@@ -286,10 +290,14 @@ class Source:
         """Asks the installation where the pairing stands; its answer."""
         return self.call("GET", "/api/v1/sync/status")
 
-    def batch(self, seq: int, data: bytes, digest: str | None = None, key: str | None = None) -> tuple[int, dict]:
-        """Sends one batch (its number, its bytes and their digest) to the installation; its answer."""
-        return self.call("POST", "/api/v1/sync/batch", data, {"Content-Type": "application/zip", "X-Eax-Seq": str(seq),
-                                                              "X-Eax-Sha256": digest if digest is not None else sha(data)}, key)
+    def batch(self, seq: int, data: bytes, digest: str | None = None, key: str | None = None,
+              batch: str = "") -> tuple[int, dict]:
+        """Sends one batch (its number, its bytes and their digest, and its id when given: D1294) to the installation;
+        its answer."""
+        h = {"Content-Type": "application/zip", "X-Eax-Seq": str(seq), "X-Eax-Sha256": digest if digest is not None else sha(data)}
+        if batch:
+            h["X-Eax-Batch"] = batch
+        return self.call("POST", "/api/v1/sync/batch", data, h, key)
 
 
 def batch_of(items: list[tuple[dict, bytes]], kind: str = "content", version: str = "0.0.1") -> bytes:
@@ -317,14 +325,32 @@ def item_from(batch: bytes, kind: str, ident: str) -> tuple[dict, bytes] | None:
     return None
 
 
-def empty_batch(version: str = "0.0.1", note: str = "") -> bytes:
-    """A batch with nothing in it (Site 2 takes it; committing it changes nothing)."""
+def empty_batch(version: str = "0.0.1", note: str = "", batch: str = "") -> bytes:
+    """A batch with nothing in it (Site 2 takes it; committing it changes nothing); batch: the id its batch.json says."""
     buf = io.BytesIO()
+    head = {"format": FORMAT, "version": version, "created": datetime.now().isoformat(), "site": {"name": "eax sync simulator"},
+            "seq": 0, "kind": "content", "by": "sync-sim", "items": [], "note": note}
+    if batch:
+        head["batch"] = batch
     with zipfile.ZipFile(buf, "w") as z:
-        z.writestr("batch.json", json.dumps({"format": FORMAT, "version": version, "created": datetime.now().isoformat(),
-                                             "site": {"name": "eax sync simulator"}, "seq": 0, "kind": "content",
-                                             "by": "sync-sim", "items": [], "note": note}))
+        z.writestr("batch.json", json.dumps(head))
     return buf.getvalue()
+
+
+def id_of(batch: bytes) -> str:
+    """The id a batch's batch.json says (D1294); '' for none."""
+    try:
+        return str(json.loads(zipfile.ZipFile(io.BytesIO(batch)).read("batch.json")).get("batch") or "")
+    except (KeyError, ValueError, zipfile.BadZipFile):
+        return ""
+
+
+def time_ordered(ident: str) -> bool:
+    """Whether an id is a UUID version 7 (its first 48 bits the time it was made: D1294)."""
+    try:
+        return uuid.UUID(ident).version == 7
+    except ValueError:
+        return False
 
 
 # ---------------------------------------------------------------- the installation's own side (its api container)
@@ -485,6 +511,10 @@ def run_test(port: int) -> int:
         first = sink.received[0] if sink.received else {}
         got = {(i.get("kind"), i.get("id")) for i in first.get("items") or []}
         r.check(bool(first.get("ok")) and ("model", m) in got, "a batch with the test model, every item's SHA-256 right", json.dumps(out)[:300])
+        first_id = first.get("batch") or ""
+        r.check(time_ordered(first_id) and id_of((sink.folder / "00000001.zip").read_bytes()) == first_id,
+                "the batch has an id of its own, time ordered (UUID v7), the same in its header and its batch.json",
+                f"header {first_id!r}")
         if pj:
             r.check(("project", pj) in got, "the test project in the same batch", json.dumps(sorted(got))[:300])
         real[1] = folder / "real-1.zip"
@@ -495,6 +525,9 @@ def run_test(port: int) -> int:
         seqs = [b["seq"] for b in sink.received]
         r.check(seqs[-2:] == [1, 2] and any(a[2] == "gap" for a in sink.answers), "a gap: sent again from the batch expected, in order",
                 f"received {seqs}, answers {sink.answers[-4:]}, {out} {out2}")
+        again = [b for b in sink.received if b["seq"] == 1]
+        r.check(len(again) >= 2 and again[-1].get("batch") == first_id, "batch 1 sent again keeps its id (the same batch)",
+                json.dumps([b.get("batch") for b in again]))
         sink.damage_at = sink.last_seq + 1
         helper("send", n["out"])
         before = len(sink.received)
@@ -508,6 +541,26 @@ def run_test(port: int) -> int:
         r.check(len(sink.received) == before + 2, "Site 2 back: the waiting batch goes", f"received {[b['seq'] for b in sink.received]}")
         seqs = [b["seq"] for b in sink.received]
         r.check(seqs == sorted(seqs) and len(set(seqs[2:])) == len(seqs[2:]), "every batch taken once, in order", f"{seqs}")
+        last = {b["seq"]: b.get("batch") or "" for b in sink.received}
+        ids = [last[k] for k in sorted(last)]
+        r.check(all(time_ordered(i) for i in ids) and ids == sorted(ids) and len(set(ids)) == len(ids),
+                "each batch its own id, and the ids sort as the numbers do (time ordered)", json.dumps(ids)[:300])
+        # Site 2 already has them all: sent again (as after a restore there), each is answered "duplicate" and this site moves
+        # on, never sending them for ever (D1294)
+        before_answers, before = len(sink.answers), len(sink.received)
+        rw = helper("rewind", n["out"], "1")
+        helper("resend", n["out"])
+        dup = [a for a in sink.answers[before_answers:] if a[2] == "duplicate"]
+        r.check((rw.get("queued again") or 0) >= 1 and len(dup) == rw.get("queued again") and len(sink.received) == before,
+                "sent again to a Site 2 that has them: each answered duplicate, none taken twice",
+                json.dumps({"rewind": rw, "answers": sink.answers[before_answers:][:6]})[:300])
+        after = len(sink.answers)
+        helper("resend", n["out"])
+        sent = [b for b in helper("batches", n["out"]).get("batches", []) if b.get("direction") == "out"]
+        r.check(len(sink.answers) == after and all(b["status"] == "sent" for b in sent)
+                and all((b.get("reply") or {}).get("status") == "duplicate" for b in sent),
+                "a duplicate answer counts as sent: this site moves on and does not send them again",
+                json.dumps([(b["seq"], b["status"], (b.get("reply") or {}).get("status")) for b in sent])[:300])
         ch = helper("change-model", m)
         r.check(ch.get("entities") == made["entities"] + 1, "the test model changed (one capability more, committed)", json.dumps(ch))
         before = len(sink.received)
@@ -672,8 +725,12 @@ def run_test(port: int) -> int:
         r.check(code == 200 and ans.get("status") == "received", "a real batch (the test model and project, as Part 1 sent them) received",
                 f"{code} {ans}")
         b = helper("batches", n["in"])
-        r.check(all(x["status"] == "waiting" for x in b.get("batches", [])) and len(b.get("batches", [])) >= 2,
+        taken = [x for x in b.get("batches", []) if x["status"] != "duplicate"]
+        r.check(all(x["status"] == "waiting" for x in taken) and len(taken) >= 2,
                 "they wait for this site's admin (commit by hand)", json.dumps(b)[:300])
+        dups = [x for x in b.get("batches", []) if x["status"] == "duplicate"]
+        r.check(len(dups) == 1 and dups[0]["seq"] == 1 and not dups[0].get("file"),
+                "batch 1 sent again: recorded as a duplicate, without its file", json.dumps(dups)[:300])
         g = helper("drop-model", made["model"])
         r.check(g.get("deleted") is True, "the test model deleted here, so the commit must make it again", json.dumps(g))
         r.check(_err(helper("commit-seq", n["in"], "2"), 409, "earlier"), "batch 2 before batch 1: refused (in order only)", "")
@@ -694,6 +751,7 @@ def run_test(port: int) -> int:
             now = helper("model", made["model"])
             r.check(code == 200 and c.get("status") == "committed" and now.get("entities") == made["entities"] + 1,
                     "the change sent later goes over the model already here", json.dumps({"answer": ans, "model": now})[:300])
+        duplicates_in(src, 3 if real.get(2) else 2)
         helper("stop", n["in"])
         code, ans = src.batch(4, empty_batch())
         r.check(code == 403, "stopped on this site: refused", f"{code} {ans}")
@@ -702,6 +760,49 @@ def run_test(port: int) -> int:
         helper("remove", n["in"])
         code, ans = src.status()
         r.check(code == 401 and gone(n["in"]), "removed: the key is no longer known", f"{code} {ans}")
+
+    def duplicates_in(src: Source, last: int) -> None:
+        """The same batch sent twice, and three times (D1294; owner, 27 Dec 2026, 07:39: "A duplicate batch should be
+        rejected by saying already in queue or something but still placed in the DB table as received with duplicate"):
+        found by its id, by its SHA-256, and after Clear by its number; never committed again; an id the batch does not
+        carry refused."""
+        data = real[1].read_bytes()
+        bid = id_of(data)
+        r.check(time_ordered(bid), "the real batch carries its id (time ordered)", bid)
+        model_before = helper("model", made["model"])
+        code, ans = src.batch(2, data, batch=bid)
+        r.check(code == 200 and ans.get("status") == "duplicate" and "Already in the queue" in (ans.get("message") or "")
+                and (ans.get("already") or {}).get("by") == "id",
+                "the same batch again: answered duplicate, already in the queue, found by its id", f"{code} {ans}")
+        code, ans = src.batch(2, data, batch=bid)
+        b = helper("batches", n["in"]).get("batches", [])
+        twice = [x for x in b if x["status"] == "duplicate" and x["seq"] == 2]
+        r.check(code == 200 and ans.get("status") == "duplicate" and len(twice) == 1 and twice[0].get("attempts") == 2
+                and str(twice[0].get("batch_id")) == bid,
+                "and a third time: still one duplicate row for it, counted twice, with its id",
+                json.dumps({"answer": ans, "rows": twice})[:300])
+        code, ans = src.batch(2, data)
+        r.check(code == 200 and ans.get("status") == "duplicate" and (ans.get("already") or {}).get("by") == "SHA-256",
+                "sent with no id: found by its SHA-256", f"{code} {ans}")
+        code, ans = src.batch(last + 1, empty_batch(note="the same id, other content"), batch=bid)
+        r.check(code == 200 and ans.get("status") == "duplicate", "another batch with that id: a duplicate too, not taken",
+                f"{code} {ans}")
+        code, ans = src.batch(last + 1, empty_batch(batch=str(uuid.uuid4())), batch=str(uuid.uuid4()))
+        r.check(code == 400 and ans.get("status") == "refused", "an id the batch does not carry: refused", f"{code} {ans}")
+        now = helper("model", made["model"])
+        held = [x for x in helper("batches", n["in"]).get("batches", []) if x["status"] != "duplicate"]
+        r.check(now.get("entities") == model_before.get("entities") and not any(x["status"] in ("waiting", "received") for x in held),
+                "nothing committed twice: the model as it was, nothing new waiting", json.dumps({"model": now, "rows": held})[:300])
+        cl = helper("clear", n["in"])
+        left = helper("batches", n["in"]).get("batches", [])
+        r.check((cl.get("cleared") or 0) >= 3 and not any(x["status"] in ("committed", "discarded", "duplicate") for x in left),
+                "Clear: the batches done with gone (committed, discarded, duplicates)", json.dumps(cl)[:300])
+        code, ans = src.batch(2, data, batch=bid)
+        r.check(code == 200 and ans.get("status") == "duplicate" and (ans.get("already") or {}).get("by") == "number"
+                and "taken before" in (ans.get("message") or ""),
+                "after Clear the same batch is still refused, by its number", f"{code} {ans}")
+        r.check(helper("model", made["model"]).get("entities") == model_before.get("entities"),
+                "and the model is still as it was", "")
 
     def refused_in() -> None:
         k = helper("make-key", n["in-refused"])

@@ -150,6 +150,14 @@ REGISTRY: dict[str, tuple] = {
                            "With the next: Documents reads pages only between these times (local), 22:00 to 06:00 say; "
                            "outside them the pages waiting are held. Both empty: any time."),
     "documents_ocr_to": ("documents", "OCR runs until (HH:MM)", "text", "", (0, 5), "HH:MM, local; may be past midnight."),
+    # site sync's queue (D1294; owner, 27 Dec 2026, 07:39: "a job running every 10 min to clean up"): how long a batch
+    # received here and done with stays on the batches list
+    "sync_keep_committed_hours": ("system", "Site sync: keep committed batches (hours)", "int", 24, (0, 8760),
+                                  "Every 10 minutes the batches received from a paired site that are committed, "
+                                  "discarded or duplicates, and older than this, are cleared with their files. 0: at the "
+                                  "next run. A batch waiting to be committed is never cleared, and one sent again later "
+                                  "is still refused (the pairing keeps the last number it took). Clear on System Admin › "
+                                  "Site pairings › Batches clears them at once."),
     # the site's purpose (Release 6.5, D749; owner, 17 Nov 2026: "site purpose: a label only, PROD by default")
     "site_purpose": ("system", "Site purpose", "choice", "PROD", ["PROD", "PRE-PROD", "UAT", "TEST", "DEV", "CONTENT", "DR", "TRAINING"],
                      "A label shown at the top of every screen, so people know which site they are on. Nothing behaves "

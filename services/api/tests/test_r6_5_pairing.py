@@ -153,8 +153,9 @@ def test_batches_are_taken_in_order_each_answered(conn):
     assert status == 409 and out["status"] == "gap" and out["expect"] == 2
     status, out = sp.receive(conn, key, 2, "0" * 64, b1)
     assert status == 400 and out["status"] == "damaged"
-    waiting = sp.batches(conn, receiver["id"])
-    assert [b["status"] for b in waiting] == ["waiting"]
+    listed = sp.batches(conn, receiver["id"])
+    assert [b["status"] for b in listed] == ["duplicate", "waiting"]       # the second batch 1 recorded as one (D1294)
+    waiting = [b for b in listed if b["status"] == "waiting"]
     applied = []
     out = sp.commit(conn, conn, waiting[0]["id"], "sue_admin",
                     apply=lambda core, pc, item, data, who: applied.append((item["kind"], data, who.username)) or "done")

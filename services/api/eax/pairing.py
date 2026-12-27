@@ -5,9 +5,14 @@ Two EA Explorer sites are paired one way: **Site 1 sends, Site 2 takes**.
 * **Pairing.** On Site 2 a Super Admin makes a pairing key (System Admin › Site pairings › Make a key). On Site 1 a Super
   Admin gives Site 2's address and that key, and chooses content sync or DR sync. Site 1 introduces itself; Site 2's
   Super Admin accepts (or refuses). Nothing is sent before that.
-* **One way only, over HTTPS, from a queue in the database.** Each batch has a sequence number for its pairing; Site 2
-  answers every one (received, already had it, or the number it expects next, so a gap is sent again). The batches are
-  rows of core.sync_batches with their zip files beside them under the backups folder.
+* **One way only, over HTTPS, from a queue in the database.** Each batch has a sequence number for its pairing and an id
+  of its own, made by Site 1 and ordered by time (a UUID version 7, D1294); Site 2 answers every one (received, already in
+  the queue, or the number it expects next, so a gap is sent again). The batches are rows of core.sync_batches with their
+  zip files beside them under the backups folder; Site 2's minute job commits them in order.
+* **A batch sent twice is taken once** (D1294): before it is kept, Site 2 looks for its id, then its SHA-256, then its
+  number among the batches it has; one already there is answered "duplicate" and recorded as one (one row per number,
+  however often it comes, without its file), never committed. Committed, discarded and duplicate batches are cleared
+  every 10 minutes once older than the setting sync_keep_committed_hours, or at once with Clear on the batches list.
 * **Content sync**: models, projects (with their documents) and the organisation's content: the entire site or chosen
   models and projects. On Site 2 what arrives overrides what is there. Site 2 commits by hand (the admin looks first) or by
   itself.
@@ -40,9 +45,11 @@ import re
 import secrets
 import socket
 import ssl
+import threading
 import time
 import urllib.error
 import urllib.request
+import uuid
 import zipfile
 from datetime import UTC, datetime, timedelta
 from pathlib import Path
@@ -62,12 +69,57 @@ TIMEOUT = 120
 FIELDS = ("guid AS id, side, name, peer_url, peer_name, peer_guid, peer_pin, kind, status, commit_mode, send_mode, "
           "every_minutes, scope, (key_enc IS NOT NULL OR key_hash IS NOT NULL) AS has_key, next_seq, last_seq, "
           "last_sent_at, last_received_at, last_auto_at, last_error, note, created_by, created_at, modified_at")
-BATCH_FIELDS = ("b.guid AS id, b.direction, b.seq, b.status, b.items, b.size, b.attempts, b.reply, b.error, "
+BATCH_FIELDS = ("b.guid AS id, b.batch_id, b.direction, b.seq, b.status, b.items, b.size, b.attempts, b.reply, b.error, "
                 "b.notes, b.created_by, b.created_at, b.sent_at, b.committed_at, b.committed_by")
 COMMIT_TRIES = 3                    # a received batch that is not all taken: tried again at once this often (D1147)
 RETRY_MINUTES = 15                  # then every this many minutes, never dropped: the order must hold
 OPEN_IN = ("received", "waiting", "committing", "failed")   # a received batch not yet done: the later ones wait behind it
 _URL = re.compile(r"^https?://[^\s/]\S*$")
+CLEARABLE = ("committed", "discarded", "duplicate")          # done with: cleared by the 10-minute job or by Clear (D1294)
+KEEP_HOURS = 24                                             # the setting sync_keep_committed_hours' default
+_IDS = {"ms": 0, "n": 0, "lock": threading.Lock()}
+
+
+def batch_id(now_ms: int | None = None) -> str:
+    """A new batch's id: a UUID version 7 (RFC 9562), its first 48 bits the time in milliseconds, so ids sort as they
+    were made; within one millisecond a counter keeps them in order (D1294; owner, 27 Dec 2026, 07:39: "The GUID is
+    time ordered"). Python 3.12 and PostgreSQL 17 have no uuid7 of their own."""
+    with _IDS["lock"]:
+        ms = now_ms if now_ms is not None else time.time_ns() // 1_000_000
+        if ms <= _IDS["ms"]:                    # the same millisecond (or the clock went back): the counter goes on
+            ms, n = _IDS["ms"], _IDS["n"] + 1
+            if n > 0xFFF:                       # 4,096 in one millisecond: the next millisecond
+                ms, n = ms + 1, 0
+        else:
+            n = 0
+        _IDS["ms"], _IDS["n"] = ms, n
+    raw = bytearray(ms.to_bytes(6, "big") + n.to_bytes(2, "big") + secrets.token_bytes(8))
+    raw[6] = 0x70 | (raw[6] & 0x0F)             # version 7, the counter's 12 bits after it
+    raw[8] = 0x80 | (raw[8] & 0x3F)             # the variant
+    return str(uuid.UUID(bytes=bytes(raw)))
+
+
+def batch_time(ident: str) -> datetime | None:
+    """When a version 7 batch id was made (its first 48 bits); None for any other id."""
+    try:
+        u = uuid.UUID(str(ident))
+    except ValueError:
+        return None
+    if u.version != 7:
+        return None
+    return datetime.fromtimestamp(int.from_bytes(u.bytes[:6], "big") / 1000, UTC)
+
+
+def clean_batch_id(raw: Any) -> str:
+    """A batch id as sent (the X-Eax-Batch header or batch.json): the UUID in its usual form; '' when none was sent
+    (a Site 1 from before D1294); EditError for anything else."""
+    raw = str(raw or "").strip()
+    if not raw:
+        return ""
+    try:
+        return str(uuid.UUID(raw))
+    except ValueError as exc:
+        raise EditError("X-Eax-Batch is not a batch id (a UUID).", 400) from exc
 
 
 class SyncUser:
@@ -663,15 +715,19 @@ def enqueue(core, pc, ident: Any, by: str, scope: dict | None = None, only_chang
     for group in [g for g in groups if g]:
         seq = core.execute(text("UPDATE core.site_pairings SET next_seq = next_seq + 1 WHERE id = :id RETURNING next_seq - 1"),
                            {"id": p["_id"]}).scalar_one()
+        bid = batch_id()
         data = build_file(group, {"site": {"name": _local_name(core), "url": _own_url(), "purpose": purpose(core)},
-                                  "pairing": str(p["peer_guid"] or ""), "seq": seq, "kind": p["kind"], "by": by})
+                                  "pairing": str(p["peer_guid"] or ""), "batch": bid, "seq": seq, "kind": p["kind"],
+                                  "by": by})
         file = f"{p['id']}/{seq:08d}-{_stamp()}.zip"
         (folder() / file).write_bytes(data)
         listed = [{k: v for k, v in i.items() if k in ("kind", "id", "name", "hash")} for i, _d in group]
-        core.execute(text("""INSERT INTO core.sync_batches (pairing_id, direction, seq, status, items, file, sha256, size, created_by)
-                             VALUES (:p, 'out', :s, 'queued', CAST(:i AS jsonb), :f, :h, :n, :by)"""),
-                     {"p": p["_id"], "s": seq, "i": json.dumps(listed), "f": file, "h": sha256(data), "n": len(data), "by": by})
-        made.append({"seq": seq, "items": len(group), "size": len(data)})
+        core.execute(text("""INSERT INTO core.sync_batches (pairing_id, direction, seq, batch_id, status, items, file, sha256,
+                                                        size, created_by)
+                             VALUES (:p, 'out', :s, CAST(:b AS uuid), 'queued', CAST(:i AS jsonb), :f, :h, :n, :by)"""),
+                     {"p": p["_id"], "s": seq, "b": bid, "i": json.dumps(listed), "f": file, "h": sha256(data), "n": len(data),
+                      "by": by})
+        made.append({"seq": seq, "batch": bid, "items": len(group), "size": len(data)})
     for (kind, item), fp in hashes.items():
         if fp:
             core.execute(text("""INSERT INTO core.sync_sent (pairing_id, kind, item, hash) VALUES (:p, :k, :i, :h)
@@ -700,7 +756,7 @@ def send_queued(core, call=peer_call, limit: int = 20) -> list[str]:
     (Site 2 expects an earlier number) sends again from there; a refusal stops that pairing's sending for now."""
     said = []
     for p in _rows(core, f"SELECT id AS _id, key_enc, {FIELDS} FROM core.site_pairings WHERE side = 'sender' AND status = 'accepted'"):
-        for b in _rows(core, """SELECT id, seq, file, sha256, attempts FROM core.sync_batches
+        for b in _rows(core, """SELECT id, seq, batch_id, file, sha256, attempts FROM core.sync_batches
                                  WHERE pairing_id = :p AND direction = 'out' AND status IN ('queued', 'failed')
                                  ORDER BY seq LIMIT :n""", p=p["_id"], n=limit):
             if b["attempts"] >= 3 and not _retry_due(core, b["id"]):
@@ -711,8 +767,10 @@ def send_queued(core, call=peer_call, limit: int = 20) -> list[str]:
                 _batch_failed(core, b["id"], f"its file is gone: {exc}")
                 break
             try:
-                ans = call(p, "POST", "/api/v1/sync/batch", data=data,
-                           headers={"Content-Type": "application/zip", "X-Eax-Seq": str(b["seq"]), "X-Eax-Sha256": b["sha256"]})
+                head = {"Content-Type": "application/zip", "X-Eax-Seq": str(b["seq"]), "X-Eax-Sha256": b["sha256"]}
+                if b.get("batch_id"):                  # queued before D1294: none, Site 2 goes by the SHA-256 and the number
+                    head["X-Eax-Batch"] = str(b["batch_id"])
+                ans = call(p, "POST", "/api/v1/sync/batch", data=data, headers=head)
             except EditError as exc:
                 ans = getattr(exc, "answer", {}) or {}
                 if ans.get("status") == "gap" and ans.get("expect"):
@@ -794,30 +852,141 @@ def forget_sent(core, pairing_id: int, items: list[dict]) -> int:
 
 
 # ---------------------------------------------------------------- Site 2: receiving and committing
-def receive(core, key: str, seq: int, digest: str, data: bytes) -> tuple[int, dict]:
+def receive(core, key: str, seq: int, digest: str, data: bytes, batch: str = "") -> tuple[int, dict]:
     """Site 2: a batch from Site 1. Taken only in order: the one expected next is kept (and committed by itself when the
-    pairing says so); one already had is answered as such; a later one is answered with the number expected."""
+    pairing says so); a later one is answered with the number expected. One already here (D1294: the same id, the same
+    SHA-256, or a number already taken) is answered "duplicate", recorded as one and never committed again."""
     p = _by_key(core, key)
-    if sha256(data) != (digest or "").lower():
-        return 400, {"status": "damaged", "seq": seq, "expect": p["last_seq"] + 1,
+    expect = p["last_seq"] + 1
+    digest = (digest or "").lower()
+    if sha256(data) != digest:
+        return 400, {"status": "damaged", "seq": seq, "expect": expect,
                      "message": "The batch arrived damaged (its SHA-256 does not match): send it again."}
-    if seq <= p["last_seq"]:
-        return 200, {"status": "duplicate", "seq": seq, "expect": p["last_seq"] + 1}
-    if seq != p["last_seq"] + 1:
-        return 409, {"status": "gap", "seq": seq, "expect": p["last_seq"] + 1,
-                     "message": f"Batch {p['last_seq'] + 1} is expected first."}
+    try:
+        bid = clean_batch_id(batch)
+    except EditError as exc:
+        return 400, {"status": "refused", "seq": seq, "expect": expect, "message": str(exc)}
+    had = already_here(core, p, seq, bid, digest)
+    if had:
+        return duplicate(core, p, seq, bid, digest, len(data), had)
+    if seq != expect:
+        return 409, {"status": "gap", "seq": seq, "expect": expect,
+                     "message": f"Batch {expect} is expected first."}
     head, _z = read_file(data)
+    try:
+        inner = clean_batch_id(head.get("batch"))
+    except EditError:
+        inner = "-"
+    if bid and inner and inner != bid:          # the header and the batch disagree: neither is trusted
+        return 400, {"status": "refused", "seq": seq, "expect": expect,
+                     "message": "The batch's id (in its batch.json) is not the one in its X-Eax-Batch header."}
+    bid = bid or (inner if inner != "-" else "")
     file = f"in-{p['id']}/{seq:08d}-{_stamp()}.zip"
     (folder() / file).parent.mkdir(parents=True, exist_ok=True)
     (folder() / file).write_bytes(data)
     status = "received" if p["commit_mode"] == "auto" else "waiting"
-    core.execute(text("""INSERT INTO core.sync_batches (pairing_id, direction, seq, status, items, file, sha256, size, created_by)
-                         VALUES (:p, 'in', :s, :st, CAST(:i AS jsonb), :f, :h, :n, :by)"""),
-                 {"p": p["_id"], "s": seq, "st": status, "i": json.dumps(head.get("items") or [], default=str), "f": file,
-                  "h": sha256(data), "n": len(data), "by": str(head.get("by") or "")[:60]})
+    core.execute(text("""INSERT INTO core.sync_batches (pairing_id, direction, seq, batch_id, status, items, file, sha256, size,
+                                                        created_by)
+                         VALUES (:p, 'in', :s, CAST(NULLIF(:b, '') AS uuid), :st, CAST(:i AS jsonb), :f, :h, :n, :by)"""),
+                 {"p": p["_id"], "s": seq, "b": bid, "st": status, "i": json.dumps(head.get("items") or [], default=str),
+                  "f": file, "h": digest, "n": len(data), "by": str(head.get("by") or "")[:60]})
     core.execute(text("UPDATE core.site_pairings SET last_seq = :s, last_received_at = now() WHERE id = :id"), {"s": seq, "id": p["_id"]})
-    return 200, {"status": "received", "seq": seq, "expect": seq + 1,
-                 "commit": "by itself" if status == "received" else "waiting for this site's admin"}
+    out = {"status": "received", "seq": seq, "expect": seq + 1,
+           "commit": "by itself" if status == "received" else "waiting for this site's admin"}
+    return 200, ({**out, "batch": bid} if bid else out)
+
+
+def already_here(core, p: dict, seq: int, bid: str, digest: str) -> dict | None:
+    """Site 2 (D1294): the batch already here that this one repeats, looked for by its id, then by its SHA-256 (both
+    indexed, so a long queue costs nothing), then by its number (taken before: its row may since have been cleared).
+    None when it is new."""
+    rows = _rows(core, """SELECT seq, status, batch_id, sha256, items, created_at FROM core.sync_batches
+                           WHERE pairing_id = :p AND direction = 'in' AND status <> 'duplicate'
+                             AND (batch_id = CAST(NULLIF(:b, '') AS uuid) OR sha256 = :h)
+                           ORDER BY (batch_id = CAST(NULLIF(:b, '') AS uuid)) DESC NULLS LAST, id LIMIT 1""",
+                 p=p["_id"], b=bid, h=digest)
+    if rows:
+        r = rows[0]
+        return {**r, "by": "id" if bid and str(r["batch_id"] or "") == bid else "SHA-256"}
+    if seq <= p["last_seq"]:
+        return {"seq": seq, "status": "taken before", "batch_id": None, "items": [], "created_at": None, "by": "number"}
+    return None
+
+
+WORDS = {"received": "in the queue, to be committed by itself", "waiting": "in the queue, waiting for a Super Admin",
+         "committing": "being committed", "committed": "already committed", "failed": "in the queue (it failed; tried again)",
+         "discarded": "already here (discarded)", "taken before": "already taken"}
+
+
+def duplicate(core, p: dict, seq: int, bid: str, digest: str, size: int, had: dict) -> tuple[int, dict]:
+    """Site 2 (D1294): a batch already here answered "duplicate" and recorded as one: one row per number, however often
+    it comes (its count in attempts), without its file, never committed."""
+    state = WORDS.get(had["status"], had["status"])
+    message = (f"Already in the queue: this is batch {had['seq']} ({state}), found by its {had['by']}; not taken again."
+               if had["by"] != "number" else
+               f"Already had: batch {seq} was taken before (number {p['last_seq']} is the last here); not taken again.")
+    answer = {"status": "duplicate", "seq": seq, "expect": p["last_seq"] + 1, "message": message,
+              "already": {"seq": had["seq"], "status": had["status"], "by": had["by"]}}
+    if bid:
+        answer["batch"] = bid
+    core.execute(text("""INSERT INTO core.sync_batches (pairing_id, direction, seq, batch_id, status, items, file, sha256, size,
+                                                        attempts, reply, notes, created_by, sent_at)
+                         VALUES (:p, 'in', :s, CAST(NULLIF(:b, '') AS uuid), 'duplicate', CAST(:i AS jsonb), '', :h, :n, 1,
+                                 CAST(:r AS jsonb), CAST(:notes AS jsonb), 'sync', now())
+                         ON CONFLICT (pairing_id, direction, seq) WHERE status = 'duplicate'
+                         DO UPDATE SET attempts = core.sync_batches.attempts + 1, reply = EXCLUDED.reply,
+                                       notes = EXCLUDED.notes, sent_at = now()"""),
+                 {"p": p["_id"], "s": seq, "b": bid, "i": json.dumps(had.get("items") or [], default=str), "h": digest,
+                  "n": size, "r": json.dumps(answer, default=str), "notes": json.dumps([message])})
+    core.execute(text("UPDATE core.site_pairings SET last_received_at = now() WHERE id = :id"), {"id": p["_id"]})
+    return 200, answer
+
+
+def clear_batches(core, ident: Any = None, hours: float | None = None) -> dict:
+    """Site 2 (D1294; owner, 27 Dec 2026, 07:39: "a mechanism to clear commited batches from DB. There should be a job
+    running every 10 min to clean up as well"): the batches received here that are done with (committed, discarded,
+    duplicate) deleted with their files; of one pairing or all; hours: only those done with longer ago than that (the
+    job), None: all of them (Clear). A batch not yet committed is never cleared, and a batch sent again later is still
+    known by its number (the pairing's last one), so clearing never lets one be taken twice. Site 1's sent batches are
+    kept: a restored Site 2 may ask for them again (rewind)."""
+    where = ["direction = 'in'", "status IN ('committed', 'discarded', 'duplicate')"]
+    params: dict[str, Any] = {}
+    if ident is not None:
+        where.append("pairing_id = :p")
+        params["p"] = _one(core, ident)["_id"]
+    if hours is not None:
+        where.append("coalesce(committed_at, sent_at, created_at) < now() - make_interval(secs => :secs)")
+        params["secs"] = float(hours) * 3600
+    gone = _rows(core, f"DELETE FROM core.sync_batches WHERE {' AND '.join(where)} RETURNING status, file", **params)
+    files = 0
+    root = folder().resolve()
+    for r in gone:
+        if not r["file"]:
+            continue
+        f = (root / r["file"]).resolve()
+        if root in f.parents:                   # only under the sync folder, whatever the row says
+            try:
+                f.unlink()
+                files += 1
+            except OSError:
+                pass
+    by: dict[str, int] = {}
+    for r in gone:
+        by[r["status"]] = by.get(r["status"], 0) + 1
+    n = len(gone)
+    return {"cleared": n, "files": files, "by_status": by,
+            "say": (f"{n} batches cleared ({', '.join(f'{v} {k}' for k, v in sorted(by.items()))}); {files} files deleted."
+                    if n else "Nothing to clear: no committed, discarded or duplicate batches.")}
+
+
+def keep_hours(conn=None) -> float:
+    """The setting sync_keep_committed_hours (D1294): how long a batch done with stays in the list before the 10-minute
+    job clears it."""
+    try:
+        from . import settings as st
+        return float(st.values(conn).get("sync_keep_committed_hours", KEEP_HOURS))
+    except Exception:  # noqa: BLE001 - no settings (a test, the CLI): the default
+        return float(KEEP_HOURS)
 
 
 def status_for_peer(core, key: str) -> dict:

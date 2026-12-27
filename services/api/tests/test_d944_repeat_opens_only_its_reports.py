@@ -38,6 +38,12 @@ class FakeSession:
     def shot(self):
         return None
 
+    def keep(self):                 # Chromium is started again every 10 dashboards (D1291): the sign-in carried over
+        return {}
+
+    def rebind(self, browser, state):
+        pass
+
     def close(self):
         pass
 

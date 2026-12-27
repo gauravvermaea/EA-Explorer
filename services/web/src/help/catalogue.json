@@ -4473,6 +4473,22 @@
     ]
   },
   "button:▶ Play the story": "Shows the story's pictures one after another, with their captions.",
+  "tab:Demos": {
+    "what": "The demos of the videos, played as tests: every demo scene by scene the way it is filmed, each screen opened, its tabs followed and looked at, with nothing filmed or spoken.",
+    "how": [
+      "Choose a run that played the demos (the Full test, or eax test demos); each demo shows how it went, how long it took and its problems scene by scene.",
+      "A problem is a red message, a screen that did not open or a sample that was not there; Picture shows the screen at the first one.",
+      "While a run plays them, Watch on the Run tab shows the browser live."
+    ]
+  },
+  "popup:The first problem of *": {
+    "what": "The screen at a demo's first problem, as the test runner's browser showed it.",
+    "how": [
+      "Close goes back to the demos."
+    ]
+  },
+  "button:Picture": "Shows the screen at the demo's first problem, as the test runner's browser showed it.",
+  "button:Clear those done with now": "Deletes the batches received here that are done with (committed, discarded, duplicates) and their files, now; a batch waiting to be committed stays, and one sent again later is still refused by its number.",
   "tab:Tutorials": {
     "what": "The tutorials, done as a learner does them: every tutorial's starting and answer files downloaded from the tutorials repository, every lesson's Excel loads done in models of the run's own, and every answer file read.",
     "how": [

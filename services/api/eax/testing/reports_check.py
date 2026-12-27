@@ -630,6 +630,7 @@ RESTART_EVERY = 10
 
 
 def restart_every() -> int:
+    """How many dashboards are opened before Chromium is started again (EAX_TEST_REPORTS_RESTART_EVERY; 0: never)."""
     try:
         return max(0, int(os.environ.get("EAX_TEST_REPORTS_RESTART_EVERY") or RESTART_EVERY))
     except ValueError:

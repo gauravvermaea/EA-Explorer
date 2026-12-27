@@ -84,6 +84,7 @@ EXPECTED = ("Credentials are managed by a person signed in, not with a credentia
 
 
 def expected(problem: str) -> bool:
+    """Whether a problem is a message the screen is meant to show in the test (EXPECTED), not a fault of the demo."""
     return any(e in problem for e in EXPECTED)
 
 
