@@ -80,6 +80,10 @@ Since D1118 a new industry is a folder in `industry-packs/` and a push, with no 
 | retail-starter-pack | Retail | Read me, the book, the worked example's workbook (Halverson Stores Group) and its reference model, "Retail reference model (Halverson Stores Group)" (D1270) |
 | telecommunications-starter-pack | Telecommunications | Read me, the book, the worked example's workbook (Northwind Telecom) and its reference model, "Telecommunications reference model (Northwind Telecom)" (D1270) |
 | oil-gas-and-liquid-fuels-starter-pack | Oil, Gas and Liquid Fuels | Read me, the book, the worked example's workbook (Soutrivier Fuels Group) and its reference model, "Oil, Gas and Liquid Fuels reference model (Soutrivier Fuels Group)" (D1270) |
+| logistics-starter-pack | Logistics | Read me, the book, the worked example's workbook (Sandkruin Logistics Group) and its reference model, "Logistics reference model (Sandkruin Logistics Group)" (D1299) |
+| public-sector-starter-pack | Public Sector | Read me, the book, the worked example's workbook (Nolwandle Metropolitan Municipality) and its reference model, "Public Sector reference model (Nolwandle Metropolitan Municipality)" (D1299) |
+| healthcare-starter-pack | Healthcare | Read me, the book, the worked example's workbook (Ravensmere Health Network) and its reference model, "Healthcare reference model (Ravensmere Health Network)" (D1299) |
+| pharmaceuticals-starter-pack | Pharmaceuticals | Read me, the book, the worked example's workbook (Calderon Therapeutics) and its reference model, "Pharmaceuticals reference model (Calderon Therapeutics)" (D1299) |
 
 A pack's reference model is a model package (kind model). `tools/industry_pack_model.py` makes one from a pack's `<Industry>_TOGAF_Metamodel.xlsx`:
 
@@ -89,6 +93,8 @@ python tools/industry_packs_index.py
 ```
 
 Raise the pack's version in pack.json and the model's `--version` together when its content changes: an installation then shows it as an update, and the new model version goes beside the old one.
+
+All the starter packs at once, from the owner's folder (`Enterprise_Architecture\Industry Specific Guidance`), on the laptop (D1299): `python tools/industry_packs_books.py` copies every pack's book and workbook over what the pack has, raises the version of a pack whose book or workbook changed (1.0.0 to 1.0.1; a changed workbook makes its reference model again with that version), then writes the index. `work\update-industry-packs.ps1` runs it and pushes each changed file on its own: the files first, then each pack.json, index.json last.
 
 ## A pack of your own (D1273)
 For an industry expert who keeps their own packs in their own Git (owner, 24 Dec 2026: "just ask them a folder location where a template will be setup and they can manage git themselves"). EA Explorer sets the folder up and checks it; the expert commits and pushes with their own client, to any host that serves raw files. No credential is ever given to EA Explorer.
