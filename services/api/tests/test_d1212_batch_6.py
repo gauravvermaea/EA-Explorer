@@ -29,7 +29,8 @@ def test_the_pages_and_where_they_are_done():
     assert not set(F.BATCH_6) & earlier, "a page is in one batch only"
     for page in F.BATCH_6:
         assert (REPO / "docs" / "site" / "how-do-i" / f"{page}.md").is_file(), page
-        assert H.PAGES[page]["how"] == "view", page              # still opened only, until the owner has seen them pass
+        # still opened only, or (D1306) a page with a video done by this batch's own journey
+        assert H.PAGES[page]["how"] == "view" or H.PAGES[page] == {"how": "journey", "journey": next(j["name"] for j in F.JOURNEYS if F.key(j) == F.BATCH_6[page])}, page
     for j in F.BATCH_6_JOURNEYS:
         assert j in F.JOURNEYS and j["roles"] == ["super-admin"]
         assert j.get("refused") or j.get("why_no_refusal"), j["name"]

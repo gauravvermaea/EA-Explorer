@@ -96,16 +96,16 @@ PAGES: dict[str, dict] = {
     # ---------------------------------------------------------------- models: content
     "add-an-entity": _j("model content: create, edit, history"),
     "see-an-entitys-history": _j("model content: create, edit, history"),
-    "edit-entities-in-the-grid": _screen("#/metamodel/{m}/grid", "architect"),
+    "edit-entities-in-the-grid": _j("grid: a cell of the journey's own row typed into and saved, a column hidden, the layout saved as a view"),   # done on the screens by its batch's journey, as its video shows (D1306)
     "delete-an-entity": _j("entity: made, retired, restored, deleted"),
-    "add-a-relationship": _screen("#/search?q=Claims%20Platform", "architect"),
+    "add-a-relationship": _j("relationships: one entity related to two, a relationship's attributes, one removed"),   # done on the screens by its batch's journey, as its video shows (D1306)
     "relate-an-entity-to-many": _screen("#/search?q=Claims%20Platform", "architect"),
-    "comment-on-an-entity": _screen("#/notifications/new", "architect"),   # no comments on entities: a request (D1207)
+    "comment-on-an-entity": _j("requests: a note to yourself, started, commented"),   # done on the screens by its batch's journey, as its video shows (D1306); was: no comments on entities: a request (D1207)
     "tag-entities-with-labels": _screen("#/metamodel/{m}/entry", "architect"),   # the Tags field, not the Tags tab (D1207)
     "roll-an-entity-back": _screen("#/search?q=Claims%20Platform", "architect"),
     "see-an-entitys-network": _view("#/metamodel/{m}/graph"),
     "find-and-merge-duplicates": _j("quality and duplicates: find and merge"),
-    "commit-your-changes": _screen("#/metamodel/{m}/changes", "architect"),
+    "commit-your-changes": _j("commits: what the journey made committed, then that commit rolled back"),   # done on the screens by its batch's journey, as its video shows (D1306)
     "resolve-a-clash-when-committing": _screen("#/metamodel/{m}/changes", "architect"),
     "review-someone-elses-changes": _screen("#/metamodel/{m}/changes", "architect"),
     "roll-back-a-commit": _screen("#/metamodel/{m}/changes/history", "model-admin"),
@@ -114,34 +114,34 @@ PAGES: dict[str, dict] = {
     "see-the-change-log": _view("#/change-log"),
     "delete-old-change-log-entries": _j("change log: the run's entries found, the delete dialog opened and cancelled"),
     # ---------------------------------------------------------------- models: the metamodel and quality
-    "add-an-entity-type": _screen("#/metamodel/{m}/types", "model-admin"),
-    "add-an-attribute": _screen("#/metamodel/{m}/types", "model-admin"),
-    "allow-a-relationship": _screen("#/metamodel/{m}/rels", "model-admin"),
+    "add-an-entity-type": _j("metamodel: a type of the run's own, an attribute, an allowed relationship, a rule"),   # done on the screens by its batch's journey, as its video shows (D1306)
+    "add-an-attribute": _j("metamodel: a type of the run's own, an attribute, an allowed relationship, a rule"),   # done on the screens by its batch's journey, as its video shows (D1306)
+    "allow-a-relationship": _j("metamodel: a type of the run's own, an attribute, an allowed relationship, a rule"),   # done on the screens by its batch's journey, as its video shows (D1306)
     "set-relationship-attributes": _screen("#/search?q=Claims%20Platform", "architect"),
     "set-up-a-grid-column": _screen("#/metamodel/{m}/grid", "architect"),
     "start-a-metamodel-draft": _screen("#/model-admin/drafts", "model-admin"),
     "review-a-metamodel-draft": _screen("#/model-admin/drafts", "model-admin"),
     "build-a-metamodel-in-excel": _by_hand("13-20"),
-    "download-a-metamodel": _screen("#/model-admin/wizards?wizard=spec", "model-admin"),
+    "download-a-metamodel": _j("metamodel download and the model family: the run's model's metamodel downloaded, its child in the hierarchy"),   # done on the screens by its batch's journey, as its video shows (D1306)
     "make-a-model-from-a-metamodel-workbook": _by_hand("13-20"),
     "upgrade-to-another-framework": _screen("#/model-admin/wizards?wizard=upgrade", "model-admin"),
-    "add-a-quality-rule": _screen("#/metamodel/{m}/quality", "model-admin"),
+    "add-a-quality-rule": _j("quality: measured, how it is measured, a quality rule made and deleted, the failing checks"),   # done on the screens by its batch's journey, as its video shows (D1306)
     "set-how-quality-is-measured": _screen("#/metamodel/{m}/quality", "model-admin"),
     "run-the-data-quality-wizard": _screen("#/model-admin/wizards?wizard=quality", "model-admin"),
     "see-a-models-quality-score": _view("#/metamodel/{m}/quality", "model-admin"),
     "see-failing-checks": _view("#/metamodel/{m}/checks", "model-admin"),
     "silence-a-check": _by_hand("14-05"),
     "see-quality-across-models": _view("#/admin/quality", "super-admin"),
-    "add-your-own-kpi": _screen("#/metamodel/{m}/kpis", "model-admin"),
+    "add-your-own-kpi": _j("model KPIs: one of the run's own added, read, stopped"),   # done on the screens by its batch's journey, as its video shows (D1306)
     "see-the-model-kpis": _view("#/metamodel/{m}/kpis"),
     # ---------------------------------------------------------------- models: making, families and the model's life
     "make-a-blank-model": _j("new model from scratch: on the ArchiMate 4 root"),
     "copy-a-model-from-the-library": _j("new model from the library: with its content"),
     "make-a-child-model": _j("new model derived: a child of the run's model"),
     "make-a-model-of-common-elements": _screen("#/compare/common", "model-admin"),
-    "extend-from-another-model": _screen("#/model-admin/wizards?wizard=extend", "model-admin"),
+    "extend-from-another-model": _j("link attribute and extend: a type of the run's own with a link, an entity linked, the child extended with it"),   # done on the screens by its batch's journey, as its video shows (D1306)
     "give-a-model-a-new-parent": _screen("#/model-admin/wizards?wizard=family", "model-admin"),
-    "detach-a-model-from-its-parent": _screen("#/model-admin/wizards?wizard=family", "model-admin"),
+    "detach-a-model-from-its-parent": _j("model family: the run's child detached, then given its parent again"),   # done on the screens by its batch's journey, as its video shows (D1306)
     "push-changes-to-a-child": _screen("#/model-admin/wizards?wizard=to-child", "model-admin"),
     "take-changes-from-the-parent": _screen("#/model-admin/wizards?wizard=down", "model-admin"),
     "send-a-child-for-merge": _j("child merge: send, accept, refresh"),
@@ -157,44 +157,44 @@ PAGES: dict[str, dict] = {
     "unlock-a-model": _screen("#/model-admin/wizards?wizard=lock", "model-admin"),
     "freeze-a-model": _screen("#/model-admin/wizards?wizard=freeze", "model-admin"),
     "unfreeze-a-model": _screen("#/model-admin/wizards?wizard=freeze", "model-admin"),
-    "archive-a-model": _screen("#/model-admin/wizards?wizard=archive", "model-admin"),
-    "bring-a-model-back-from-the-archive": _screen("#/archive", "model-admin"),
+    "archive-a-model": _j("archive: the run's second model archived and reactivated"),   # done on the screens by its batch's journey, as its video shows (D1306)
+    "bring-a-model-back-from-the-archive": _j("model copies: a separate copy made, moved to the archive and back, split, both deleted"),   # done on the screens by its batch's journey, as its video shows (D1306)
     "move-a-model-to-the-archive-database": _screen("#/archive", "model-admin"),
     "reactivate-a-model": _screen("#/model-admin/wizards?wizard=archive", "model-admin"),
-    "delete-a-model": _screen("#/model-admin/wizards?wizard=delete", "model-admin"),
+    "delete-a-model": _j("model copies: a separate copy made, moved to the archive and back, split, both deleted"),   # done on the screens by its batch's journey, as its video shows (D1306)
     "hand-over-a-model": _by_hand("13-06"),
     "give-people-roles-on-a-model": _by_hand("13-04"),
     "set-a-models-architecture-level": _screen("#/projects/{p}/edit", "super-admin"),   # the project's Depth (D1207)
     "set-a-models-icon": _screen("#/metamodel/{m}", "model-admin"),
     "pin-a-model-or-project": _screen("#/work?tab=models", "architect"),
-    "download-a-model-package": _screen("#/model-admin/wizards?wizard=download", "model-admin"),
+    "download-a-model-package": _j("model package: the run's model downloaded as a zip"),   # done on the screens by its batch's journey, as its video shows (D1306)
     "upload-a-model-package": _screen("#/model-admin/wizards?wizard=upload", "model-admin"),
-    "add-documents-to-a-model": _screen("#/projects/{p}/otherdocs", "super-admin"),   # kept in the project (D1207)
+    "add-documents-to-a-model": _j("project uploads: upload a file, replace it, read its versions, delete it"),   # done on the screens by its batch's journey, as its video shows (D1306); was: kept in the project (D1207)
     # ---------------------------------------------------------------- views, drawing and reports
     "make-a-view": _screen("#/metamodel/{m}/views/custom", "architect"),
     "open-a-standard-view": _view("#/metamodel/{m}/views/standard"),
-    "copy-a-view-into-your-model": _screen("#/metamodel/{m}/views/VP-01", "architect"),
+    "copy-a-view-into-your-model": _j("standard view: every way of showing it, copied as the run's model's own view, the copy deleted"),   # done on the screens by its batch's journey, as its video shows (D1306)
     "colour-a-view-as-a-heat-map": _j("viewpoints: open one, copy it, a taken code refused, change the copy, delete it"),
     "see-the-business-view": _view("#/metamodel/{m}/business"),
     "see-the-impact-of-a-change": _view("#/metamodel/{m}/graph", "report-viewer"),
     "draw-a-view": _j("drawn view: drop, bind, create, line, undo, save"),
     "bind-a-drawn-shape": _j("drawn view: drop, bind, create, line, undo, save"),
-    "choose-the-stencil": _screen("#/metamodel/{m}/views/custom", "architect"),
+    "choose-the-stencil": _j("own drawn view: made, its stencil chosen, deleted"),   # done on the screens by its batch's journey, as its video shows (D1306)
     "save-a-picture-as-a-drawn-view": _j("open in draw.io: a picture read only, exported, saved as a drawn view"),
     "export-a-drawn-view": _j("open in draw.io: a picture read only, exported, saved as a drawn view"),
     "open-a-standard-report": _by_hand("13-16"),
     "read-a-dashboard": _by_hand("13-16"),
-    "build-your-own-report": _screen("#/metamodel/{m}/designer", "architect"),
+    "build-your-own-report": _j("report designer: a design of the run's own made, saved and deleted"),   # done on the screens by its batch's journey, as its video shows (D1306)
     "use-a-view-as-project-evidence": _screen("#/metamodel/{m}/views/VP-01", "architect"),
     # ---------------------------------------------------------------- loading and taking data out
     "load-data-from-excel": _suite("the tutorials suite: every lesson's load done on the screens (D1131, D1133)"),
     "correct-a-row-that-failed-to-load": _suite("the tutorials suite: the loads with mistakes (A-02, M-04) on the screens"),
-    "bring-data-in-with-the-guide": _screen("#/metamodel/{m}/import", "architect"),
+    "bring-data-in-with-the-guide": _j("data in: the bring-in guide, a workbook uploaded and previewed, then forgotten"),   # done on the screens by its batch's journey, as its video shows (D1306)
     "take-data-out-with-the-guide": _screen("#/metamodel/{m}/import", "architect"),
-    "download-an-empty-template": _screen("#/metamodel/{m}/import", "super-admin"),
+    "download-an-empty-template": _j("data out: the take-out guide, an empty template of the run's model built and downloaded"),   # done on the screens by its batch's journey, as its video shows (D1306)
     "accept-a-delivery": _j("import: upload a delivery, accept, undo"),
     "undo-a-load": _j("import: upload a delivery, accept, undo"),
-    "decline-a-delivery": _screen("#/metamodel/{m}/import/deliveries", "model-admin"),
+    "decline-a-delivery": _j("delivery declined: a source of the run's own, a delivery to it declined, the source switched off"),   # done on the screens by its batch's journey, as its video shows (D1306)
     "fill-in-a-delivery-template": _by_hand("13-18"),
     "set-up-a-delivery-source": _screen("#/metamodel/{m}/import/deliveries", "model-admin"),
     "drop-a-file-in-the-import-folder": _by_hand("13-19"),
@@ -211,10 +211,10 @@ PAGES: dict[str, dict] = {
     # ---------------------------------------------------------------- projects
     "start-a-blank-project": _screen("#/projects/new?template=blank", "super-admin"),
     "start-a-project-from-a-template": _screen("#/project-admin", "super-admin"),
-    "derive-a-new-project": _screen("#/project-admin?wizard=derive", "super-admin"),
-    "edit-a-project": _screen("#/projects/{p}/edit", "super-admin"),
+    "derive-a-new-project": _j("derived project: from the run's project, with a target model of its own, its base read"),   # done on the screens by its batch's journey, as its video shows (D1306)
+    "edit-a-project": _j("blank project: made with the run's two models, its gaps and scenarios read, its scope changed, finished"),   # done on the screens by its batch's journey, as its video shows (D1306)
     "finish-a-project": _screen("#/project-admin?wizard=finish", "super-admin"),
-    "choose-a-projects-base": _screen("#/projects/{p}/base", "super-admin"),
+    "choose-a-projects-base": _j("derived project: from the run's project, with a target model of its own, its base read"),   # done on the screens by its batch's journey, as its video shows (D1306)
     "choose-the-adm-cycle": _j("project: iteration, frozen phase, back"),
     "follow-the-adm-phases": _view("#/projects/{p}/phases", "super-admin"),
     "tailor-the-adm-steps": _screen("#/projects/{p}/steps", "super-admin"),
@@ -226,7 +226,7 @@ PAGES: dict[str, dict] = {
     "add-a-task": _j("project tasks: add one, change its status, delete it"),
     "set-task-statuses": _screen("#/projects/{p}/tasks", "super-admin"),
     "add-key-questions": _j("project key questions: ask one, take it out"),
-    "answer-a-key-question": _screen("#/projects/{p}/questions", "super-admin"),
+    "answer-a-key-question": _j("key question answered: asked, answered with a link, the stakeholder's acceptance recorded, taken out"),   # done on the screens by its batch's journey, as its video shows (D1306)
     "add-a-standard": _j("project standards: add one, find it, take it out"),
     "add-a-principle-to-a-project": _j("project principles: add one, take it out"),
     "refine-a-principle": _screen("#/projects/{p}/principles", "super-admin"),
@@ -241,26 +241,26 @@ PAGES: dict[str, dict] = {
     "map-a-customer-journey": _j("project journeys: make a journey with a stage, remove it"),
     "design-an-operating-model": _j("project operating models: make one, add an item, a target state, compare, a gap made "
                                     "a task, remove it"),
-    "compare-business-scenarios": _screen("#/projects/{p}/scenarios", "super-admin"),
+    "compare-business-scenarios": _j("blank project: made with the run's two models, its gaps and scenarios read, its scope changed, finished"),   # done on the screens by its batch's journey, as its video shows (D1306)
     "make-a-gap-analysis": _screen("#/projects/{p}/gaps", "super-admin"),
     "make-a-work-package-from-a-gap": _screen("#/projects/{p}/gaps", "super-admin"),
     "plan-a-migration-from-gaps": _screen("#/model-admin/wizards?wizard=migration", "model-admin"),
     "make-a-migration-plan": _screen("#/projects/{p}/gaps", "super-admin"),
     "track-performance-measures": _screen("#/repository/measures", "super-admin"),
-    "assess-ea-capability-maturity": _screen("#/maturity", "super-admin"),
+    "assess-ea-capability-maturity": _j("maturity assessment: a draft of the run's own made, then deleted"),   # done on the screens by its batch's journey, as its video shows (D1306)
     "write-the-project-charter": _screen("#/projects/{p}/charter", "super-admin"),
-    "approve-a-project-charter": _screen("#/projects/{p}/charter", "super-admin"),
+    "approve-a-project-charter": _j("project charter: its scope written, the charter approved"),   # done on the screens by its batch's journey, as its video shows (D1306)
     "see-the-project-report": _j("project tabs that show: the report's CSV, the library's search, a phase opened"),
     "see-the-project-portfolio": _view("#/work?tab=projects", "super-admin"),
     "save-a-project-as-a-template": _by_hand("14-18"),
     "change-a-project-template": _by_hand("14-17"),
     "make-a-library-project": _by_hand("14-18"),
-    "build-a-projects-repository": _screen("#/project-admin?wizard=repo", "super-admin"),
+    "build-a-projects-repository": _j("blank project: made with the run's two models, its gaps and scenarios read, its scope changed, finished"),   # done on the screens by its batch's journey, as its video shows (D1306)
     # ---------------------------------------------------------------- documents and deliverables
-    "add-a-document-from-a-template": _screen("#/projects/{p}/library", "super-admin"),
-    "add-a-link-to-a-document": _screen("#/search?q=Claims%20Platform", "architect"),
-    "check-a-document-out": _screen("#/projects/{p}/otherdocs", "super-admin"),
-    "check-a-document-in": _screen("#/projects/{p}/otherdocs", "super-admin"),
+    "add-a-document-from-a-template": _j("document from a template: a class of the run's own given a template, a document made from it"),   # done on the screens by its batch's journey, as its video shows (D1306)
+    "add-a-link-to-a-document": _j("link attribute and extend: a type of the run's own with a link, an entity linked, the child extended with it"),   # done on the screens by its batch's journey, as its video shows (D1306)
+    "check-a-document-out": _j("phase documents: a class and a document of the run's own, checked out and in, its history, not needed and back"),   # done on the screens by its batch's journey, as its video shows (D1306)
+    "check-a-document-in": _j("phase documents: a class and a document of the run's own, checked out and in, its history, not needed and back"),   # done on the screens by its batch's journey, as its video shows (D1306)
     "see-earlier-versions-of-a-document": _screen("#/projects/{p}/content", "super-admin"),
     "organise-project-documents-in-folders": _screen("#/projects/{p}/otherdocs", "super-admin"),
     "upload-project-files": _j("project uploads: upload a file, replace it, read its versions, delete it"),
@@ -275,7 +275,7 @@ PAGES: dict[str, dict] = {
     "approve-and-publish": _by_hand("14-20"),
     # ---------------------------------------------------------------- governance, the repository and the board
     "log-a-governance-record": _j("project governance: log a decision, open it, take it out"),
-    "add-a-kind-of-governance-record": _screen("#/projects/{p}/governance", "super-admin"),
+    "add-a-kind-of-governance-record": _j("content framework and a kind of record: the framework read, a kind of the run's own added and removed"),   # done on the screens by its batch's journey, as its video shows (D1306)
     "read-the-governance-log": _view("#/governance", "report-viewer"),
     "accept-a-record-as-the-board": _by_hand("12-13"),
     "run-a-compliance-review": _screen("#/project-admin?wizard=compliance", "super-admin"),
@@ -300,7 +300,7 @@ PAGES: dict[str, dict] = {
     "see-what-waits-for-your-approval": _view("#/notifications/received", "report-viewer"),
     "see-background-tasks": _view("#/notifications/tasks"),
     "ask-the-service-desk": _j("service desk: ask for something, take it, answer it, mark it done"),
-    "accept-an-answer": _screen("#/projects/{p}/questions", "super-admin"),
+    "accept-an-answer": _j("key question answered: asked, answered with a link, the stakeholder's acceptance recorded, taken out"),   # done on the screens by its batch's journey, as its video shows (D1306)
     "work-the-service-desk-queue": _j("service desk: ask for something, take it, answer it, mark it done"),
     # ---------------------------------------------------------------- finding and help
     "find-anything": _j("the menu bar: areas, wizards and Find"),

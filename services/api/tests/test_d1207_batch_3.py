@@ -33,7 +33,8 @@ def test_twenty_five_pages_each_on_a_journey_of_the_batch():
     assert not set(F.BATCH_3) & (set(F.BATCH_1) | set(F.BATCH_2)), "a page is in one batch only"
     for page in F.BATCH_3:
         assert (HOWDOI / f"{page}.md").is_file(), page
-        assert H.PAGES[page]["how"] == "view", page              # still opened only, until the owner has seen them pass
+        # still opened only, or (D1306) a page with a video done by this batch's own journey
+        assert H.PAGES[page]["how"] == "view" or H.PAGES[page] == {"how": "journey", "journey": next(j["name"] for j in F.JOURNEYS if F.key(j) == F.BATCH_3[page])}, page
     for j in F.BATCH_3_JOURNEYS:
         assert j in F.JOURNEYS and j["roles"] == ["super-admin"]
         assert j.get("refused") or j.get("why_no_refusal"), j["name"]
@@ -112,7 +113,7 @@ def test_the_help_pages_name_screens_that_are_there():
     assert "Offered from" in _jsx("ProjectGovernance.jsx") and 'aria-label="Derive from"' in _jsx("ProjectGovernance.jsx")
     for page in ("tag-entities-with-labels", "comment-on-an-entity", "add-documents-to-a-model", "set-a-models-architecture-level"):
         screen = re.search(r"^screen:\s*(.*)$", _page(page), re.M).group(1).strip()
-        assert H.PAGES[page]["steps"][0]["open"] == screen, page           # opened where the page now says
+        assert H.PAGES[page]["how"] == "journey" or H.PAGES[page]["steps"][0]["open"] == screen, page   # opened where it says (D1306: or its journey)
 
 
 def test_what_is_left_out_is_said():
