@@ -1,0 +1,40 @@
+{
+  "id": "logistics-starter-pack",
+  "name": "Logistics starter pack",
+  "industry": "Logistics",
+  "version": "1.0.0",
+  "about": "A starter pack for enterprise architects in logistics: the book, the worked example's TOGAF content metamodel (Sandkruin Logistics Group, invented) and its reference model on ArchiMate 4.",
+  "publisher": "EA Explorer",
+  "needs_ea_explorer": "17.1.1",
+  "files": [
+    {
+      "path": "files/read-me-first.md",
+      "kind": "readme",
+      "title": "Read me first",
+      "size": 1282,
+      "sha256": "9a292493d8bc3ece1eabd0dfbbe4c86d75e76487f6078365388b7860f9f6de8d"
+    },
+    {
+      "path": "files/Logistics - a starter pack for enterprise architects.pdf",
+      "kind": "book",
+      "title": "The book: Logistics, a starter pack for enterprise architects",
+      "size": 5606089,
+      "sha256": "807172dae8b439aafeeaa90a5f5527f9121c5aaddea915a2f5d6fe81fb7b4fac"
+    },
+    {
+      "path": "files/Logistics_TOGAF_Metamodel.xlsx",
+      "kind": "metamodel",
+      "title": "Metamodel Excel to study (Sandkruin Logistics Group)",
+      "size": 187933,
+      "sha256": "2aa3f28731fdb5a9b0cdae6c23a88932480c1a6f013f4f72b7fe03c7f916af66"
+    },
+    {
+      "path": "files/Logistics reference model.zip",
+      "kind": "model",
+      "title": "Logistics reference model",
+      "model_name": "Logistics reference model (Sandkruin Logistics Group)",
+      "size": 15167,
+      "sha256": "09c098e6df39bbe43cada0e0d3f0719e3ca68f49856333201873f53f856059ab"
+    }
+  ]
+}
