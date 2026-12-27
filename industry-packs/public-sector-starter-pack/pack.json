@@ -1,0 +1,40 @@
+{
+  "id": "public-sector-starter-pack",
+  "name": "Public Sector starter pack",
+  "industry": "Public Sector",
+  "version": "1.0.0",
+  "about": "A starter pack for enterprise architects in local government: the book, the worked example's TOGAF content metamodel (Nolwandle Metropolitan Municipality, invented) and its reference model on ArchiMate 4.",
+  "publisher": "EA Explorer",
+  "needs_ea_explorer": "17.1.1",
+  "files": [
+    {
+      "path": "files/read-me-first.md",
+      "kind": "readme",
+      "title": "Read me first",
+      "size": 1323,
+      "sha256": "6421e7e2f89cb74fcbc9b0f02e6527e8f61672d1f43ba4437a1aec1222a01b8a"
+    },
+    {
+      "path": "files/Public Sector - a starter pack for enterprise architects.pdf",
+      "kind": "book",
+      "title": "The book: Public Sector, a starter pack for enterprise architects",
+      "size": 6056889,
+      "sha256": "990a9085d06fefcc5a919eedfaf940c7b0c28d76eb6b3fe3db7568efcb03eb63"
+    },
+    {
+      "path": "files/Municipal_TOGAF_Metamodel.xlsx",
+      "kind": "metamodel",
+      "title": "Metamodel Excel to study (Nolwandle Metropolitan Municipality)",
+      "size": 180093,
+      "sha256": "966698a8ec0e90c99b62186b248227f2838f852dee1eb20bcbbc75cf4760a39f"
+    },
+    {
+      "path": "files/Public Sector reference model.zip",
+      "kind": "model",
+      "title": "Public Sector reference model",
+      "model_name": "Public Sector reference model (Nolwandle Metropolitan Municipality)",
+      "size": 13345,
+      "sha256": "70f0bdbc356b44f845ff5513fb3909e4dec9093f4b2b17ca94f689f16c74e4e3"
+    }
+  ]
+}
