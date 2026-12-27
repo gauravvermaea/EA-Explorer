@@ -1080,6 +1080,15 @@ if ($Command -in @("clean-run", "clean-debug", "clean-restart", "clean-restart-f
         if (Test-Path $EnvFile) { $steps = @(, @("down")) + $steps }
         else { Write-Host "No $EnvFile yet: nothing running to bring down; going straight to clean-run." -ForegroundColor Yellow }
     }
+    if ($fullTest) {
+        # first of all, before anything is brought down or scanned: may this user use Docker? (D1296; owner, 27 Dec
+        # 2026, 11:04: "it should be very first thing", "so that someone can fix and go away")
+        & (Join-Path $PSScriptRoot "eaxpy.ps1") docker-abilities
+        if ($LASTEXITCODE -ne 0) {
+            Write-Host "ERROR: Docker cannot be used here as above; $Command did not start (nothing was touched)." -ForegroundColor Red
+            exit $LASTEXITCODE
+        }
+    }
     $env:EAX_BUILD_PULL = "1"   # the last step builds on fresh base images (R3.12, D673)
     # $env: is this PowerShell window's, not the script's: taken away again however the steps end (D1159; the full test
     # of 11 Dec 2026: a .\eax test full in the window a clean restart had run in pulled every image of an unpublished

@@ -926,6 +926,11 @@ case "$CMD" in
       if [ -f "$ENV_FILE" ]; then steps=("down" "${steps[@]}")
       else echo "No $ENV_FILE yet: nothing running to bring down; going straight to clean-run."; fi
     fi
+    if [ "$CMD" = clean-restart-full-test ]; then
+      # first of all, before anything is brought down or scanned: may this user use Docker? (D1296: "it should be very
+      # first thing", "so that someone can fix and go away")
+      EAX_TYPED=./eax.sh "$BASH" ./eaxpy.sh docker-abilities || { err "Docker cannot be used here as above; $CMD did not start (nothing was touched)."; exit 1; }
+    fi
     export EAX_BUILD_PULL=1   # the last step builds on fresh base images (R3.12, D673)
     for step in "${steps[@]}"; do
       if [ "$CMD" = clean-restart-full-test ] && [ "${step%% *}" = up ]; then

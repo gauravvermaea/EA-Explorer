@@ -171,3 +171,25 @@ def test_the_full_test_and_its_clean_restart_ask_docker_first():
     assert clean.index("docker_abilities()") < clean.index("_clean_steps(command")
     full = main[main.index("if last:                                  # SonarQube left behind"):]
     assert full.index("docker_abilities()") < full.index("_sonar.after_tests()")
+
+
+def test_the_launchers_ask_docker_before_anything_else_in_clean_restart_full_test():
+    """11:04: "Sonar started first thats wrong it should be very first thing", "so that someone can fix and go away"."""
+    ps1 = _src("eax.ps1").replace("\r\n", "\n")
+    block = ps1[ps1.index('if ($Command -in @("clean-run", "clean-debug", "clean-restart", "clean-restart-full-test"))'):]
+    first = block.index('& (Join-Path $PSScriptRoot "eaxpy.ps1") docker-abilities')
+    assert first < block.index("foreach ($step in $steps)") < block.index("before-full-up")
+    assert "did not start (nothing was touched)" in block[first:first + 400]
+    sh = _src("eax.sh")
+    block = sh[sh.index("clean-run|clean-debug|clean-restart|clean-restart-full-test)"):]
+    first = block.index('"$BASH" ./eaxpy.sh docker-abilities || {')
+    assert first < block.index('for step in "${steps[@]}"; do') < block.index("before-full-up")
+    main = _src("eaxcli/main.py")
+    assert 'DOCKER_ABILITIES = "docker-abilities"' in main and "if command == DOCKER_ABILITIES:" in main
+
+
+def test_the_hidden_command_fails_when_docker_cannot_be_used(monkeypatch):
+    import eaxcli.main as M
+    monkeypatch.setattr(DR, "_run", lambda args, seconds=120: (1, "permission denied while trying to connect"))
+    monkeypatch.setattr(DR.require, "__defaults__", (print, DR._run))
+    assert M.main(["docker-abilities"]) != 0

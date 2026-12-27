@@ -394,6 +394,7 @@ def _clean_steps(command: str, rest: list[str], steps: list[list[str]], full_tes
 
 
 BEFORE_FULL_UP = "before-full-up"     # called by .\eax and ./eax.sh only, so not in the help (D1238)
+DOCKER_ABILITIES = "docker-abilities"  # called by .\eax and ./eax.sh only, first of all in clean-restart-full-test (D1296)
 SONAR_BEFORE_FILE = "sonar-before"    # the scan's "<exit code> <start> <end>" for .\eax and ./eax.sh to read (D1238)
 
 
@@ -1147,6 +1148,9 @@ def main(argv: list[str]) -> int:
     try:
         if command in ("clean-run", "clean-debug", "clean-restart", "clean-restart-full-test"):
             return clean(command, rest, wait_all)
+        if command == DOCKER_ABILITIES:         # not typed by people: the launchers' clean-restart-full-test, first (D1296)
+            docker_abilities()                  # a Failure: the launcher stops before anything is touched
+            return 0
         if command == BEFORE_FULL_UP:           # not typed by people: the launchers' clean-restart-full-test calls it (D1238)
             before_full_up(rest, to_file=True)    # never stops the clean restart: test full reports the scan
             return 0
