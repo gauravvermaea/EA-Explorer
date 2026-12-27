@@ -1,0 +1,40 @@
+{
+  "id": "pharmaceuticals-starter-pack",
+  "name": "Pharmaceuticals starter pack",
+  "industry": "Pharmaceuticals",
+  "version": "1.0.0",
+  "about": "A starter pack for enterprise architects in pharmaceuticals: the book, the worked example's TOGAF content metamodel (Calderon Therapeutics, invented) and its reference model on ArchiMate 4.",
+  "publisher": "EA Explorer",
+  "needs_ea_explorer": "17.1.1",
+  "files": [
+    {
+      "path": "files/read-me-first.md",
+      "kind": "readme",
+      "title": "Read me first",
+      "size": 1291,
+      "sha256": "8975bc5983166632752d1e7a364974cfaf974a59f675fd8abd5fbb57a9e547cb"
+    },
+    {
+      "path": "files/Pharmaceuticals - a starter pack for enterprise architects.pdf",
+      "kind": "book",
+      "title": "The book: Pharmaceuticals, a starter pack for enterprise architects",
+      "size": 5430641,
+      "sha256": "df763893f588b479a52f1706292e89fecdfa9aa613b2fc5cb085354e2f5cfdba"
+    },
+    {
+      "path": "files/Pharmaceuticals_TOGAF_Metamodel.xlsx",
+      "kind": "metamodel",
+      "title": "Metamodel Excel to study (Calderon Therapeutics)",
+      "size": 274003,
+      "sha256": "8cd32bbd1b6744a2ff24b2014b6d10e626410f41c9785d7c2ef844f4ba8115a0"
+    },
+    {
+      "path": "files/Pharmaceuticals reference model.zip",
+      "kind": "model",
+      "title": "Pharmaceuticals reference model",
+      "model_name": "Pharmaceuticals reference model (Calderon Therapeutics)",
+      "size": 11326,
+      "sha256": "1629ed12da4d7d3415f186d85f8e79d9393a72318fe89f708f5fdc011b5b598a"
+    }
+  ]
+}
