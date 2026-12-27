@@ -642,6 +642,12 @@
       "file": "eaxcli/remote_test.py",
       "reason": "eax test --url --insecure turns certificate checks off only when typed, for a laptop's own certificate; without it every check is on.",
       "by": "owner, 1 Dec 2026, 14:05: chose \"Ignore them\" for the 2 findings in eax test --url --insecure (D1039)"
+    },
+    {
+      "rule": "secrets:S6698",
+      "file": "deploy/templates/eaexplorer.laptop.env",
+      "reason": "The laptop template's development password inside the change log's database address: development only (its line 9 says every password is the laptop's printed one); a server's template has none and makes strong passwords. Found once SonarQube 26.12 read passwords inside database addresses; the file had not changed.",
+      "by": "owner, 27 Dec 2026, 11:28: \"do it\" (D1297)"
     }
   ]
 }

@@ -62,7 +62,7 @@ function LinkPicker({ title, linkable, kinds, value, effect, onClose, onDone }) 
           const k = `${kind}|${x.ref}`;
           return (
             <div key={k} className="to-pick">
-              <label><input type="checkbox" checked={!!picked[k]} onChange={() => toggle(x)} /> <span><b>{x.label}</b><span className="small quiet"> {x.detail}</span></span></label>
+              <label aria-label={`${x.label}${x.detail ? ` ${x.detail}` : ""}`}><input type="checkbox" checked={!!picked[k]} onChange={() => toggle(x)} /> <span><b>{x.label}</b><span className="small quiet"> {x.detail}</span></span></label>
               {effect && picked[k] && (
                 <select aria-label={`What ${x.label} gets`} value={picked[k].effect} onChange={(e) => setPicked((p) => ({ ...p, [k]: { ...p[k], effect: e.target.value } }))}>
                   {Object.entries(EFFECT_NAME).map(([v, l]) => <option key={v} value={v}>{l}</option>)}
@@ -442,7 +442,7 @@ function DecisionStep({ t, p, edit, save, path, setMsg }) {
       <p className="small quiet">One option, or parts of several combined. For each selected option, tick the criteria it is taken for (none ticked: all of them).</p>
       {opts.map((o, i) => (
         <div key={o.id} className={`to-pickopt${o.selected ? " on" : ""}`}>
-          <label className="to-optcheck"><input type="checkbox" disabled={!edit} checked={!!o.selected} onChange={(e) => set(i, "selected", e.target.checked)} />
+          <label className="to-optcheck" aria-label={`${o.letter} · ${o.name}`}><input type="checkbox" disabled={!edit} checked={!!o.selected} onChange={(e) => set(i, "selected", e.target.checked)} />
             <span><b>{o.letter} · {o.name}</b><span className="small quiet"> score {t.evaluation.options[i]?.total} of {t.evaluation.max} on its own</span></span></label>
           {o.selected && <>
             {edit ? <input className="small" aria-label={`What is taken from ${o.letter}`} value={o.part || ""} placeholder="What is taken from it (optional): its approved retention rules"
