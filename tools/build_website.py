@@ -1077,6 +1077,52 @@ def printed_guides_page() -> Page:
 
 
 # ---------------------------------------------------------------- links, layout, the index pages
+# Search engines and link previews (owner, 28 Dec 2026, 19:33: "make the pages SEO friendly"; D1334): each page's own
+# description (its summary, else its first sentences, never only its title), a large picture for link previews, and
+# structured data (the page's place in the site as a breadcrumb; the home page as the software it describes).
+SHARE_IMAGE = "https://raw.githubusercontent.com/gauravvermaea/EA-Explorer/main/docs/images/github-banner.png"
+SECTION_NAME = {"how-do-i": "How do I", "guides": "Guides", "concepts": "Concepts", "roles": "Roles", "install": "Install",
+                "integrate": "Integrate", "platform": "Platform", "reports": "Reports", "printed-guides": "Printed guides",
+                "tutorials": "Tutorials", "releases": "Releases"}
+
+
+def describe(page: Page, limit: int = 158) -> str:
+    """The page's description for search results (pure): its summary, else its first plain sentences, cut at a word."""
+    text = page.summary
+    if not text or text.strip() == page.title.strip():
+        body = re.sub(r"```.*?```", " ", page.body_md, flags=re.S)
+        paras = [p for p in re.split(r"\n\s*\n", body) if p.strip() and not p.lstrip().startswith(("#", "|", "-", "*", ">", "<", "!", "1."))]
+        text = paras[0] if paras else page.title
+        text = re.sub(r"\[\[([^\]|]+)\|([^\]]+)\]\]", r"\2", text)       # [[target|words]]
+        text = re.sub(r"\[\[([^\]]+)\]\]", lambda m: m.group(1).replace("-", " "), text)
+        text = re.sub(r"\[([^\]]+)\]\([^)]*\)", r"\1", text)              # [words](address)
+        text = re.sub(r"[`*_]", "", text)
+    text = re.sub(r"\s+", " ", text).strip() or page.title
+    if len(text) > limit:
+        text = text[:limit].rsplit(" ", 1)[0].rstrip(",;:") + "…"
+    return text
+
+
+def structured_data(page: Page) -> str:
+    """schema.org data for the page (pure): the home page as the software, any other its breadcrumb."""
+    if page.out == "index.html":
+        data = {"@context": "https://schema.org", "@type": "SoftwareApplication", "name": "EA Explorer",
+                "applicationCategory": "BusinessApplication", "operatingSystem": "Windows, Linux, macOS (Docker)",
+                "url": SITE_URL, "license": "https://www.gnu.org/licenses/agpl-3.0.html",
+                "offers": {"@type": "Offer", "price": "0", "priceCurrency": "USD"},
+                "sameAs": ["https://github.com/gauravvermaea/EA-Explorer", YOUTUBE]}
+    else:
+        items = [("EA Explorer", SITE_URL)]
+        top = page.out.split("/", 1)[0]
+        if "/" in page.out and top in SECTION_NAME and not page.out.endswith(f"{top}/index.html"):
+            items.append((SECTION_NAME[top], f"{SITE_URL}{top}/index.html"))
+        items.append((page.title, f"{SITE_URL}{page.out}"))
+        data = {"@context": "https://schema.org", "@type": "BreadcrumbList", "itemListElement": [
+            {"@type": "ListItem", "position": n, "name": name, "item": url} for n, (name, url) in enumerate(items, 1)]}
+    return ('<script type="application/ld+json">' + json.dumps(data, ensure_ascii=False).replace("</", "<\\/")
+            + "</script>")
+
+
 def _rel(frm: str, to: str) -> str:
     """The relative address of `to` from page `frm` (both site paths)."""
     up = "../" * frm.count("/")
@@ -1478,13 +1524,19 @@ def render(page: Page, pages: list[Page], sources: dict[str, str]) -> str:
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>{html.escape(page.title)} · EA Explorer</title>
-<meta name="description" content="{html.escape(page.summary or page.title)}">
+<meta name="description" content="{html.escape(describe(page))}">
 <link rel="canonical" href="{SITE_URL}{page.out}">
 <meta property="og:type" content="website">
 <meta property="og:site_name" content="EA Explorer">
 <meta property="og:title" content="{html.escape(page.title)} · EA Explorer">
-<meta property="og:description" content="{html.escape(page.summary or page.title)}">
+<meta property="og:description" content="{html.escape(describe(page))}">
 <meta property="og:url" content="{SITE_URL}{page.out}">
+<meta property="og:image" content="{SHARE_IMAGE}">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="{html.escape(page.title)} · EA Explorer">
+<meta name="twitter:description" content="{html.escape(describe(page))}">
+<meta name="twitter:image" content="{SHARE_IMAGE}">
+{structured_data(page)}
 <link rel="stylesheet" href="{asset('site.css')}">
 <link rel="stylesheet" href="{asset('themes.css')}">
 <script src="{asset('theme.js')}"></script>
@@ -1492,7 +1544,6 @@ def render(page: Page, pages: list[Page], sources: dict[str, str]) -> str:
 <link rel="icon" href="{asset('favicon-32.png')}" type="image/png" sizes="32x32">
 <link rel="alternate icon" href="{asset('favicon.ico')}" sizes="any">
 <link rel="apple-touch-icon" href="{asset('apple-touch-icon.png')}">
-<meta property="og:image" content="{SITE_URL}assets/apple-touch-icon.png">
 </head>
 <body data-root="{_rel(page.out, '')}">
 <a class="skip" href="#main">Skip to the page</a>

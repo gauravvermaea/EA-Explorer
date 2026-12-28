@@ -41,7 +41,7 @@ def test_the_home_page_still_opens_a_page_named_after_its_hash():
     assert '<body data-root="">' in home and f'href="{W.SITE_URL}index.html"' in home
     js = (REPO / "docs/site/assets/site.js").read_text(encoding="utf-8")
     assert "window.location.replace(to[1])" in js and '"..") < 0' in js and '"//") < 0' in js   # a page of the site only
-    assert not re.search(r"<script(?![^>]*\bsrc=)", home)                       # no script in the page (the CSP)
+    assert not re.search(r"<script(?![^>]*\bsrc=)(?![^>]*application/ld\+json)", home)   # no script in the page (the CSP); structured data is data, never run (D1334)
 
 
 def test_the_sitemap_has_no_release():
