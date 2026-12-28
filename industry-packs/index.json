@@ -8,6 +8,12 @@
       "version": "1.0.0"
     },
     {
+      "id": "finance-starter-pack",
+      "folder": "finance-starter-pack",
+      "name": "Finance starter pack",
+      "version": "1.0.0"
+    },
+    {
       "id": "healthcare-starter-pack",
       "folder": "healthcare-starter-pack",
       "name": "Healthcare starter pack",
