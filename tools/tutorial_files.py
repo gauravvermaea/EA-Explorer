@@ -256,6 +256,15 @@ DOMAIN_STEPS = {"N-01": ("Strategy",), "N-02": ("Business", "Common"), "N-03": (
 DOMAIN_FILE = {"N-01": "protea-strategy.xlsx", "N-02": "protea-business.xlsx", "N-03": "protea-applications.xlsx",
               "N-04": "protea-technology.xlsx", "N-05": "protea-motivation.xlsx", "N-06": "protea-workpackages.xlsx"}
 PRACTICE = "Protea ArchiMate practice"
+# M-07 (D1303): the rows to paste into the grid, in the columns it shows (Name, Description, Owner, Channel Kind)
+M07_HEADERS = ("Name", "Description", "Owner", "Channel Kind")
+M07_ROWS = (("Call Centre", "Claims lodged by phone with an agent", "Customer Service", "Phone"),
+            ("Broker Portal", "Claims lodged by brokers for their clients", "Broker Relations", "Broker"),
+            ("Branch Counter", "Claims lodged in person at a branch", "Branch Network", "In person"),
+            ("Email", "Claims sent to the claims mailbox", "Customer Service", "Digital"),
+            ("USSD", "Claims started from a basic phone menu", "Digital Channels", "Digital"),
+            ("Fax Line", "Claims faxed by older brokers", "Broker Relations", "Fax"))
+M07_WRONG = "Fax Line"            # its channel kind, Fax, is not in the list: refused when saved, put right as Phone
 
 
 def load_book(ents: list[dict], rels: list[tuple[str, str, str]], title: str, lines: list[str],
@@ -650,6 +659,13 @@ def extra_files() -> dict[str, bytes]:
     out["files/M-03/delivery-capabilities.xlsx"] = load_book([], [], "A delivery from the strategy office (M-03)", [
         "Two new capabilities, matched by type and name."],
         {"Capability": [("Claims Automation", {"Owner": "COO"}), ("Customer Self-Service", {"Owner": "COO"})]})
+    # M-07 (D1303): six claims channels to copy and paste into the grid; one with a channel kind outside the list
+    out["files/M-07/m-07-claims-channels.xlsx"] = table_book(
+        "Six more ways customers lodge a claim (M-07)", "Claims channels", list(M07_HEADERS), [list(r) for r in M07_ROWS], [
+            f"Copy the {len(M07_ROWS)} rows under the headings (not the headings) and paste them into the grid of Claims Channel in "
+            f"{PRACTICE}, with only the columns Name, Description, Owner and Channel Kind shown, in that order.",
+            "One row is wrong on purpose: its channel kind is not in the list. The grid says so when you save; put it right "
+            "there."])
     out["files/M-04/broken-load.xlsx"] = load_book([], [], "A load with two broken rows (M-04)", [
         "Load it into Protea Insurance (tutorials). Correct one row on screen, load, then undo the whole load."],
         {"ApplicationComponent": [("Claims Archive", {"Owner": "Head of Claims IT", "Lifecycle": "Phase Out", "GoLiveDate": "31/12/2019"}),

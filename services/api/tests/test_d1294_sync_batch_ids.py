@@ -148,7 +148,7 @@ def test_the_site_mirror_test_sends_the_same_batch_twice_both_ways():
 def test_the_self_test_has_a_demos_tab():
     jsx = _src("services/web/src/TestRuns.jsx")
     assert 'import DemosTab from "./DemosTab";' in jsx and '["demos", "Demos"]' in jsx
-    assert '{tab === "demos" && data && <DemosTab runs={data.runs} onOpen={setOpen} />}' in jsx
+    assert '{tab === "demos" && data && <DemosTab runs={data.runs} busy={!!live} onStarted=' in jsx       # D1304: a Run button
     assert '["story", "Story"], ["demos", "Demos"], ["tutorials", "Tutorials"]' in _src("services/web/src/adminNav.js")
     tab = _src("services/web/src/DemosTab.jsx")
     assert "`/api/v1/admin/tests/${id}?suite=demos`" in tab and "/screenshot/${r.id}" in tab

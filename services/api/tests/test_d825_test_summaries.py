@@ -73,7 +73,7 @@ def test_a_run_with_no_files_still_has_a_summary():
 
 def test_the_runner_keeps_the_summary_at_the_end_of_every_run():
     src = (REPO / "services/api/eax/testing/run.py").read_text(encoding="utf-8")
-    assert "run_summary.save(conn, r.id, run_summary.make(store.run_detail(conn, r.id, \"none\"), r.dir), r.dir)" in src
+    assert "run_summary.save(conn, r.id, run_summary.make(store.run_detail(conn, r.id, \"none\"), r.dir, times), r.dir)" in src
 
 
 # ---------------------------------------------------------------- the database

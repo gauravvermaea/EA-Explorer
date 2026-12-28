@@ -608,18 +608,326 @@ def collect() -> list[Page]:
     # Releases
     notes = sorted((p for p in (ROOT / "releases").glob("*.md") if re.match(r"^\d", p.stem)), key=lambda p: _version_key(p.stem),
                    reverse=True)
+    runs = test_runs()
     for p in notes:
         md = p.read_text(encoding="utf-8")
         title, md = _title_of(md, p.stem)
-        pages.append(Page(f"releases/{p.stem}.html", title, md, "releases/index.html", source=str(p.relative_to(ROOT))))
+        mine = [r for r in runs if r.get("version") == p.stem]
+        pages.append(Page(f"releases/{p.stem}.html", title, md, "releases/index.html", source=str(p.relative_to(ROOT)),
+                          extra_html=(f'<h2 id="test-reports">Test reports for {html.escape(p.stem)}</h2>'
+                                      + runs_table(mine, "tests/")) if mine else ""))
     pages.append(printed_guides_page())
-    pages.append(Page("releases/index.html", "Releases", "What came in each release, newest first. EA Explorer tells "
-                      "every installation about a new release on System Admin › Updates.", "releases/index.html",
-                      printable=False, extra_html="<ul class=\"cards-list\">" + "".join(
-                          f'<li><a href="{p.stem}.html">{html.escape(_title_of(p.read_text(encoding="utf-8"), p.stem)[0])}</a></li>'
-                          for p in notes) + "</ul>"))
+    pages += release_pages(notes, test_runs())
     pages += tutorial_pages()
     return pages
+
+
+# Releases and their test reports (D1301; owner, 27 Dec 2026, 14:38): the newest five of each on Releases, in two tabs,
+# the rest on archive pages of their own; a page a test run, from releases/tests/<run>.json (eaxcli/published_tests.py
+# writes them at the end of eax test full: what the summary page prints, nothing else)
+KEEP = 5
+RUN_NAME = re.compile(r"^\d{8}T\d{6}Z$")
+
+
+def test_runs() -> list[dict]:
+    """The published test runs, newest first; a file that is not one is left out."""
+    out = []
+    for f in listed(ROOT / "releases" / "tests", "*.json"):
+        if not RUN_NAME.match(f.stem):
+            continue
+        try:
+            r = json.loads(f.read_text(encoding="utf-8"))
+        except ValueError:
+            continue
+        if isinstance(r, dict) and r.get("run") == f.stem:
+            out.append(r)
+    return sorted(out, key=lambda r: r["run"], reverse=True)
+
+
+def _when(r: dict) -> str:
+    t = str(r.get("started_at") or "")
+    return f"{t[:10]} {t[11:16]} UTC" if len(t) >= 16 else html.escape(r.get("run") or "")
+
+
+# the verdict (owner, 14:50: "we cant go around callling things failed, if we publish them ... If we fall below 95% we will
+# fail it unless smoke test fails"): nothing published says failed
+VERDICTS = {"passed": ("Passed", "good"), "below": ("Below 95% passed", "warn"), "smoke": ("Smoke test not passed", "warn")}
+
+
+def _verdict(r: dict) -> tuple[str, str]:
+    words, kind = VERDICTS.get(str(r.get("verdict") or ""), ("Not judged", "none"))
+    if r.get("verdict") == "below" and r.get("pass_bar"):
+        words = f"Below {float(r['pass_bar']):g}% passed"
+    return words, kind
+
+
+def _result(r: dict) -> str:
+    words, kind = _verdict(r)
+    return f'<span class="run-{"ok" if kind == "good" else "short"}">{html.escape(words)}</span>'
+
+
+def _rate_text(rate) -> str:
+    """The share of the tests passed, two decimals so 99.95% is not shown as 100.0%."""
+    return "-" if rate is None else f"{float(rate):.2f}%"
+
+
+def _gb(mb) -> str:
+    return "-" if mb is None else f"{float(mb) / 1000:.1f} GB"
+
+
+def _n(v) -> str:
+    return "-" if v is None else (f"{v:,}" if isinstance(v, int) else f"{v:.1f}" if isinstance(v, float) else html.escape(str(v)))
+
+
+def runs_table(runs: list[dict], prefix: str) -> str:
+    """A row a run: when, version, result, tests, share passed, coverage, API typical time, peak memory, minutes; each opening its own page."""
+    if not runs:
+        return '<p class="quiet">No test report yet: the first comes with the next release\'s full test.</p>'
+    rows = []
+    for r in runs:
+        t = (r.get("tests") or {}).get("total") or ["", 0, 0, 0, 0]
+        cov = ((r.get("coverage") or {}).get("total") or [None] * 5)[3]
+        peak = ((r.get("resources") or {}).get("whole") or {}).get("peak_memory_mb")
+        api = (r.get("api_times") or {}).get("median_ms")
+        rate = r.get("pass_rate")
+        rows.append(f'<tr><td><a href="{prefix}{html.escape(r["run"])}.html">{_when(r)}</a></td><td>{html.escape(str(r.get("version") or ""))}</td>'
+                    f'<td>{_result(r)}</td><td>{_n(t[1])}</td><td>{_rate_text(rate)}</td>'
+                    f'<td>{"-" if cov is None else f"{cov:.1f}%"}</td><td>{"-" if api is None else f"{api} ms"}</td><td>{_gb(peak)}</td>'
+                    f'<td>{_n(r.get("minutes"))}</td></tr>')
+    return ('<div class="table"><table class="test-runs"><thead><tr><th>Run</th><th>Version</th><th>Result</th><th>Tests</th>'
+            '<th>Passed</th><th>Code coverage</th><th>API typical</th><th>Peak memory</th><th>Minutes</th></tr></thead><tbody>' + "".join(rows)
+            + "</tbody></table></div>")
+
+
+def _release_list(notes: list[Path], prefix: str = "") -> str:
+    return '<ul class="cards-list">' + "".join(
+        f'<li><a href="{prefix}{p.stem}.html">{html.escape(_title_of(p.read_text(encoding="utf-8"), p.stem)[0])}</a></li>'
+        for p in notes) + "</ul>"
+
+
+def _fullreport():
+    """eaxcli/fullreport.py (Python's own library only): the summary page's look, its rings and its table of steps, so a
+    published run looks like the summary page the full test writes (owner, 27 Dec 2026, 14:46: "Keep the look and feel
+    for each report like the cards we currently have")."""
+    import importlib.util
+    spec = importlib.util.spec_from_file_location("fullreport_site", Path(__file__).resolve().parents[1] / "eaxcli" / "fullreport.py")
+    mod = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(mod)
+    return mod
+
+
+def _cells(pairs) -> str:
+    return "<table>" + "".join(f"<tr><th>{html.escape(str(k))}</th><td>{html.escape(str(v))}</td></tr>" for k, v in pairs) + "</table>"
+
+
+def _pill(words: str, kind: str) -> str:
+    return f'<span class="pill {kind}">{html.escape(words)}</span>'
+
+
+def _share(passed: int, total: int, bar: float) -> tuple[str, str]:
+    """A share passed as a pill: green at or over the bar, amber under it."""
+    if not total:
+        return "-", "none"
+    share = passed * 100 / total
+    return f"{share:.1f}%", ("good" if share >= bar else "warn")
+
+
+PASSED_CSS = (".criteria{margin:10px 0;padding:10px 14px;border:2px solid #2563eb;border-radius:8px;background:#eef4ff;font-size:15px}"
+              ".passed-card{border-left:6px solid #1a7f37}.passed-card .headline{font-size:18px;font-weight:600;margin:0 0 8px}"
+              ".ticks{list-style:none;padding:0;margin:6px 0 0;columns:2 280px}.ticks li{padding:2px 0 2px 24px;position:relative;"
+              "break-inside:avoid}.ticks li::before{content:'✓';position:absolute;left:4px;color:#1a7f37;font-weight:700}"
+              ".ticks.most li::before{content:'●';color:#b7791f;font-size:11px;top:5px}")
+
+
+def pass_criteria(bar: float = 95.0) -> str:
+    """The pass criteria in words (owner, 15:32: "clearly call out our test case pass crtieria %")."""
+    return (f"A full test passes when at least {bar:g}% of the tests counted pass and every smoke check passes. "
+            "A skipped test is not counted; a warning counts as passed.")
+
+
+def _passed_card(r: dict, bar: float, rate_text: str) -> str:
+    """The card first on the page (owner, 15:17: "clearly highlight what passed in some summary"): the tests passed, then
+    every step that passed in full, then those that passed most of their tests, with their shares."""
+    esc = html.escape
+    t = (r.get("tests") or {}).get("total") or ["Total", 0, 0, 0, 0]
+    full, most = [], []
+    steps = [x for x in r.get("steps") or [] if not x.get("skipped")]
+    for x in steps:
+        po = x.get("passed_of")
+        name = str(x.get("title") or "") + (f" (within the {x['within']})" if x.get("within") else "")
+        if po and po[1]:
+            (full if po[0] == po[1] else most).append(
+                f"{name}: {po[0]:,} of {po[1]:,}" + ("" if po[0] == po[1] else f" ({_share(po[0], po[1], bar)[0]})"))
+        elif x.get("ok"):
+            full.append(f"{name}: done")
+    sq = r.get("sonar")
+    if sq and sq.get("ok"):
+        full.append(f"SonarQube: clear, {sq.get('to_fix', 0)} to fix")
+    top = [x for x in steps if not x.get("within")]
+    whole = sum(1 for x in top if (x.get("passed_of") and x["passed_of"][0] == x["passed_of"][1] and x["passed_of"][1])
+                or (not x.get("passed_of") and x.get("ok")))
+    head = (f'<p class="headline">{int(t[2]):,} of {int(t[2]) + int(t[3]):,} tests passed ({esc(rate_text)}) · '
+            f'{whole} of {len(top)} steps passed in full</p>')
+    return ('<section class="card wide passed-card"><h2>What passed</h2>' + head
+            + ('<ul class="ticks">' + "".join(f"<li>{esc(x)}</li>" for x in full) + "</ul>" if full else "")
+            + ('<h3>Passed most of their tests</h3><ul class="ticks most">' + "".join(f"<li>{esc(x)}</li>" for x in most) + "</ul>"
+               if most else "")
+            + "</section>")
+
+
+def run_html(r: dict, notes: set[str]) -> str:
+    """One test run as its own page, in the summary page's look (owner, 14:46): its styles and rings, a table of the
+    steps, where it stands, then a card each for the tests by kind, memory and CPU, the code coverage, the screens,
+    SonarQube and every step. Nothing says failed (owner, 14:50): a share passed, against the 95% bar. Every word from
+    the run is escaped."""
+    F = _fullreport()
+    esc = html.escape
+    version = str(r.get("version") or "")
+    bar = float(r.get("pass_bar") or 95)
+    steps_rows = []
+    for x in r.get("steps") or []:
+        po = x.get("passed_of")
+        title = str(x.get("title") or "") + (f" (within the {x['within']})" if x.get("within") else "")
+        when = [x.get("start") or "", x.get("end") or "", F.took(x["minutes"]) if x.get("minutes") is not None else ""]
+        if x.get("skipped"):
+            cells = [title, "skipped", "", ""]
+        elif po and po[1]:
+            cells = [title, f"{po[0]:,}", f"{po[1]:,}", _share(po[0], po[1], bar)[0]]
+        else:
+            cells = [title, "done" if x.get("ok") else "to look at", "", ""]
+        steps_rows.append("<tr>" + "".join(f"<td>{esc(c)}</td>" for c in [*cells, *when]) + "</tr>")
+    t = r.get("tests") or {}
+    tot = t.get("total") or ["Total", 0, 0, 0, 0]
+    rate_text = _rate_text(r.get("pass_rate"))
+    steps = ("<tr><th>Step</th><th>Passed</th><th>Total</th><th>% passed</th><th>Start</th><th>End</th><th>Time</th></tr>"
+             + "".join(steps_rows)
+             + '<tr class="total"><td><b>Total</b></td>' + f"<td><b>{int(tot[2]):,}</b></td><td><b>{int(tot[2]) + int(tot[3]):,}</b></td>"
+             + f"<td><b>{esc(rate_text)}</b></td>"
+             + f"<td><b>{esc(r.get('began_local') or '')}</b></td><td><b>{esc(r.get('ended_local') or '')}</b></td>"
+             + f"<td><b>{esc(F.took(r['minutes']) if r.get('minutes') is not None else '')}</b></td></tr>")
+    c = r.get("coverage") or {}
+    fig, scr = c.get("figures") or {}, c.get("screen_figures") or {}
+    goal = float(fig.get("goal") or F.BAR)
+    api = fig.get("api")
+    shown = api if api is not None else fig.get("percent")
+    words, kind = _verdict(r)
+    where = [f"{rate_text} of the tests passed, bar {bar:g}%" if r.get("pass_rate") is not None else "no tests counted"]
+    if api is not None:
+        where.append(f"the API {api}% of {fig.get('api_lines', 0):,} lines covered, goal {goal:g}%")
+    if scr.get("percent") is not None:
+        where.append(f"the screens {scr['percent']}% ({scr.get('covered')} of {scr.get('screens')}), bar {float(scr.get('bar') or F.BAR):g}%")
+    trows = [*(t.get("rows") or []), *([t["total"]] if t.get("total") else [])]
+    tests = ("<table><tr><th>Test type</th><th>Tests</th><th>Passed</th><th>Skipped</th><th>% passed</th></tr>"
+             + "".join(f"<tr><td>{esc(str(x[0]))}</td><td>{int(x[1]):,}</td><td>{int(x[2]):,}</td><td>{int(x[4]):,}</td>"
+                       f"<td>{esc(_share(int(x[2]), int(x[2]) + int(x[3]), bar)[0])}</td></tr>" for x in trows) + "</table>") if trows else ""
+    cards = [_passed_card(r, bar, rate_text)]
+    if tests:
+        cards.append(f'<section class="card wide"><h2>The tests by kind {_pill(words, kind)}</h2>{tests}<p class="quiet">The bar: '
+                     f'{bar:g}% of the tests counted pass, and every smoke check. A warning counts as passed; a skipped test is not '
+                     'counted.</p></section>')
+    res = r.get("resources") or {}
+    w = res.get("whole") or {}
+    if w:
+        rows = "".join(f'<tr><td>{esc(x.get("title") or "")}</td><td>{_gb(x.get("peak_memory_mb"))}</td><td>{_gb(x.get("test_peak_mb"))}</td>'
+                       f'<td>{_n(x.get("peak_cpu"))}%</td><td>{_n(x.get("average_cpu"))}%</td></tr>' for x in res.get("steps") or [])
+        cards.append('<section class="card wide"><h2>Memory and CPU</h2>'
+                     + _cells([("peak memory", f"{_gb(w.get('peak_memory_mb'))}" + (f" at {w['peak_memory_at']}" if w.get("peak_memory_at") else "")
+                                + (f" (during {w['peak_memory_step']})" if w.get("peak_memory_step") else "")),
+                               ("average memory", _gb(w.get("average_memory_mb"))), ("the test container's peak", _gb(w.get("test_peak_mb"))),
+                               ("peak CPU", f"{_n(w.get('peak_cpu'))}%" + (f" at {w['peak_cpu_at']}" if w.get("peak_cpu_at") else "")),
+                               ("average CPU", f"{_n(w.get('average_cpu'))}%" + (f" of {w['cpus']} CPUs" if w.get("cpus") else ""))])
+                     + ((f'<h3>Each step</h3><table><tr><th>Step</th><th>Peak memory</th><th>Test container</th><th>Peak CPU</th>'
+                         f'<th>Average CPU</th></tr>{rows}</table>') if rows else "")
+                     + '<p class="quiet">Every container on the test computer: this installation, the test runner, SonarQube and the '
+                       "tests' own copies.</p></section>")
+    at = r.get("api_times") or {}
+    if at:
+        methods = [(k, f"{v.get('median_ms', 0)} ms typical ({v.get('checks', 0)} checks)") for k, v in (at.get("by_method") or {}).items()]
+        slow = "".join(f'<tr><td>{esc(str(x.get("endpoint") or ""))}</td><td>{int(x.get("ms") or 0):,} ms</td></tr>'
+                       for x in at.get("slowest") or [])
+        cards.append('<section class="card wide"><h2>API response times</h2>'
+                     f'<p class="big">{at.get("median_ms", 0)} ms typical · {at.get("mean_ms", 0)} ms average · 95% under '
+                     f'{int(at.get("p95_ms") or 0):,} ms · slowest {int(at.get("max_ms") or 0):,} ms</p>'
+                     + _cells([("calls timed", f"{int(at.get('calls') or 0):,} in {int(at.get('checks') or 0):,} checks, "
+                                               f"{at.get('endpoints', 0)} endpoints"),
+                               ("refused before the work (no token, no role)", f"{at.get('refused_median_ms', 0)} ms typical"),
+                               *methods])
+                     + (f'<h3>The ten slowest endpoints (average per call)</h3><table>{slow}</table>' if slow else "")
+                     + '<p class="quiet">Measured while the full test runs, one call at a time, on the test computer: a guide, '
+                       'not a load test.</p></section>')
+    if shown is not None:
+        pairs = [*([("the API (eax/api), the goal's measure", f"{api}% ({fig.get('api_run', 0):,} of {fig.get('api_lines', 0):,} lines)")]
+                   if api is not None else []),
+                 *([("the background jobs", f"{fig['jobs']}% ({fig.get('jobs_run', 0):,} of {fig.get('jobs_lines', 0):,} lines)")]
+                   if fig.get("jobs") is not None else []),
+                 ("all the server's code", f"{fig.get('percent')}%" if fig.get("percent") is not None else "-"),
+                 ("lines", f"{fig.get('run', 0):,} of {fig.get('lines', 0):,} run" if fig.get("lines") else "-"),
+                 ("goal", f"{goal:.0f}%")]
+        cards.append(f'<section class="card"><h2>Code coverage</h2><div class="ring">{F.ring(shown, goal, label="the API" if api is not None else "our code")}</div>'
+                     f'{_cells(pairs)}</section>')
+    if scr.get("percent") is not None:
+        sbar = float(scr.get("bar") or F.BAR)
+        covered = f"{scr.get('covered', 0)} of {scr.get('screens', 0)}"
+        cards.append(f'<section class="card"><h2>Screens covered by journeys</h2><div class="ring">{F.ring(scr["percent"], sbar, label="the screens")}</div>'
+                     + _cells([("screens covered", covered), ("bar", f"{sbar:.0f}%")]) + "</section>")
+    sq = r.get("sonar")
+    if sq:
+        cards.append(f'<section class="card"><h2>SonarQube {_pill("clear", "good") if sq.get("ok") else _pill("to look at", "warn")}</h2>'
+                     + _cells([("to fix", sq.get("to_fix", 0)), ("issues", sq.get("issues", 0)), ("security hotspots", sq.get("hotspots", 0)),
+                               ("accepted in writing", sq.get("accepted", 0))]) + "</section>")
+    for x in r.get("steps") or []:
+        if x.get("within"):
+            continue
+        po = x.get("passed_of")
+        if x.get("skipped"):
+            pill = _pill("skipped", "none")
+        elif po and po[1]:
+            pill = _pill(*_share(po[0], po[1], bar))
+        else:
+            pill = _pill("done", "good") if x.get("ok") else _pill("to look at", "warn")
+        cards.append(f'<section class="card"><h2>{esc(x.get("title") or "")} {pill}</h2>'
+                     + _cells([("passed", f"{po[0]:,} of {po[1]:,}" if po and po[1] else "-"),
+                               ("time", F.took(x["minutes"]) if x.get("minutes") is not None else "-")]) + "</section>")
+    notes_link = f' · <a href="../{esc(version)}.html">the release notes</a>' if version in notes else ""
+    return (f'<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><title>EA Explorer {esc(version)} full test {_when(r)}</title>'
+            f'<meta name="viewport" content="width=device-width, initial-scale=1"><link rel="canonical" href="{SITE_URL}releases/tests/{esc(r["run"])}.html">'
+            f'<style>{F.CSS}{PASSED_CSS}</style></head><body>'
+            f'<p class="quiet"><a href="../index.html#tests">Releases › Test reports</a>{notes_link} · <a href="archive.html">older test runs</a></p>'
+            f'<h1>EA Explorer full test {_pill(words, kind)}</h1>'
+            f'<p class="criteria"><b>Pass criteria: {bar:g}% of the tests, and every smoke check.</b> {esc(pass_criteria(bar))}</p>'
+            f'<p class="quiet">Version {esc(version)} · began {esc(str(r.get("started_at") or ""))} · ended {esc(str(r.get("finished_at") or ""))}</p>'
+            f'<table class="steps">{steps}</table>'
+            f'<p class="where"><b>Where it stands:</b> {esc("; ".join(where))}.</p>'
+            + '<div class="grid">' + "".join(cards) + "</div>"
+            '<p class="quiet">The full test\'s summary page as published: the figures. The detailed reports and logs stay with the '
+            "test run.</p></body></html>")
+
+
+def release_pages(notes: list[Path], runs: list[dict]) -> list[Page]:
+    """Releases (two tabs: the newest five releases and the newest five test runs), the two archive pages, a page a run."""
+    tabs = ('<div class="role-tabs page-tabs" role="tablist">'
+            '<button type="button" role="tab" data-tab="releases" aria-selected="true">Releases</button>'
+            '<button type="button" role="tab" data-tab="tests">Test reports</button></div>')
+    older_notes, older_runs = notes[KEEP:], runs[KEEP:]
+    rel = ('<div class="tab-pane" data-pane="releases"><h2 id="releases">Releases</h2>' + _release_list(notes[:KEEP])
+           + (f'<p><a href="archive.html">Older releases ({len(older_notes)})</a></p>' if older_notes else "") + "</div>")
+    tst = ('<div class="tab-pane" data-pane="tests"><h2 id="tests">Test reports</h2>'
+           f'<p class="criteria"><strong>Pass criteria: 95% of the tests, and every smoke check.</strong> {html.escape(pass_criteria())}</p>'
+           '<p class="quiet">Each release\'s full test, as its summary page prints it: the steps, the tests by kind and the code '
+           'coverage. Newest first.</p>'
+           + runs_table(runs[:KEEP], "tests/")
+           + (f'<p><a href="tests/archive.html">Older test runs ({len(older_runs)})</a></p>' if older_runs else "") + "</div>")
+    out = [Page("releases/index.html", "Releases", "What came in each release, newest first, and each release's test report. "
+                "EA Explorer tells every installation about a new release on System Admin › Updates.", "releases/index.html",
+                printable=False, extra_html=f'<div class="tabbed">{tabs}{rel}{tst}</div>'),
+           Page("releases/archive.html", "Older releases", "The releases before the newest five, newest first.", "releases/index.html",
+                printable=False, extra_html=(_release_list(older_notes) if older_notes else '<p class="quiet">Nothing older yet.</p>')
+                + '<p><a href="index.html">The newest releases</a></p>'),
+           Page("releases/tests/archive.html", "Older test runs", "The test runs before the newest five, newest first.",
+                "releases/index.html", printable=False,
+                extra_html=(runs_table(older_runs, "") if older_runs else '<p class="quiet">Nothing older yet.</p>')
+                + '<p><a href="../index.html#tests">The newest test runs</a></p>')]
+    return out
 
 
 def tutorial_pages() -> list[Page]:
@@ -1250,8 +1558,13 @@ def build(write: bool = True, made: dict | None = None) -> list[str]:
         if p.source:
             sources[str((ROOT / p.source).resolve())] = p.out
     problems = []
-    outs = {p.out for p in pages} | {"search.html"} | {f"manuals/{g['file']}" for g in printed_guides() if g["bytes"]}
+    runs = test_runs()          # a page a published test run, in the summary page's look (D1301)
+    outs = ({p.out for p in pages} | {"search.html"} | {f"manuals/{g['file']}" for g in printed_guides() if g["bytes"]}
+            | {f"releases/tests/{r['run']}.html" for r in runs})
     files: dict[str, str] = {}
+    notes = {p.out[len("releases/"):-len(".html")] for p in pages if re.fullmatch(r"releases/\d[^/]*\.html", p.out)}
+    for r in runs:
+        files[f"releases/tests/{r['run']}.html"] = run_html(r, notes)
     for p in pages:
         if not p.title.strip():
             problems.append(f"{p.source or p.out}: no title")
