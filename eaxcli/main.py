@@ -263,6 +263,14 @@ def full_summary(steps: list[tuple[str, bool, str]], began: float | None = None,
             for line in fullreport.console(summary, str(folder / "failures.md")):    # the two tables (D1158)
                 say(line)
             say(f"The summary page: {folder / 'index.html'} (System admin > Self-test > Summary)")
+            try:                                       # the public copy for the website's Releases › Test reports (D1301)
+                from . import published_tests
+                kept = published_tests.record(summary, ROOT / "releases" / "tests")
+                if kept:
+                    say(f"For the website: {kept.relative_to(ROOT).as_posix()} (eax site build puts it on Releases › Test "
+                        "reports; commit and push it with the site)")
+            except Exception as exc:  # noqa: BLE001 - the summary stands without it; eax site build picks the run up
+                say(f"The run could not be kept for the website: {exc}", "yellow")
             (keep or (lambda f: stack.interactive(["api", "python", "-m", "eax.testing.cli", "full-save"], [f])))(folder.name)
         except Exception as exc:  # noqa: BLE001 - every step's own report is still there
             say(f"The summary page could not be made or kept: {exc}", "yellow")
@@ -582,7 +590,12 @@ def auth_mode(rest: list[str], kind_: str, ask=input, tty: bool | None = None) -
         for i, v in enumerate(AUTH_MODES.values(), 1):
             say(f"  {i}  {v}")
         default = "2" if kind_ == "laptop" else "1"
-        got = (ask(f"Choose 1 or 2 [{default}]: ").strip() or default)
+        try:
+            got = (ask(f"Choose 1 or 2 [{default}]: ").strip() or default)
+        except EOFError:
+            # no one there after all: on Windows an empty input (NUL) passes as a keyboard; the release pack test's
+            # install stopped here ("EOFError: EOF when reading a line", the full test of 27 Dec 2026; D1320)
+            return ("password" if kind_ == "laptop" else "certificate"), "the default"
         return ("certificate" if got in ("1", "certificate") else "password"), "asked"
     return ("password" if kind_ == "laptop" else "certificate"), "the default"
 
@@ -796,6 +809,13 @@ def dispatch(command: str, rest: list[str], wait_all: bool) -> None:
     elif command in ("update", "rollback"):   # updating to a new release from git (phase 36, D417)
         stack.backup_helpers()
         stack.interactive([*ops, command], rest)
+        # Windows: the update the helper prepared (work/updates/host-run.json) runs here, as eax.ps1 does after its
+        # own eax update (D1197). eax upgrade and Jenkins come through here, not eax.ps1, so it never ran: the full
+        # test of 27 Dec 2026 found 19.5.0 -> 19.6.0 "ok in 0 minutes" and still 19.5.0 (D1321)
+        from . import hostupdate
+        code = hostupdate.pending(ROOT)
+        if code:
+            raise Failure(f"The update ended with exit {code}: eax update --status says where it stopped.")
     elif command == "restore-model":
         stack.interactive([*api, "restore"], rest)
     elif command in ("model-backup", "project-backup", "restore-project"):   # one model or project (D970)
@@ -964,6 +984,9 @@ def dispatch(command: str, rest: list[str], wait_all: bool) -> None:
                 preflight.check()
             if last and "--no-dev-check" not in rest:
                 steps.append(full_step("dev check", lambda: dev_cli_main(["check", *([] if coverage else ["--no-coverage"])])))
+            if last and not part:                     # EA Explorer at its real name from this computer (D1315)
+                from . import name_check
+                steps.append(full_step("name check", name_check.run))
             no_upgrade = "--no-upgrade" in rest       # the upgrade test (R22.12, D982); left out inside a DR copy
             no_commands = "--no-commands" in rest     # every safe eax command (R9.14), last (D992); its pipelines are tested on their own
             no_mirror = "--no-mirror" in rest         # the site mirror both ways with the simulator (owner, 29 Nov 2026, 11:52)
