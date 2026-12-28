@@ -5,7 +5,7 @@ Tick an item (`[x]`) when it is done; remove it at the next tidy-up.
 
 ## Tutorials asked for (owner, 27 Dec 2026, 15:32: "Please make the said tutorials and make test cases for them. Please give me command to put them as feature requests to github")
 
-- [ ] **Tutorial videos with each book** (owner, 28 Dec 2026, 17:39: "add another thing to youtube videos. Tutorial videos. I think I want people to have proper tutorial videos with each book"; "we will build them later"): a video for each tutorial path and its printed workbook, on YouTube and the videos site, played beside the path on the website.
+- [ ] **Release 19.10: tutorial videos with each book, made and published before Release 20** (owner, 28 Dec 2026, 17:39: "Tutorial videos ... proper tutorial videos with each book"; "we will build them later"; 18:29: "make a release before 20 to prepare tutorial videos and publishing them"; D1333): planned as R40 in docs/build-phases.md; its open questions settled with the owner first (a video per tutorial or per path, the voice and length, the printed guides too or not).
 - [x] **The 30-minute demo on every website** (owner, 28 Dec 2026, 17:38): the website, the GitHub page, the tutorials, the clickable demo and the videos site (D1332). The owner runs eax site build and pushes; the videos site's index.html and make-page.py are pushed in EA-Explorer-Videos.
 - [x] **Fix: SonarQube's 5 issues in the clickable demo** (owner, 28 Dec 2026, 17:36) (D1331).
 - [ ] **Tutorial M-07: Enter data in the grid** (Model administrator path): add rows, paste a block of rows from Excel, edit values in place, filter, undo, save and commit; with its starting file and a test that does it on the screens.
