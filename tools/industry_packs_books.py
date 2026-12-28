@@ -56,6 +56,10 @@ STARTERS = [
     ("pharmaceuticals-starter-pack", "Pharmaceuticals", "Pharmaceuticals", "Calderon Therapeutics",
      "Pharma/Pharmaceuticals starter pack/Pharmaceuticals starter pack/01 Learner guide/Pharmaceuticals - a starter pack for enterprise architects.pdf",
      "Pharma/Pharmaceuticals starter pack/Pharmaceuticals starter pack/05 Worked example - Calderon Therapeutics/Pharmaceuticals_TOGAF_Metamodel.xlsx"),
+    # the finance function, cross-industry (owner, 27 Dec 2026, 21:17: "added a new industry pack on finance"; D1316)
+    ("finance-starter-pack", "Finance", "Finance", "Mispelhoek Industrial Holdings",
+     "Finance starter pack/01 Learner guide/Finance - a starter pack for enterprise architects.pdf",
+     "Finance starter pack/05 Worked example - Mispelhoek Industrial Holdings/Finance_TOGAF_Metamodel.xlsx"),
 ]
 
 
