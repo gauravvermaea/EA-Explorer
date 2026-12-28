@@ -5,6 +5,9 @@ Tick an item (`[x]`) when it is done; remove it at the next tidy-up.
 
 ## Tutorials asked for (owner, 27 Dec 2026, 15:32: "Please make the said tutorials and make test cases for them. Please give me command to put them as feature requests to github")
 
+- [ ] **Tutorial videos with each book** (owner, 28 Dec 2026, 17:39: "add another thing to youtube videos. Tutorial videos. I think I want people to have proper tutorial videos with each book"; "we will build them later"): a video for each tutorial path and its printed workbook, on YouTube and the videos site, played beside the path on the website.
+- [x] **The 30-minute demo on every website** (owner, 28 Dec 2026, 17:38): the website, the GitHub page, the tutorials, the clickable demo and the videos site (D1332). The owner runs eax site build and pushes; the videos site's index.html and make-page.py are pushed in EA-Explorer-Videos.
+- [x] **Fix: SonarQube's 5 issues in the clickable demo** (owner, 28 Dec 2026, 17:36) (D1331).
 - [ ] **Tutorial M-07: Enter data in the grid** (Model administrator path): add rows, paste a block of rows from Excel, edit values in place, filter, undo, save and commit; with its starting file and a test that does it on the screens.
 - [ ] **Tutorial M-08: Your own type on a drawing** (Model administrator path): a type of your own allowed to relate to a built-in one, its entities on a drawn view in draw.io with a line between them, saved and committed; with a test that does it on the screens.
 - [x] **Fix: the reports suite stalled on one dashboard and lost the rest of its browser checks** (owner, 27 Dec 2026, 21:16: "yes please look into it"): the full test of 27 Dec stalled after DR-02 with the test runner at 5.46 GB; the stall watch closed the browsers and every later browser check of the suite ended. Each page's JavaScript held to 1.5 GB, each dashboard named in the step as it opens, a browser closed under a dashboard fails that one only (D1314).
