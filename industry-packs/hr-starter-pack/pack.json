@@ -10,23 +10,31 @@
     {
       "path": "files/read-me-first.md",
       "kind": "readme",
-      "title": "Read me first"
+      "title": "Read me first",
+      "size": 1676,
+      "sha256": "526e1e8646700a5d3927beb300e38fe6d49fc798fe7e2e298cec40f5a880e2e2"
     },
     {
       "path": "files/HR - a starter pack for enterprise architects.pdf",
       "kind": "book",
-      "title": "The book: HR, a starter pack for enterprise architects"
+      "title": "The book: HR, a starter pack for enterprise architects",
+      "size": 6002160,
+      "sha256": "f094d4437d302376b59f0ac14ae5ea5079341fcfbbed6c4f68f11d5c6d2887b2"
     },
     {
       "path": "files/HR_TOGAF_Metamodel.xlsx",
       "kind": "metamodel",
-      "title": "Metamodel Excel to study (Soetdoring Group)"
+      "title": "Metamodel Excel to study (Soetdoring Group)",
+      "size": 195355,
+      "sha256": "3e35f1d45cdfe757c3c3d8cea1471b305be8247772253d3417860c249ba6297b"
     },
     {
       "path": "files/HR reference model.zip",
       "kind": "model",
       "title": "HR reference model",
-      "model_name": "HR reference model (Soetdoring Group)"
+      "model_name": "HR reference model (Soetdoring Group)",
+      "size": 15709,
+      "sha256": "c9fbcffe2c0c4dd63559730a6c77e87594275dc3678ac9dd20674830832dc37a"
     }
   ]
 }
