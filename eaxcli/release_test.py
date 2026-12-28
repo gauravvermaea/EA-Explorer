@@ -129,12 +129,15 @@ class Test:
         full test of 1 Dec 2026 waited on the basic install's docker compose, which cmd.exe had started: killing cmd.exe
         alone left its children holding the output, so the wait never ended)."""
         try:
+            # a pipe closed at once, not DEVNULL: on Windows NUL passes as a keyboard (isatty), so a command asked and
+            # stopped on "EOF when reading a line" (the release pack's eax init, the full test of 27 Dec 2026; D1320);
+            # a closed pipe tells every command that no one is there, and it takes its default
             p = subprocess.Popen(cmd, cwd=cwd, env=env, stdout=subprocess.PIPE, stderr=subprocess.STDOUT,
-                                 stdin=subprocess.DEVNULL, text=True, encoding="utf-8", errors="replace", **_own_group())
+                                 stdin=subprocess.PIPE, text=True, encoding="utf-8", errors="replace", **_own_group())
         except FileNotFoundError as exc:
             return -2, f"{cmd[0]} is not here: {exc}"
         try:
-            out, _ = p.communicate(timeout=seconds)
+            out, _ = p.communicate(input="", timeout=seconds)
             return p.returncode, out or ""
         except subprocess.TimeoutExpired:
             kill_tree(p.pid)
