@@ -345,7 +345,8 @@ def test_the_labs_video_plays_on_the_lab_page_the_home_page_and_the_videos_page(
         got = bw._video_html(bw.Page(out, "x", "", out))
         assert 'data-video="lZHBs1GXwKI"' in got and "<iframe" not in got, out
     videos = bw._video_html(bw.Page("videos.html", "Videos", "", "videos.html"), [])
-    assert 'data-video="lZHBs1GXwKI"' in videos.split('id="overview"')[0]
+    overview = videos.split('id="overview"')[1].split('id="ea-explorer-at-work"')[0]   # first in Overview since 28 Dec 2026
+    assert 'data-video="lZHBs1GXwKI"' in overview and 'data-video="lZHBs1GXwKI"' not in videos.split('id="overview"')[0]
 
 
 def test_the_lab_never_shows_under_maintenance_while_it_starts():
