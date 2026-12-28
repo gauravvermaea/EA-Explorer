@@ -1,0 +1,73 @@
+<!doctype html>
+<html lang="en-GB">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>I-03  Upload a model package · EA Explorer</title>
+<meta name="description" content="Upload the HR reference model as a package of your own, from the starting file, with its 228 entities and 168 relationships.">
+<link rel="canonical" href="https://gauravvermaea.github.io/EA-Explorer/tutorials/i-03-upload-a-model-package.html">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="EA Explorer">
+<meta property="og:title" content="I-03  Upload a model package · EA Explorer">
+<meta property="og:description" content="Upload the HR reference model as a package of your own, from the starting file, with its 228 entities and 168 relationships.">
+<meta property="og:url" content="https://gauravvermaea.github.io/EA-Explorer/tutorials/i-03-upload-a-model-package.html">
+<link rel="stylesheet" href="../assets/site.css">
+<link rel="stylesheet" href="../assets/themes.css">
+<script src="../assets/theme.js"></script>
+<link rel="icon" href="../assets/favicon.svg" type="image/svg+xml">
+<link rel="icon" href="../assets/favicon-32.png" type="image/png" sizes="32x32">
+<link rel="alternate icon" href="../assets/favicon.ico" sizes="any">
+<link rel="apple-touch-icon" href="../assets/apple-touch-icon.png">
+<meta property="og:image" content="https://gauravvermaea.github.io/EA-Explorer/assets/apple-touch-icon.png">
+</head>
+<body data-root="../">
+<a class="skip" href="#main">Skip to the page</a>
+<header class="top">
+  <a class="brand" href="../index.html"><img src="../assets/favicon.svg" alt="">EA Explorer</a>
+  <nav class="sections" aria-label="The site"><a href="../index.html">Home</a><a href="../features.html">Features</a><a href="../roles/index.html">Your role</a><a href="../concepts/index.html">Concepts</a><a href="../how-do-i/index.html">How do I</a><a href="../faq.html">Questions</a><a href="../guides/index.html">Walkthroughs</a><a href="../tutorials/index.html" class="here">Tutorials</a><a href="../printed-guides/index.html">Printed guides</a><a href="../reports/index.html">Reports</a><a href="../integrate/index.html">Integrate</a><a href="../platform/index.html">Platform</a><a href="../install/index.html">Install and run</a><a href="../releases/index.html">Releases</a><a href="../videos.html">Videos</a><a href="../further-reading.html">Further reading</a></nav>
+  <div class="top-right"><form class="search" role="search" action="../search.html">
+    <input type="search" name="q" placeholder="Search the site" aria-label="Search the site">
+  </form><label class="theme-pick"><span>Theme</span><select aria-label="The website's theme"><option value="">Your computer's</option><option value="standard">Standard (light)</option><option value="dark">Dark</option><option value="high-contrast">High contrast</option><option value="corporate">Corporate (muted)</option><option value="blue">Blue</option><option value="red">Red</option><option value="green">Green</option><option value="teal">Teal</option><option value="purple">Purple</option><option value="orange">Orange</option><option value="rose">Rose</option><option value="indigo">Indigo</option><option value="gold">Gold</option><option value="graphite">Graphite</option><option value="navy">Navy</option><option value="sand">Sand</option></select></label><div class="top-buttons"><a class="launch-lab" href="../lab.html">Launch the Lab</a><a class="launch-deploy" href="https://gauravvermaea.github.io/EA-Explorer-Deploy/" target="_blank" rel="noopener">Deploy in your own environment</a><a class="launch-managed" href="https://www.linkedin.com/in/gaurav-verma-2b8b141b/" target="_blank" rel="noopener">Managed service and hosting</a></div></div>
+</header>
+<main id="main" class="page">
+  <article>
+    <h1>I-03  Upload a model package</h1>
+    <p class="page-tools"><button type="button" class="print">Print or save as PDF</button></p>
+    <p class="summary">Upload the HR reference model as a package of your own, from the starting file, with its 228 entities and 168 relationships.</p>
+    
+    
+    <nav class="toc" aria-label="On this page"><strong>On this page</strong><ul><li><a href="#finding-your-way">Finding your way</a></li><li><a href="#what-you-will-do">What you will do</a></li><li><a href="#before-you-start">Before you start</a></li><li><a href="#steps">Steps</a></li><li><a href="#check-your-work">Check your work</a></li><li><a href="#if-something-goes-wrong">If something goes wrong</a></li><li><a href="#what-next">What next</a></li></ul></nav>
+    
+    <h2 id="finding-your-way">Finding your way</h2>
+<p>Every tutorial starts here. Read it once; come back when you are stuck.</p>
+<ul><li><strong>Find anything.</strong> Press <strong>/</strong> or <strong>Ctrl+K</strong> on any screen and type part of a name: a screen, a menu item, a model, a project or an entity. It lists what matches as you type, with where each one is; near spellings work. Choose one to go there.</li><li><strong>Get to a screen.</strong> The steps name the way in, from the top of EA Explorer: <strong>Model Admin › Wizards</strong> means open Model Admin, then Wizards. If you cannot see it, search for its last word with <strong>/</strong>. Most work happens inside a model or a project: check the one you opened is the one the tutorial names.</li><li><strong>A tab or a button is missing.</strong> What you see depends on your roles. In EA Explorer Lite you hold every role. On a shared installation, ask your System Admin for the role the tutorial's "Before you start" names.</li><li><strong>Search across every model.</strong> Search everything (search for it with <strong>/</strong>) finds entities in every model you can read, by name, ID, description, tag or value, with filters for model and type.</li><li><strong>Open what you found.</strong> Right-click an entity (a row, a card, a link) to open it, change it, see its relationships or its history.</li><li><strong>Read about a screen.</strong> <strong>Documentation</strong>, beside your name at the top, opens EA Explorer's help: How do I pages for every task, guides and concepts. The same pages are on the website.</li><li><strong>Nothing is lost by trying.</strong> Changes are yours until you commit them, a load from Excel can be undone as a whole, and the tutorials use the Protea sample data, not your own.</li></ul>
+<h2 id="what-you-will-do">What you will do</h2>
+<p>Bring a model in from a file: a model package (.zip) of the HR starter pack's reference model. This is how a pack's model travels without GitHub, and how a model moves between installations.</p>
+<h2 id="before-you-start">Before you start</h2>
+<ul><li>The Model Creator or Library Admin role (on Lite you have both).</li><li>The starting file <strong>i-03-soetdoring-hr.zip</strong> (below): the HR starter pack's reference model as a package, the same file <strong>⬇ Download...</strong> makes on the library page.</li></ul>
+<h2 id="steps">Steps</h2>
+<ol><li>Open <strong>Architecture Work &gt; Model library</strong> and press <strong>⬆ Upload a model package</strong>.</li><li>Under <strong>1. The package</strong>, choose <strong>i-03-soetdoring-hr.zip</strong>. EA Explorer reads it first and says what it holds: what it is built on, its ten entity types, its entities and relationships, and any problems (there are none).</li><li>Under <strong>2. Where it goes</strong>, leave what it offers first. The package is built on its own metamodel, so it goes under Root, as a root of its own, unless a root metamodel here matches it completely.</li><li>Under <strong>3. Name</strong>, type <strong>Soetdoring HR (uploaded)</strong>: a name of your own keeps it apart from the library's reference model. Under <strong>Load</strong>, choose <strong>With the data (228 entities, 168 relationships)</strong>. Under <strong>Upload it as</strong>, choose <strong>A project model (you become its Model Admin)</strong>. Press <strong>Upload</strong>.</li><li>Open the new model, then <strong>Edit in the grid</strong> and choose <strong>Capability</strong>: the same 84 capabilities. This time <strong>+ Row</strong> can be pressed: the model is yours.</li></ol>
+<h2 id="check-your-work">Check your work</h2>
+<p><strong>Soetdoring HR (uploaded)</strong> is one of your models, with 228 entities and 168 relationships, and you can edit it.</p>
+<h2 id="if-something-goes-wrong">If something goes wrong</h2>
+<ul><li><strong>The package has errors.</strong> The file is not the one below, or it was changed: download it again.</li><li><strong>You uploaded it twice.</strong> Each upload is a separate model: change the name to tell them apart, or delete the one you do not want.</li><li><strong>The library model is greyed out under Upload it as.</strong> Uploading into the library needs the Library Admin role; a project model of your own needs only Model Creator.</li></ul>
+<h2 id="what-next">What next</h2>
+<p>I-04 makes the reference model yours: a copy with your own capabilities, compared with where it came from. To read more: <a href="../how-do-i/upload-a-model-package.html">Upload a model package</a>.</p>
+    <p class="lab-fit ok"><strong>Works in the Lab.</strong> Try it in your browser with nothing to install: <a href="../lab.html">Launch the Lab</a>.</p><aside class="tutorial-files"><strong>Files for this tutorial</strong><ul><li>Starting file: <a href="https://github.com/gauravvermaea/EA-Explorer-Tutorials/raw/main/files/I-03/i-03-soetdoring-hr.zip">i-03-soetdoring-hr.zip</a></li></ul><p class="quiet small">From <a href="https://github.com/gauravvermaea/EA-Explorer-Tutorials/tree/main/files/I-03">EA-Explorer-Tutorials, files/I-03</a>.</p></aside><nav class="tutorial-nav"><a href="i-02-open-the-reference-model.html">Before: I-02 Open the reference model</a><a href="industry-packs.html">All of Industry packs</a><a href="i-04-make-the-reference-model-yours.html">Next: I-04 Make the reference model yours</a></nav>
+    
+  </article>
+</main>
+<footer class="foot">
+  <span>EA Explorer: free and open source (AGPL-3.0).</span>
+  <span class="site-build" data-version="19.6.0">Version 19.6.0</span>
+  <a href="https://www.youtube.com/@ea-explorer-os" target="_blank" rel="noopener">Videos on YouTube ↗</a>
+  <a href="https://gauravvermaea.github.io/EA-Explorer-Videos/" target="_blank" rel="noopener">Videos without YouTube ↗</a>
+  <a href="https://gauravvermaea.github.io/EA-Explorer-Deploy/" target="_blank" rel="noopener">Install it: the deploy page ↗</a>
+  <a href="https://github.com/gauravvermaea/EA-Explorer/blob/main/COMMON-COMMANDS.pdf" target="_blank" rel="noopener">Common commands (PDF) ↗</a>
+  <a href="https://github.com/gauravvermaea/EA-Explorer" target="_blank" rel="noopener">The code on GitHub ↗</a>
+  <span class="printed-from">Printed from the EA Explorer website: tutorials/i-03-upload-a-model-package.html</span>
+</footer>
+<script src="../assets/search-index.js"></script>
+<script src="../assets/site.js"></script>
+</body>
+</html>
