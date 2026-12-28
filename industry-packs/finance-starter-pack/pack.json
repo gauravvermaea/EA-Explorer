@@ -1,0 +1,40 @@
+{
+  "id": "finance-starter-pack",
+  "name": "Finance starter pack",
+  "industry": "Finance",
+  "version": "1.0.0",
+  "about": "A starter pack for enterprise architects working with the finance function (the CFO's office) of a South African company, cross-industry: the book, the worked example's TOGAF content metamodel (Mispelhoek Industrial Holdings, invented) and its reference model on ArchiMate 4.",
+  "publisher": "EA Explorer",
+  "needs_ea_explorer": "17.1.1",
+  "files": [
+    {
+      "path": "files/read-me-first.md",
+      "kind": "readme",
+      "title": "Read me first",
+      "size": 1354,
+      "sha256": "fabaae8240f86d28bf6644040ba26e4b0db8776c339665d6203750d49c76de97"
+    },
+    {
+      "path": "files/Finance - a starter pack for enterprise architects.pdf",
+      "kind": "book",
+      "title": "The book: Finance, a starter pack for enterprise architects",
+      "size": 6408098,
+      "sha256": "5f742772606fc66725fa7d95f6c240821a19f52241161f47b106c84b93c0a127"
+    },
+    {
+      "path": "files/Finance_TOGAF_Metamodel.xlsx",
+      "kind": "metamodel",
+      "title": "Metamodel Excel to study (Mispelhoek Industrial Holdings)",
+      "size": 199344,
+      "sha256": "56924fb69b29f2beaf76c903b375341ce95fec9fe3373d8e9a0ed334b8ae9d48"
+    },
+    {
+      "path": "files/Finance reference model.zip",
+      "kind": "model",
+      "title": "Finance reference model",
+      "model_name": "Finance reference model (Mispelhoek Industrial Holdings)",
+      "size": 16466,
+      "sha256": "67c3cfbe525084e1708b5fa76d26e0185a5695eb9e0a5905eb31bb527d84d9be"
+    }
+  ]
+}
