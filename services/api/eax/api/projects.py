@@ -43,7 +43,7 @@ POST   /projects/<p>/as-template                   {name, description}: save a p
 
 The content framework (D299):
 GET    /projects/<p>/content-framework             the areas and their numbers; GET .../<area> one area as a tree
-GET    /repository/summary|governance/<kind>|people|model-levels   the organisation's repository views (D318)
+GET    /repository/summary|governance/<kind>|people|model-levels|project-landscape   the organisation's repository views (D318)
 GET    /repository/board|measures/<what>|reference/<part>      the board, performance measures, reference parts (D324)
 GET    /tracking-sheets/<org|project>[/<sheet>]   tracking sheets (D325); POST new or upload; PUT/DELETE; /upload; /xlsx
 GET    /calendars/<org|project>  events; POST adds; PUT/DELETE /events/<e>; GET /ics; POST /feed; GET /calendar-feed/<token>.ics
@@ -586,6 +586,19 @@ class OrgModelLevels(MethodView):
         """Each model's landscape level from its project's depth (Strategic, Segment, Capability) and its role there"""
         from .. import org_repository as orp
         return _run(lambda c: orp.model_levels(c, g.user))
+
+
+@blp.route("/repository/project-landscape")
+class OrgProjectLandscape(MethodView):
+    """/api/v1/repository/project-landscape: GET each project you see placed in the Architecture Landscape (D1300):
+    its level from its scope depth, its models by role and its governance records by kind (counts only)."""
+    @blp.doc(security=SECURITY)
+    @blp.response(200, Free)
+    @require_auth()
+    def get(self):
+        """Each project you see placed in the Architecture Landscape (D1300): level, models by role, governance counts"""
+        from .. import org_repository as orp
+        return _run(lambda c: orp.project_landscape(c, g.user))
 
 
 @blp.route("/projects/library/template-setup")

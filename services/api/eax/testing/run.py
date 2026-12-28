@@ -1533,7 +1533,8 @@ def _close(engine, r: Run, error: str = "", stopped: str = "") -> int:
     try:                                             # the run's summary kept in its row, beside its files (D825)
         from . import run_summary
         with engine.begin() as conn:                 # outcome "none": the counts and health, no result rows read
-            run_summary.save(conn, r.id, run_summary.make(store.run_detail(conn, r.id, "none"), r.dir), r.dir)
+            times = run_summary.api_times(run_summary.api_rows(conn, r.id))     # the API's response times (D1305)
+            run_summary.save(conn, r.id, run_summary.make(store.run_detail(conn, r.id, "none"), r.dir, times), r.dir)
     except Exception as exc:  # noqa: BLE001 - the report has it all; only the summary is missing
         print(f"the run's summary could not be kept: {exc}", flush=True)
     from .. import filestore

@@ -4,12 +4,13 @@ files form UI or command line").
 
 The summary is what the full test's summary page shows of the run once its detailed files are gone: the counts, the
 functional health and why, the code coverage (this run, the unit tests, joined, against the goal), the security gate's
-counts and the attack test's tools and findings. It is small (a few kilobytes) and made from what the run already
+counts, the attack test's tools and findings, and the API's response times (D1305). It is small (a few kilobytes) and made from what the run already
 wrote; nothing is measured again. Pure functions, apart from save()."""
 
 from __future__ import annotations
 
 import json
+import re
 from pathlib import Path
 from typing import Any
 
@@ -106,7 +107,64 @@ def tutorials(results: list[dict]) -> dict | None:
                                  "detail": str(r.get("detail") or "")[:200]} for r in rows][:600]}
 
 
-def make(detail: dict, folder: Path | None) -> dict[str, Any]:
+# the API's response times (owner, 27 Dec 2026, 16:26: "Yes add api response time to card"; D1305): from the times the API
+# checks already record, never measured again. A check named "GET /api/v1/x: every test role" made one call a role (its
+# detail lists each role's answer code); a check refused before it reached the work (no token, no role) is kept apart
+API_CALL = re.compile(r"^(GET|POST|PUT|PATCH|DELETE) (/[^\s:]+):")
+REFUSED = ("without a token", "refused without a global role")
+API_SUITES = ("api", "api-scenario")
+
+
+def _pct(xs: list[float], p: float) -> int:
+    xs = sorted(xs)
+    return int(round(xs[min(len(xs) - 1, int(len(xs) * p))])) if xs else 0
+
+
+def api_times(rows: list[dict]) -> dict | None:
+    """The API's response times from a run's API checks: per call, the typical (median), the average, the 95th
+    percentile and the slowest; by method; the ten slowest endpoints (their average per call); and the refused calls'
+    typical time apart. None without API checks."""
+    real: list[float] = []
+    refused: list[float] = []
+    by_method: dict[str, list[float]] = {}
+    by_endpoint: dict[str, list[float]] = {}
+    checks = calls = 0
+    for r in rows:
+        m = API_CALL.match(str(r.get("name") or ""))
+        ms = r.get("duration_ms")
+        if not m or r.get("suite") not in API_SUITES or r.get("outcome") not in ("passed", "warning") or not ms or ms <= 0:
+            continue
+        name = str(r.get("name") or "")
+        n = len(re.findall(r"\b[1-5]\d\d\b", str(r.get("detail") or ""))) if "every test role" in name else 1
+        n = max(1, n)
+        per = float(ms) / n
+        checks += 1
+        calls += n
+        if any(x in name for x in REFUSED):
+            refused.append(per)
+            continue
+        real.append(per)
+        by_method.setdefault(m.group(1), []).append(per)
+        by_endpoint.setdefault(f"{m.group(1)} {m.group(2)}", []).append(per)
+    if not real and not refused:
+        return None
+    slow = sorted(((k, sum(v) / len(v)) for k, v in by_endpoint.items()), key=lambda kv: -kv[1])[:10]
+    return {"checks": checks, "calls": calls, "endpoints": len(by_endpoint),
+            "median_ms": _pct(real, 0.5), "mean_ms": int(round(sum(real) / len(real))) if real else 0,
+            "p95_ms": _pct(real, 0.95), "max_ms": int(round(max(real))) if real else 0,
+            "by_method": {k: {"median_ms": _pct(v, 0.5), "checks": len(v)} for k, v in sorted(by_method.items())},
+            "slowest": [{"endpoint": k[:160], "ms": int(round(v))} for k, v in slow],
+            "refused_median_ms": _pct(refused, 0.5), "refused_calls": len(refused)}
+
+
+def api_rows(conn, run_id: int) -> list[dict]:
+    """A run's API checks with their times (the run's summary reads no other result rows)."""
+    return [dict(r) for r in conn.execute(text("""SELECT suite, name, outcome, detail, duration_ms FROM tests.test_results
+                                                   WHERE run_id = :id AND suite IN ('api', 'api-scenario')"""),
+                                          {"id": run_id}).mappings().all()]
+
+
+def make(detail: dict, folder: Path | None, times: dict | None = None) -> dict[str, Any]:
     """The summary of a finished run from store.run_detail() and its folder's files."""
     run, hs, t = detail.get("run") or {}, detail.get("health") or {}, detail.get("tally") or {}
     sec = security(_load(folder, "security-findings.json"))
@@ -124,6 +182,7 @@ def make(detail: dict, folder: Path | None) -> dict[str, Any]:
         "screens": _screens(_load(folder, "screens-coverage.json")),   # by the journeys (R14.5.1, D924)
         "security": sec,
         "attack": attack(_load(folder, "attack-tools.json"), sec),
+        "api_times": times,                                            # the API's response times (D1305)
     }
 
 

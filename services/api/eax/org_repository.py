@@ -10,6 +10,8 @@ structure lists every user.
 * model_levels(): the landscape level of each model, taken from the depth of the project it is in (Strategic,
   Segment, Capability), with its role there (current, target, transition...); a model in several projects shows under
   each.
+* project_landscape(): each visible project's landscape level (its scope depth), how many models it has in each
+  role and how many governance records of each kind: the Repository view on Architecture work (D1300).
 * org_base(): the Organisation base project, which the method, the charter and the content framework links open.
 """
 from __future__ import annotations
@@ -102,6 +104,47 @@ def model_levels(conn, user) -> dict:
                                 FROM proj.project_models pm JOIN proj.projects p ON p.id = pm.project_id
                                WHERE p.guid = ANY (CAST(:ids AS uuid[])) ORDER BY p.name""", ids=ids)
     return {"levels": list(LEVELS), "models": rows}
+
+
+GOV_KEYS = {v: k for k, v in GOV_KINDS.items()}       # "Decision" -> "decisions"
+
+
+def landscape(projects: list[dict], models: list[dict], gov: list[dict]) -> dict:
+    """The Repository view's content from three reads: projects ({id, level}), model roles ({project_id, role, n}) and
+    governance counts ({project_id, kind, n}). A level that is not Strategic, Segment or Capability is "" (scope not
+    set). Only projects in `projects` are counted, so nothing leaks from a project the person cannot see."""
+    out = {p["id"]: {"id": p["id"], "level": (p.get("level") or "").strip().lower(), "roles": {}, "governance": {}}
+           for p in projects}
+    for row in out.values():
+        if row["level"] not in LEVELS:
+            row["level"] = ""
+    for m in models:
+        row = out.get(m["project_id"])
+        if row is not None and m.get("role"):
+            row["roles"][m["role"]] = row["roles"].get(m["role"], 0) + int(m.get("n") or 0)
+    for gr in gov:
+        row, key = out.get(gr["project_id"]), GOV_KEYS.get(gr.get("kind") or "")
+        if row is not None and key:
+            row["governance"][key] = row["governance"].get(key, 0) + int(gr.get("n") or 0)
+    return {"levels": list(LEVELS), "projects": sorted(out.values(), key=lambda r: r["id"])}
+
+
+def project_landscape(conn, user) -> dict:
+    """The projects the person sees, placed in the Architecture Landscape (D1300): their level from the scope depth,
+    their models by role and their governance records by kind. Read only; counts, no record content."""
+    ids, _names = _ids(conn, user)
+    if not ids:
+        return landscape([], [], [])
+    projects = _rows(conn, """SELECT guid::text AS id, lower(coalesce(scope_depth, '')) AS level FROM proj.projects
+                               WHERE guid = ANY (CAST(:ids AS uuid[]))""", ids=ids)
+    models = _rows(conn, """SELECT p.guid::text AS project_id, pm.role, count(*) AS n
+                              FROM proj.project_models pm JOIN proj.projects p ON p.id = pm.project_id
+                             WHERE p.guid = ANY (CAST(:ids AS uuid[])) GROUP BY p.guid, pm.role""", ids=ids)
+    gov = _rows(conn, """SELECT p.guid::text AS project_id, g.kind, count(*) AS n
+                           FROM proj.gov_records g JOIN proj.projects p ON p.id = g.project_id
+                          WHERE p.guid = ANY (CAST(:ids AS uuid[])) AND g.kind = ANY (CAST(:kinds AS text[]))
+                          GROUP BY p.guid, g.kind""", ids=ids, kinds=list(GOV_KINDS.values()))
+    return landscape(projects, models, gov)
 
 
 def summary(conn, user) -> dict:

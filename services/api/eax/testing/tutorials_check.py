@@ -17,6 +17,8 @@ has a card of its own on the full test's summary page.
              exactly the rows it names, and the correct row new. Then the rows are added and committed, and the load
              must say added.
   answers    every answer file reads, with an answer on every row.
+  lessons    M-07 (the grid) and M-08 (your own type on a drawing), done through the calls their screens make
+             (tutorials_lessons.py, D1303), on a model of the run's own.
 
 One result each, "tutorial: <id> <what>". Standard library only (urllib), as the other API suites.
 
@@ -361,9 +363,31 @@ def run(base: str, token: str, ids: dict[str, str], record: Record, register: Re
         if doer.filmed:
             rec(f"{chain}: filmed", "passed" if video else "failed", video or "no video was kept", t1, video)
     doer.close()
+    _lessons(base, token, sid, root, cat, files, rec, register)
     log(f"tutorials: {counts['passed']} passed, {counts['failed']} failed, {counts['skipped']} skipped (files from {ref})"
         + (", filmed" if doer.filmed else ""))
     return counts
+
+
+def _lessons(base: str, token: str, sid: str, root: dict, cat: dict, files: dict[str, bytes], rec, register: Register) -> None:
+    """M-07 and M-08 (D1303), when the catalogue lists them: done through the calls their screens make, on a model of
+    the run's own made from ArchiMate 4 (tutorials_lessons.py)."""
+    from . import tutorials_lessons as tl
+    if "M-07" not in {t.get("id") for t in cat.get("tutorials", [])}:
+        return
+    t1 = time.time()
+    name = f"self_test_{sid} tutorials grid and drawing"
+    st, made = call(base, "POST", "/api/v1/models", token, {"kind": "project", "name": name, "source": str(root["id"]),
+                                                            "copy": "metamodel", "wait": True, "icon": "building",
+                                                            "description": "made by the self-test's tutorials suite (M-07, M-08)"},
+                    timeout=600)
+    mid = _id(made)
+    if mid:
+        register("model", mid, name)
+    if st not in (200, 201) or not mid:
+        rec("M-07 a model from ArchiMate 4", "failed", f"{st}: {str(made)[:300]}", t1)
+        return
+    tl.run(base, token, mid, cat, files, rec)
 
 
 def _steps(base: str, token: str, chain: str, mid: str, steps, files: dict[str, bytes], doer, rec) -> None:

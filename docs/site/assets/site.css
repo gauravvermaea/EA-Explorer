@@ -76,6 +76,14 @@ blockquote p { margin: 4px 0; }
 .js .role-pane { display: none; }
 .js .role-pane.on { display: block; }
 .js .role-pane > h2 { display: none; }
+/* Releases: the releases and the test reports in two tabs (D1301) */
+.js .tab-pane { display: none; }
+.js .tab-pane.on { display: block; }
+.js .tab-pane > h2 { display: none; }
+.test-runs td:nth-child(n+4), .test-runs th:nth-child(n+4) { text-align: right; }
+.run-ok { color: #1d7a3a; font-weight: 600; }
+.run-short { color: #9a5b00; font-weight: 600; }
+.criteria { margin: 10px 0 14px; padding: 10px 14px; border: 2px solid var(--accent); border-radius: 8px; background: var(--card); }
 .group h3 { margin: 18px 0 8px; font-size: 15px; color: var(--quiet); text-transform: none; }
 .tiles { list-style: none; padding: 0; margin: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(230px, 1fr)); gap: 10px; }
 .tiles a { display: block; height: 100%; padding: 12px 14px; border: 1px solid var(--line); border-radius: 8px; background: var(--card);
