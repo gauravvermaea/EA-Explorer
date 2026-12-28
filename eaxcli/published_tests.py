@@ -114,6 +114,7 @@ def public(summary: dict) -> dict | None:
                                             if scr.get("screens") else None)},
             "sonar": ({k: _int(sonar.get(k)) for k in ("to_fix", "issues", "hotspots", "accepted")} | {"ok": bool(sonar.get("passed"))}
                       if sonar else None),
+            "build": build(summary.get("build")),
             "resources": resources(summary.get("resources")),
             "api_times": api_times(run.get("api_times"))}
 
@@ -132,7 +133,17 @@ def api_times(a) -> dict | None:
                         if isinstance(x, dict) and path.match(str(x.get("endpoint") or ""))]}
 
 
-MEMORY_KEYS = ("peak_memory_mb", "average_memory_mb", "test_peak_mb", "peak_cpu", "average_cpu")
+MEMORY_KEYS = ("peak_memory_mb", "average_memory_mb", "app_peak_mb", "app_average_mb", "test_peak_mb", "peak_cpu",
+               "average_cpu")
+
+
+def build(b) -> dict | None:
+    """The build the run tested (D1325): git's commit count on the branch (the build number), the commit, the branch,
+    whether the code had changes not committed; figures and git's own names only."""
+    if not isinstance(b, dict) or not re.fullmatch(r"[0-9a-f]{7,40}", str(b.get("commit") or "")):
+        return None
+    return {"number": _int(b.get("number")) or None, "commit": str(b["commit"])[:12],
+            "branch": _clean(re.sub(r"[^\w./-]", "", str(b.get("branch") or "")), 60), "changes": bool(b.get("changes"))}
 
 
 def resources(r) -> dict | None:

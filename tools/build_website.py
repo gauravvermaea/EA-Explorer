@@ -687,16 +687,29 @@ def runs_table(runs: list[dict], prefix: str) -> str:
     for r in runs:
         t = (r.get("tests") or {}).get("total") or ["", 0, 0, 0, 0]
         cov = ((r.get("coverage") or {}).get("total") or [None] * 5)[3]
-        peak = ((r.get("resources") or {}).get("whole") or {}).get("peak_memory_mb")
+        whole = (r.get("resources") or {}).get("whole") or {}
+        b = r.get("build") or {}
         api = (r.get("api_times") or {}).get("median_ms")
         rate = r.get("pass_rate")
         rows.append(f'<tr><td><a href="{prefix}{html.escape(r["run"])}.html">{_when(r)}</a></td><td>{html.escape(str(r.get("version") or ""))}</td>'
+                    f'<td>{html.escape(_build(b))}</td>'
                     f'<td>{_result(r)}</td><td>{_n(t[1])}</td><td>{_rate_text(rate)}</td>'
-                    f'<td>{"-" if cov is None else f"{cov:.1f}%"}</td><td>{"-" if api is None else f"{api} ms"}</td><td>{_gb(peak)}</td>'
+                    f'<td>{"-" if cov is None else f"{cov:.1f}%"}</td><td>{"-" if api is None else f"{api} ms"}</td>'
+                    f'<td>{_gb(whole.get("app_peak_mb"))}</td><td>{_gb(whole.get("test_peak_mb"))}</td>'
                     f'<td>{_n(r.get("minutes"))}</td></tr>')
-    return ('<div class="table"><table class="test-runs"><thead><tr><th>Run</th><th>Version</th><th>Result</th><th>Tests</th>'
-            '<th>Passed</th><th>Code coverage</th><th>API typical</th><th>Peak memory</th><th>Minutes</th></tr></thead><tbody>' + "".join(rows)
+    return ('<div class="table"><table class="test-runs"><thead><tr><th>Run</th><th>Version</th><th>Build</th><th>Result</th><th>Tests</th>'
+            '<th>Passed</th><th>Code coverage</th><th>API typical</th><th>Application memory</th><th>Test containers\' memory</th>'
+            '<th>Minutes</th></tr></thead><tbody>' + "".join(rows)
             + "</tbody></table></div>")
+
+
+def _build(b: dict) -> str:
+    """A run's build (D1325): "4812 (a1b2c3d)", with "and changes not committed" when the code had them; "-" for a run
+    before builds were recorded."""
+    if not b or not b.get("commit"):
+        return "-"
+    return (f"{b['number']} ({b['commit'][:7]})" if b.get("number") else b["commit"][:7]) + (
+        ", and changes not committed" if b.get("changes") else "")
 
 
 def _release_list(notes: list[Path], prefix: str = "") -> str:
@@ -828,18 +841,22 @@ def run_html(r: dict, notes: set[str]) -> str:
     res = r.get("resources") or {}
     w = res.get("whole") or {}
     if w:
-        rows = "".join(f'<tr><td>{esc(x.get("title") or "")}</td><td>{_gb(x.get("peak_memory_mb"))}</td><td>{_gb(x.get("test_peak_mb"))}</td>'
-                       f'<td>{_n(x.get("peak_cpu"))}%</td><td>{_n(x.get("average_cpu"))}%</td></tr>' for x in res.get("steps") or [])
+        rows = "".join(f'<tr><td>{esc(x.get("title") or "")}</td><td>{_gb(x.get("app_peak_mb"))}</td><td>{_gb(x.get("test_peak_mb"))}</td>'
+                       f'<td>{_gb(x.get("peak_memory_mb"))}</td><td>{_n(x.get("peak_cpu"))}%</td><td>{_n(x.get("average_cpu"))}%</td></tr>'
+                       for x in res.get("steps") or [])
         cards.append('<section class="card wide"><h2>Memory and CPU</h2>'
-                     + _cells([("peak memory", f"{_gb(w.get('peak_memory_mb'))}" + (f" at {w['peak_memory_at']}" if w.get("peak_memory_at") else "")
+                     + _cells([("the application's peak memory", _gb(w.get("app_peak_mb"))),
+                               ("the test containers' peak memory", _gb(w.get("test_peak_mb"))),
+                               ("all containers' peak", f"{_gb(w.get('peak_memory_mb'))}" + (f" at {w['peak_memory_at']}" if w.get("peak_memory_at") else "")
                                 + (f" (during {w['peak_memory_step']})" if w.get("peak_memory_step") else "")),
-                               ("average memory", _gb(w.get("average_memory_mb"))), ("the test container's peak", _gb(w.get("test_peak_mb"))),
+                               ("average memory, all containers", _gb(w.get("average_memory_mb"))),
                                ("peak CPU", f"{_n(w.get('peak_cpu'))}%" + (f" at {w['peak_cpu_at']}" if w.get("peak_cpu_at") else "")),
                                ("average CPU", f"{_n(w.get('average_cpu'))}%" + (f" of {w['cpus']} CPUs" if w.get("cpus") else ""))])
-                     + ((f'<h3>Each step</h3><table><tr><th>Step</th><th>Peak memory</th><th>Test container</th><th>Peak CPU</th>'
-                         f'<th>Average CPU</th></tr>{rows}</table>') if rows else "")
-                     + '<p class="quiet">Every container on the test computer: this installation, the test runner, SonarQube and the '
-                       "tests' own copies.</p></section>")
+                     + ((f'<h3>Each step</h3><table><tr><th>Step</th><th>Application memory</th><th>Test containers\' memory</th>'
+                         f'<th>All containers</th><th>Peak CPU</th><th>Average CPU</th></tr>{rows}</table>') if rows else "")
+                     + '<p class="quiet">The application: EA Explorer\'s own containers. The test containers: the test runner, '
+                       "SonarQube and the tests' own copies of EA Explorer. All: every container on the test computer. Each "
+                       "column's peak is its own moment.</p></section>")
     at = r.get("api_times") or {}
     if at:
         methods = [(k, f"{v.get('median_ms', 0)} ms typical ({v.get('checks', 0)} checks)") for k, v in (at.get("by_method") or {}).items()]
@@ -895,7 +912,9 @@ def run_html(r: dict, notes: set[str]) -> str:
             f'<p class="quiet"><a href="../index.html#tests">Releases › Test reports</a>{notes_link} · <a href="archive.html">older test runs</a></p>'
             f'<h1>EA Explorer full test {_pill(words, kind)}</h1>'
             f'<p class="criteria"><b>Pass criteria: {bar:g}% of the tests, and every smoke check.</b> {esc(pass_criteria(bar))}</p>'
-            f'<p class="quiet">Version {esc(version)} · began {esc(str(r.get("started_at") or ""))} · ended {esc(str(r.get("finished_at") or ""))}</p>'
+            f'<p class="quiet">Version {esc(version)} · build {esc(_build(r.get("build") or {}))}'
+            + (f' on {esc(r["build"]["branch"])}' if (r.get("build") or {}).get("branch") else "")
+            + f' · began {esc(str(r.get("started_at") or ""))} · ended {esc(str(r.get("finished_at") or ""))}</p>'
             f'<table class="steps">{steps}</table>'
             f'<p class="where"><b>Where it stands:</b> {esc("; ".join(where))}.</p>'
             + '<div class="grid">' + "".join(cards) + "</div>"

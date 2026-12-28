@@ -88,8 +88,8 @@ def test_memory_and_cpu_are_published_as_figures():
     assert r["whole"]["peak_memory_mb"] == 9120.5 and r["whole"]["test_peak_mb"] == 1800.2 and r["whole"]["cpus"] == 8
     assert r["whole"]["peak_memory_at"] == "13:05" and r["whole"]["peak_memory_step"] == "self-test"          # the path cut
     assert r["whole"]["average_cpu"] == 61.3 and r["whole"]["average_memory_mb"] == 6400.1
-    assert r["steps"] == [{"title": "dev check", "peak_memory_mb": 5200.0, "average_memory_mb": None, "test_peak_mb": 900.0,
-                           "peak_cpu": 80.0, "average_cpu": 50.0}]
+    assert r["steps"] == [{"title": "dev check", "peak_memory_mb": 5200.0, "average_memory_mb": None, "app_peak_mb": None,
+                           "app_average_mb": None, "test_peak_mb": 900.0, "peak_cpu": 80.0, "average_cpu": 50.0}]
     s = _summary()
     s["resources"] = None
     assert P.public(s)["resources"] is None
@@ -136,7 +136,7 @@ def test_nothing_from_the_laptop_goes_on_the_web():
         assert never not in text, never
     assert set(P.public(_summary())) == {"run", "version", "started_at", "finished_at", "minutes", "began_local", "ended_local",
                                          "verdict", "pass_rate", "pass_bar", "steps", "tests", "coverage", "sonar", "resources",
-                                         "api_times"}
+                                         "api_times", "build"}
     s = _summary()
     s["began_local"], s["steps"][0]["start"] = "10:00 token=x", "C:\\Users\\gaura"
     p = P.public(s)
@@ -256,7 +256,7 @@ def test_a_run_below_the_bar_or_with_a_smoke_check_not_passed_says_so_without_fa
     table = W.runs_table([smoke, below], "")
     for text in (W.run_html(smoke, set()), W.run_html(below, set()), table):
         assert "fail" not in text.lower()
-    assert "<th>Peak memory</th>" in table and "9.1 GB" in table
+    assert "<th>Application memory</th><th>Test containers' memory</th>" in table and "1.8 GB" in table    # D1325
 
 
 def test_every_run_gets_its_page_and_links_to_it_are_known(monkeypatch, tmp_path):
