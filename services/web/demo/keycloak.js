@@ -44,7 +44,7 @@ function userPage(p, tab) {
     roles: () => `<p class="hint">Realm roles assigned to ${esc(p.username)}. EA Explorer maps each to a global role (System Admin › Users and roles › Keycloak role mapping).</p>
       <table><thead><tr><th></th><th>Role</th><th>Description</th></tr></thead><tbody>${KC_ROLES.map((r) => `<tr><td><input type="checkbox" data-role="${r}" ${p.keycloak_roles.includes(r) ? "checked" : ""}></td><td>${r}</td>
       <td class="hint">EA Explorer ${r.replace("eax-", "").replace(/-/g, " ")}</td></tr>`).join("")}</tbody></table><button class="primary" data-act="roles">Save</button>`,
-    groups: () => { const all = [...new Set(S.people.flatMap((x) => x.groups))].sort();
+    groups: () => { const all = [...new Set(S.people.flatMap((x) => x.groups))].sort((x, y) => x.localeCompare(y));
       return `<p class="hint">Directory groups (from LDAP or Entra ID). A group mapped in EA Explorer gives its global role to everyone in it.</p>
       <table><thead><tr><th></th><th>Group</th></tr></thead><tbody>${all.map((g) => `<tr><td><input type="checkbox" data-group="${esc(g)}" ${p.groups.includes(g) ? "checked" : ""}></td><td>/${esc(g)}</td></tr>`).join("")}</tbody></table>
       <label for="kc-newgroup">Join another group</label><input id="kc-newgroup" type="text" placeholder="e.g. Business Analysts"><br><button class="primary" data-act="groups">Save</button>`; },

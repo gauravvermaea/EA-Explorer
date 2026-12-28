@@ -127,7 +127,7 @@ function detail(p, show = []) {
     base_offers: 0, principle_area_list: ["Business", "Data", "Application", "Technology"], principle_areas: ["Business", "Data", "Application", "Technology"], is_super: true,
     phases: LIB.phases.map((x) => ({ code: x.code, name: x.name, workspace: x.workspace })), steps: p.steps, items: p.items, libraries: [{ id: "lib-eax", name: "EA Explorer's templates", kind: "eax", state: "ready", shared: true }],
     templates: {}, class_templates: {}, documents: docs, virus_scan: { on: true, chosen: false }, hidden_documents: { archived: p.documents.filter((d) => d.archived_at && !d.deleted_at).length, deleted: p.documents.filter((d) => d.deleted_at).length },
-    signoff_quorum: null, document_tags: [...new Set(p.documents.flatMap((d) => d.tags))].sort(), folders: [...new Set(p.items.map((i) => i.folder))].sort(),
+    signoff_quorum: null, document_tags: [...new Set(p.documents.flatMap((d) => d.tags))].sort((x, y) => x.localeCompare(y)), folders: [...new Set(p.items.map((i) => i.folder))].sort((x, y) => String(x).localeCompare(String(y))),
     scope: p.scope, sponsor: p.sponsor, notes_html: "", goals_notes_html: "", home_model: (p.models.find((m) => m.home) || {}).id || null, finished_at: null, finished_by: null, finish_note: "",
     frozen: false, merged_into: null, template: { code: "togaf-adm", name: "TOGAF ADM", icon: "🏛", finish: "" }, children: [], goals: p.goals, pending_goals: [], views: [],
     key_questions: p.key_questions, placeholder_views: [], template_checks: null, placeholder_file_types: [], model_types: ["Capability", "Application Component", "Business Process"],

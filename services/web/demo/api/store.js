@@ -80,7 +80,7 @@ const target = fill(model({ name: "Claims Modernisation: Target", description: "
 for (const [type, name, desc] of [["ApplicationComponent", "WhatsApp Claims Channel", "Lodge and track claims in WhatsApp"], ["ApplicationComponent", "Fraud Scoring Engine", "Scores every claim before payment"],
   ["Requirement", "Lodge a claim on WhatsApp", "A customer lodges and tracks a claim in WhatsApp"], ["Requirement", "Straight-through glass claims", "Glass claims under R8,000 settled with no person involved"],
   ["WorkPackage", "Digital first notice of loss", "Build the WhatsApp and app claims journey"], ["WorkPackage", "Fraud scoring roll-out", "FRISS scoring on every claim"]]) {
-  target.ents.push(entity(target, type, name, desc, type === "WorkPackage" ? { Owner: "Head of Claims" } : { Owner: "Head of Claims" }, null, "tmokoena", DAY("12-20")));
+  target.ents.push(entity(target, type, name, desc, { Owner: "Head of Claims" }, null, "tmokoena", DAY("12-20")));
 }
 const cloud = fill(model({ name: "Cloud Migration Landscape", description: "Applications and the technology they run on: what moves from the Midrand data centre to Azure South Africa.", source: master.id,
   owner: "Sipho Ndlovu" }), (e) => ["ApplicationComponent", "Node", "SystemSoftware", "Device", "CommunicationNetwork", "TechnologyInterface", "Artifact", "Location"].includes(e.type));

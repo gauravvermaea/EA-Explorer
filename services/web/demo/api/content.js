@@ -158,7 +158,7 @@ function setValues(e, t, values) {
   const changes = [];
   for (const [k, v] of Object.entries(values || {})) {
     const a = t.attributes.find((x) => x.attr.code === k || x.attr.name === k); if (!a) continue;
-    const old = e.values[a.attr.code]; const nv = v === "" || v === null ? undefined : (["integer", "decimal", "currency", "percent"].includes(a.attr.data_type) && !isNaN(+v) ? +v : v);
+    const old = e.values[a.attr.code]; const nv = v === "" || v === null ? undefined : (["integer", "decimal", "currency", "percent"].includes(a.attr.data_type) && !Number.isNaN(+v) ? +v : v);
     if (String(old ?? "") !== String(nv ?? "")) { changes.push({ field: a.attr.name, old: old == null ? null : String(old), new: nv == null ? null : String(nv) }); if (nv === undefined) delete e.values[a.attr.code]; else e.values[a.attr.code] = nv; }
   }
   return changes;
