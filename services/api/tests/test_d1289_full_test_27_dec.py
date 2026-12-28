@@ -15,7 +15,7 @@ from eax.testing import story as S
 def test_the_exact_option_first():
     from pathlib import Path
     src = (Path(__file__).resolve().parents[1] / "eax" / "testing" / "ui_flows.py").read_text(encoding="utf-8")
-    assert "next((o for o in opts if o.strip().lower() == want), None) or" in src
+    assert "pick = option_named(opts, s[\"option\"])" in src          # D1307: the choice by its name, before its kind
 
 
 def test_the_story_answer_points_to_a_link():

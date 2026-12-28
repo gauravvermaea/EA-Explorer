@@ -83,6 +83,22 @@ def _show_self_test() -> list[dict]:
     return [{"open": "#/model-admin/list", "expect": "Model admin"}, _SHOW_SELF_TEST]
 
 
+def option_named(opts: list[str], name: str) -> str | None:
+    """The drop-down choice for a name: exactly it, then it followed by its kind or version ("<name> (Enterprise model)",
+    "<name> v2 (...)"), and only then one that begins with it. A model's choice ends with its kind (ModelAdmin.jsx PickModel),
+    so "... copy super-admin" is never "... copy super-admin metamodel (...)" (the full test of 27 Dec 2026, step 47; D1307)."""
+    want = name.strip().lower()
+    texts = [(o, o.strip().lower()) for o in opts]
+    for test in (lambda t: t == want,
+                 lambda t: t.startswith(want + " (") or t.startswith(want + ","),
+                 lambda t: re.match(re.escape(want) + r" v?\d[^ ]*( \(|$)", t) is not None,
+                 lambda t: t.startswith(want)):
+        pick = next((o for o, t in texts if test(t)), None)
+        if pick is not None:
+            return pick
+    return None
+
+
 def _wizard_on(wizard: str, model: str) -> list[dict]:
     """A Model admin wizard opened afresh on a model: chosen, then Next."""
     return [_FRESH, {"open": f"#/model-admin/wizards?wizard={wizard}", "expect": "Run it on"},
@@ -3497,10 +3513,8 @@ def step(page, s: dict, open_route: Callable[..., None], state: dict | None = No
                 opts = el.locator("option").all_inner_texts()
                 if s["option"] == "*":                 # any real choice: the first that is not "(not set)"
                     pick = next((o for o in opts if o.strip() and not o.strip().startswith(("(", "Choose"))), None)
-                else:                                  # the option named exactly first, then one it begins: a model
-                    want = s["option"].strip().lower()  # "... copy super-admin" is not "... copy super-admin metamodel"
-                    pick = next((o for o in opts if o.strip().lower() == want), None) or \
-                        next((o for o in opts if o.strip().lower().startswith(want)), None)   # (D1289)
+                else:                                  # the option named exactly, then by its name before its kind
+                    pick = option_named(opts, s["option"])   # (D1289, D1307)
             if pick is not None or time.time() > end:
                 break
             page.wait_for_timeout(300)
