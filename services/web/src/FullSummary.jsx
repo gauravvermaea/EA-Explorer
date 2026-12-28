@@ -112,15 +112,16 @@ export function Resources({ r }) {
   if (!r?.whole) return null;
   const w = r.whole;
   return (<section className="full-resources"><h3>Memory and CPU</h3>
-    <p><b>Peak memory {gb(w.peak_memory_mb)}</b> at {w.peak_memory_at}{w.peak_memory_step ? ` (during ${w.peak_memory_step})` : ""}
-      {" "}· the test container's peak {gb(w.test_peak_mb)} · <b>peak CPU {w.peak_cpu}%</b> at {w.peak_cpu_at},
-      average {w.average_cpu}%{w.cpus ? ` of ${w.cpus} CPUs` : ""}</p>
-    <p className="quiet small">Every container on this computer (this installation, the test runner, SonarQube and the
-      tests' own copies), sampled every {w.every_seconds ?? "?"} s: {w.samples} samples.</p>
-    {r.steps?.length > 0 && <table className="small full-steps"><thead><tr><th>Step</th><th>Peak memory</th>
-      <th>Test container</th><th>Peak CPU</th><th>Average CPU</th></tr></thead>
-      <tbody>{r.steps.map((x) => <tr key={x.title}><td>{x.title}</td><td>{gb(x.peak_memory_mb)}</td><td>{gb(x.test_peak_mb)}</td>
-        <td>{x.peak_cpu}%</td><td>{x.average_cpu}%</td></tr>)}</tbody></table>}
+    <p><b>The application {gb(w.app_peak_mb)}</b> at its peak · <b>the test containers {gb(w.test_peak_mb)}</b> · all
+      containers {gb(w.peak_memory_mb)} at {w.peak_memory_at}{w.peak_memory_step ? ` (during ${w.peak_memory_step})` : ""}
+      {" "}· <b>peak CPU {w.peak_cpu}%</b> at {w.peak_cpu_at}, average {w.average_cpu}%{w.cpus ? ` of ${w.cpus} CPUs` : ""}</p>
+    <p className="quiet small">The application: this installation's own containers. The test containers: the test runner,
+      SonarQube and the tests' own copies of EA Explorer (D1325). Sampled every {w.every_seconds ?? "?"} s: {w.samples}
+      samples; each column's peak is its own moment.</p>
+    {r.steps?.length > 0 && <table className="small full-steps"><thead><tr><th>Step</th><th>Application memory</th>
+      <th>Test containers' memory</th><th>All containers</th><th>Peak CPU</th><th>Average CPU</th></tr></thead>
+      <tbody>{r.steps.map((x) => <tr key={x.title}><td>{x.title}</td><td>{gb(x.app_peak_mb)}</td><td>{gb(x.test_peak_mb)}</td>
+        <td>{gb(x.peak_memory_mb)}</td><td>{x.peak_cpu}%</td><td>{x.average_cpu}%</td></tr>)}</tbody></table>}
   </section>);
 }
 

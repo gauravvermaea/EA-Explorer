@@ -5,7 +5,10 @@ While the full test runs (and with clean-restart-full-test from its first step, 
 start-up are in it), a thread here asks Docker every EVERY seconds for one `docker stats` of every container on this
 computer: this installation, the test runner, SonarQube and the copies the DR drill, release, upgrade, release pack and
 lifecycle tests make. Each sample is one line of work/tests/resource-samples.jsonl: the time, all the containers' memory,
-their CPU as a share of the CPUs Docker has, and the test runner's own memory. summary() makes the run's peaks of them,
+their CPU as a share of the CPUs Docker has, the application's memory (this installation's own containers) and the test
+containers' (the test runner, SonarQube and the tests' own copies), told apart by their Docker names (D1325; owner, 28 Dec
+2026, 11:55: "report should clearly call out in the table the application memory and test container memory, this will
+allow easy demarcation"). Before D1325 the test figure was the test runner's alone. summary() makes the run's peaks of them,
 the whole run's and each step's, for the summary page, the Summary tab and the console. Nothing here holds a password.
 """
 
@@ -19,6 +22,10 @@ import time
 from pathlib import Path
 
 FILE = "resource-samples.jsonl"       # in work/tests
+# the test containers (D1325): the services that only test, and the Docker projects of the tests' own installations
+TEST_SERVICES = ("testrunner", "testrunner-service", "sonarqube", "sonar-scanner")
+TEST_PROJECTS = ("eaexplorer-upgrade-test", "eaexplorer-release-test", "eaexplorer-pack-test", "eaexplorer-lifecycle",
+                 "eaexplorer-dr")
 EVERY = 30                            # seconds between samples (EAX_FULL_SAMPLE_SECONDS)
 UNITS = {"B": 1, "KB": 1e3, "MB": 1e6, "GB": 1e9, "TB": 1e12, "KIB": 1024, "MIB": 1024 ** 2, "GIB": 1024 ** 3,
          "TIB": 1024 ** 4}
@@ -59,13 +66,35 @@ def cpus(run=_docker) -> int:
         return 0
 
 
-def sample(run=_docker, ncpu: int = 0, now: float | None = None) -> dict | None:
-    """One `docker stats` of every container: {"t", "mem_mb", "cpu", "test_mb", "containers"}; None when Docker said
-    nothing. cpu is the share of all of Docker's CPUs (docker stats gives 100% a CPU)."""
+def own_project() -> str:
+    """This installation's Docker project: work/compose-project (set as COMPOSE_PROJECT_NAME by eaxcli.core), else the
+    compose file's name."""
+    return (os.environ.get("COMPOSE_PROJECT_NAME") or "eaexplorer").strip().lower()
+
+
+def kind(name: str, own: str) -> str:
+    """"test", "app" or "other" for a container's name (<project>-<service>-<n>, or <project>-<service>-run-<id>): a
+    test installation's or a testing service's is a test container; the rest of this installation's is the application."""
+    n = (name or "").strip().lstrip("/").lower()
+    if any(n.startswith(f"{p}-") for p in TEST_PROJECTS if p != own):
+        return "test"
+    if not n.startswith(f"{own}-"):
+        return "other"
+    service = n[len(own) + 1:]
+    if any(service == x or service.startswith(f"{x}-") for x in TEST_SERVICES):
+        return "test"
+    return "app"
+
+
+def sample(run=_docker, ncpu: int = 0, now: float | None = None, own: str | None = None) -> dict | None:
+    """One `docker stats` of every container: {"t", "mem_mb", "cpu", "app_mb", "test_mb", "containers"}; None when
+    Docker said nothing. cpu is the share of all of Docker's CPUs (docker stats gives 100% a CPU); app_mb this
+    installation's application containers, test_mb the test containers (kind())."""
+    own = own or own_project()
     out = run(["stats", "--no-stream", "--format", "{{json .}}"])
     if not out.strip():
         return None
-    mem = cpu = test = 0.0
+    mem = cpu = test = app = 0.0
     n = 0
     for line in out.splitlines():
         try:
@@ -80,10 +109,14 @@ def sample(run=_docker, ncpu: int = 0, now: float | None = None) -> dict | None:
         except ValueError:
             c = 0.0
         mem, cpu, n = mem + used, cpu + c, n + 1
-        if "testrunner" in (st.get("Name") or ""):
+        k = kind(st.get("Name") or "", own)
+        if k == "test":
             test += used
+        elif k == "app":
+            app += used
     return {"t": round(now if now is not None else time.time(), 1), "mem_mb": round(mem, 1),
-            "cpu": round(cpu / ncpu, 1) if ncpu else round(cpu, 1), "test_mb": round(test, 1), "containers": n}
+            "cpu": round(cpu / ncpu, 1) if ncpu else round(cpu, 1), "app_mb": round(app, 1), "test_mb": round(test, 1),
+            "containers": n}
 
 
 class Watch:
@@ -153,7 +186,10 @@ def _clock(t: float) -> str:
 def _figures(rows: list[dict]) -> dict:
     top = max(rows, key=lambda s: s.get("mem_mb") or 0)
     busy = max(rows, key=lambda s: s.get("cpu") or 0)
+    apps = [s["app_mb"] for s in rows if isinstance(s.get("app_mb"), (int, float))]   # none in samples before D1325
     return {"peak_memory_mb": top.get("mem_mb"), "peak_memory_at": _clock(top["t"]),
+            "app_peak_mb": max(apps) if apps else None,
+            "app_average_mb": round(sum(apps) / len(apps), 1) if apps else None,
             "test_peak_mb": max(s.get("test_mb") or 0 for s in rows),
             "peak_cpu": busy.get("cpu"), "peak_cpu_at": _clock(busy["t"]),
             "average_cpu": round(sum(s.get("cpu") or 0 for s in rows) / len(rows), 1),
@@ -192,12 +228,12 @@ def lines(r: dict | None) -> list[str]:
     w = r["whole"]
     out = ["", "Set 3: memory and CPU (every container on this computer, sampled every "
            f"{w.get('every_seconds') or EVERY} s)",
-           f"  peak memory {gb(w['peak_memory_mb'])} at {w['peak_memory_at']}"
-           + (f" (during {w['peak_memory_step']})" if w.get("peak_memory_step") else "")
-           + f"; the test container's peak {gb(w['test_peak_mb'])}",
+           f"  the application's peak memory {gb(w.get('app_peak_mb'))}; the test containers' peak {gb(w['test_peak_mb'])}",
+           f"  all containers' peak memory {gb(w['peak_memory_mb'])} at {w['peak_memory_at']}"
+           + (f" (during {w['peak_memory_step']})" if w.get("peak_memory_step") else ""),
            f"  peak CPU {w['peak_cpu']}% at {w['peak_cpu_at']}, average {w['average_cpu']}%"
            + (f" (of {w['cpus']} CPUs)" if w.get("cpus") else "")]
     for x in r.get("steps") or []:
-        out.append(f"  {x['title']}: memory peak {gb(x['peak_memory_mb'])}, test container {gb(x['test_peak_mb'])}, "
-                   f"CPU peak {x['peak_cpu']}%, average {x['average_cpu']}%")
+        out.append(f"  {x['title']}: application {gb(x.get('app_peak_mb'))}, test containers {gb(x['test_peak_mb'])}, "
+                   f"all {gb(x['peak_memory_mb'])}, CPU peak {x['peak_cpu']}%, average {x['average_cpu']}%")
     return out

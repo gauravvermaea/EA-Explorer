@@ -944,22 +944,35 @@ def failures_md(s: dict, tests: Path) -> str:
     return "\n".join(lines).rstrip() + "\n"
 
 
+def build_text(b) -> str:
+    """" · build 4812 (a1b2c3d) on main", the build the run tested (D1325); "" for a run before builds were kept."""
+    if not isinstance(b, dict) or not b.get("commit"):
+        return ""
+    n = f"{b['number']} ({str(b['commit'])[:7]})" if b.get("number") else str(b["commit"])[:7]
+    return html.escape(f" · build {n}" + (f" on {b['branch']}" if b.get("branch") else "")
+                       + (", with changes not committed" if b.get("changes") else ""))
+
+
 def resources_html(r: dict | None) -> str:
     """Memory and CPU through the run (D1233): the whole run's peaks, then each step's."""
     if not r:
         return ""
     from .resource_watch import gb
     w = r["whole"]
-    head = (f'<h2>Memory and CPU</h2><p><b>Peak memory {gb(w["peak_memory_mb"])}</b> at {html.escape(w["peak_memory_at"])}'
+    head = (f'<h2>Memory and CPU</h2><p><b>The application {gb(w.get("app_peak_mb"))}</b> at its peak · '
+            f'<b>the test containers {gb(w["test_peak_mb"])}</b> · all containers {gb(w["peak_memory_mb"])} at '
+            f'{html.escape(w["peak_memory_at"])}'
             + (f' (during {html.escape(w["peak_memory_step"])})' if w.get("peak_memory_step") else "")
-            + f' · the test container\'s peak {gb(w["test_peak_mb"])} · <b>peak CPU {w["peak_cpu"]}%</b> at '
+            + f' · <b>peak CPU {w["peak_cpu"]}%</b> at '
             f'{html.escape(w["peak_cpu_at"])}, average {w["average_cpu"]}%' + (f' of {w["cpus"]} CPUs' if w.get("cpus") else "")
-            + f'</p><p class="quiet">Every container on this computer (this installation, the test runner, SonarQube and '
-            f'the tests\' own copies), sampled every {w.get("every_seconds") or "?"} s: {w["samples"]} samples.</p>')
-    rows = "".join(f'<tr><td>{html.escape(x["title"])}</td><td>{gb(x["peak_memory_mb"])}</td><td>{gb(x["test_peak_mb"])}</td>'
-                   f'<td>{x["peak_cpu"]}%</td><td>{x["average_cpu"]}%</td></tr>' for x in r.get("steps") or [])
-    table = ('<table class="steps"><tr><th>Step</th><th>Peak memory</th><th>Test container</th><th>Peak CPU</th>'
-             f'<th>Average CPU</th></tr>{rows}</table>') if rows else ""
+            + f'</p><p class="quiet">The application: this installation\'s own containers. The test containers: the test '
+            f'runner, SonarQube and the tests\' own copies of EA Explorer. All: every container on this computer. Sampled '
+            f'every {w.get("every_seconds") or "?"} s: {w["samples"]} samples; each column\'s peak is its own moment.</p>')
+    rows = "".join(f'<tr><td>{html.escape(x["title"])}</td><td>{gb(x.get("app_peak_mb"))}</td><td>{gb(x["test_peak_mb"])}</td>'
+                   f'<td>{gb(x["peak_memory_mb"])}</td><td>{x["peak_cpu"]}%</td><td>{x["average_cpu"]}%</td></tr>'
+                   for x in r.get("steps") or [])
+    table = ('<table class="steps"><tr><th>Step</th><th>Application memory</th><th>Test containers\' memory</th>'
+             f'<th>All containers</th><th>Peak CPU</th><th>Average CPU</th></tr>{rows}</table>') if rows else ""
     return head + table
 
 
@@ -972,7 +985,8 @@ def page(s: dict) -> str:
     return (f'<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><title>Full test {html.escape(s["finished_at"])}</title>'
             f'<meta name="viewport" content="width=device-width, initial-scale=1"><style>{CSS}</style></head><body>'
             f'<h1>EA Explorer full test {_state(s.get("passed"))}</h1>'
-            f'<p class="quiet">Version {html.escape(s.get("version") or "?")} · began {html.escape(s.get("started_at") or "")} · '
+            f'<p class="quiet">Version {html.escape(s.get("version") or "?")}' + build_text(s.get("build"))
+            + f' · began {html.escape(s.get("started_at") or "")} · '
             f'ended {html.escape(s.get("finished_at") or "")}' + (f' · by {html.escape(s["by"])}' if s.get("by") else "")
             + '</p><table class="steps">' + steps + '</table>' + resources_html(s.get("resources")) + where_it_stands(s)
             + '<div class="grid">' + "".join(cards(s))

@@ -245,6 +245,7 @@ def full_summary(steps: list[tuple[str, bool, str]], began: float | None = None,
     say("\nThe full test, step by step:")
     for title, passed, why in steps:
         say(f"  {'ok    ' if passed else 'FAILED'} {title}" + (f": {why}" if why else ""))
+    published = (True, "")
     if began is not None:
         try:
             from . import fullreport
@@ -254,6 +255,8 @@ def full_summary(steps: list[tuple[str, bool, str]], began: float | None = None,
             used = resource_watch.summary(resource_watch.read(WORK / "tests" / resource_watch.FILE), STEP_TIMES)
             summary = fullreport.gather(WORK / "tests", began, steps, version=version(), by=who, times=STEP_TIMES,
                                         sonar_since=sonar_since, resources=used)
+            from . import publish_run
+            summary["build"] = publish_run.build(ROOT)          # the build it tested: number, commit, branch (D1325)
             folder = fullreport.write(WORK / "tests", summary)
             try:                                       # the journeys it had: what eax test full --new compares with (D1209)
                 from . import full_again
@@ -263,6 +266,7 @@ def full_summary(steps: list[tuple[str, bool, str]], began: float | None = None,
             for line in fullreport.console(summary, str(folder / "failures.md")):    # the two tables (D1158)
                 say(line)
             say(f"The summary page: {folder / 'index.html'} (System admin > Self-test > Summary)")
+            kept = None
             try:                                       # the public copy for the website's Releases › Test reports (D1301)
                 from . import published_tests
                 kept = published_tests.record(summary, ROOT / "releases" / "tests")
@@ -271,10 +275,15 @@ def full_summary(steps: list[tuple[str, bool, str]], began: float | None = None,
                         "reports; commit and push it with the site)")
             except Exception as exc:  # noqa: BLE001 - the summary stands without it; eax site build picks the run up
                 say(f"The run could not be kept for the website: {exc}", "yellow")
+            try:                                       # every run published, with its build (D1325)
+                published = publish_run.publish(summary, kept)
+            except Exception as exc:  # noqa: BLE001 - the run stands; publish-now.ps1 publishes it later
+                published = (False, f"{exc}: run .\\work\\publish-now.ps1 later")
+            say(f"  {'ok    ' if published[0] else 'FAILED'} publish the results: {published[1]}")
             (keep or (lambda f: stack.interactive(["api", "python", "-m", "eax.testing.cli", "full-save"], [f])))(folder.name)
         except Exception as exc:  # noqa: BLE001 - every step's own report is still there
             say(f"The summary page could not be made or kept: {exc}", "yellow")
-    return 0 if all(p for _t, p, _w in steps) else 1
+    return 0 if all(p for _t, p, _w in steps) and published[0] else 1
 
 
 # ---------------------------------------------------------------- starting again (no log: the logs folder goes)
