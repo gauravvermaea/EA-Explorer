@@ -75,6 +75,8 @@ PAUSE = 15.0             # seconds between issues: GitHub allows about 500 creat
 
 @dataclass
 class Entry:
+    """One thing to log in GitHub: a decision, a to-do item, a security finding or a test, as one issue with its kind,
+    the release it was done in and the one it was opened in."""
     key: str                 # D1300, todo-<hash>, security-<id>: the marker
     kind: str                # bug, feature, discussion, security
     title: str
@@ -86,10 +88,12 @@ class Entry:
     opened: str = ""         # the release it was opened in: the one out at its date
 
     def all_labels(self) -> list[str]:
+        """Its labels: the kind (a feature as GitHub's enhancement), eax-log, its release and the one it opened in."""
         kind = {"feature": "enhancement"}.get(self.kind, self.kind)
         return [kind, MARK, f"release-{self.release}"] + ([f"opened-{self.opened}"] if self.opened else [])
 
     def milestone(self) -> str:
+        """The milestone it goes in: its release, or "Next release" for work not yet in one."""
         return "Next release" if self.release == NEXT else self.release
 
 
@@ -99,6 +103,7 @@ def _date(text: str) -> tuple[int, int, int] | None:
 
 
 def version_key(v: str) -> tuple:
+    """A version as numbers to sort by, a pre-release (19.0.0-rc.1) just before its release."""
     main, _, pre = v.partition("-")
     nums = tuple(int(x) for x in main.split(".") if x.isdigit())
     return nums + (0,) * (4 - len(nums)) + ((0, pre) if pre else (1, ""))
@@ -331,6 +336,7 @@ def everything(root: Path = ROOT, since: str = "") -> list[Entry]:
 
 # ---------------------------------------------------------------- GitHub, through the gh command you are signed in to
 def gh(args: list[str], stdin: str | None = None, run=subprocess.run) -> str:
+    """The gh command's answer, run with the arguments as a list and no shell; an error from gh stops with its words."""
     r = run(["gh", *args], input=stdin, capture_output=True, text=True, encoding="utf-8")
     if r.returncode != 0:
         raise RuntimeError(f"gh {args[0]} {args[1] if len(args) > 1 else ''}: {(r.stderr or r.stdout).strip()[:400]}")
@@ -410,6 +416,7 @@ def post(entries: list[Entry], repo: str, say=print, run=subprocess.run, pause: 
 
 
 def counts(entries: list[Entry]) -> list[str]:
+    """The entries counted by kind and by open or done, a line each, for the summary printed before posting."""
     by: dict[tuple[str, str], int] = {}
     for e in (x for x in entries if not x.close_only):
         by[(e.kind, "done" if e.done else "open")] = by.get((e.kind, "done" if e.done else "open"), 0) + 1
@@ -417,6 +424,7 @@ def counts(entries: list[Entry]) -> list[str]:
 
 
 def main(argv: list[str]) -> int:
+    """python tools/github_log.py [--list] [--post] [--since v] [--only text] [--repo o/n] [--security-repo o/n]."""
     args = list(argv)
 
     def opt(name: str) -> str:

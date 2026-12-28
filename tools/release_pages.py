@@ -91,6 +91,7 @@ def body(version: str, notes: str, entries: list, have: dict, repo: str) -> str:
 
 
 def tags(run=subprocess.run, root: Path = ROOT) -> set[str]:
+    """The tags on GitHub (git ls-remote origin): a page is made only for a release whose tag is there."""
     r = run(["git", "-C", str(root), "ls-remote", "--tags", "origin"], capture_output=True, text=True)
     if r.returncode != 0:
         raise RuntimeError(f"git ls-remote: {(r.stderr or '').strip()[:300]}")
@@ -98,6 +99,7 @@ def tags(run=subprocess.run, root: Path = ROOT) -> set[str]:
 
 
 def pages(repo: str, run=subprocess.run) -> dict[str, dict]:
+    """The release pages on GitHub already, by tag: their name, and whether a pre-release or Latest."""
     out = G.gh(["release", "list", "--repo", repo, "--limit", "500", "--json", "tagName,name,isPrerelease,isLatest"], run=run)
     return {r["tagName"]: r for r in json.loads(out or "[]")}
 
@@ -116,6 +118,7 @@ def plan(vs: list[str], tagged: set[str], existing: dict) -> tuple[list[tuple[st
 
 
 def apply(repo: str, v: str, how: str, pre: bool, latest: bool, notes_file: Path, run=subprocess.run) -> None:
+    """One page written on GitHub: edited when it is there, else made for its tag (never a new tag)."""
     args = ["release", how, f"v{v}", "--repo", repo, "--title", f"EA Explorer {v}", "--notes-file", str(notes_file),
             f"--prerelease={'true' if pre else 'false'}", f"--latest={'true' if latest else 'false'}"]
     if how == "create":
@@ -125,6 +128,7 @@ def apply(repo: str, v: str, how: str, pre: bool, latest: bool, notes_file: Path
 
 
 def main(argv: list[str], run=subprocess.run, say=print, sleep=time.sleep, root: Path = ROOT) -> int:
+    """python tools/release_pages.py [--post] [--only version] [--repo owner/name]: the pages written, then posted."""
     post = "--post" in argv
     only = argv[argv.index("--only") + 1] if "--only" in argv else ""
     repo = argv[argv.index("--repo") + 1] if "--repo" in argv else G.origin_repo(root, run)
