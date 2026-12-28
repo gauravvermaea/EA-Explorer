@@ -1,12 +1,12 @@
 /* The EA Explorer website (tools/build_website.py, D776): the app's own colours, readable on a phone, and a print
    layout with nothing but the page (the owner, 18 Nov 2026: "They should be able to print them as pdf"). */
 :root {
-  --ink: #1d2733; --quiet: #5b6775; --line: #d9dee5; --bg: #f6f7f9; --card: #ffffff;
+  --ink: #1d2733; --quiet: #5b6775; --line: #d9dee5; --bg: #f6f7f9; --card: #ffffff; --zebra: #f3f5f8;
   --accent: #1f5fb8; --accent-soft: #e8f0fb; --warn: #8a4b00; --warn-soft: #fff4d6;
   color-scheme: light;
 }
 @media (prefers-color-scheme: dark) {
-  :root { --ink: #e6e9ee; --quiet: #a7b0bc; --line: #333c48; --bg: #12161c; --card: #1a2029;
+  :root { --ink: #e6e9ee; --quiet: #a7b0bc; --line: #333c48; --bg: #12161c; --card: #1a2029; --zebra: #20262f;
           --accent: #7fb0ff; --accent-soft: #1d2a3d; --warn: #ffcf7a; --warn-soft: #3a2e14; color-scheme: dark; }
 }
 * { box-sizing: border-box; }
@@ -81,6 +81,8 @@ blockquote p { margin: 4px 0; }
 .js .tab-pane.on { display: block; }
 .js .tab-pane > h2 { display: none; }
 .test-runs td:nth-child(n+4), .test-runs th:nth-child(n+4) { text-align: right; }
+/* the runs a row in turn shaded, to read across (D1325) */
+.test-runs tbody tr:nth-child(even) td { background: var(--zebra); }
 .run-ok { color: #1d7a3a; font-weight: 600; }
 .run-short { color: #9a5b00; font-weight: 600; }
 .criteria { margin: 10px 0 14px; padding: 10px 14px; border: 2px solid var(--accent); border-radius: 8px; background: var(--card); }
