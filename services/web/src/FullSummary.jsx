@@ -124,6 +124,23 @@ export function Resources({ r }) {
   </section>);
 }
 
+// the API's response times (D1305; owner, 27 Dec 2026, 16:26: "Yes add api response time to card"): per call, from the times
+// the API checks recorded (eaxcli/fullreport.api_times_card draws the same on the summary page)
+export function ApiTimes({ a }) {
+  if (!a) return null;
+  const n = (v) => Number(v || 0).toLocaleString();
+  return (<section className="full-card wide"><h3>API response times</h3>
+    <p className="big">{a.median_ms} ms typical · {a.mean_ms} ms average · 95% under {n(a.p95_ms)} ms · slowest {n(a.max_ms)} ms</p>
+    <Rows rows={[["calls timed", `${n(a.calls)} in ${n(a.checks)} checks, ${a.endpoints} endpoints`],
+      ["refused before the work (no token, no role)", `${a.refused_median_ms} ms typical, ${n(a.refused_calls)} checks`],
+      ...Object.entries(a.by_method || {}).map(([k, v]) => [k, `${v.median_ms} ms typical (${v.checks} checks)`])]} />
+    {(a.slowest || []).length > 0 && <><h4>The ten slowest endpoints (average per call)</h4>
+      <Rows rows={a.slowest.map((x) => [x.endpoint, `${n(x.ms)} ms`])} /></>}
+    <p className="quiet small">Measured while the full test runs, one call at a time, on the test computer: a guide, not a load test
+      (eax test performance is the load test).</p>
+  </section>);
+}
+
 export function Cards({ s, onOpen }) {
   const steps = Object.fromEntries((s.steps || []).map((x) => [x.kind, x]));
   const run = s.selftest || {}, cov = run.coverage || {}, sec = run.security, att = run.attack;
@@ -304,6 +321,7 @@ export default function FullSummary({ onOpen }) {
           {one.files_deleted_at ? ` · detailed files deleted ${fmtDateTime(one.files_deleted_at)} by ${one.files_deleted_by}` : ""}</p>
         <StepTable s={s} />
         <Resources r={s.resources} />
+        <ApiTimes a={s.selftest?.api_times} />
         <Cards s={s} onOpen={onOpen} />
       </>}
     </div>

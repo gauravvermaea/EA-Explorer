@@ -835,10 +835,10 @@
    "changed": []
   },
   "Tutorials-model-admin": {
-   "version": 3,
-   "date": "13 Dec 2026",
-   "for": "19.0.0",
-   "fingerprint": "7a38357860036420ad10a8be4bb51913f95c3252ac7462353d7cb46c454046ac",
+   "version": 4,
+   "date": "28 Dec 2026",
+   "for": "19.6.0",
+   "fingerprint": "0c684a644d6952369d3e46b365696d92c512f9643ec46b2ab37e21242065ff5a",
    "chapters": {
     "Finding your way": "f3ed605a161f409756c67899a322036a58949e4361113f7e77f1b5e538978faa",
     "M-01 Extend the metamodel safely": "102a638f1458d3e807b6a6d02d57b4cc6ce616fb78585f1f826b6a37d5fab69f",
@@ -846,9 +846,14 @@
     "M-03 Delivery sources, the import folder, accept and decline": "d7a8259e42e3a70bab5b9eb8515aa38f0a15808bc203a768ee4abb841212527d",
     "M-04 Fix failed rows and undo a load": "62526a44c066fe1d62bafb66502798eb7003a7a0e0961807eda4216267501161",
     "M-05 Publish, lock and version models": "0daca44cfcec50d83595dc2e3152be52bc6bc0a158c249ea486d5140fdcbdea7",
-    "M-06 The library and industry packs": "02e5be21f805f1777da1b3a1a23f5f5ddc9952f0759ecf11bfecb346ae4d1fd8"
+    "M-06 The library and industry packs": "02e5be21f805f1777da1b3a1a23f5f5ddc9952f0759ecf11bfecb346ae4d1fd8",
+    "M-07 Enter data in the grid": "9454fc3e76d93e437d04f7e7be0dd4a65c61fb81445cafc15add2cb0368480ca",
+    "M-08 Your own type on a drawing": "118e28e1543878a01aadf84da33b03fcf075cd05c82017da6e939c63128f51ef"
    },
-   "changed": []
+   "changed": [
+    "M-07 Enter data in the grid",
+    "M-08 Your own type on a drawing"
+   ]
   },
   "Tutorials-portfolio": {
    "version": 2,

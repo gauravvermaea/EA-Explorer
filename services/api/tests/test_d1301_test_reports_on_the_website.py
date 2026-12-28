@@ -56,11 +56,10 @@ def _summary(folder="full-20270105T080000Z", version="20.0.0", passed=False, sta
 
 
 # ---------------------------------------------------------------- which runs: from the next release onwards
-@pytest.mark.parametrize(("version", "kept"), [("19.6.0", False), ("19.5.0", False), ("19.6.1", True), ("19.10.0", True),
+@pytest.mark.parametrize(("version", "kept"), [("19.6.0", True), ("19.5.0", True), ("19.6.1", True), ("19.10.0", True),
                                                ("20.0.0", True), ("20.0.0-rc.1", True), ("", False), ("dev", False),
                                                ("20.0.0; rm -rf /", False)])
-def test_only_runs_after_the_release_out_today_are_published(version, kept):
-    assert P.AFTER == "19.6.0"
+def test_every_run_with_a_release_number_is_published(version, kept):     # any release (D1323)
     assert (P.public(_summary(version=version)) is not None) is kept
 
 
@@ -150,17 +149,17 @@ def test_a_step_title_with_a_path_loses_the_path():
     assert P.public(s)["steps"][0]["title"] == "dev check and"
 
 
-def test_record_writes_one_file_named_by_the_run_and_skips_an_older_version(tmp_path):
+def test_record_writes_one_file_named_by_the_run_and_skips_one_with_no_release(tmp_path):
     out = P.record(_summary(), tmp_path)
     assert out == tmp_path / "20270105T080000Z.json" and json.loads(out.read_text(encoding="utf-8"))["run"] == "20270105T080000Z"
     assert out.read_bytes().endswith(b"}\n") and b"\r" not in out.read_bytes()
-    assert P.record(_summary(folder="full-20261227T100000Z", version="19.6.0"), tmp_path) is None
+    assert P.record(_summary(folder="full-20261227T100000Z", version="dev"), tmp_path) is None
     assert sorted(f.name for f in tmp_path.iterdir()) == ["20270105T080000Z.json"]
 
 
 def test_site_build_picks_up_a_run_only_in_work_tests_once(tmp_path):
     tests, dest = tmp_path / "tests", tmp_path / "releases"
-    for name, version in (("full-20270105T080000Z", "20.0.0"), ("full-20261227T100000Z", "19.6.0")):
+    for name, version in (("full-20270105T080000Z", "20.0.0"), ("full-20261227T100000Z", "dev")):
         (tests / name).mkdir(parents=True)
         (tests / name / "summary.json").write_text(json.dumps(_summary(folder=name, version=version)), encoding="utf-8")
     (tests / "full-20270106T080000Z").mkdir()                               # a run with no summary: left alone
@@ -324,3 +323,11 @@ def test_the_pass_criteria_are_called_out_on_the_releases_page_and_every_run(mon
     page = W.run_html(W.test_runs()[0], set())
     assert page.index('class="criteria"') < page.index('<table class="steps">') and words in page
     assert ".criteria {" in SITE_CSS
+
+
+def test_one_release_tested_many_times_on_many_days_each_run_its_own_page(tmp_path):
+    # D1323: "For a release we can run a test multiple times. On multiple days"
+    for folder in ("full-20261227T100000Z", "full-20261228T061216Z", "full-20261230T090000Z"):
+        assert P.record(_summary(folder=folder, version="19.6.0"), tmp_path) is not None
+    assert sorted(f.name for f in tmp_path.iterdir()) == ["20261227T100000Z.json", "20261228T061216Z.json", "20261230T090000Z.json"]
+    assert {json.loads(f.read_text(encoding="utf-8"))["version"] for f in tmp_path.iterdir()} == {"19.6.0"}

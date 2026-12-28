@@ -83,7 +83,7 @@ export function ArchitectureWork() {
   const projectsOn = partOn("projects");
   const [tabWanted, setTab] = useState(() => (/[?&]tab=models/.test(route) ? "models" : "projects"));
   const tab = projectsOn ? tabWanted : "models";
-  const [view, setView] = useState(() => (route.match(/[?&]view=(tiles|list|tree|levels)/) || [])[1]
+  const [view, setView] = useState(() => (route.match(/[?&]view=(tiles|list|tree|levels|repo)/) || [])[1]
     || (() => { try { return localStorage.getItem("eax-work-view") || "tiles"; } catch { return "tiles"; } })());
   const [q, setQ] = useState("");
   const [status, setStatus] = useState("");
@@ -153,7 +153,7 @@ export function ArchitectureWork() {
           <button className={view === "tiles" ? "on" : ""} onClick={() => setV("tiles")} title="Tiles">▦ Tiles</button>
           <button className={view === "list" ? "on" : ""} onClick={() => setV("list")} title="List">☰ List</button>
           <button className={view === "tree" ? "on" : ""} onClick={() => setV("tree")} title="Hierarchy">🌳 Hierarchy</button>
-          {tab === "projects" && <button className={view === "repo" ? "on" : ""} onClick={() => setV("repo")} title="Repository">🏛 Repository</button>}
+          {tab === "projects" && partOn("repository") && <button className={view === "repo" ? "on" : ""} onClick={() => setV("repo")} title="Repository">🏛 Repository</button>}
           {tab === "models" && <button className={view === "levels" ? "on" : ""} onClick={() => setV("levels")} title="By landscape level">🗺 By level</button>}
         </span>
       </div>
@@ -162,8 +162,7 @@ export function ArchitectureWork() {
         {pd && !ps.length && <p className="quiet">{(pd.projects || []).length ? "No project matches." : "You are on no project yet."}
           {!(pd.projects || []).length && mayProjectAdmin() && <> Start one in <a href="#/project-admin">Project admin</a>.</>}</p>}
         {view === "tree" ? <ProjectHierarchy projects={ps} Pin={Pin} />
-          : view === "repo" ? <div className="repo-placeholder"><h3>Repository view</h3>
-            <p className="quiet">The projects seen through the Architecture Repository: designed in phase 13.0.9. Empty for now.</p></div>
+          : view === "repo" ? <ProjectsByLevel projects={ps} Pin={Pin} />
           : view === "tiles" || view === "levels" ? <div className="work-tiles">
           {ps.map((p) => (
             <a key={p.id} className={`work-tile${isRetiredProject(p) ? " is-retired" : ""}`} href={`#/projects/${p.id}`}>
@@ -259,6 +258,70 @@ function ModelsByLevel({ models, lv, Pin, only }) {
 }
 
 // the project hierarchy (phase 13.1, D303): the bases and library projects, and your projects below the one each derives from
+// The Repository view (D1300): the projects in the Architecture Landscape, by the depth of their scope (the project
+// wizard's Scope step): Strategic, Segment, Capability, and those whose scope is not set. Each card shows its models by
+// role and its governance records by kind, counted by /api/v1/repository/project-landscape. The filters above apply.
+const LANDSCAPE = [["strategic", "Strategic"], ["segment", "Segment"], ["capability", "Capability"]];
+const ROLE_LABELS = { current: "Current", target: "Target", transition: "Transition", scenario: "Scenario", reference: "Reference",
+  "working-copy": "Working copy" };
+const GOV_LABELS = [["decisions", "decision", "decisions"], ["compliance", "compliance", "compliance"],
+  ["capability", "capability assessment", "capability assessments"]];
+
+export function landscapeGroups(projects, rows) {
+  const by = Object.fromEntries((rows || []).map((r) => [r.id, r]));
+  const groups = { strategic: [], segment: [], capability: [], "": [] };
+  for (const p of projects) {
+    const r = by[p.id] || { level: "", roles: {}, governance: {} };
+    (groups[r.level] || groups[""]).push({ ...p, landscape: r });
+  }
+  return groups;
+}
+
+export function governanceText(gov, children) {
+  const parts = GOV_LABELS.filter(([k]) => gov?.[k]).map(([k, one, many]) => `${gov[k]} ${gov[k] === 1 ? one : many}`);
+  if (children) parts.push(`${children} sub-project${children === 1 ? "" : "s"}`);
+  return parts.join(" · ");
+}
+
+function ProjectsByLevel({ projects, Pin }) {
+  const on = partOn("repository");
+  const { data, error } = useApi(on ? "/api/v1/repository/project-landscape" : null);
+  if (!on) return <p className="quiet">The Architecture repository is switched off here.</p>;
+  if (error) return <p className="status bad">{error}</p>;
+  if (!data) return <p className="quiet">Loading the landscape…</p>;
+  const groups = landscapeGroups(projects, data.projects);
+  const kids = {};
+  for (const p of projects) if (p.parent_id) kids[p.parent_id] = (kids[p.parent_id] || 0) + 1;
+  const Card = ({ p }) => {
+    const roles = Object.entries(p.landscape.roles || {});
+    const gov = governanceText(p.landscape.governance, kids[p.id]);
+    return <a className={`land-card${isRetiredProject(p) ? " is-retired" : ""}`} href={`#/projects/${p.id}`}>
+      <div className="tile-head"><b>{p.name}</b><Pin k="project" x={p} /></div>
+      <div className="small quiet">{PROJECT_STATUS[p.status] || p.status} · {p.parent_name ? <>under {p.parent_name}</> : p.purpose}</div>
+      <div>{roles.length ? roles.map(([r, n]) => <span key={r} className={`chip land-role role-${r}`}>{ROLE_LABELS[r] || r} {n}</span>)
+        : <span className="small quiet">No models yet</span>}</div>
+      {gov && <div className="small quiet">{gov}</div>}
+    </a>;
+  };
+  return <div className="landscape">
+    <p className="small quiet">The Architecture Landscape: your projects by the depth of their scope (the project wizard's Scope step).
+      The filters above apply.</p>
+    <div className="land-cols">
+      {LANDSCAPE.map(([l, n]) => <div key={l} className="land-col" data-level={l}>
+        <h3>{n} <span className="quiet small">{groups[l].length}</span></h3>
+        {groups[l].length ? groups[l].map((p) => <Card key={p.id} p={p} />) : <p className="small quiet">No project at this level.</p>}
+      </div>)}
+    </div>
+    {groups[""].length > 0 && <div className="land-unset" data-level="">
+      <h3>Scope not set <span className="quiet small">{groups[""].length}</span></h3>
+      <p className="small quiet">Open a project and set its depth in the Scope step to place it.</p>
+      <div className="land-unset-list">{groups[""].map((p) => <a key={p.id} href={`#/projects/${p.id}`}>{p.name}</a>)}</div>
+    </div>}
+    <p className="small">Open in the Architecture repository: <a href="#/repository/decisions">Decisions</a> · <a href="#/repository/compliance">Compliance</a>
+      {" · "}<a href="#/repository/capability">Capability assessments</a> · <a href="#/repository/board">Architecture Board</a></p>
+  </div>;
+}
+
 function ProjectHierarchy({ projects, Pin }) {
   const { data } = useApi("/api/v1/projects/bases");
   const [graph, setGraph] = useState(true);

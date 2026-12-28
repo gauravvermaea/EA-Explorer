@@ -212,7 +212,7 @@ export default function SelfTest() {
       {tab === "risky" && data && <SuiteRunsTab kind="risky" runner={data.runner || {}} busy={!!live} onStarted={() => { setTab("run"); void load(); }} onOpen={setOpen} />}
       {tab === "replication" && data && <SuiteRunsTab kind="replication" runner={data.runner || {}} busy={!!live} onStarted={() => { setTab("run"); void load(); }} onOpen={setOpen} />}
       {tab === "story" && data && <StoryTab runs={data.runs} />}
-      {tab === "demos" && data && <DemosTab runs={data.runs} onOpen={setOpen} />}
+      {tab === "demos" && data && <DemosTab runs={data.runs} busy={!!live} onStarted={() => { setTab("run"); void load(); }} onOpen={setOpen} />}
       {tab === "tutorials" && data && <TutorialsTab busy={!!live} onStarted={() => { setTab("run"); void load(); }} onOpen={setOpen} />}
       {tab === "api-scenarios" && data && <ApiScenariosTab runs={data.runs} />}
       {open && <RunDetail id={open} busy={!!live} onRepeat={repeated} onClose={() => { setOpen(null); void load(); }} />}

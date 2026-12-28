@@ -11,8 +11,10 @@ const hasDemos = (r) => (r.suites || []).includes("demos") && r.state !== "queue
 // "3 problem(s): scene 13 (#/admin/x): red message: ...; scene 31 (...)" → one line per scene
 const problems = (detail) => String(detail || "").replace(/^\d+ problem\(s\):\s*/, "").split(/;\s(?=scene \d+)/).filter(Boolean);
 
-export default function DemosTab({ runs, onOpen }) {
+export default function DemosTab({ runs, onOpen, busy, onStarted }) {
   const withDemos = (runs || []).filter(hasDemos);
+  const [starting, setStarting] = useState(false);
+  const [started, setStarted] = useState("");
   const [runId, setRunId] = useState(null);
   const [data, setData] = useState(null);
   const [err, setErr] = useState("");
@@ -28,6 +30,15 @@ export default function DemosTab({ runs, onOpen }) {
   const show = async (r) => {
     try { setShot({ name: r.name, url: await apiBlobUrl(`/api/v1/admin/tests/${id}/screenshot/${r.id}`) }); } catch (e) { setErr(e.message); }
   };
+  // a run of the demos alone (owner, 27 Dec 2026, 16:16: "why demo run tab doesnt have a button to run it?"; D1304): the same
+  // self-test start as the Tutorials tab, with the demos suite only; followed on the Run tab, where Watch shows the browser
+  const start = async () => {
+    setStarting(true); setErr(""); setStarted("");
+    try {
+      const r = await apiFetch("/api/v1/admin/tests", { method: "POST", body: JSON.stringify({ level: "detailed", suites: ["demos"] }) });
+      setStarted(r.message || "Started."); onStarted?.();
+    } catch (e) { setErr(e.message); } finally { setStarting(false); }
+  };
   const rows = (data?.results || []).filter((r) => r.suite === "demos" || !r.suite)
     .sort((a, b) => String(a.name).localeCompare(String(b.name), undefined, { numeric: true }));
   const count = (o) => rows.filter((r) => r.outcome === o).length;
@@ -37,6 +48,13 @@ export default function DemosTab({ runs, onOpen }) {
         (or <code>eax test demos</code>): each screen opened, its tabs followed and looked at, and a red message, a screen that does not
         open or a sample that is not there counted as a problem. Nothing is filmed or spoken. While a run plays them, Watch on the Run tab
         shows the browser live.</p>
+      <div className="row-gap">
+        <button className="primary" disabled={busy || starting} title={busy ? "A run is going on: wait for it." : "Play every demo now, nothing filmed"}
+          onClick={start}>{starting ? "Starting..." : "▶ Run the demos"}</button>
+        {busy && <span className="quiet small">A run is going on: wait for it.</span>}
+        <span className="quiet small">From the command line: <code>eax test demos</code>.</span>
+      </div>
+      {started && <p className="status good small">{started} Follow it on the Run tab.</p>}
       <div className="row-gap filters">
         <label>Run <select value={id} onChange={(e) => setRunId(Number(e.target.value))}>
           {withDemos.map((r) => <option key={r.id} value={r.id}>{`${r.id} · ${fmtDateTime(r.finished_at || r.started_at)} · ${r.state}`}</option>)}

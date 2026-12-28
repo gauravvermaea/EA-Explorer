@@ -203,6 +203,11 @@ def main(rest: list[str]) -> int:
             say("Not every picture was taken: the summary above says why (work/tests/site-shots.log). "
                 "The website is made again with the pictures there are.", "red")
     builder = _builder()
+    if what != "check":     # the full test runs not yet on Releases › Test reports (D1301)
+        from . import published_tests
+        from .core import WORK
+        for kept in published_tests.pick_up(WORK / "tests", Path(ROOT) / "releases" / "tests"):
+            say(f"Test report added for the website: releases/tests/{kept.name}")
     problems = builder.build(write=what != "check")
     for p in problems:
         say(f"  {p}", "red")

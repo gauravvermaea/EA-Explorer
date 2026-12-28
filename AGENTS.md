@@ -21,6 +21,7 @@ draw.io, nginx, React screens. How it is built: [docs/architecture.md](docs/arch
   anyting we ship with what we have got"; D1073).** Do not run, or ask him to run, `eax dev check`, `eax test` or any other
   test before a release from now on. Tests already written stay in the repository; new code still comes with its tests
   (above), written but not run.
+- **All work is on GitHub first, and tracked from there (owner, 27 Dec 2026, 15:06: "moving forward all work will first be published to github and tracked from there"; D1302)**: a request goes into `docs/todo.md` as an open item, under its release, before the work starts; the owner runs `.\work\log-to-github.ps1 --post`, which opens its issue (labels and the release's milestone). When the work is done the item is ticked and its decision recorded; the next run closes the item's issue and logs the decision closed with the release it came in (a bug fixed, a feature). Feature discussions are open items under "Decisions waiting"; open security items come from security_accepted.json. `tools/github_log.py` does it all through the owner's own gh sign-in; security work (bugs, fixes, findings waiting) never goes to the public repository, only to a private one (`--security-repo`).
 - **Do not build anything until asked.** Discuss and plan first when a request is open.
 - **No in-place patches or hand fixes to a running system**; every change goes in through a rebuild. **Each time you hand
   over changes to test, say which rebuild they need** (owner, 12 Nov 2026): `.\eax up` (the default: it rebuilds what

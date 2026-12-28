@@ -13,6 +13,8 @@ summary; System admin > Self-test > Summary). One card a step:
   attack test        each scanner, whether it was brought up to date, its findings by severity
   backup and restore every check passed or not (backup-restore-<time>/report.json)
   SonarQube          to fix, issues, security hotspots, accepted in writing (sonar-<time>/summary.json)
+  API response times the typical, average, 95th percentile and slowest time per call, by method, the ten slowest
+                     endpoints (the self-test's summary.json, "api_times"; D1305)
   DR drill           each step, the recovery time and the warnings (drill-<time>/report.md; R9.10)
   backup cases, the site mirror, every safe eax command, the release and the upgrade tests (D1042): each one's
                      passed, failed, warnings and skipped, the failures and warnings by name, a link to its report
@@ -586,6 +588,9 @@ def cards(s: dict) -> list[str]:
                  "and every answer file read.</p>"))
         out.append(f'<section class="card"><h2>Tutorials {_state(not bad)}</h2><p class="big">{tu.get("passed", 0)} passed · '
                    f'{tu.get("failed", 0)} failed · {tu.get("skipped", 0)} skipped</p>{body}</section>')
+    at = run.get("api_times")
+    if at:
+        out.append(api_times_card(at))
     sec = run.get("security")
     if sec:
         out.append(f'<section class="card"><h2>Security gate {_state(not sec.get("failing"))}</h2>' + _rows([
@@ -640,6 +645,35 @@ def cards(s: dict) -> list[str]:
         out.append(f'<section class="card"><h2>Test containers {_state(ct.get("passed"))}</h2><p>'
                    + (html.escape(ct.get("why") or "") if not ct.get("passed") else
                       "None left running: every scanner, k6 and the test runner removed when done.") + "</p></section>")
+    return out
+
+
+def api_times_card(at: dict) -> str:
+    """The API's response times (owner, 27 Dec 2026, 16:26: "Yes add api response time to card"; D1305): per call, from
+    the times the API checks recorded (a check of every test role counted as one call a role); refused calls apart."""
+    methods = "".join(f"<tr><th>{html.escape(k)}</th><td>{v.get('median_ms', 0)} ms typical ({v.get('checks', 0)} checks)</td></tr>"
+                      for k, v in (at.get("by_method") or {}).items())
+    slow = "".join(f"<tr><th>{html.escape(str(x.get('endpoint') or ''))}</th><td>{x.get('ms', 0):,} ms</td></tr>"
+                   for x in at.get("slowest") or [])
+    return (f'<section class="card wide"><h2>API response times</h2><p class="big">{at.get("median_ms", 0)} ms typical · '
+            f'{at.get("mean_ms", 0)} ms average · 95% under {at.get("p95_ms", 0):,} ms · slowest {at.get("max_ms", 0):,} ms</p>'
+            + _rows([("calls timed", f"{at.get('calls', 0):,} in {at.get('checks', 0):,} checks, {at.get('endpoints', 0)} endpoints"),
+                     ("refused before the work (no token, no role)", f"{at.get('refused_median_ms', 0)} ms typical, "
+                                                                     f"{at.get('refused_calls', 0):,} checks")])
+            + (f"<h3>By method</h3><table>{methods}</table>" if methods else "")
+            + (f"<h3>The ten slowest endpoints (average per call)</h3><table>{slow}</table>" if slow else "")
+            + '<p class="quiet">Measured while the full test runs, one call at a time, on the test computer: a guide, not '
+              'a load test (eax test performance is the load test).</p></section>')
+
+
+def api_times_line(at: dict | None) -> list[str]:
+    """The console's lines for the API's response times (D1305)."""
+    if not at:
+        return []
+    out = ["", "Set 4: API response times (per call, while the full test runs)",
+           f"  {at.get('median_ms', 0)} ms typical, {at.get('mean_ms', 0)} ms average, 95% under {at.get('p95_ms', 0):,} ms, "
+           f"slowest {at.get('max_ms', 0):,} ms ({at.get('calls', 0):,} calls, {at.get('endpoints', 0)} endpoints)"]
+    out += [f"  slow: {x.get('endpoint')} {x.get('ms', 0):,} ms" for x in (at.get("slowest") or [])[:3]]
     return out
 
 
@@ -849,6 +883,7 @@ def console(s: dict, failures_file: str = "") -> list[str]:
     from .resource_watch import lines as resource_lines
     if s.get("resources"):
         out += resource_lines(s["resources"])
+    out += api_times_line((s.get("selftest") or {}).get("api_times"))
     if failures_file:
         out += ["", f"What failed, with where its logs are: {failures_file}"]
     return out

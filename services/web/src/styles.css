@@ -1531,7 +1531,21 @@ tr.repo-hl > td { background: #fff4c2 !important; box-shadow: inset 3px 0 0 #d4a
 .chip.ok { background: #dafbe1; color: #116329; }
 .std-trial { background: #fff8c5; } .std-deprecated { background: #ffe8d6; } .std-obsolete { background: #eee; color: #777; }
 .work-tree { margin-top: 10px; }
-.repo-placeholder { border: 2px dashed var(--line); border-radius: 8px; padding: 30px; text-align: center; margin-top: 12px; }
+/* the Repository view on Architecture work (D1300): projects by landscape level */
+.land-cols { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px; margin-top: 8px; }
+.land-col { background: #eef1f5; border-radius: 8px; padding: 8px; min-width: 0; }
+.land-col h3, .land-unset h3 { margin: 2px 2px 8px; font-size: 15px; display: flex; justify-content: space-between; }
+.land-card { display: block; background: #fff; border: 1px solid var(--line, #d9dee5); border-radius: 8px; padding: 8px 10px; margin-bottom: 8px; color: inherit; text-decoration: none; }
+.land-card:hover { border-color: #9fb3c8; }
+.land-card.is-retired { opacity: .7; }
+.land-role { font-size: 12px; margin: 4px 4px 0 0; }
+.land-role.role-current { background: #e6f1fb; color: #0c447c; }
+.land-role.role-target { background: #eaf3de; color: #27500a; }
+.land-role.role-transition { background: #eeedfe; color: #3c3489; }
+.land-role.role-scenario { background: #faeeda; color: #633806; }
+.land-unset { border: 1px dashed #b3bcc7; border-radius: 8px; padding: 8px 10px; margin-top: 10px; }
+.land-unset-list { display: flex; flex-wrap: wrap; gap: 6px 14px; }
+@media (max-width: 900px) { .land-cols { grid-template-columns: 1fr; } }
 @media (max-width: 900px) { .bases-layout { grid-template-columns: 1fr; } }
 /* the last model and the last project, one above the other (owner, 8 Nov 2026) */
 .switchers { display: flex; flex-direction: column; gap: 4px; min-width: 0; }
