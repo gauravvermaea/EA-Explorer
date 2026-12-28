@@ -440,7 +440,9 @@
   <url><loc>https://gauravvermaea.github.io/EA-Explorer/releases/7.9.0.html</loc></url>
   <url><loc>https://gauravvermaea.github.io/EA-Explorer/releases/8.0.0.html</loc></url>
   <url><loc>https://gauravvermaea.github.io/EA-Explorer/releases/9.0.0.html</loc></url>
+  <url><loc>https://gauravvermaea.github.io/EA-Explorer/releases/archive.html</loc></url>
   <url><loc>https://gauravvermaea.github.io/EA-Explorer/releases/index.html</loc></url>
+  <url><loc>https://gauravvermaea.github.io/EA-Explorer/releases/tests/archive.html</loc></url>
   <url><loc>https://gauravvermaea.github.io/EA-Explorer/reports/index.html</loc></url>
   <url><loc>https://gauravvermaea.github.io/EA-Explorer/reports/report-au-application-architect.html</loc></url>
   <url><loc>https://gauravvermaea.github.io/EA-Explorer/reports/report-au-application-owner.html</loc></url>
@@ -654,6 +656,8 @@
   <url><loc>https://gauravvermaea.github.io/EA-Explorer/tutorials/m-04-fix-failed-rows-and-undo-a-load.html</loc></url>
   <url><loc>https://gauravvermaea.github.io/EA-Explorer/tutorials/m-05-publish-lock-and-version-models.html</loc></url>
   <url><loc>https://gauravvermaea.github.io/EA-Explorer/tutorials/m-06-the-library-and-industry-packs.html</loc></url>
+  <url><loc>https://gauravvermaea.github.io/EA-Explorer/tutorials/m-07-enter-data-in-the-grid.html</loc></url>
+  <url><loc>https://gauravvermaea.github.io/EA-Explorer/tutorials/m-08-your-own-type-on-a-drawing.html</loc></url>
   <url><loc>https://gauravvermaea.github.io/EA-Explorer/tutorials/model-admin.html</loc></url>
   <url><loc>https://gauravvermaea.github.io/EA-Explorer/tutorials/n-01-strategy-capabilities-value-streams-and-resources.html</loc></url>
   <url><loc>https://gauravvermaea.github.io/EA-Explorer/tutorials/n-02-business-layer-actors-processes-and-services.html</loc></url>

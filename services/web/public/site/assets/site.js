@@ -153,6 +153,21 @@
     var start = (window.location.hash || "").slice(1);
     pick(howto.querySelector('.role-pane[data-pane="' + start + '"]') ? start : "all");
   }
+  // Releases: two tabs, the releases and the test reports (D1301); #tests opens the second. Without the script both show,
+  // one after the other
+  var tabbed = document.querySelector(".tabbed");
+  if (tabbed) {
+    document.documentElement.classList.add("js");
+    var ttabs = tabbed.querySelectorAll(".page-tabs button"), tpanes = tabbed.querySelectorAll(".tab-pane");
+    var tpick = function (code, keep) {
+      ttabs.forEach(function (b) { b.setAttribute("aria-selected", b.getAttribute("data-tab") === code ? "true" : "false"); });
+      tpanes.forEach(function (p) { p.classList.toggle("on", p.getAttribute("data-pane") === code); });
+      if (keep) { try { history.replaceState(null, "", "#" + code); } catch (e) { /* a file opened from disk: no history */ } }
+    };
+    ttabs.forEach(function (b) { b.addEventListener("click", function () { tpick(b.getAttribute("data-tab"), true); }); });
+    var tstart = (window.location.hash || "").slice(1);
+    tpick(tabbed.querySelector('.tab-pane[data-pane="' + tstart + '"]') ? tstart : "releases", false);
+  }
   var box = document.querySelector(".search input");
   var params = new URLSearchParams(window.location.search);
   if (box && params.get("q")) box.value = params.get("q");
