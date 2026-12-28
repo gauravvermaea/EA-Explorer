@@ -100,12 +100,32 @@ def read_json(p: Path, default=None):
         return default
 
 
+# Windows refuses to rename over a file another program has open at that moment ("[WinError 5] Access is denied"): the
+# operations helper reading the update's state through Docker's file sharing, or the antivirus scanning it. The full
+# test of 27 Dec 2026 lost two upgrade paths to it at the same instant (owner, 28 Dec 2026, 06:31: "yes please fix
+# everything"; D1317): tried again for a few seconds before it counts.
+REPLACE_TRIES = 25
+REPLACE_PAUSE = 0.2
+
+
+def replace(tmp: Path, p: Path, tries: int = REPLACE_TRIES, pause: float = REPLACE_PAUSE, sleep=time.sleep) -> None:
+    """os.replace, tried again while the file is held by another program for a moment (PermissionError)."""
+    for n in range(tries):
+        try:
+            os.replace(tmp, p)
+            return
+        except PermissionError:
+            if n == tries - 1:
+                raise
+            sleep(pause)
+
+
 def write_json(p: Path, data) -> None:
-    """Writes a JSON file whole."""
+    """Writes a JSON file whole (a moment's hold on it by another program waited out, D1317)."""
     p.parent.mkdir(parents=True, exist_ok=True)
     tmp = p.with_suffix(".tmp")
     tmp.write_text(json.dumps(data, indent=2, default=str), encoding="utf-8")
-    os.replace(tmp, p)
+    replace(tmp, p)
 
 
 class UpdateError(RuntimeError):

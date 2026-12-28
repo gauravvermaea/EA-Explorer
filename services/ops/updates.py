@@ -60,12 +60,21 @@ def _read(name: str, default=None):
         return default
 
 
-def _write(name: str, data) -> None:
+def _write(name: str, data, tries: int = 25, pause: float = 0.2) -> None:
+    """A state file written whole. The folder is shared with Windows, which refuses the rename while another program
+    holds the file for a moment (the updater on the host, the antivirus): tried again for a few seconds (D1317)."""
     os.makedirs(os.path.dirname(os.path.join(UPD, name)), exist_ok=True)
     tmp = os.path.join(UPD, name + ".tmp")
     with open(tmp, "w", encoding="utf-8") as f:
         json.dump(data, f, indent=2)
-    os.replace(tmp, os.path.join(UPD, name))
+    for n in range(tries):
+        try:
+            os.replace(tmp, os.path.join(UPD, name))
+            return
+        except PermissionError:
+            if n == tries - 1:
+                raise
+            time.sleep(pause)
 
 
 # ---------------------------------------------------------------- settings (the config file)
@@ -595,6 +604,11 @@ def cli(args: list[str], who: str = "eax command") -> int:
     offered = got.get("versions") or []
     if not offered:
         print(f"Nothing newer on {channel}: {got['installed'].get('version')} is the newest.")
+        # asked for a version and it is not there: not done, so not a success (the full test of 27 Dec 2026: eax upgrade
+        # 19.5.0 -> 19.6.0 counted "the upgrade to 19.6.0" as passed in 0 minutes with nothing updated; D1318)
+        if to:
+            print(f"{to} is not offered on {channel}: nothing was updated.")
+            return 1
         return 0
     if guided:
         print("\nOffered (oldest first):")
