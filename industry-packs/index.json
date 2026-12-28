@@ -20,6 +20,12 @@
       "version": "1.0.0"
     },
     {
+      "id": "hr-starter-pack",
+      "folder": "hr-starter-pack",
+      "name": "HR starter pack",
+      "version": "1.0.0"
+    },
+    {
       "id": "logistics-starter-pack",
       "folder": "logistics-starter-pack",
       "name": "Logistics starter pack",
