@@ -7,7 +7,8 @@ like grid we have to add random information? ... Building custom object/entity a
 
 Checked here: the catalogue, the lessons (sections, menu paths, links, what they say against the file and the screens'
 code), the starting file, and the self-test that does both lessons through the calls the screens make
-(eax/testing/tutorials_lessons.py, run by the tutorials suite), with the server faked. What can be abused: a starting
+(eax/testing/tutorials_lessons.py, run by the tutorials suite; on the screens since D1340), with the server and the
+browser faked. What can be abused: a starting
 file that pastes something the lesson does not say; a line the metamodel does not allow drawn anyway. The file is made
 from the same rows the lesson names, and the self-test checks the refused value and the refused line."""
 
@@ -162,6 +163,7 @@ class Server:
     def __init__(self, allow_fax=False, allow_back=False):
         self.calls, self.types, self.attrs, self.ents, self.mappings = [], {}, {}, {}, []
         self.lines, self.committed, self.allow_fax, self.allow_back, self.n = [], set(), allow_fax, allow_back, 0
+        self.views = {}
 
     def __call__(self, base, method, path, token, body=None, timeout=60):
         self.calls.append((method, path, body))
@@ -207,7 +209,10 @@ class Server:
         if tail == "drawn-views/generate":
             return 200, {"xml": "".join(f'<object ea_id="{i}"/>' for i in body["entities"])}
         if path == "/api/views/v1/models/m1/drawn-views":
-            return 201, {"id": "v1", "name": body["name"]}
+            if method == "GET":
+                return 200, {"views": [{"id": v, "name": n} for v, n in self.views.items()]}
+            self.views[f"v{len(self.views) + 1}"] = body["name"]
+            return 201, {"id": f"v{len(self.views)}", "name": body["name"]}
         if tail == "drawn-views/change":
             d = body["args"]["data"]
             src = next(e for e in self.ents.values() if e["id"] == d["source"])
@@ -220,12 +225,111 @@ class Server:
         return 404, {"message": f"not faked: {method} {path}"}
 
 
-def _run(monkeypatch, server, files=None):
+class Screens:
+    """The browser faked (tutorials_film.LessonScreens): each step sends what its screen sends (Grid.jsx's save, the
+    + Mapping dialog, a new drawn view, a line's relationship), to the faked server, and says what the screen says."""
+
+    def __init__(self, server):
+        self.s, self.steps, self.new, self.changed, self.undo = server, [], [], {}, []
+        self.desc = {}
+
+    def start_chain(self, chain, mid):
+        self.steps.append(("start", chain))
+
+    def end_chain(self, chain):
+        self.steps.append(("end", chain))
+        return ""
+
+    def grid_open(self, mid, type_name, keep):
+        self.steps.append(("grid", type_name, tuple(keep)))
+        return ""
+
+    def grid_paste(self, rows):
+        self.steps.append(("paste", len(rows)))
+        self.new += [{"name": r[0], "description": r[1], "values": {"owner": r[2], "channel_kind": r[3]}} for r in rows]
+        return ""
+
+    def _ent(self, name):
+        return self.s.ents.get(name)
+
+    def grid_set(self, name, column, value):
+        self.steps.append(("set", name, column, value))
+        key = {"Owner": "owner", "Channel Kind": "channel_kind"}.get(column)
+        row = next((r for r in self.new if r["name"] == name), None)
+        if row is not None:
+            row["values"][key] = value
+            return ""
+        if column == "Description":
+            self.undo.append((name, self.desc.get(name, "")))
+            self.desc[name] = value
+            return ""
+        e = self._ent(name)
+        if not e:
+            return f"no row {name}"
+        self.changed.setdefault(e["id"], {"id": e["id"], "row_version": e["row_version"], "values": {}})["values"][key] = value
+        return ""
+
+    def grid_value(self, name, column):
+        return self.desc.get(name, "")
+
+    def grid_undo(self):
+        name, was = self.undo.pop()
+        self.desc[name] = was
+        return ""
+
+    def grid_save(self):
+        body = list(self.changed.values()) + self.new      # the grid sends the changed rows first, then the new
+        st, out = self.s("http://x", "POST", f"/api/v1/models/m1/grids/entities/{TL.TYPE}", "tok", {"rows": body})
+        bad = [r for r in out["rows"] if not r["ok"]]
+        self.new = [body[r["row"] - 1] for r in bad if not body[r["row"] - 1].get("id")]
+        self.changed = {}
+        if bad:
+            why = "; ".join(f"{body[r['row'] - 1].get('name')}: {r['error']}" for r in bad)
+            return f"Saved {len(body) - len(bad)}; {len(bad)} row not saved: {why}. Fix and save again.", ""
+        return f"Saved {len(body)} rows.", ""
+
+    def grid_filter(self, text):
+        return [n for n, e in self.s.ents.items() if any(text in str(v) for v in e["values"].values())], ""
+
+    def commit(self, mid, message):
+        self.steps.append(("commit", message))
+        return ""
+
+    def add_mapping(self, mid, source, relationship, target):
+        st, out = self.s("http://x", "POST", "/api/v1/models/m1/metamodel/changes", "tok",
+                         {"op": "mapping.add", "source_type": source, "relationship_type": relationship, "target_type": target})
+        return "" if st in (200, 201) else f"answered {st}"
+
+    def new_view(self, mid, name):
+        self.s("http://x", "POST", "/api/views/v1/models/m1/drawn-views", "tok", {"name": name})
+        return ""
+
+    def place(self, entities):
+        self.steps.append(("place", [n for n, _ in entities]))
+        return ""
+
+    def draw_line(self, source, target, refused=False):
+        st, out = self.s("http://x", "POST", "/api/v1/models/m1/drawn-views/change", "tok",
+                         {"op": "relationship.create", "args": {"data": {"source": source, "target": target}}})
+        if refused:
+            return "" if st >= 400 else "the line was drawn"
+        return "" if st in (200, 201) else f"answered {st}"
+
+    def save_view(self):
+        self.steps.append(("save view",))
+        return ""
+
+    def back(self):
+        self.steps.append(("back",))
+
+
+def _run(monkeypatch, server, files=None, screens="fake"):
     got = []
     monkeypatch.setattr(TL, "call", server)
     files = {f"M-07/{TL.FILE}": F.extra_files()[f"files/M-07/{TL.FILE}"]} if files is None else files
     TL.run("http://x", "tok", "m1", {"tutorials": [{"id": "M-07"}, {"id": "M-08"}]}, files,
-           lambda name, outcome, detail="", t0=None, video="": got.append((name, outcome, detail)))
+           lambda name, outcome, detail="", t0=None, video="": got.append((name, outcome, detail)),
+           Screens(server) if screens == "fake" else screens)
     return got
 
 
@@ -234,6 +338,7 @@ def test_both_lessons_pass_on_a_server_that_does_what_the_lessons_say(monkeypatc
     got = _run(monkeypatch, server)
     assert [g[0] for g in got] == ["M-07 the type of M-01 and M-02", f"M-07 pastes {TL.FILE} into the grid",
                                    "M-07 refuses the channel kind outside the list", "M-07 saves the row put right",
+                                   "M-07 filters the grid", "M-07 undoes a change",
                                    "M-07 commits eight claims channels", "M-08 allows Claims Channel to serve a Business Process",
                                    "M-08 the drawing offers the type and its line", "M-08 places the channels and Lodge Claim",
                                    "M-08 draws three Serving lines", "M-08 refuses a line the metamodel does not allow",
@@ -243,8 +348,50 @@ def test_both_lessons_pass_on_a_server_that_does_what_the_lessons_say(monkeypatc
     assert len([e for e in server.ents.values() if e["type"] == TL.TYPE]) == 8
     assert server.ents["Fax Line"]["values"]["channel_kind"] == "Phone" and server.ents["WhatsApp"]["values"]["owner"] == "Digital Channels"
     paste = [b for m, p, b in server.calls if m == "POST" and p.endswith(f"grids/entities/{TL.TYPE}") and len(b["rows"]) == 7][0]
-    assert [r.get("name") for r in paste["rows"][:6]] == [r[0] for r in F.M07_ROWS]           # the file's rows, in order
-    assert paste["rows"][6]["id"] == server.ents["WhatsApp"]["id"] and paste["rows"][6]["row_version"] == 1
+    assert [r.get("name") for r in paste["rows"][1:]] == [r[0] for r in F.M07_ROWS]           # the file's rows, in order
+    assert paste["rows"][0]["id"] == server.ents["WhatsApp"]["id"] and paste["rows"][0]["row_version"] == 1
+
+
+def test_the_lessons_are_done_on_the_screens_as_they_say(monkeypatch):
+    """D1340 (owner, 28 Dec 2026, 21:21: "why dont M07 and 8 use browser?"; 21:22: "No fix it now"): the grid with the
+    lesson's four columns, the six rows pasted after + Row, WhatsApp's owner changed in place, Fax Line put right, the
+    filter, an undo, the commit on the screens; then + Mapping, a new drawn view, the four placed, the lines drawn."""
+    server = Server()
+    screens = Screens(server)
+    _run(monkeypatch, server, screens=screens)
+    steps = [x[:2] if x[0] != "grid" else x for x in screens.steps]
+    assert steps[0] == ("start", "grid-and-drawing") and steps[-1] == ("end", "grid-and-drawing")
+    assert ("grid", TL.TYPE, tuple(TL.COLUMNS)) in steps and ("paste", 6) in steps
+    assert ("set", "WhatsApp", "Owner", "Digital Channels") in screens.steps and ("set", "Fax Line", "Channel Kind", "Phone") in screens.steps
+    assert ("commit", "M-07: claims channels from the grid") in screens.steps
+    assert ("place", list(TL.CHANNELS) + [TL.PROCESS]) in screens.steps and ("save view",) in screens.steps
+    # the grid's saves: M-01 and M-02's two (set up), the screen's seven and one, N-02's Lodge Claim (set up)
+    direct = [b for m, p, b in server.calls if m == "POST" and "grids/entities" in p]
+    assert [len(b["rows"]) for b in direct] == [2, 7, 1, 1]
+
+
+def test_without_a_browser_the_lessons_fail_and_say_why_never_done_through_the_api(monkeypatch):
+    server = Server()
+    got = _run(monkeypatch, server, screens=type("NoScreens", (), {"why": "the browser did not start: boom"})())
+    paste = [g for g in got if g[0] == f"M-07 pastes {TL.FILE} into the grid"][0]
+    assert paste[1] == "failed" and "work on the screens" in paste[2] and "boom" in paste[2]
+    assert not [g for g in got if g[0].startswith("M-08")]
+    assert [len(b["rows"]) for m, p, b in server.calls if m == "POST" and "grids/entities" in p] == [2]   # M-01 and M-02 only
+    got = _run(monkeypatch, Server(), screens=None)
+    assert any(g[1] == "failed" and "on the screens" in g[2] for g in got)
+
+
+def test_the_screens_follow_words_that_are_on_the_screens():
+    from eax.testing import tutorials_film as TF
+    for screen, words in {"Grid.jsx": [TF.ADD_ROW, "Columns (", "Filter "], "GridPages.jsx": [TF.GRID_OF],
+                          "Metamodel.jsx": [TF.MAPPING_BUTTON], "MetamodelEditor.jsx": ["f-${f.name}", "Saved as metamodel version"],
+                          "DrawnView.jsx": [TF.NEW_VIEW, TF.CREATE_VIEW, TF.FIND_TAB, TF.ADD_LINE, 'aria-label="Find an entity"',
+                                            "drawn-results", "drawn-name", "A new relationship"]}.items():
+        src = (WEB / screen).read_text(encoding="utf-8")
+        for w in words:
+            assert w in src, (screen, w)
+    plugin = (REPO / "deploy" / "drawio" / "eax-plugin.js").read_text(encoding="utf-8")
+    assert "window.eaxEditorUi = ui" in plugin and "allows no relationship from" in plugin and "findEntity" in plugin
 
 
 def test_a_value_outside_the_list_that_is_saved_fails_the_lesson(monkeypatch):
@@ -275,14 +422,17 @@ def test_the_tutorials_suite_runs_them_on_a_model_of_its_own_that_the_run_remove
     monkeypatch.setattr(TC, "call", lambda base, method, path, token, body=None, timeout=60:
                         (made.append(body) or 201, {"model": {"id": "m9"}}))
     import eax.testing.tutorials_lessons as tl
-    monkeypatch.setattr(tl, "run", lambda base, token, mid, cat, files, rec: ran.append(mid))
+    monkeypatch.setattr(tl, "run", lambda base, token, mid, cat, files, rec, screens=None: ran.append((mid, screens)))
     TC._lessons("http://x", "tok", "s1", {"id": "root"}, {"tutorials": [{"id": "M-07"}]}, {}, lambda *a, **k: None,
-                lambda kind, i, name: registered.append((kind, i, name)))
-    assert ran == ["m9"] and registered == [("model", "m9", "self_test_s1 tutorials grid and drawing")]
+                lambda kind, i, name: registered.append((kind, i, name)), "the browser")
+    assert ran == [("m9", "the browser")] and registered == [("model", "m9", "self_test_s1 tutorials grid and drawing")]
     assert made[0]["source"] == "root" and made[0]["copy"] == "metamodel"
     ran.clear()
     TC._lessons("http://x", "tok", "s1", {"id": "root"}, {"tutorials": [{"id": "M-06"}]}, {}, lambda *a, **k: None,
                 lambda *a: None)
     assert ran == []
     src = (REPO / "services/api/eax/testing/tutorials_check.py").read_text(encoding="utf-8")
-    assert "_lessons(base, token, sid, root, cat, files, rec, register)" in src
+    # the browser stays open for the lessons and is closed after them, whatever happens (D1340)
+    body = src[src.index("def run("):src.index("def _lessons(")]
+    assert "_lessons(base, token, sid, root, cat, files, rec, register, doer)" in body
+    assert body.index("_lessons(base, token") < body.index("doer.close()") and "finally:" in body

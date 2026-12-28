@@ -17,8 +17,8 @@ has a card of its own on the full test's summary page.
              exactly the rows it names, and the correct row new. Then the rows are added and committed, and the load
              must say added.
   answers    every answer file reads, with an answer on every row.
-  lessons    M-07 (the grid) and M-08 (your own type on a drawing), done through the calls their screens make
-             (tutorials_lessons.py, D1303), on a model of the run's own.
+  lessons    M-07 (the grid) and M-08 (your own type on a drawing), done on the screens in the browser, as the loads
+             are (tutorials_lessons.py, tutorials_film.LessonScreens; D1303, D1340), on a model of the run's own.
 
 One result each, "tutorial: <id> <what>". Standard library only (urllib), as the other API suites.
 
@@ -362,26 +362,30 @@ def run(base: str, token: str, ids: dict[str, str], record: Record, register: Re
             log(f"tutorials: {chain}: no video ({exc})")
         if doer.filmed:
             rec(f"{chain}: filmed", "passed" if video else "failed", video or "no video was kept", t1, video)
-    doer.close()
-    _lessons(base, token, sid, root, cat, files, rec, register)
+    try:
+        _lessons(base, token, sid, root, cat, files, rec, register, doer)   # M-07 and M-08 on the screens too (D1340)
+    finally:
+        doer.close()
     log(f"tutorials: {counts['passed']} passed, {counts['failed']} failed, {counts['skipped']} skipped (files from {ref})"
         + (", filmed" if doer.filmed else ""))
     return counts
 
 
-def _lessons(base: str, token: str, sid: str, root: dict, cat: dict, files: dict[str, bytes], rec, register: Register) -> None:
-    """M-07 and M-08 (D1303), when the catalogue lists them: done through the calls their screens make, on a model of
-    the run's own made from ArchiMate 4 (tutorials_lessons.py). Then the Industry packs path, I-01 to I-04 (D1327,
+def _lessons(base: str, token: str, sid: str, root: dict, cat: dict, files: dict[str, bytes], rec, register: Register,
+             doer=None) -> None:
+    """M-07 and M-08 (D1303), when the catalogue lists them: done on the screens by the run's browser (doer, D1340), on a
+    model of the run's own made from ArchiMate 4 (tutorials_lessons.py). Then the Industry packs path, I-01 to I-04 (D1327,
     tutorials_packs.py), on models of the run's own made from its starting files."""
     from . import tutorials_lessons as tl
     from . import tutorials_packs as tp
     try:
-        _grid_lessons(base, token, sid, root, cat, files, rec, register, tl)
+        _grid_lessons(base, token, sid, root, cat, files, rec, register, tl, doer)
     finally:
-        tp.run(base, token, sid, cat, files, rec, register)
+        tp.run(base, token, sid, cat, files, rec, register, doer)
 
 
-def _grid_lessons(base: str, token: str, sid: str, root: dict, cat: dict, files: dict[str, bytes], rec, register: Register, tl) -> None:
+def _grid_lessons(base: str, token: str, sid: str, root: dict, cat: dict, files: dict[str, bytes], rec, register: Register, tl,
+                  doer=None) -> None:
     """M-07 and M-08 on a model of the run's own made from ArchiMate 4."""
     if "M-07" not in {t.get("id") for t in cat.get("tutorials", [])}:
         return
@@ -397,7 +401,7 @@ def _grid_lessons(base: str, token: str, sid: str, root: dict, cat: dict, files:
     if st not in (200, 201) or not mid:
         rec("M-07 a model from ArchiMate 4", "failed", f"{st}: {str(made)[:300]}", t1)
         return
-    tl.run(base, token, mid, cat, files, rec)
+    tl.run(base, token, mid, cat, files, rec, doer)
 
 
 def _steps(base: str, token: str, chain: str, mid: str, steps, files: dict[str, bytes], doer, rec) -> None:

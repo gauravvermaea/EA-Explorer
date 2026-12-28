@@ -228,7 +228,70 @@ class Server:
         return 404, {}
 
 
-def _run(monkeypatch, server: Server):
+class Screens:
+    """The browser faked (tutorials_film.PackScreens): each step sends what its screen sends to the faked server and
+    shows what its screen shows."""
+
+    def __init__(self, server: Server):
+        self.s, self.steps, self.rows, self.mid = server, [], [], None
+
+    def start_chain(self, chain, mid):
+        self.steps.append(("start", chain))
+
+    def end_chain(self, chain):
+        self.steps.append(("end", chain))
+        return ""
+
+    def packs_check(self):
+        st, out = self.s.call("http://x", "POST", "/api/v1/industry-packs/check", "t", {})
+        if st != 200:
+            return [], ["EA Explorer: cannot be read"], ""
+        state = {"new": "New", "update": "Update", "installed": "Installed"}
+        return ([{"name": p.get("name") or p.get("id"), "state": state.get(p.get("state"), p.get("state"))} for p in out["packs"]],
+                [x.get("error", "") for x in out.get("problems") or []], "")
+
+    def package_read(self, file, content):
+        st, a = self.s.upload_parts("http://x", "/api/v1/packages/analyse", "t", {"file": (file, content)}, {})
+        c = a["counts"]
+        return f"HR model · {c['entity_types']} entity types · {c['entities']} entities · {c['relationships']} relationships", bool(a["errors"]), ""
+
+    def package_upload(self, name):
+        self.steps.append(("upload", name))
+        st, out = self.s.upload_parts("http://x", "/api/v1/packages/import", "t", {},
+                                      {"placement": "own_root", "as_kind": "project", "content": "content", "name": name})
+        return out["model"]["id"], ""
+
+    def create_from(self, mid, name):
+        self.steps.append(("create from", mid, name))
+        st, out = self.s.call("http://x", "POST", "/api/v1/models", "t", {"source": mid, "copy": "content", "kind": "project", "name": name})
+        return out["model"]["id"], ""
+
+    def grid_open(self, mid, type_name, keep):
+        self.steps.append(("grid", type_name, tuple(keep)))
+        self.mid = mid
+        return ""
+
+    def grid_paste(self, rows):
+        self.rows = [{"name": r[0], "description": r[1]} for r in rows]
+        return ""
+
+    def grid_save(self):
+        st, out = self.s.call("http://x", "POST", f"/api/v1/models/{self.mid}/grids/entities/Capability", "t", {"rows": self.rows})
+        return f"Saved {len(self.rows)} rows.", ""
+
+    def commit(self, mid, message):
+        self.steps.append(("commit", message))
+        self.s.call("http://x", "POST", f"/api/v1/models/{mid}/changes/commit", "t", {"message": message})
+        return ""
+
+    def compare(self, left, right):
+        self.steps.append(("compare", left, right))
+        st, out = self.s.call("http://x", "POST", "/api/v1/compare", "t",
+                              {"left": {"kind": "model", "id": "m-uploaded"}, "right": {"kind": "model", "id": "m-copy"}})
+        return out["totals"], [i["name"] for i in out["items"]], ""
+
+
+def _run(monkeypatch, server: Server, screens="fake"):
     monkeypatch.setattr(TP, "call", server.call)
     monkeypatch.setattr(TP, "upload_parts", server.upload_parts)
     monkeypatch.setattr(TL, "call", server.call)
@@ -237,7 +300,7 @@ def _run(monkeypatch, server: Server):
              f"I-04/{TP.BOOK}": F.extra_files()[f"files/I-04/{TP.BOOK}"]}
     cat = {"tutorials": [{"id": t} for t in SLUGS]}
     TP.run("http://x", "t", "s1", cat, files, lambda what, status, detail="", *a: results.append((what, status, detail)),
-           lambda kind, oid, name: made.append((kind, oid, name)))
+           lambda kind, oid, name: made.append((kind, oid, name)), Screens(server) if screens == "fake" else screens)
     return results, made
 
 
@@ -268,7 +331,36 @@ def test_a_copy_that_writes_back_into_its_source_fails(monkeypatch):
     assert dict((w, s) for w, s, _ in results)["I-04 the model it came from is unchanged"] == "failed"
 
 
+def test_the_lessons_are_done_on_the_screens_as_they_say(monkeypatch):
+    """D1341 (owner, 28 Dec 2026, 21:33: "fix them too please"): the Model library, the upload dialog, Actions > Create a
+    model from this, the grid (Name and Description), the Changes tab and Compare, in the browser."""
+    server = Server()
+    screens = Screens(server)
+    results, _ = _run(monkeypatch, server, screens)
+    assert [s for _, s, _ in results] == ["passed"] * 8, results
+    kinds = [x[0] for x in screens.steps]
+    assert kinds == ["start", "upload", "create from", "grid", "commit", "compare", "end"]
+    assert ("grid", "Capability", ("Name", "Description")) in screens.steps
+    assert screens.steps[5][1:] == ("self_test_s1 I-03 Soetdoring HR (uploaded)", "self_test_s1 I-04 Protea People")
+
+
+def test_without_a_browser_the_lessons_fail_and_say_why_never_done_through_the_api(monkeypatch):
+    server = Server()
+    results, made = _run(monkeypatch, server, screens=type("NoScreens", (), {"why": "the browser did not start: boom"})())
+    assert results and all(s == "failed" and "work on the screens" in d and "boom" in d for _, s, d in results), results
+    assert made == [] and not [c for c in server.calls if c[1] != "/api/v1/industry-packs/check"]
+
+
+def test_the_screens_follow_words_that_are_on_the_screens():
+    from eax.testing import tutorials_film as TF
+    web = Path(TC.__file__).resolve().parents[4] / "services" / "web" / "src"
+    for screen in ("IndustryPack.jsx", "Library.jsx", "ModelOps.jsx", "Versions.jsx"):
+        src = (web / screen).read_text(encoding="utf-8")
+        for w in TF.SCREEN_WORDS[screen]:
+            assert w in src, (screen, w)
+
+
 def test_the_tutorials_suite_runs_the_industry_packs_lessons_even_without_m07():
     src = Path(TC.__file__).read_text(encoding="utf-8")
-    assert "tutorials_packs as tp" in src and "tp.run(base, token, sid, cat, files, rec, register)" in src
+    assert "tutorials_packs as tp" in src and "tp.run(base, token, sid, cat, files, rec, register, doer)" in src
     assert "finally:" in src.split("def _lessons")[1].split("def _grid_lessons")[0]

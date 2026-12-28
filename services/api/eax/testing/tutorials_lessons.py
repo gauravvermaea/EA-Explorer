@@ -1,5 +1,8 @@
-"""Tutorials M-07 and M-08 done as their lessons say, through the calls the screens make (D1303; owner, 27 Dec 2026,
-15:32: "Please make the said tutorials and make test cases for them").
+"""Tutorials M-07 and M-08 done as their lessons say, on the screens (D1303; owner, 27 Dec 2026, 15:32: "Please make the
+said tutorials and make test cases for them"; since D1340, owner, 28 Dec 2026, 21:21: "why dont M07 and 8 use browser?",
+21:22: "No fix it now": what the lessons do is done in the browser, tutorials_film.LessonScreens, as every other
+tutorial's loads are, D1138; never through the API when the browser cannot be used). What the earlier lessons leave
+(M-01 and M-02's type, N-02's process) is set up through the API, and what the screens did is checked through it.
 
   M-07  Enter data in the grid: a model of the run's own from ArchiMate 4 is given the lessons' type, Claims Channel,
         with Owner, Opened and Channel Kind (a pick list: Digital, Phone, Broker, In person) and WhatsApp and Mobile App
@@ -32,6 +35,7 @@ WRONG, RIGHT = "Fax Line", "Phone"             # the row whose channel kind is o
 CHANNELS = ("WhatsApp", "Mobile App", "Call Centre")
 PROCESS = "Lodge Claim"
 VIEW = "How claims come in"
+COLUMNS = ["Name", "Description", "Owner", "Channel Kind"]   # the grid's columns as the lesson sets them
 Rec = Callable[..., None]
 
 
@@ -98,8 +102,16 @@ def _commit(base, token, mid, message: str) -> tuple[int, object]:
     return call(base, "POST", f"/api/v1/models/{mid}/changes/commit", token, {"message": message}, timeout=600)
 
 
-def grid_lesson(base: str, token: str, mid: str, files: dict[str, bytes], rec: Rec) -> bool:
-    """M-07 on a model of the run's own (made from ArchiMate 4); whether it got far enough for M-08."""
+def _no_screens(screens) -> str:
+    """Why the lessons cannot be done on the screens, or "" (D1138: never done through the API instead)."""
+    if screens is None or not hasattr(screens, "grid_open"):
+        why = getattr(screens, "why", "") or "no browser was given to the lessons"
+        return f"not done: the tutorials work on the screens and {why}"
+    return ""
+
+
+def grid_lesson(base: str, token: str, mid: str, files: dict[str, bytes], rec: Rec, screens=None) -> bool:
+    """M-07 on a model of the run's own (made from ArchiMate 4), on the screens; whether it got far enough for M-08."""
     t0 = time.time()
     st, made = _change(base, token, mid, "entity_type.create", name=TYPE, domain="Business",
                        description="A way a customer lodges a claim")
@@ -123,73 +135,115 @@ def grid_lesson(base: str, token: str, mid: str, files: dict[str, bytes], rec: R
         st, c = _commit(base, token, mid, "M-01 and M-02: WhatsApp and Mobile App")
         ok = st in (200, 201)
     rec("M-07 the type of M-01 and M-02", "passed" if ok else "failed",
-        f"{TYPE} with Owner, Opened and Channel Kind; WhatsApp and Mobile App" if ok else f"answered {st}: {str(out)[:300]}", t0)
+        f"{TYPE} with Owner, Opened and Channel Kind; WhatsApp and Mobile App (as M-01 and M-02 leave them)" if ok
+        else f"answered {st}: {str(out)[:300]}", t0)
     if not ok:
         return False
 
     t1 = time.time()
+    paste = f"M-07 pastes {FILE} into the grid"
     content = files.get(f"M-07/{FILE}")
     if content is None:
-        rec(f"M-07 pastes {FILE} into the grid", "failed", "the file did not download", t1)
+        rec(paste, "failed", "the file did not download", t1)
         return False
     try:
         table = table_rows(content, "Claims channels")
     except (ValueError, KeyError, zipfile.BadZipFile) as exc:
-        rec(f"M-07 pastes {FILE} into the grid", "failed", f"the file does not read: {exc}", t1)
+        rec(paste, "failed", f"the file does not read: {exc}", t1)
         return False
-    if not table or table[0][:4] != ["Name", "Description", "Owner", "Channel Kind"] or len(table) != 7:
-        rec(f"M-07 pastes {FILE} into the grid", "failed", f"not the six rows under Name, Description, Owner, Channel Kind: {table[:2]}", t1)
+    if not table or table[0][:4] != COLUMNS or len(table) != 7:
+        rec(paste, "failed", f"not the six rows under Name, Description, Owner, Channel Kind: {table[:2]}", t1)
         return False
+    no = _no_screens(screens)
+    if no:
+        rec(paste, "failed", no, t1)
+        return False
+    # on the screens: the grid of Claims Channel with the lesson's four columns, + Row, the six rows pasted, WhatsApp's
+    # owner changed in place, Save
+    why = (screens.grid_open(mid, TYPE, COLUMNS) or screens.grid_paste([r[:4] for r in table[1:]])
+           or screens.grid_set("WhatsApp", "Owner", "Digital Channels"))
+    said = ""
+    if not why:
+        said, why = screens.grid_save()
     have = _entities(base, token, mid, TYPE)
-    whatsapp = have.get("WhatsApp") or {}
-    rows = [{"name": r[0], "description": r[1], "values": {owner: r[2], kind: r[3]}} for r in table[1:]]
-    rows.append({"id": whatsapp.get("id"), "row_version": whatsapp.get("row_version"), "values": {owner: "Digital Channels"}})
-    st, out = _save(base, token, mid, TYPE, rows)
-    outcome = out.get("rows") or []
-    refused = [r for r in outcome if not r.get("ok")]
-    names = [rows[r["row"] - 1].get("name") for r in refused             # the grid's rows are counted from 1
-             if isinstance(r.get("row"), int) and 1 <= r["row"] <= len(rows)]
-    good = st == 200 and len(outcome) == 7 and names == [WRONG]
-    rec(f"M-07 pastes {FILE} into the grid", "passed" if good else "failed",
-        "six rows saved (five channels and WhatsApp's owner)" if good else f"answered {st}; refused: {names or refused}", t1)
-    why = str(refused[0].get("error") or "") if refused else ""
-    rec("M-07 refuses the channel kind outside the list", "passed" if "Fax" in why and "pick list" in why else "failed",
-        why[:300] or "Fax Line was saved: Fax is not in the list", t1)
+    saved = [r[0] for r in table[1:] if r[0] in have]
+    good = (not why and len(have) == 7 and WRONG not in have and len(saved) == 5
+            and (have.get("WhatsApp") or {}).get("values", {}).get(owner) == "Digital Channels")
+    rec(paste, "passed" if good else "failed",
+        "six rows saved on the screen (five channels and WhatsApp's owner)" if good else
+        (why or f"the grid said: {said}; the model has {sorted(have)}")[:500], t1)
+    refused = "Fax" in said and "pick list" in said and WRONG not in have
+    rec("M-07 refuses the channel kind outside the list", "passed" if refused else "failed",
+        said[:300] if refused else (why or f"{WRONG} was saved, or the grid did not say why not: {said}")[:300], t1)
+    if why:
+        return False
 
     t2 = time.time()
-    st, out = _save(base, token, mid, TYPE, [{"name": WRONG, "description": table[6][1], "values": {owner: table[6][2], kind: RIGHT}}])
-    ok = st == 200 and all(r.get("ok") for r in out.get("rows") or [])
-    rec("M-07 saves the row put right", "passed" if ok else "failed", f"{WRONG}: {RIGHT}" if ok else f"answered {st}: {str(out)[:300]}", t2)
-
-    t3 = time.time()
-    st, c = _commit(base, token, mid, "M-07: claims channels from the grid")
+    why = screens.grid_set(WRONG, "Channel Kind", RIGHT)
+    said = ""
+    if not why:
+        said, why = screens.grid_save()
     have = _entities(base, token, mid, TYPE)
-    ok = (st in (200, 201) and len(have) == 8 and (have.get(WRONG) or {}).get("values", {}).get(kind) == RIGHT
+    ok = not why and (have.get(WRONG) or {}).get("values", {}).get(kind) == RIGHT
+    rec("M-07 saves the row put right", "passed" if ok else "failed",
+        f"{WRONG}: {RIGHT} ({said})"[:300] if ok else (why or f"the grid said: {said}")[:300], t2)
+
+    t3 = time.time()                                   # the filter, as the lesson shows it
+    names, why = screens.grid_filter(RIGHT)
+    ok = not why and WRONG in names and "WhatsApp" not in names
+    rec("M-07 filters the grid", "passed" if ok else "failed",
+        f"{RIGHT}: {', '.join(names)}" if ok else (why or f"{RIGHT} shows {names}")[:300], t3)
+
+    t4 = time.time()                                   # an undo, as the lesson shows it: a change taken back, never saved
+    before = ""
+    try:
+        before = screens.grid_value("Mobile App", "Description")
+    except Exception as exc:  # noqa: BLE001 - the step below says why
+        why = str(exc)[:200]
+    why = screens.grid_set("Mobile App", "Description", "changed, then undone") or screens.grid_undo()
+    after = ""
+    if not why:
+        try:
+            after = screens.grid_value("Mobile App", "Description")
+        except Exception as exc:  # noqa: BLE001
+            why = str(exc)[:200]
+    ok = not why and after == before
+    rec("M-07 undoes a change", "passed" if ok else "failed",
+        "Ctrl+Z put Mobile App's description back" if ok else (why or f"after Ctrl+Z it shows {after!r}, not {before!r}")[:300], t4)
+
+    t5 = time.time()
+    why = screens.commit(mid, "M-07: claims channels from the grid")
+    have = _entities(base, token, mid, TYPE)
+    ok = (not why and len(have) == 8 and (have.get(WRONG) or {}).get("values", {}).get(kind) == RIGHT
           and (have.get("WhatsApp") or {}).get("values", {}).get(owner) == "Digital Channels")
     rec("M-07 commits eight claims channels", "passed" if ok else "failed",
         "eight, Fax Line as Phone, WhatsApp's owner Digital Channels" if ok else
-        f"the commit answered {st}; {len(have)} channels: {sorted(have)}", t3)
+        (why or f"{len(have)} channels: {sorted(have)}")[:500], t5)
     return ok
 
 
-def drawing_lesson(base: str, token: str, mid: str, rec: Rec) -> None:
-    """M-08 on the model M-07 left: the type allowed to serve a process, drawn with its lines, committed."""
+def drawing_lesson(base: str, token: str, mid: str, rec: Rec, screens=None) -> None:
+    """M-08 on the model M-07 left, on the screens: the type allowed to serve a process (+ Mapping), a new drawn view, the
+    channels and Lodge Claim placed from Find in the model, three Serving lines drawn and one refused, saved."""
     t0 = time.time()
-    st, out = _change(base, token, mid, "mapping.add", relationship_type="Serving", source_type=TYPE,
-                      target_type="Business Process")
-    rec("M-08 allows Claims Channel to serve a Business Process", "passed" if st in (200, 201) else "failed",
-        str((out or {}).get("note") or "")[:200] if st in (200, 201) else f"answered {st}: {str(out)[:300]}", t0)
-    if st not in (200, 201):
+    no = _no_screens(screens)
+    if no:
+        rec("M-08 allows Claims Channel to serve a Business Process", "failed", no, t0)
         return
+    why = screens.add_mapping(mid, TYPE, "Serving", "Business Process")
     st, setup = call(base, "GET", f"/api/v1/models/{mid}/drawn-views/setup", token)
     types = (setup.get("types") or {}) if isinstance(setup, dict) else {}
     code = next((k for k, v in types.items() if (v or {}).get("name") == TYPE), "")
     allowed = (setup.get("allowed") or []) if isinstance(setup, dict) else []
-    ok = bool(code) and any(a[0] == code and a[2] for a in allowed if isinstance(a, list) and len(a) == 3)
+    ok = not why and bool(code) and any(a[0] == code and a[2] for a in allowed if isinstance(a, list) and len(a) == 3)
+    rec("M-08 allows Claims Channel to serve a Business Process", "passed" if ok else "failed",
+        "+ Mapping: Claims Channel serves Business Process, saved" if ok else (why or f"the metamodel does not allow it: {allowed}")[:300], t0)
+    if why:
+        return
     rec("M-08 the drawing offers the type and its line", "passed" if ok else "failed",
         f"{TYPE} ({code}) among the shapes, with Serving" if ok else f"answered {st}; {TYPE} in the shapes: {bool(code)}", t0)
 
-    t1 = time.time()
+    t1 = time.time()                                   # Lodge Claim, as N-02 leaves it
     st, out = _save(base, token, mid, "Business Process", [{"name": PROCESS, "description": "A customer lodges a claim"}])
     if st == 200 and all(r.get("ok") for r in out.get("rows") or []):
         _commit(base, token, mid, "M-08: Lodge Claim (N-02 in the lesson)")
@@ -198,48 +252,57 @@ def drawing_lesson(base: str, token: str, mid: str, rec: Rec) -> None:
     if not all(ids.values()):
         rec("M-08 places the channels and Lodge Claim", "failed", f"not found: {[n for n, i in ids.items() if not i]}", t1)
         return
-    st, gen = call(base, "POST", f"/api/v1/models/{mid}/drawn-views/generate", token,
-                   {"entities": [str(i) for i in ids.values()], "include_relationships": True})
-    xml = gen.get("xml") if isinstance(gen, dict) else None
-    view = None
-    if st == 200 and xml:
-        st, made = call(base, "POST", f"/api/views/v1/models/{mid}/drawn-views", token, {"name": VIEW, "xml": xml})
-        view = (made or {}).get("id") if isinstance(made, dict) else None   # removed with the run's model
-    marked = bool(xml) and all(f'ea_id="{i}"' in xml for i in ids.values())
-    rec("M-08 places the channels and Lodge Claim", "passed" if view and marked else "failed",
-        f"the drawn view {VIEW} with four objects" if view and marked else f"answered {st}: {str(gen if not view else made)[:300]}", t1)
-    if not view:
+    why = screens.new_view(mid, VIEW) or screens.place([(n, str(i)) for n, i in ids.items()])
+    rec("M-08 places the channels and Lodge Claim", "passed" if not why else "failed",
+        f"the drawn view {VIEW}, four objects placed from Find in the model" if not why else why[:500], t1)
+    if why:
+        screens.back()                                 # back to the chain's page
         return
 
     t2 = time.time()
-    made_lines, refused = [], []
-    for n in CHANNELS:
-        st, out = call(base, "POST", f"/api/v1/models/{mid}/drawn-views/change", token,
-                       {"op": "relationship.create", "view_name": VIEW, "message": "M-08: claims channels serve Lodge Claim",
-                        "args": {"data": {"source": ids[n], "target": ids[PROCESS], "relationship_type": "Serving"}}})
-        (made_lines if st in (200, 201) else refused).append(f"{n}: {st} {str(out)[:150]}")
-    rec("M-08 draws three Serving lines", "passed" if len(made_lines) == 3 else "failed",
-        "WhatsApp, Mobile App and Call Centre serve Lodge Claim" if len(made_lines) == 3 else "; ".join(refused)[:500], t2)
-    st, out = call(base, "POST", f"/api/v1/models/{mid}/drawn-views/change", token,
-                   {"op": "relationship.create", "view_name": VIEW,
-                    "args": {"data": {"source": ids[PROCESS], "target": ids["WhatsApp"], "relationship_type": "Serving"}}})
-    rec("M-08 refuses a line the metamodel does not allow", "passed" if st >= 400 else "failed",
-        f"Lodge Claim serving WhatsApp: {st} {str(out)[:200]}", t2)
+    drawn = {n: screens.draw_line(str(ids[n]), str(ids[PROCESS])) for n in CHANNELS}
+    bad = {n: w for n, w in drawn.items() if w}
+    rec("M-08 draws three Serving lines", "passed" if not bad else "failed",
+        "WhatsApp, Mobile App and Call Centre serve Lodge Claim" if not bad else "; ".join(f"{n}: {w}" for n, w in bad.items())[:500], t2)
+    why = screens.draw_line(str(ids[PROCESS]), str(ids["WhatsApp"]), refused=True)
+    rec("M-08 refuses a line the metamodel does not allow", "passed" if not why else "failed",
+        "Lodge Claim serving WhatsApp: the screen says the metamodel allows none" if not why else why[:300], t2)
 
     t3 = time.time()
-    st, r = call(base, "POST", f"/api/v1/models/{mid}/drawn-views/resync", token, {"view": view})
+    why = screens.save_view()
+    st, views = call(base, "GET", f"/api/views/v1/models/{mid}/drawn-views", token)
+    view = next((v.get("id") for v in ((views or {}).get("views") or []) if isinstance(views, dict) and v.get("name") == VIEW), None)
+    st, r = call(base, "POST", f"/api/v1/models/{mid}/drawn-views/resync", token, {"view": view}) if view else (0, {})
     lines = [x for x in ((r or {}).get("relationships") or []) if isinstance(x, dict)] if isinstance(r, dict) else []
     to_process = [x for x in lines if str(x.get("target")) == str(ids[PROCESS])]
-    ok = st == 200 and len(to_process) == 3 and all(x.get("committed") for x in to_process)
+    ok = not why and st == 200 and len(to_process) == 3 and all(x.get("committed") for x in to_process)
     rec("M-08 the drawing shows the three lines, committed", "passed" if ok else "failed",
-        "three Serving lines to Lodge Claim, committed" if ok else f"answered {st}; lines to Lodge Claim: {to_process}"[:500], t3)
+        "saved; three Serving lines to Lodge Claim, committed" if ok else (why or f"answered {st}; lines to Lodge Claim: {to_process}")[:500], t3)
 
 
-def run(base: str, token: str, mid: str, cat: dict, files: dict[str, bytes], rec: Rec) -> None:
+def run(base: str, token: str, mid: str, cat: dict, files: dict[str, bytes], rec: Rec, screens=None) -> None:
     """M-07, then M-08 on what it left, each only when the catalogue lists it (mid: a model of the run's own, made from
-    ArchiMate 4 and registered, so the end of the run removes it with its drawn view)."""
+    ArchiMate 4 and registered, so the end of the run removes it with its drawn view). screens: the browser that does
+    them (tutorials_film.ScreenDoer); without one, every step fails and says why."""
     listed = {t.get("id") for t in cat.get("tutorials", [])}
     if "M-07" not in listed:
         return
-    if grid_lesson(base, token, mid, files, rec) and "M-08" in listed:
-        drawing_lesson(base, token, mid, rec)
+    started = False
+    try:
+        if screens is not None and hasattr(screens, "start_chain"):
+            screens.start_chain("grid-and-drawing", mid)
+            started = True
+    except Exception as exc:  # noqa: BLE001 - the lessons then fail with why
+        screens = type("NoPage", (), {"why": f"its first screen did not open: {str(exc)[:200]}"})()
+    try:
+        if grid_lesson(base, token, mid, files, rec, screens) and "M-08" in listed:
+            drawing_lesson(base, token, mid, rec, screens)
+    finally:
+        if started:
+            video = ""
+            try:
+                video = screens.end_chain("grid-and-drawing")
+            except Exception:  # noqa: BLE001 - no video, the results stand
+                video = ""
+            if getattr(screens, "filmed", False):
+                rec("grid-and-drawing: filmed", "passed" if video else "failed", video or "no video was kept", None, video)
