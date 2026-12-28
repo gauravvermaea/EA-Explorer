@@ -920,7 +920,7 @@ def run_html(r: dict, notes: set[str]) -> str:
             f'<style>{F.CSS}{PASSED_CSS}</style></head><body>'
             f'<p class="quiet"><a href="../index.html#tests">Releases › Test reports</a>{notes_link} · <a href="archive.html">older test runs</a></p>'
             f'<h1>EA Explorer full test {_pill(words, kind)}</h1>'
-            + F.headline({"version": version, "build": r.get("build"), "totals": _totals(tot)}, failed_word="not passed") + F.PRINT
+            + F.headline({"version": version, "build": r.get("build"), "totals": _totals(tot)}, failed_word="not passed") + RUN_PRINT
             + f'<p class="criteria"><b>Pass criteria: {bar:g}% of the tests, and every smoke check.</b> {esc(pass_criteria(bar))}</p>'
             f'<p class="quiet">Version {esc(version)} · build {esc(_build(r.get("build") or {}))}'
             + (f' on {esc(r["build"]["branch"])}' if (r.get("build") or {}).get("branch") else "")
@@ -929,7 +929,17 @@ def run_html(r: dict, notes: set[str]) -> str:
             f'<p class="where"><b>Where it stands:</b> {esc("; ".join(where))}.</p>'
             + '<div class="grid">' + "".join(cards) + "</div>"
             '<p class="quiet">The full test\'s summary page as published: the figures. The detailed reports and logs stay with the '
-            "test run.</p></body></html>")
+            "test run.</p>" + RUN_FOOT + "</body></html>")
+
+
+# a test run's page is a page of the site like any other (D1330 Fix: the dev check of 28 Dec 2026 found them without the
+# search index and the YouTube link): the site's footer and scripts, and a Print button site.js answers (an onclick in the
+# page is refused by the front door's Content-Security-Policy when the site is served inside EA Explorer)
+RUN_PRINT = ('<p class="print"><button type="button" class="print">Print or save as PDF</button> '
+             '<span class="quiet">(or Ctrl+P; choose "Save as PDF" as the printer)</span></p>')
+RUN_FOOT = (f'<footer class="foot"><span>EA Explorer: free and open source (AGPL-3.0).</span> '
+            f'<a href="{YOUTUBE}" target="_blank" rel="noopener">Videos on YouTube ↗</a></footer>'
+            '<script src="../../assets/search-index.js"></script><script src="../../assets/site.js"></script>')
 
 
 def release_pages(notes: list[Path], runs: list[dict]) -> list[Page]:

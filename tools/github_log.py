@@ -155,12 +155,33 @@ def _plain(text: str) -> str:
     return " ".join(s.split())
 
 
+def _drop_owner_tail(s: str) -> str:
+    """The title without a closing "(owner ...)" or "(the owner ...)" (its bracket may be cut off), and the colon or
+    spaces after it. Read without a regular expression: SonarQube's S8786 found the pattern of before could backtrack."""
+    for i, c in enumerate(s):
+        if c != "(" or not (s.startswith("owner", i + 1) or s.startswith("the owner", i + 1)):
+            continue
+        close = s.find(")", i)
+        if close < 0 or s[close + 1:].strip().strip(":").strip() == "" and s[close + 1:].count(":") <= 1:
+            return s[:i].rstrip()
+    return s
+
+
+def _todo_line(line: str) -> tuple[bool, str] | None:
+    """A todo.md item ("- [ ] text" or "- [x] text"): (ticked, its text), or None for any other line. Read without a
+    regular expression (SonarQube S8786)."""
+    t = line.lstrip()
+    if len(t) < 7 or not t.startswith("- [") or t[4] != "]" or t[3] not in " xX" or not t[5].isspace():
+        return None
+    return t[3] != " ", t[5:].strip()
+
+
 def _title(text: str) -> str:
     s = _plain(text)
     bold = re.match(r"^\*\*(.+?)\*\*", text.strip())
     if bold:
         s = _plain(bold.group(1))
-    s = re.sub(r"\s*\((owner|the owner)[^)]*\)?\s*:?\s*$", "", s)        # the owner's words stay in the body
+    s = _drop_owner_tail(s)                                          # the owner's words stay in the body
     s = re.split(r"\s\((?:owner|the owner),", s)[0].strip(" :")
     return (s[:TITLE_MAX - 1] + "…") if len(s) > TITLE_MAX else s
 
@@ -208,10 +229,10 @@ def todo(root: Path = ROOT, rels: list[dict] | None = None, done_in: dict[str, s
         if line.startswith("#"):
             heading = line.lstrip("#").strip()
             continue
-        m = re.match(r"^\s*- \[([ xX])\]\s+(.+)$", line)
-        if not m:
+        item = _todo_line(line)
+        if item is None:
             continue
-        text = m.group(2).strip()
+        ticked, text = item
         if CHORE.match(_plain(text)):                           # the owner's own steps (commit, push, run): not work items
             continue
         kind = ("security" if SECURE.search(_plain(text)) else "discussion" if DISCUSS.search(heading)
@@ -221,7 +242,7 @@ def todo(root: Path = ROOT, rels: list[dict] | None = None, done_in: dict[str, s
         opened = opened_in(_date(text) or _date(heading), rels)
         body = (f"Open in docs/todo.md under \"{_plain(heading)}\"." + (f" Opened in {opened}." if opened else "")
                 + f" For {'the next release' if release == NEXT else release}.\n\n{text[:BODY_MAX]}")
-        ticked, key = m.group(1) != " ", f"todo-{_key(text)}"
+        key = f"todo-{_key(text)}"
         if key in seen:                                         # the same item twice in the file: once
             continue
         seen.add(key)

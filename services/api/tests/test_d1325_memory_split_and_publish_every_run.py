@@ -241,7 +241,8 @@ def test_every_report_prints_or_saves_as_a_pdf():
     run = {"run": "20261228T061216Z", "version": "19.6.0", "build": _s()["build"], "tests": {"total": ["Total", 5749, 5466, 13, 270]},
            "pass_rate": 99.76, "verdict": "passed"}
     html_ = W.run_html(run, set())
-    assert F.PRINT in html_ and "13 not passed" in html_ and "fail" not in html_.lower().replace("print-color", "")
+    assert W.RUN_PRINT in html_ and "13 not passed" in html_ and "fail" not in html_.lower().replace("print-color", "")
+    assert "onclick" not in html_ and 'class="print"' in html_                     # site.js answers it (D1330)
     jsx = (ROOT / "services/web/src/FullSummary.jsx").read_text(encoding="utf-8")
     assert "Print or save as PDF" in jsx and "export function Headline" in jsx and "<Headline s={s} version={one.version} />" in jsx
     assert ".full-steps tbody tr:nth-child(even) td" in (ROOT / "services/web/src/styles.css").read_text(encoding="utf-8")

@@ -21,7 +21,9 @@ def test_a_windows_checkout_of_the_test_bench_data_is_as_built(tmp_path):
     for name, (data, _w, _u) in B.files().items():
         p = tmp_path / name
         p.parent.mkdir(parents=True, exist_ok=True)
-        p.write_bytes(data.replace(b"\n", b"\r\n") if name.endswith(B.TEXT) else data)
+        # as a Windows checkout writes it: CRLF once (a file read from a Windows checkout has CRLF already: the dev check
+        # of 28 Dec 2026 made it CR CR LF, D1330)
+        p.write_bytes(data.replace(b"\r\n", b"\n").replace(b"\n", b"\r\n") if name.endswith(B.TEXT) else data)
     assert B.check(tmp_path) == []
     xml = next(n for n in B.files() if n.endswith(".xml"))
     (tmp_path / xml).write_bytes(b"<changed/>")

@@ -94,7 +94,8 @@ def _tracked_files() -> list[Path]:
     except (OSError, subprocess.SubprocessError):
         pass
     skip = {"node_modules", "work", ".git", "__pycache__", ".pytest_cache", ".ruff_cache", "dist", "out",
-            "videos"}                     # without git: the videos are on the laptop only, never committed (.gitignore)
+            "videos",                     # without git: the videos are on the laptop only, never committed (.gitignore)
+            "logs"}                       # the logs and their backups (a full test's release-pack images), never committed (D1330)
     found = []
     for dirpath, dirnames, filenames in os.walk(REPO):
         dirnames[:] = [d for d in dirnames if d not in skip]

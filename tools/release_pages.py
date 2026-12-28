@@ -191,20 +191,20 @@ def main(argv: list[str], run=subprocess.run, say=print, sleep=time.sleep, root:
     if not post:
         say("Nothing changed on GitHub: --post makes them (and --delete-copies deletes the draft copies).")
         return 0
-    for v, how, pid, pre, latest in sorted(todo, key=lambda t: t[4]):     # Latest last, so it stays Latest
-        apply(repo, v, how, pid, pre, latest, out / f"{v}.md", run)
-        say(f"  posted {v}")
-        sleep(PAUSE)
-    if "--delete-copies" in argv:
-        for p in copies:
-            delete_copy(repo, p, run)
-            say(f"  deleted the draft \"{p.get('name')}\" ({p.get('tag')})")
+    try:
+        for v, how, pid, pre, latest in sorted(todo, key=lambda t: t[4]):     # Latest last, so it stays Latest
+            apply(repo, v, how, pid, pre, latest, out / f"{v}.md", run)
+            say(f"  posted {v}")
+            sleep(PAUSE)
+        if "--delete-copies" in argv:
+            for p in copies:
+                delete_copy(repo, p, run)
+                say(f"  deleted the draft \"{p.get('name')}\" ({p.get('tag')})")
+    except RuntimeError as e:      # GitHub refused or stopped answering: 1, and what to do (SonarQube S3516: not always 0)
+        say(f"Stopped: {e} Run it again: each page is made whole again, nothing twice.")
+        return 1
     return 0
 
 
 if __name__ == "__main__":
-    try:
-        sys.exit(main(sys.argv[1:]))
-    except RuntimeError as e:
-        print(f"Stopped: {e} Run it again: each page is made whole again, nothing twice.", file=sys.stderr)
-        sys.exit(1)
+    sys.exit(main(sys.argv[1:]))
