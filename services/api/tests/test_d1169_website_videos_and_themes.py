@@ -156,11 +156,12 @@ def test_the_front_door_lets_only_the_website_and_the_deploy_page_show_youtubes_
 def test_the_home_page_the_roles_and_the_concepts_play_their_videos(tmp_path, monkeypatch):
     _with(tmp_path, monkeypatch)
     places = S.places()
-    assert places["index.html"] == ["01-introduction", "the-story", "the-lab"]   # 10:46: the film and the Story; the Lab's (15 Dec)
+    assert places["index.html"] == ["the-demo", "01-introduction", "the-story", "the-lab"]   # 10:46: the film and the Story; the Lab's (15 Dec); the 30-minute demo first (28 Dec, D1332)
     for page in ("features.html", "roles/index.html", "concepts/the-adm.html", *(f"roles/{c}.html" for c, _n, _l in W.ROLES)):
         assert places.get(page), page
     home = W._video_html(W.Page("index.html", "EA Explorer", "", "index.html"))
-    assert home.count('class="video-player"') == 3 and "y3nf3lEmX08" in home and "LA_mnN-Repo" in home
+    assert home.count('class="video-player"') == 4 and "y3nf3lEmX08" in home and "LA_mnN-Repo" in home
+    assert home.index("N18JiQhTgUY") < home.index("LA_mnN-Repo")          # the 30-minute demo first (28 Dec 2026, D1332)
     assert "lZHBs1GXwKI" in home                                              # the Lab's video (owner, 15 Dec 2026, 09:18)
     # concepts/models.html shows the Architect's Bible, Part 2 (D1187: the guide videos of 14 Dec 2026 placed): every part
     # of the book plays the whole set
@@ -174,6 +175,7 @@ def test_every_place_names_a_video_of_the_workbook_or_a_printed_guide():
     data = json.loads((REPO / "docs/site/video-places.json").read_text(encoding="utf-8"))
     named = set(json.loads((REPO / "docs/site/videos.json").read_text(encoding="utf-8")).get("named", {}))
     named.add(W.LAB_VIDEO_KEY)                       # the Lab's video, kept in the builder (owner, 15 Dec 2026, 09:18)
+    named.add(W.DEMO_VIDEO_KEY)                      # the 30-minute demo, kept in the builder too (28 Dec 2026, D1332)
     ids = {g["id"] for g in json.loads((REPO / "docs/manuals/manuals.json").read_text(encoding="utf-8"))["manuals"]}
     for page, names in data["pages"].items():
         assert (page.endswith(".html") or page.endswith("/*")) and names, page
@@ -221,7 +223,7 @@ def test_the_videos_page_has_five_sections_that_stay_easy_to_use(tmp_path, monke
     heads = re.findall(r'<h2 id="([^"]+)">', got)
     assert heads == ["start-here", "overview", "ea-explorer-at-work", "guides", "how-do-i"]
     start = got.split('id="overview"')[0]
-    assert start.count('class="video-player"') == 3 and "LA_mnN-Repo" in start and "y3nf3lEmX08" in start
+    assert start.count('class="video-player"') == 4 and "N18JiQhTgUY" in start and "LA_mnN-Repo" in start and "y3nf3lEmX08" in start
     assert "lZHBs1GXwKI" in start                                   # the Lab's video (owner, 15 Dec 2026, 09:18)
     work = got.split('id="ea-explorer-at-work"')[1].split('id="guides"')[0]
     assert 'class="video-grid four"' in work and "LA_mnN-Repo" not in work                  # the two-minute film once

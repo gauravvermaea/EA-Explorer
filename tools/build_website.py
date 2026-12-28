@@ -183,6 +183,14 @@ LAB_VIDEO = {"title": "Open the Lab: EA Explorer in your browser", "url": "https
              "id": "lZHBs1GXwKI"}
 LAB_VIDEO_KEY = "the-lab"
 
+# The 30-minute demo (owner, 28 Dec 2026, 17:38: "The 30 min demo is uploaded to here - https://youtu.be/N18JiQhTgUY ...
+# Please make changes on all the websites"; D1332): first in Start here on the Videos page, first on the home page, on
+# the features page and the tutorials' first page (docs/site/video-places.json). Kept here like the Lab's, so a
+# videos.json made again from the owner's workbook never drops it.
+DEMO_VIDEO = {"title": "EA Explorer: the 30-minute demo", "url": "https://www.youtube.com/watch?v=N18JiQhTgUY",
+              "id": "N18JiQhTgUY"}
+DEMO_VIDEO_KEY = "the-demo"
+
 
 def lab_shots() -> str:
     """The pictures of opening the Lab, those that are there (pure but for the folder)."""
@@ -938,7 +946,8 @@ def run_html(r: dict, notes: set[str]) -> str:
 RUN_PRINT = ('<p class="print"><button type="button" class="print">Print or save as PDF</button> '
              '<span class="quiet">(or Ctrl+P; choose "Save as PDF" as the printer)</span></p>')
 RUN_FOOT = (f'<footer class="foot"><span>EA Explorer: free and open source (AGPL-3.0).</span> '
-            f'<a href="{YOUTUBE}" target="_blank" rel="noopener">Videos on YouTube ↗</a></footer>'
+            f'<a href="{YOUTUBE}" target="_blank" rel="noopener">Videos on YouTube ↗</a> '
+            f'<a href="{VIDEO_SITE}" target="_blank" rel="noopener">Videos without YouTube ↗</a></footer>'
             '<script src="../../assets/search-index.js"></script><script src="../../assets/site.js"></script>')
 
 
@@ -1307,6 +1316,7 @@ def _published() -> dict:
     got = {k: v for k, v in named.items() if isinstance(v, dict) and SV.youtube_id(v.get("url", ""))}
     # the Lab's video always there by its own name (owner, 15 Dec 2026), the workbook's entry when it has one
     got[LAB_VIDEO_KEY] = next((v for v in got.values() if v.get("id") == LAB_VIDEO["id"]), dict(LAB_VIDEO))
+    got[DEMO_VIDEO_KEY] = next((v for v in got.values() if v.get("id") == DEMO_VIDEO["id"]), dict(DEMO_VIDEO))
     return got
 
 
@@ -1373,7 +1383,7 @@ def _videos_page(pages: list[Page]) -> str:
                   f'management system: <a href="{VIDEO_FILES}" target="_blank" rel="noopener">{VIDEO_FILES[8:]} ↗</a> '
                   f'(Code › Download ZIP; CC BY 4.0).</p>')
     secs = {sec.get("title", ""): [k for k in sec.get("videos", []) if k in named] for sec in data.get("sections") or []}
-    first = [k for k in ("01-introduction", "the-story", LAB_VIDEO_KEY) if k in named]
+    first = [k for k in (DEMO_VIDEO_KEY, "01-introduction", "the-story", LAB_VIDEO_KEY) if k in named]
     out = [no_youtube] + ([_grid([named[k] for k in first], "Start here", "start-here")] if first else [])
     out.append(_grid4([named[k] for k in secs.get("Overview", [])], "Overview", "overview",
                       "EA Explorer in a few minutes: what it is and what it does."))

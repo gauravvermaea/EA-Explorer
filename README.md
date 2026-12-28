@@ -24,6 +24,7 @@ the TOGAF ADM to change it, and your own AI to work on it with you.
 | The website: how to use it, guides, every report | [gauravvermaea.github.io/EA-Explorer](https://gauravvermaea.github.io/EA-Explorer/) |
 | The deploy website: writes your install script | [gauravvermaea.github.io/EA-Explorer-Deploy](https://gauravvermaea.github.io/EA-Explorer-Deploy/) |
 | The Lab: EA Explorer in your browser | [gauravvermaea.github.io/EA-Explorer/lab.html](https://gauravvermaea.github.io/EA-Explorer/lab.html) |
+| Watch first: the 30-minute demo, EA Explorer from start to finish | [youtu.be/N18JiQhTgUY](https://youtu.be/N18JiQhTgUY) |
 | Try it: EA Explorer's own screens on sample data, signed in as the administrator, nothing to install | [gauravvermaea.github.io/EA-Explorer-UI](https://gauravvermaea.github.io/EA-Explorer-UI/) |
 | The tutorials | [gauravvermaea.github.io/EA-Explorer/tutorials](https://gauravvermaea.github.io/EA-Explorer/tutorials/index.html) |
 | The code (this repository) | [github.com/gauravvermaea/EA-Explorer](https://github.com/gauravvermaea/EA-Explorer) |

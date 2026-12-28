@@ -5,6 +5,7 @@
    "the-lab"
   ],
   "index.html": [
+   "the-demo",
    "01-introduction",
    "the-story",
    "the-lab"
@@ -110,6 +111,7 @@
    "guide:31-architects-bible-2-model"
   ],
   "features.html": [
+   "the-demo",
    "EA Explorer Governed Reality",
    "EA Explorer AI Capabilities"
   ],
@@ -318,6 +320,9 @@
    "EA Explorer For Architecture",
    "guide:09-architects",
    "guide:30-architects-bible-1-project"
+  ],
+  "tutorials/index.html": [
+   "the-demo"
   ]
  }
 }
