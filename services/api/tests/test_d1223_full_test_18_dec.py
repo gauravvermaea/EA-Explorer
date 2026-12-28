@@ -96,7 +96,7 @@ def test_a_check_in_of_the_same_file_is_refused_before_its_checksum_is_there(mon
 
 def test_the_report_check_commits_its_own_change_alone():
     from eax.testing import reports_check as rc
-    assert '{"changes": [change]} if change else {}' in inspect.getsource(rc._content)
+    assert '{"changes": changes} if changes else {}' in inspect.getsource(rc._content)   # its own changes alone (D1308: with the loop)
 
 
 def test_the_journeys_read_their_parts_of_the_page():

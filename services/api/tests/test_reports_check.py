@@ -139,7 +139,8 @@ def test_without_the_administrator_nothing_else_runs():
                  log=lambda m: None, send=lambda *a: sent.append(a) or (200, "[]"), keycloak=kc, playwright=lambda: None)
     assert got == [("reports: Keycloak test users", "failed", "Keycloak's administrator could not sign in (401)", got[0][3])]
     assert out["failed"] == 1
-    assert [a[1:3] for a in sent][:2] == [("post", "/api/v1/models/g/content/entities"), ("post", "/api/v1/models/g/changes/commit")]
+    # the element and the loop's two applications (D1308; no ids came back here, so no flows), then the commit
+    assert [a[1:3] for a in sent][:4] == [("post", "/api/v1/models/g/content/entities")] * 3 + [("post", "/api/v1/models/g/changes/commit")]
 
 
 def test_without_a_test_model_it_is_skipped():

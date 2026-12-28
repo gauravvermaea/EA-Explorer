@@ -42,9 +42,9 @@ class Browser:
         self.closed = True
 
 
-def test_every_ten_by_default(monkeypatch):
+def test_every_five_by_default(monkeypatch):     # was ten (D1309)
     monkeypatch.delenv("EAX_TEST_REPORTS_RESTART_EVERY", raising=False)
-    assert R.restart_every() == 10
+    assert R.restart_every() == 5
     monkeypatch.setenv("EAX_TEST_REPORTS_RESTART_EVERY", "0")
     assert R.restart_every() == 0
 
@@ -71,5 +71,5 @@ def test_chromium_started_again_and_everyone_still_signed_in(monkeypatch):
 def test_the_suite_restarts_in_its_loop():
     import inspect
     src = inspect.getsource(R.run)
-    assert "if every and opened and opened % every == 0:" in src
+    assert "if restart_due(opened, every, browser_memory.used_mb(), limit):" in src     # D1309
     assert "browser = restart_chromium(pw, browser, sessions, launch, log)" in src
