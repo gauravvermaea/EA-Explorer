@@ -198,6 +198,9 @@ def setup_guide_files() -> dict[str, bytes]:
 IN_APP_OFF, IN_APP_ON = "const IN_APP = false; /*IN_APP*/", "const IN_APP = true; /*IN_APP*/"
 
 
+ANALYTICS_TAG = re.compile(r'<script src="analytics\.js" defer></script>\r?\n?')   # Google Analytics, after consent (D1344)
+
+
 def web_copy(v: str | None = None, guides_json: str | None = None) -> dict[str, bytes]:
     """EA Explorer's own copy of the deploy page (services/web/public/deploy/): the same page with its script in deploy.js,
     and the basic install's files it falls back to when GitHub cannot be reached (from inside EA Explorer it never can:
@@ -209,6 +212,7 @@ def web_copy(v: str | None = None, guides_json: str | None = None) -> dict[str, 
     if not m:
         raise ValueError("deploy/repo/index.html has no <script> block to put in deploy.js")
     html = page[:m.start()] + '<script src="deploy.js"></script>' + page[m.end():]
+    html = ANALYTICS_TAG.sub("", html)                    # no analytics inside EA Explorer (D1344): public pages only
     script = m.group(1).replace(IN_APP_OFF, IN_APP_ON)        # never asks GitHub from inside EA Explorer (D1030)
     if IN_APP_ON not in script:
         raise ValueError("deploy/repo/index.html has no IN_APP line to switch on for EA Explorer's copy")

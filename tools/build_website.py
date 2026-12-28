@@ -1540,6 +1540,7 @@ def render(page: Page, pages: list[Page], sources: dict[str, str]) -> str:
 <link rel="stylesheet" href="{asset('site.css')}">
 <link rel="stylesheet" href="{asset('themes.css')}">
 <script src="{asset('theme.js')}"></script>
+<script src="{asset('analytics.js')}" defer></script>
 <link rel="icon" href="{asset('favicon.svg')}" type="image/svg+xml">
 <link rel="icon" href="{asset('favicon-32.png')}" type="image/png" sizes="32x32">
 <link rel="alternate icon" href="{asset('favicon.ico')}" sizes="any">
@@ -1705,7 +1706,7 @@ def build(write: bool = True, made: dict | None = None) -> list[str]:
     files[TUT.SNAPSHOT] = TUT.snapshot([vars(p) for p in pages if p.out.startswith("tutorials/")])
     files["assets/search-index.js"] = search_index(pages)
     files["assets/themes.css"] = themes_css()
-    for name in ("site.css", "site.js", "theme.js"):
+    for name in ("site.css", "site.js", "theme.js", "analytics.js"):
         files[f"assets/{name}"] = (SRC / "assets" / name).read_text(encoding="utf-8")
     icons: dict[str, bytes] = {f"assets/{n}": (SRC / "assets" / n).read_bytes() for n in ICONS}
     if made is not None:
@@ -1720,7 +1721,7 @@ def build(write: bool = True, made: dict | None = None) -> list[str]:
         for name, text in files.items():
             (OUT / name).parent.mkdir(parents=True, exist_ok=True)
             (OUT / name).write_text(text, encoding="utf-8")
-        for name in ("site.css", "site.js", "theme.js"):
+        for name in ("site.css", "site.js", "theme.js", "analytics.js"):
             shutil.copyfile(SRC / "assets" / name, OUT / "assets" / name)
         (OUT / "assets" / "search-index.js").write_text(search_index(pages), encoding="utf-8")
         for name, data in icons.items():   # EA Explorer's mark: the tab's icon and the header's (D1114)
