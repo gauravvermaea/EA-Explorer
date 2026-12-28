@@ -36,6 +36,8 @@ INDEX = "tutorials/index.html"
 WIKI = re.compile(r"\[\[([a-z0-9-]+)(?:\|([^\]]+))?\]\]")
 SLUG = re.compile(r"^[a-z]-\d{2}-[a-z0-9-]+$")
 ID = re.compile(r"^[A-Z]-\d{2}$")
+ADDED = re.compile(r"^\d{4}-\d{2}-\d{2}$")      # a tutorial's "added" date in catalogue.json (D1324)
+NEWEST = 8                                        # the newest tutorials named at the top of the Tutorials page
 # the tutorials the Lab cannot run (Release 19, R19.8, D1171): the Lab is EA Explorer Lite in a codespace, one Super
 # Admin and no sign-in, with backups, updates, rotation and the self-test greyed out. A tutorial's "lab" field in
 # catalogue.json overrides this: true (it works in the Lab) or the reason it does not.
@@ -113,6 +115,8 @@ def check(cat: dict, where: Path, roles: set[str]) -> list[str]:
             problems.append(f"tutorials: {tid}: no path called {t.get('path')}")
         if not 1 <= int(t.get("phase", 0)) <= 10:
             problems.append(f"tutorials: {tid}: its phase is 1 to 10")
+        if "added" in t and not ADDED.match(str(t["added"])):
+            problems.append(f"tutorials: {tid}: its added date is YYYY-MM-DD: {t['added']}")
         got = lesson(where, t)
         if got is None:
             continue
@@ -234,6 +238,28 @@ def _li_card(href: str, title: str, line: str) -> str:
             f'<span>{html.escape(line)}</span></a></li>')
 
 
+def newest(cat: dict, ready: dict) -> list[dict]:
+    """The tutorials with an added date whose lesson is written, newest first (D1324; owner, 28 Dec 2026, 11:35:
+    "Tutorial is still at capstone? Where are the latest tutorials? ... I would like to see latest tutorials")."""
+    got = [t for t in cat.get("tutorials", []) if ADDED.match(str(t.get("added", ""))) and t["id"] in ready]
+    return sorted(got, key=lambda t: (t["added"], t["id"]), reverse=True)[:NEWEST]
+
+
+def _day(iso: str) -> str:
+    y, m, d = iso.split("-")
+    return f"{int(d)} {('Jan Feb Mar Apr May Jun Jul Aug Sep Oct Nov Dec').split()[int(m) - 1]} {y}"
+
+
+def newest_html(cat: dict, ready: dict) -> str:
+    """The Tutorials page's first block: the newest tutorials, each with its date and path; none, nothing."""
+    names = {p["id"]: p["title"] for p in cat.get("paths", [])}
+    cards = "".join(_li_card(f"{t['slug']}.html", f"{t['id']}  {ready[t['id']][0].get('title', t['title'])}",
+                             f"New on {_day(t['added'])}, in {names.get(t['path'], t['path'])}. "
+                             + ready[t["id"]][0].get("summary", t.get("produces", "")))
+                    for t in newest(cat, ready))
+    return f'<h2 id="newest">Newest tutorials</h2><ul class="cards newest">{cards}</ul>' if cards else ""
+
+
 def made_pages(where: Path, version: str, titles: dict[str, tuple[str, str]], roles: set[str]) -> tuple[list[dict], list[str]]:
     """The Tutorials section's pages (as the fields of tools/build_website.py's Page) and what is wrong."""
     cat = load(where)
@@ -266,7 +292,7 @@ def made_pages(where: Path, version: str, titles: dict[str, tuple[str, str]], ro
     pages.append({"out": INDEX, "title": "Tutorials", "body_md": intro, "section": INDEX,
                   "summary": "Learn EA Explorer by doing it: paths for every role, each tutorial a lesson with its files.",
                   "roles": [], "group": "", "source": "", "printable": False,
-                  "extra_html": f'<ul class="cards">{cards}</ul>'})
+                  "extra_html": newest_html(cat, ready) + f'<h2 id="paths">The paths</h2><ul class="cards">{cards}</ul>'})
     for p in paths:
         items = []
         for t in by_path[p["id"]]:
