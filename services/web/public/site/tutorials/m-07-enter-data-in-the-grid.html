@@ -1,0 +1,73 @@
+<!doctype html>
+<html lang="en-GB">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>M-07  Enter data in the grid · EA Explorer</title>
+<meta name="description" content="Paste six claims channels from Excel into the grid, edit in place, put a refused value right, filter, undo and commit.">
+<link rel="canonical" href="https://gauravvermaea.github.io/EA-Explorer/tutorials/m-07-enter-data-in-the-grid.html">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="EA Explorer">
+<meta property="og:title" content="M-07  Enter data in the grid · EA Explorer">
+<meta property="og:description" content="Paste six claims channels from Excel into the grid, edit in place, put a refused value right, filter, undo and commit.">
+<meta property="og:url" content="https://gauravvermaea.github.io/EA-Explorer/tutorials/m-07-enter-data-in-the-grid.html">
+<link rel="stylesheet" href="../assets/site.css">
+<link rel="stylesheet" href="../assets/themes.css">
+<script src="../assets/theme.js"></script>
+<link rel="icon" href="../assets/favicon.svg" type="image/svg+xml">
+<link rel="icon" href="../assets/favicon-32.png" type="image/png" sizes="32x32">
+<link rel="alternate icon" href="../assets/favicon.ico" sizes="any">
+<link rel="apple-touch-icon" href="../assets/apple-touch-icon.png">
+<meta property="og:image" content="https://gauravvermaea.github.io/EA-Explorer/assets/apple-touch-icon.png">
+</head>
+<body data-root="../">
+<a class="skip" href="#main">Skip to the page</a>
+<header class="top">
+  <a class="brand" href="../index.html"><img src="../assets/favicon.svg" alt="">EA Explorer</a>
+  <nav class="sections" aria-label="The site"><a href="../index.html">Home</a><a href="../features.html">Features</a><a href="../roles/index.html">Your role</a><a href="../concepts/index.html">Concepts</a><a href="../how-do-i/index.html">How do I</a><a href="../faq.html">Questions</a><a href="../guides/index.html">Walkthroughs</a><a href="../tutorials/index.html" class="here">Tutorials</a><a href="../printed-guides/index.html">Printed guides</a><a href="../reports/index.html">Reports</a><a href="../integrate/index.html">Integrate</a><a href="../platform/index.html">Platform</a><a href="../install/index.html">Install and run</a><a href="../releases/index.html">Releases</a><a href="../videos.html">Videos</a><a href="../further-reading.html">Further reading</a></nav>
+  <div class="top-right"><form class="search" role="search" action="../search.html">
+    <input type="search" name="q" placeholder="Search the site" aria-label="Search the site">
+  </form><label class="theme-pick"><span>Theme</span><select aria-label="The website's theme"><option value="">Your computer's</option><option value="standard">Standard (light)</option><option value="dark">Dark</option><option value="high-contrast">High contrast</option><option value="corporate">Corporate (muted)</option><option value="blue">Blue</option><option value="red">Red</option><option value="green">Green</option><option value="teal">Teal</option><option value="purple">Purple</option><option value="orange">Orange</option><option value="rose">Rose</option><option value="indigo">Indigo</option><option value="gold">Gold</option><option value="graphite">Graphite</option><option value="navy">Navy</option><option value="sand">Sand</option></select></label><div class="top-buttons"><a class="launch-lab" href="../lab.html">Launch the Lab</a><a class="launch-deploy" href="https://gauravvermaea.github.io/EA-Explorer-Deploy/" target="_blank" rel="noopener">Deploy in your own environment</a><a class="launch-managed" href="https://www.linkedin.com/in/gaurav-verma-2b8b141b/" target="_blank" rel="noopener">Managed service and hosting</a></div></div>
+</header>
+<main id="main" class="page">
+  <article>
+    <h1>M-07  Enter data in the grid</h1>
+    <p class="page-tools"><button type="button" class="print">Print or save as PDF</button></p>
+    <p class="summary">Paste six claims channels from Excel into the grid, edit in place, put a refused value right, filter, undo and commit.</p>
+    
+    
+    <nav class="toc" aria-label="On this page"><strong>On this page</strong><ul><li><a href="#finding-your-way">Finding your way</a></li><li><a href="#what-you-will-do">What you will do</a></li><li><a href="#before-you-start">Before you start</a></li><li><a href="#steps">Steps</a></li><li><a href="#check-your-work">Check your work</a></li><li><a href="#if-something-goes-wrong">If something goes wrong</a></li><li><a href="#what-next">What next</a></li></ul></nav>
+    
+    <h2 id="finding-your-way">Finding your way</h2>
+<p>Every tutorial starts here. Read it once; come back when you are stuck.</p>
+<ul><li><strong>Find anything.</strong> Press <strong>/</strong> or <strong>Ctrl+K</strong> on any screen and type part of a name: a screen, a menu item, a model, a project or an entity. It lists what matches as you type, with where each one is; near spellings work. Choose one to go there.</li><li><strong>Get to a screen.</strong> The steps name the way in, from the top of EA Explorer: <strong>Model Admin › Wizards</strong> means open Model Admin, then Wizards. If you cannot see it, search for its last word with <strong>/</strong>. Most work happens inside a model or a project: check the one you opened is the one the tutorial names.</li><li><strong>A tab or a button is missing.</strong> What you see depends on your roles. In EA Explorer Lite you hold every role. On a shared installation, ask your System Admin for the role the tutorial's "Before you start" names.</li><li><strong>Search across every model.</strong> Search everything (search for it with <strong>/</strong>) finds entities in every model you can read, by name, ID, description, tag or value, with filters for model and type.</li><li><strong>Open what you found.</strong> Right-click an entity (a row, a card, a link) to open it, change it, see its relationships or its history.</li><li><strong>Read about a screen.</strong> <strong>Documentation</strong>, beside your name at the top, opens EA Explorer's help: How do I pages for every task, guides and concepts. The same pages are on the website.</li><li><strong>Nothing is lost by trying.</strong> Changes are yours until you commit them, a load from Excel can be undone as a whole, and the tutorials use the Protea sample data, not your own.</li></ul>
+<h2 id="what-you-will-do">What you will do</h2>
+<p>Add and change many entities at once in the grid, the way you work in a spreadsheet: paste six claims channels from Excel, change a value in place, put right the one row the pick list refuses, find rows with the filter, undo a slip, and commit.</p>
+<h2 id="before-you-start">Before you start</h2>
+<ul><li>The model <strong>Protea ArchiMate practice</strong>, with M-01 and M-02 done: the type <strong>Claims Channel</strong> with its attributes <strong>Owner</strong>, <strong>Opened</strong> and <strong>Channel Kind</strong> (a pick list: Digital, Phone, Broker, In person), and its two entities <strong>WhatsApp</strong> and <strong>Mobile App</strong>.</li><li>The starting file <strong>m-07-claims-channels.xlsx</strong> (below).</li></ul>
+<h2 id="steps">Steps</h2>
+<ol><li>Open <strong>Protea ArchiMate practice</strong>, then <strong>Content &gt; Grid</strong>, and choose <strong>Claims Channel</strong>. Two rows show: <strong>WhatsApp</strong> and <strong>Mobile App</strong>.</li><li>Open <strong>Columns</strong> above the grid and leave ticked only <strong>Name</strong>, <strong>Description</strong>, <strong>Owner</strong> and <strong>Channel Kind</strong>. The grid now shows those four columns, in that order: the same order as the file.</li><li>Open <strong>m-07-claims-channels.xlsx</strong> in Excel. Select the six rows under the headings, from <strong>Call Centre</strong> down to <strong>Fax Line</strong>, all four columns, and copy them (Ctrl+C). Do not copy the headings.</li><li>Back in the grid, press <strong>+ Row</strong>. A new row is added and the cursor is in its <strong>Name</strong> cell. Paste (Ctrl+V). The grid says <strong>Pasted 6 rows × 4 columns</strong> and the new rows are marked as not saved.</li><li>Change a value in place: click the <strong>Owner</strong> cell of <strong>WhatsApp</strong>, type <strong>Digital Channels</strong>, and press Enter. The cell is marked as changed.</li><li>Press <strong>Save</strong>. Six rows are saved: the five new channels and <strong>WhatsApp</strong>. <strong>Fax Line</strong> is not: its row is marked, and its note says <strong>Fax</strong> is not in the pick list of <strong>Channel Kind</strong>.</li><li>Put it right: double-click the <strong>Channel Kind</strong> cell of <strong>Fax Line</strong>, choose <strong>Phone</strong> from the drop-down, and press <strong>Save</strong> again. Now every row is saved.</li><li>Find rows with the filter: type <strong>Digital</strong> in the <strong>Filter</strong> box. Only the digital channels show: <strong>WhatsApp</strong>, <strong>Mobile App</strong>, <strong>Email</strong> and <strong>USSD</strong>. Clear the box.</li><li>Undo a slip: click the <strong>Description</strong> cell of <strong>Email</strong>, press Delete, then Ctrl+Z. The description comes back. Nothing needs saving.</li><li>Open <strong>Content &gt; Changes</strong> and <strong>Commit</strong> with the message <strong>M-07: claims channels from the grid</strong>.</li></ol>
+<h2 id="check-your-work">Check your work</h2>
+<p><strong>Claims Channel</strong> has eight entities: the two from M-01 and the six you pasted. <strong>Fax Line</strong> has the channel kind <strong>Phone</strong>, and <strong>WhatsApp</strong> has the owner <strong>Digital Channels</strong>. <strong>Content &gt; Changes</strong> shows nothing left to commit.</p>
+<h2 id="if-something-goes-wrong">If something goes wrong</h2>
+<ul><li><strong>The values land in the wrong columns.</strong> The grid pastes into the columns it shows, from the cell you are in. Press <strong>Discard</strong>, set the columns as in step 2, and paste again from the <strong>Name</strong> cell of a new row.</li><li><strong>The headings became a row.</strong> You copied the heading row too. Delete that row (right-click it) before you save, or <strong>Discard</strong> and paste again.</li><li><strong>Save is greyed out.</strong> You do not have the Architect role on the model, or nothing has changed yet.</li><li><strong>Channel Kind offers no drop-down.</strong> M-02 is not done: the attribute is not a pick list yet.</li></ul>
+<h2 id="what-next">What next</h2>
+<p>M-08 puts your own type on a drawing. To read more: <a href="../how-do-i/edit-entities-in-the-grid.html">Edit entities in the grid</a>, <a href="../how-do-i/commit-your-changes.html">Commit your changes</a>.</p>
+    <p class="lab-fit ok"><strong>Works in the Lab.</strong> Try it in your browser with nothing to install: <a href="../lab.html">Launch the Lab</a>.</p><aside class="tutorial-files"><strong>Files for this tutorial</strong><ul><li>Starting file: <a href="https://github.com/gauravvermaea/EA-Explorer-Tutorials/raw/main/files/M-07/m-07-claims-channels.xlsx">m-07-claims-channels.xlsx</a></li></ul><p class="quiet small">From <a href="https://github.com/gauravvermaea/EA-Explorer-Tutorials/tree/main/files/M-07">EA-Explorer-Tutorials, files/M-07</a>.</p></aside><nav class="tutorial-nav"><a href="m-06-the-library-and-industry-packs.html">Before: M-06 The library and industry packs</a><a href="model-admin.html">All of Model administrator</a><a href="m-08-your-own-type-on-a-drawing.html">Next: M-08 Your own type on a drawing</a></nav>
+    
+  </article>
+</main>
+<footer class="foot">
+  <span>EA Explorer: free and open source (AGPL-3.0).</span>
+  <span class="site-build" data-version="19.6.0">Version 19.6.0</span>
+  <a href="https://www.youtube.com/@ea-explorer-os" target="_blank" rel="noopener">Videos on YouTube ↗</a>
+  <a href="https://gauravvermaea.github.io/EA-Explorer-Videos/" target="_blank" rel="noopener">Videos without YouTube ↗</a>
+  <a href="https://gauravvermaea.github.io/EA-Explorer-Deploy/" target="_blank" rel="noopener">Install it: the deploy page ↗</a>
+  <a href="https://github.com/gauravvermaea/EA-Explorer/blob/main/COMMON-COMMANDS.pdf" target="_blank" rel="noopener">Common commands (PDF) ↗</a>
+  <a href="https://github.com/gauravvermaea/EA-Explorer" target="_blank" rel="noopener">The code on GitHub ↗</a>
+  <span class="printed-from">Printed from the EA Explorer website: tutorials/m-07-enter-data-in-the-grid.html</span>
+</footer>
+<script src="../assets/search-index.js"></script>
+<script src="../assets/site.js"></script>
+</body>
+</html>
