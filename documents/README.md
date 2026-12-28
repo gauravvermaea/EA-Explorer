@@ -17,7 +17,7 @@ changes, and only the newest is kept.
 | 07 | [Administrator guide for models](EA-Explorer-07-model-admin-v5.pdf) | 5 | 23 Dec 2026 | Model Admins |
 | 08 | [Administrator guide for projects](EA-Explorer-08-project-admin-v7.pdf) | 7 | 23 Dec 2026 | Project Admins |
 | 09 | [Architects' guide](EA-Explorer-09-architects-v6.pdf) | 6 | 23 Dec 2026 | Practising architects |
-| 10 | [Industry expert guide: making an industry model](EA-Explorer-10-industry-expert-v5.pdf) | 5 | 27 Dec 2026 | Industry modellers who build reference models for an industry |
+| 10 | [Industry expert guide: making an industry model](EA-Explorer-10-industry-expert-v6.pdf) | 6 | 28 Dec 2026 | Industry modellers who build reference models for an industry |
 | 11 | [Developer guide: connectors and integrations](EA-Explorer-11-developer-v3.pdf) | 3 | 8 Dec 2026 | Developers who write ETLs, scripts, connectors and reports against EA Explorer |
 | 12 | [Disaster recovery guide](EA-Explorer-12-disaster-recovery-v3.pdf) | 3 | 8 Dec 2026 | Super Admins and IT Admins responsible for recovery |
 | 13 | [Site pairing for hot-standby DR](EA-Explorer-13-site-pairing-v4.pdf) | 4 | 13 Dec 2026 | Super Admins setting up a second site |

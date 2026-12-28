@@ -158,13 +158,13 @@
    ]
   },
   "10-industry-expert": {
-   "version": 5,
-   "date": "27 Dec 2026",
+   "version": 6,
+   "date": "28 Dec 2026",
    "for": "19.6.0",
-   "fingerprint": "ab1a080264b4d193d2562270a1b8bcf62557af926d418bc99d84b185361eaabc",
+   "fingerprint": "3586ab389ca31df0c64c98ea3bdc7c8d776dc10f95505b0b8c6a078d0625fc45",
    "chapters": {
     "Your role": "b48cfcd9084627fa7dfcb1b1efd0c2821025273c86afd53c4ee48305e646b2f2",
-    "The industry packs": "8a6df61a8847ce635cd8b7ffe5107cb6a729742f1ae72a3c2ab0c6a9e4e20049",
+    "The industry packs": "1b98cd1a945aa0a321ef930be4c14efb1ad67b13ca2be37703859bf3c89996f7",
     "Building the metamodel": "8837fe7a052c165919cef25122e609568cf84f446b8783f864c0d4d2388444e3",
     "Making and publishing the model": "2b05d1c3426e2c40faf1fb667a948c4177f8617aea81c5607b463d877cbf5c5f"
    },
@@ -833,6 +833,26 @@
     "F-07 Ask the AI about a model": "1b2ac075947077023f0131a6ced323c770271b1426625581610af38df913262a"
    },
    "changed": []
+  },
+  "Tutorials-industry-packs": {
+   "version": 1,
+   "date": "28 Dec 2026",
+   "for": "19.6.0",
+   "fingerprint": "f4394bc4f5f13e320c981dc2d230d82ac6c2deb990e5970d10452e04fa30f1c4",
+   "chapters": {
+    "Finding your way": "f3ed605a161f409756c67899a322036a58949e4361113f7e77f1b5e538978faa",
+    "I-01 Find and read an industry pack": "ded4e5fc4fc0d1ca2007754502975e9ff12b591e21a7c97228d3286ace2014d0",
+    "I-02 Open the reference model": "15b2075ff5b9bf40bd6ebae955bbce2f93253c87fa6dd34ecd4c45d6f5867b3d",
+    "I-03 Upload a model package": "11cd351d20e33c9659a4e7a6d116beeab7ccbc10049d7239f78c002e442f591f",
+    "I-04 Make the reference model yours": "9ea46a9766e38780af0b1da0dd23edf06f5d9b78bd30cce8379877e4e5b764c1"
+   },
+   "changed": [
+    "Finding your way",
+    "I-01 Find and read an industry pack",
+    "I-02 Open the reference model",
+    "I-03 Upload a model package",
+    "I-04 Make the reference model yours"
+   ]
   },
   "Tutorials-model-admin": {
    "version": 4,
