@@ -65,7 +65,7 @@ def test_the_catalogue_lists_both_after_m06_on_the_model_administrator_path():
     assert by["M-07"]["slug"] == SLUGS["M-07"] and by["M-08"]["slug"] == SLUGS["M-08"]
     assert by["M-07"]["path"] == by["M-08"]["path"] == "model-admin" and by["M-07"]["phase"] == by["M-08"]["phase"] == 8
     assert by["M-07"]["start"] == [TL.FILE] and by["M-08"]["start"] == []
-    assert "84 tutorials" in cat["about"] and len(cat["tutorials"]) == 84
+    assert "88 tutorials" in cat["about"] and len(cat["tutorials"]) == 88          # 84, and the Industry packs path (D1327)
 
 
 @pytest.mark.parametrize("tid", ["M-07", "M-08"])

@@ -371,8 +371,18 @@ def run(base: str, token: str, ids: dict[str, str], record: Record, register: Re
 
 def _lessons(base: str, token: str, sid: str, root: dict, cat: dict, files: dict[str, bytes], rec, register: Register) -> None:
     """M-07 and M-08 (D1303), when the catalogue lists them: done through the calls their screens make, on a model of
-    the run's own made from ArchiMate 4 (tutorials_lessons.py)."""
+    the run's own made from ArchiMate 4 (tutorials_lessons.py). Then the Industry packs path, I-01 to I-04 (D1327,
+    tutorials_packs.py), on models of the run's own made from its starting files."""
     from . import tutorials_lessons as tl
+    from . import tutorials_packs as tp
+    try:
+        _grid_lessons(base, token, sid, root, cat, files, rec, register, tl)
+    finally:
+        tp.run(base, token, sid, cat, files, rec, register)
+
+
+def _grid_lessons(base: str, token: str, sid: str, root: dict, cat: dict, files: dict[str, bytes], rec, register: Register, tl) -> None:
+    """M-07 and M-08 on a model of the run's own made from ArchiMate 4."""
     if "M-07" not in {t.get("id") for t in cat.get("tutorials", [])}:
         return
     t1 = time.time()

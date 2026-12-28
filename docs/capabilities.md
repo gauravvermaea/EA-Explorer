@@ -49,8 +49,8 @@ each run's checks by tutorial and its videos (D1133). The full test records the 
 
 ## New in 17.1.0 (made 8 Dec 2026)
 
-**The tutorials**: 80 lessons in 14 paths (Foundation, ArchiMate, Architect, Project lead and the TOGAF ADM,
-Portfolio, Technology, Business and strategy, Data, Risk and compliance, Model administrator, System administrator,
+**The tutorials**: 88 lessons in 15 paths (Foundation, ArchiMate, Architect, Project lead and the TOGAF ADM,
+Portfolio, Technology, Business and strategy, Data, Risk and compliance, Model administrator, Industry packs, System administrator,
 Developer, Executive, Capstones), each steps to read and follow on the Protea Insurance sample data, opening with
 Finding your way, with its starting files to load from Excel and its answers, and a printed workbook per path. They are
 kept in their own repository, EA-Explorer-Tutorials (CC BY 4.0), and shown in the website's and Documentation's Tutorials

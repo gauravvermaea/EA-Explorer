@@ -140,12 +140,12 @@ def test_each_written_path_has_a_workbook_starting_with_finding_your_way(tmp_pat
     assert specs[0]["chapters"][1]["sources"][0].endswith("lessons/f-02-import-from-excel.md")
 
 
-def test_the_catalogue_has_14_paths_and_80_tutorials_in_10_phases():
+def test_the_catalogue_has_15_paths_and_88_tutorials_in_10_phases():
     where = T.folder(REPO)
     if where is None:
         pytest.skip("the EA-Explorer-Tutorials repository is not next to this one")
     cat = T.load(where)
-    assert len(cat["paths"]) == 14 and len(cat["tutorials"]) == 84
+    assert len(cat["paths"]) == 15 and len(cat["tutorials"]) == 88          # with the Industry packs path (D1327)
     assert {t["phase"] for t in cat["tutorials"]} == set(range(2, 11)) and set(cat["phases"]) == {str(n) for n in range(1, 11)}
     assert T.check(cat, where, ROLES) == []
 

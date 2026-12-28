@@ -666,6 +666,16 @@ def extra_files() -> dict[str, bytes]:
             f"{PRACTICE}, with only the columns Name, Description, Owner and Channel Kind shown, in that order.",
             "One row is wrong on purpose: its channel kind is not in the list. The grid says so when you save; put it right "
             "there."])
+    # the Industry packs path (D1327): I-03 the HR starter pack's reference model as a package to upload, I-04 five
+    # capabilities of Protea's own to paste into its copy of that model
+    out["files/I-03/i-03-soetdoring-hr.zip"] = hr_package()
+    out["files/I-04/i-04-protea-people-capabilities.xlsx"] = table_book(
+        "Protea Insurance's own people capabilities (I-04)", "Capabilities", list(I04_HEADERS), [list(r) for r in I04_ROWS], [
+            f"Copy the {len(I04_ROWS)} rows under the headings (not the headings) and paste them into the grid of Capability in "
+            "Protea People, your copy of HR reference model (Soetdoring Group), with only the columns Name and Description "
+            "shown, in that order.",
+            "These are what an insurer's people function does that the cross-industry reference does not: the comparison with "
+            "the reference model shows exactly these five as added."])
     out["files/M-04/broken-load.xlsx"] = load_book([], [], "A load with two broken rows (M-04)", [
         "Load it into Protea Insurance (tutorials). Correct one row on screen, load, then undo the whole load."],
         {"ApplicationComponent": [("Claims Archive", {"Owner": "Head of Claims IT", "Lifecycle": "Phase Out", "GoLiveDate": "31/12/2019"}),
@@ -732,6 +742,23 @@ Content-Type: application/json
 
 {"entity_type": "ApplicationComponent", "name": "Claims Chatbot", "description": "Answers questions on a claim, day and night"}
 """
+
+
+# I-04 (D1327): five capabilities of an insurer's people function, beyond the cross-industry HR reference model
+I04_HEADERS = ("Name", "Description")
+I04_ROWS = (
+    ("Broker Accreditation Tracking", "Keep every broker's and representative's fit-and-proper status under FAIS current"),
+    ("Claims Assessor Licensing", "Track the licences and continuing professional development of claims assessors"),
+    ("Contact Centre Shift Rostering", "Plan contact-centre shifts against the expected claim volumes"),
+    ("Underwriter Authority Limits", "Record each underwriter's mandate, its limits and its review date"),
+    ("Learnership Programme Administration", "Run the insurance learnerships and their INSETA grant claims"),
+)
+HR_PACKAGE = ROOT / "industry-packs" / "hr-starter-pack" / "files" / "HR reference model.zip"
+
+
+def hr_package() -> bytes:
+    """I-03's starting file (D1327): the HR starter pack's reference model package, byte for byte as the pack has it."""
+    return HR_PACKAGE.read_bytes()
 
 
 def pack_template() -> bytes:
