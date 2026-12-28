@@ -133,8 +133,8 @@ def api_times(a) -> dict | None:
                         if isinstance(x, dict) and path.match(str(x.get("endpoint") or ""))]}
 
 
-MEMORY_KEYS = ("peak_memory_mb", "average_memory_mb", "app_peak_mb", "app_average_mb", "test_peak_mb", "peak_cpu",
-               "average_cpu")
+MEMORY_KEYS = ("peak_memory_mb", "average_memory_mb", "app_peak_mb", "app_average_mb", "test_peak_mb", "test_average_mb",
+               "peak_cpu", "average_cpu")
 
 
 def build(b) -> dict | None:

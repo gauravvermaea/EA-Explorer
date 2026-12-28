@@ -89,7 +89,8 @@ def test_memory_and_cpu_are_published_as_figures():
     assert r["whole"]["peak_memory_at"] == "13:05" and r["whole"]["peak_memory_step"] == "self-test"          # the path cut
     assert r["whole"]["average_cpu"] == 61.3 and r["whole"]["average_memory_mb"] == 6400.1
     assert r["steps"] == [{"title": "dev check", "peak_memory_mb": 5200.0, "average_memory_mb": None, "app_peak_mb": None,
-                           "app_average_mb": None, "test_peak_mb": 900.0, "peak_cpu": 80.0, "average_cpu": 50.0}]
+                           "app_average_mb": None, "test_peak_mb": 900.0, "test_average_mb": None, "peak_cpu": 80.0,
+                           "average_cpu": 50.0}]
     s = _summary()
     s["resources"] = None
     assert P.public(s)["resources"] is None
@@ -237,7 +238,7 @@ def test_a_run_page_has_the_summary_pages_look_and_links_its_release_notes(monke
     assert page.startswith("<!DOCTYPE html>") and f"<style>{F.CSS}{W.PASSED_CSS}</style>" in page
     assert '<table class="steps">' in page and '<div class="grid">' in page and page.count('<section class="card') >= 6
     assert '<span class="pill good">Passed</span>' in page and "<svg" in page                    # 99.9% passed: a pass
-    for words in ("The tests by kind", "Memory and CPU", "9.1 GB at 13:05 (during self-test)", "of 8 CPUs", "Each step",
+    for words in ("The tests by kind", "Memory and CPU", "peak at 13:05 (during self-test)", "<td>9.1 GB</td>", "of 8 CPUs", "The whole run",
                   "Code coverage", "Screens covered by journeys", "SonarQube", "Where it stands:", "of the tests passed, bar 95%",
                   "2,006", "86.2", "Unit tests (dev check)", 'href="../20.0.0.html">the release notes',
                   'href="../index.html#tests">Releases › Test reports', "story (the end-to-end story) (within the self-test)"):
@@ -256,7 +257,8 @@ def test_a_run_below_the_bar_or_with_a_smoke_check_not_passed_says_so_without_fa
     table = W.runs_table([smoke, below], "")
     for text in (W.run_html(smoke, set()), W.run_html(below, set()), table):
         assert "fail" not in text.lower()
-    assert "<th>Application memory</th><th>Test containers' memory</th>" in table and "1.8 GB" in table    # D1325
+    assert "<th>EA Explorer memory, peak / average</th><th>Test containers' memory, peak / average</th>" in table
+    assert "1.8 / -" in table                                                                         # D1325
 
 
 def test_every_run_gets_its_page_and_links_to_it_are_known(monkeypatch, tmp_path):
