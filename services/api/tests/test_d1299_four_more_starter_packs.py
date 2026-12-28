@@ -32,6 +32,8 @@ STARTER = [
     ("public-sector-starter-pack", "Public Sector", "Public Sector", "Nolwandle Metropolitan Municipality", 228, 167),
     ("healthcare-starter-pack", "Healthcare", "Healthcare", "Ravensmere Health Network", 236, 150),
     ("pharmaceuticals-starter-pack", "Pharmaceuticals", "Pharmaceuticals", "Calderon Therapeutics", 235, 162),
+    # the finance function, cross-industry (D1316)
+    ("finance-starter-pack", "Finance", "Finance", "Mispelhoek Industrial Holdings", 228, 169),
 ]
 
 
