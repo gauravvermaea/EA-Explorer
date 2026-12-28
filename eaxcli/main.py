@@ -235,9 +235,13 @@ def dr_drill(run=None) -> int:
     return (run or subprocess.run)(argv, cwd=ROOT, check=False).returncode
 
 
-def full_summary(steps: list[tuple[str, bool, str]], began: float | None = None, keep=None, containers=None) -> int:
+def full_summary(steps: list[tuple[str, bool, str]], began: float | None = None, keep=None, containers=None,
+                 publish=None) -> int:
     """Every step of the full test in one list at the end; 1 when any failed. With began: the summary page too
-    (work/tests/full-<time>/index.html, D825), kept in the database by keep(folder) (the api container's)."""
+    (work/tests/full-<time>/index.html, D825), kept in the database by keep(folder) (the api container's). A real run
+    (no keep given) also keeps the run's public copy in releases/tests and publishes it (publish_run.publish, D1325); a
+    caller that keeps the page itself (a test) gets neither unless it gives publish: no test leaves a report in the
+    repository or on the website. Publishing never changes the exit code: a run that passed stays passed."""
     if began is not None:                                 # every test container gone once the steps are done (14:40)
         left = (containers or stack.test_containers)()
         steps = [*steps, ("no test container left running", not left,
@@ -267,23 +271,26 @@ def full_summary(steps: list[tuple[str, bool, str]], began: float | None = None,
                 say(line)
             say(f"The summary page: {folder / 'index.html'} (System admin > Self-test > Summary)")
             kept = None
+            real = keep is None
             try:                                       # the public copy for the website's Releases › Test reports (D1301)
                 from . import published_tests
-                kept = published_tests.record(summary, ROOT / "releases" / "tests")
+                kept = published_tests.record(summary, ROOT / "releases" / "tests") if real or publish else None
                 if kept:
                     say(f"For the website: {kept.relative_to(ROOT).as_posix()} (eax site build puts it on Releases › Test "
                         "reports; commit and push it with the site)")
             except Exception as exc:  # noqa: BLE001 - the summary stands without it; eax site build picks the run up
                 say(f"The run could not be kept for the website: {exc}", "yellow")
             try:                                       # every run published, with its build (D1325)
-                published = publish_run.publish(summary, kept)
+                if real or publish:
+                    published = (publish or publish_run.publish)(summary, kept)
             except Exception as exc:  # noqa: BLE001 - the run stands; publish-now.ps1 publishes it later
                 published = (False, f"{exc}: run .\\work\\publish-now.ps1 later")
-            say(f"  {'ok    ' if published[0] else 'FAILED'} publish the results: {published[1]}")
+            if real or publish:
+                say(f"  {'ok    ' if published[0] else 'FAILED'} publish the results: {published[1]}")
             (keep or (lambda f: stack.interactive(["api", "python", "-m", "eax.testing.cli", "full-save"], [f])))(folder.name)
         except Exception as exc:  # noqa: BLE001 - every step's own report is still there
             say(f"The summary page could not be made or kept: {exc}", "yellow")
-    return 0 if all(p for _t, p, _w in steps) and published[0] else 1
+    return 0 if all(p for _t, p, _w in steps) else 1
 
 
 # ---------------------------------------------------------------- starting again (no log: the logs folder goes)

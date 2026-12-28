@@ -724,7 +724,16 @@ h1{margin:0 0 4px}.quiet{color:#57606a;font-size:13px}.grid{display:grid;grid-te
 th{text-align:left;font-weight:500;color:#57606a;padding:3px 8px 3px 0;vertical-align:top}td{padding:3px 0}
 .pill{font-size:12px;border-radius:10px;padding:2px 8px;margin-left:6px;vertical-align:middle;color:#fff}
 .good{background:#1a7f37}.bad{background:#c62828}.warn{background:#b7791f}.none{background:#8a8f98}.big{font-size:16px;font-weight:600}
-.ring{text-align:center}ol{margin:6px 0 0 18px;padding:0;font-size:14px}table.steps{width:auto;font-size:14px;margin:6px 0;background:#fff}table.steps td,table.steps th{padding:3px 12px;border-bottom:1px solid #d0d7de}table.steps td:nth-child(n+2){text-align:right}.wide{grid-column:1/-1}.pair{display:flex;justify-content:center;gap:32px;margin:4px 0 8px}.where{margin:8px 0;padding:8px 12px;border-left:4px solid #2563eb;background:#fff}"""
+.ring{text-align:center}ol{margin:6px 0 0 18px;padding:0;font-size:14px}table.steps{width:auto;font-size:14px;margin:6px 0;background:#fff}table.steps td,table.steps th{padding:3px 12px;border-bottom:1px solid #d0d7de}table.steps td:nth-child(n+2){text-align:right}.wide{grid-column:1/-1}.pair{display:flex;justify-content:center;gap:32px;margin:4px 0 8px}.where{margin:8px 0;padding:8px 12px;border-left:4px solid #2563eb;background:#fff}
+table tr:nth-child(even)>td{background:#f2f5f8}.headline-figures{font-size:17px;margin:6px 0 10px;line-height:1.6}table.memory th{text-align:center}table.memory tr.whole td{font-weight:600}
+.print{margin:4px 0 8px}.print button{font:inherit;font-size:13px;padding:4px 12px;border:1px solid #d0d7de;border-radius:6px;background:#fff;cursor:pointer}
+@page{size:A4 landscape;margin:12mm}
+@media print{.print{display:none}body{margin:0;background:#fff}.card,table.steps,.where,.headline-figures{break-inside:avoid}
+*{-webkit-print-color-adjust:exact;print-color-adjust:exact}a{color:inherit;text-decoration:none}}"""
+# printed, or saved as a PDF from the browser's print dialog (D1325; owner, 28 Dec 2026, 12:05: "allow to print and
+# download as pdf"); Ctrl+P does the same where a page's own script is not let run
+PRINT = ('<p class="print"><button type="button" onclick="window.print()">Print or save as PDF</button> '
+         '<span class="quiet">(or Ctrl+P; choose "Save as PDF" as the printer)</span></p>')
 
 
 def _clock(t: float) -> str:
@@ -957,23 +966,38 @@ def resources_html(r: dict | None) -> str:
     """Memory and CPU through the run (D1233): the whole run's peaks, then each step's."""
     if not r:
         return ""
-    from .resource_watch import gb
     w = r["whole"]
-    head = (f'<h2>Memory and CPU</h2><p><b>The application {gb(w.get("app_peak_mb"))}</b> at its peak · '
-            f'<b>the test containers {gb(w["test_peak_mb"])}</b> · all containers {gb(w["peak_memory_mb"])} at '
-            f'{html.escape(w["peak_memory_at"])}'
+    head = (f'<h2>Memory and CPU</h2><p>All containers\' peak at {html.escape(w.get("peak_memory_at") or "-")}'
             + (f' (during {html.escape(w["peak_memory_step"])})' if w.get("peak_memory_step") else "")
-            + f' · <b>peak CPU {w["peak_cpu"]}%</b> at '
-            f'{html.escape(w["peak_cpu_at"])}, average {w["average_cpu"]}%' + (f' of {w["cpus"]} CPUs' if w.get("cpus") else "")
-            + f'</p><p class="quiet">The application: this installation\'s own containers. The test containers: the test '
-            f'runner, SonarQube and the tests\' own copies of EA Explorer. All: every container on this computer. Sampled '
-            f'every {w.get("every_seconds") or "?"} s: {w["samples"]} samples; each column\'s peak is its own moment.</p>')
-    rows = "".join(f'<tr><td>{html.escape(x["title"])}</td><td>{gb(x.get("app_peak_mb"))}</td><td>{gb(x["test_peak_mb"])}</td>'
-                   f'<td>{gb(x["peak_memory_mb"])}</td><td>{x["peak_cpu"]}%</td><td>{x["average_cpu"]}%</td></tr>'
-                   for x in r.get("steps") or [])
-    table = ('<table class="steps"><tr><th>Step</th><th>Application memory</th><th>Test containers\' memory</th>'
-             f'<th>All containers</th><th>Peak CPU</th><th>Average CPU</th></tr>{rows}</table>') if rows else ""
-    return head + table
+            + f'; CPU\'s peak at {html.escape(w.get("peak_cpu_at") or "-")}' + (f', of {w["cpus"]} CPUs' if w.get("cpus") else "")
+            + '.</p>')
+    return (head + memory_table(w, r.get("steps") or [])
+            + f'<p class="quiet">EA Explorer: this installation\'s own containers. The test containers: the test runner, '
+            f'SonarQube and the tests\' own copies of EA Explorer. All: every container on this computer. Sampled every '
+            f'{w.get("every_seconds") or "?"} s: {w.get("samples", 0)} samples; each peak is its own moment.</p>')
+
+
+def memory_table(whole: dict, steps: list[dict]) -> str:
+    """EA Explorer's memory, the test containers' and all containers', and the CPU: each its peak and its average, the
+    whole run first, then each step, the rows shaded in turn (D1325; owner, 28 Dec 2026, 12:04: "Make the table in
+    alternating colors so its easy to read ... add EA explorer memory along with test continer memory ... show average
+    memory for each type along with peak like you show CPU"). The website's run page draws the same (it loads this file on
+    its own: no import of the package here)."""
+    def gb(mb) -> str:
+        return "-" if mb is None else f"{float(mb) / 1000:.1f} GB"
+
+    def cpu(v) -> str:
+        return "-" if v is None else f"{v}%"
+
+    def cells(x: dict) -> str:
+        return "".join(f"<td>{c}</td>" for c in (
+            gb(x.get("app_peak_mb")), gb(x.get("app_average_mb")), gb(x.get("test_peak_mb")), gb(x.get("test_average_mb")),
+            gb(x.get("peak_memory_mb")), gb(x.get("average_memory_mb")), cpu(x.get("peak_cpu")), cpu(x.get("average_cpu"))))
+    rows = ([f'<tr class="whole"><td>The whole run</td>{cells(whole)}</tr>'] if whole else []) + [
+        f'<tr><td>{html.escape(str(x.get("title") or ""))}</td>{cells(x)}</tr>' for x in steps]
+    return ('<table class="steps memory"><tr><th rowspan="2">Step</th><th colspan="2">EA Explorer memory</th>'
+            '<th colspan="2">Test containers\' memory</th><th colspan="2">All containers\' memory</th><th colspan="2">CPU</th></tr>'
+            '<tr>' + '<th>Peak</th><th>Average</th>' * 4 + '</tr>' + "".join(rows) + '</table>')
 
 
 def page(s: dict) -> str:
@@ -984,8 +1008,8 @@ def page(s: dict) -> str:
              + "<tr class=\"total\">" + "".join(f"<td><b>{html.escape(c)}</b></td>" for c in total) + "</tr>")
     return (f'<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><title>Full test {html.escape(s["finished_at"])}</title>'
             f'<meta name="viewport" content="width=device-width, initial-scale=1"><style>{CSS}</style></head><body>'
-            f'<h1>EA Explorer full test {_state(s.get("passed"))}</h1>'
-            f'<p class="quiet">Version {html.escape(s.get("version") or "?")}' + build_text(s.get("build"))
+            f'<h1>EA Explorer full test {_state(s.get("passed"))}</h1>' + headline(s) + PRINT
+            + f'<p class="quiet">Version {html.escape(s.get("version") or "?")}' + build_text(s.get("build"))
             + f' · began {html.escape(s.get("started_at") or "")} · '
             f'ended {html.escape(s.get("finished_at") or "")}' + (f' · by {html.escape(s["by"])}' if s.get("by") else "")
             + '</p><table class="steps">' + steps + '</table>' + resources_html(s.get("resources")) + where_it_stands(s)
@@ -995,8 +1019,31 @@ def page(s: dict) -> str:
             'admin &gt; Self-test &gt; History); its links then no longer open.</p></body></html>')
 
 
+def totals(s: dict) -> dict:
+    """The tests counted (Set 1's total): {"tests", "passed", "failed", "skipped", "percent"}; percent of those counted
+    (a skipped test is not), None with none counted."""
+    _rows, total = test_rows(s)
+    tests, passed, failed, skipped = (int(x or 0) for x in total[1:5])
+    counted = passed + failed
+    return {"tests": tests, "passed": passed, "failed": failed, "skipped": skipped,
+            "percent": round(passed * 100 / counted, 2) if counted else None}
+
+
+def headline(s: dict, failed_word: str = "failed") -> str:
+    """The line at the top (D1325; owner, 28 Dec 2026, 12:05: "On top with passed show percentage, number of tests total,
+    number passed and number failed"; "Show release and build number against the test"): the release and build, then the
+    share passed, the tests, passed and failed. The website says "not passed" for failed (D1301)."""
+    t = s.get("totals") or totals(s)
+    parts = [f"Release {s.get('version') or '?'}"] + ([build_text(s.get("build"))[3:]] if build_text(s.get("build")) else [])
+    figs = ([f"<b>{t['percent']:.2f}% passed</b>"] if t.get("percent") is not None else []) + [
+        f"{t['tests']:,} tests", f"{t['passed']:,} passed", f"{t['failed']:,} {failed_word}"] + (
+        [f"{t['skipped']:,} skipped (not counted)"] if t.get("skipped") else [])
+    return (f'<p class="headline-figures"><b>{html.escape(" · ".join(parts))}</b><br>' + " · ".join(figs) + "</p>")
+
+
 def write(tests: Path, summary: dict) -> Path:
     """work/tests/full-<time>/index.html and summary.json; the folder."""
+    summary["totals"] = totals(summary)                 # the headline's figures, for the Summary tab too (D1325)
     folder = tests / summary["folder"]
     folder.mkdir(parents=True, exist_ok=True)
     (folder / "summary.json").write_text(json.dumps(summary, indent=1, default=str), encoding="utf-8")

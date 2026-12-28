@@ -71,11 +71,11 @@ def test_on_the_summary_page_the_console_and_the_kept_summary(tmp_path):
     s = fullreport.gather(tmp_path, 0.0, [("self-test", True, "")], resources=r)
     assert s["resources"]["whole"]["peak_memory_mb"] == 8100
     page = fullreport.page(s)
-    assert "Memory and CPU" in page and "all containers 8.1 GB" in page and "peak CPU 75" in page and "1.4 GB" in page
-    assert "<th>Application memory</th><th>Test containers' memory</th><th>All containers</th>" in page     # D1325
+    assert "Memory and CPU" in page and "<td>8.1 GB</td>" in page and "<td>75%</td>" in page and "1.4 GB" in page
+    assert '<th colspan="2">EA Explorer memory</th>' in page                                              # D1325
     text = "\n".join(fullreport.console(s))
-    assert "Set 3: memory and CPU" in text and "all containers' peak memory 8.1 GB" in text
-    assert "self-test: application -, test containers 1.4 GB, all 8.1 GB" in text          # samples before D1325: no app
+    assert "Set 3: memory and CPU" in text and "all containers' memory: peak 8.1 GB" in text
+    assert "self-test: EA Explorer - peak, - average; test containers 1.4 GB peak" in text  # samples before D1325: no app
     assert "resources" not in fullreport.gather(tmp_path, 0.0, [])
     assert "Set 3" not in "\n".join(fullreport.console(fullreport.gather(tmp_path, 0.0, [])))
 
@@ -91,5 +91,5 @@ def test_watched_through_the_whole_full_test():
 def test_the_summary_tab_shows_it():
     jsx = (REPO / "services/web/src/FullSummary.jsx").read_text(encoding="utf-8")
     assert "<Resources r={s.resources} />" in jsx and "export function Resources({ r })" in jsx
-    assert "<b>The application {gb(w.app_peak_mb)}</b>" in jsx and "peak CPU {w.peak_cpu}%" in jsx
-    assert "<th>Application memory</th>" in jsx and "<th>Test containers' memory</th>" in jsx         # D1325
+    assert "<th colSpan={2}>EA Explorer memory</th>" in jsx and "<th colSpan={2}>CPU</th>" in jsx       # D1325
+    assert "gb(x.app_peak_mb), gb(x.app_average_mb), gb(x.test_peak_mb), gb(x.test_average_mb)" in jsx

@@ -3527,6 +3527,7 @@
   "field:Full test": "Which full test to show: its number, when it ended and whether it passed.",
   "field:days": "Only what is older than this many days is deleted.",
   "button:Download the summary page": "The full test's summary page (work/tests/full-<time>/index.html), to open anywhere or send on.",
+  "button:Print or save as PDF": "Open this full test's summary page in a tab of its own and print it; to keep it as a PDF, choose Save as PDF as the printer.",
   "button:Keep the summary only": "Delete this full test's detailed files; its summary and cards stay.",
   "button:Self-test": "Open the self-test run of this full test, with every result.",
   "tab:Databases": {

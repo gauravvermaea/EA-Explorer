@@ -63,11 +63,15 @@ def _res():
 
 def test_the_summary_page_and_the_console_call_them_out():
     page = F.resources_html(_res())
-    assert "<b>The application 6.1 GB</b>" in page and "<b>the test containers 5.5 GB</b>" in page
-    assert "<th>Application memory</th><th>Test containers' memory</th><th>All containers</th>" in page
-    assert "<td>self-test</td><td>6.1 GB</td><td>5.5 GB</td><td>12.2 GB</td>" in page
+    assert ('<th colspan="2">EA Explorer memory</th><th colspan="2">Test containers\' memory</th>'
+            '<th colspan="2">All containers\' memory</th><th colspan="2">CPU</th>') in page
+    assert "<th>Peak</th><th>Average</th>" * 4 in page                               # each type, peak and average
+    assert ('<tr class="whole"><td>The whole run</td><td>6.1 GB</td><td>5.0 GB</td><td>5.5 GB</td><td>-</td>'
+            '<td>12.2 GB</td><td>5.9 GB</td><td>148.2%</td><td>52.3%</td></tr>') in page
+    assert "<tr><td>self-test</td><td>6.1 GB</td><td>-</td><td>5.5 GB</td>" in page
+    assert "table tr:nth-child(even)>td{background:" in F.CSS                          # shaded a row in turn
     text = "\n".join(RW.lines(_res()))
-    assert "the application's peak memory 6.1 GB; the test containers' peak 5.5 GB" in text
+    assert "EA Explorer memory: peak 6.1 GB, average 5.0 GB" in text and "test containers' memory: peak 5.5 GB" in text
 
 
 # ---------------------------------------------------------------- the build
@@ -105,7 +109,8 @@ def test_the_runs_table_has_the_build_and_both_memories():
          "resources": _res(), "tests": {"total": ["Total", 100, 99, 1, 0]}, "pass_rate": 99.0, "verdict": "passed"}
     t = W.runs_table([r], "")
     assert "<th>Build</th>" in t and "<td>4812 (a1b2c3d)</td>" in t
-    assert "<th>Application memory</th><th>Test containers' memory</th>" in t and "<td>6.1 GB</td><td>5.5 GB</td>" in t
+    assert "<th>EA Explorer memory, peak / average</th><th>Test containers' memory, peak / average</th>" in t
+    assert "<td>6.1 / 5.0 GB</td><td>5.5 / -</td>" in t
 
 
 # ---------------------------------------------------------------- published every run
@@ -168,5 +173,77 @@ def test_the_full_test_ends_with_it():
     main = (ROOT / "eaxcli" / "main.py").read_text(encoding="utf-8")
     assert 'summary["build"] = publish_run.build(ROOT)' in main
     assert main.index('summary["build"] = publish_run.build(ROOT)') < main.index("folder = fullreport.write(WORK")
-    assert "published = publish_run.publish(summary, kept)" in main and "publish the results:" in main
-    assert "return 0 if all(p for _t, p, _w in steps) and published[0] else 1" in main
+    assert "published = (publish or publish_run.publish)(summary, kept)" in main and "publish the results:" in main
+    assert "return 0 if all(p for _t, p, _w in steps) else 1" in main        # publishing never changes the exit code
+
+
+def _run_end(monkeypatch, tmp_path, publish=None):
+    import time
+
+    from eaxcli import main as M
+    monkeypatch.setattr(M, "WORK", tmp_path)
+    monkeypatch.setattr(M, "ROOT", tmp_path)
+    monkeypatch.setattr(M, "say", lambda *a, **k: None)
+    monkeypatch.setattr(M, "version", lambda: "19.6.0")
+    monkeypatch.setattr(PR, "build", lambda root: {"number": 1, "commit": "a1b2c3d4e5f6"})
+    kept = []
+    code = M.full_summary([("self-test", True, "")], time.time() - 60, keep=kept.append, containers=lambda: [],
+                          publish=publish)
+    return code, kept
+
+
+def test_a_test_that_ends_a_run_leaves_no_report_and_publishes_nothing(monkeypatch, tmp_path):
+    code, kept = _run_end(monkeypatch, tmp_path)
+    assert code == 0 and kept and not (tmp_path / "releases" / "tests").exists()
+
+
+def test_publishing_is_asked_for_and_a_failed_one_does_not_fail_the_run(monkeypatch, tmp_path):
+    got = []
+    code, _ = _run_end(monkeypatch, tmp_path, publish=lambda s, k: got.append((s["build"], k)) or (False, "no GitHub"))
+    assert code == 0 and got and got[0][0] == {"number": 1, "commit": "a1b2c3d4e5f6"}
+    assert got[0][1].parent == tmp_path / "releases" / "tests" and got[0][1].is_file()
+
+
+def test_the_test_containers_average_is_kept_too():
+    r = RW.summary([{"t": 1.0, "mem_mb": 9000, "app_mb": 5000, "test_mb": 3000, "cpu": 50},
+                    {"t": 2.0, "mem_mb": 8000, "app_mb": 6000, "test_mb": 1000, "cpu": 40}])
+    assert r["whole"]["test_average_mb"] == 2000.0 and "test_average_mb" in P.MEMORY_KEYS
+
+
+# ---------------------------------------------------------------- the headline, and printing
+def _s():
+    return {"version": "19.6.0", "build": {"number": 4812, "commit": "a1b2c3d4e5f6", "branch": "main"},
+            "totals": {"tests": 5749, "passed": 5466, "failed": 13, "skipped": 270, "percent": 99.76}}
+
+
+def test_the_headline_release_and_build_in_bold_then_the_figures():
+    h = F.headline(_s())
+    assert h.startswith('<p class="headline-figures"><b>Release 19.6.0 · build 4812 (a1b2c3d) on main</b><br>')
+    assert "<b>99.76% passed</b> · 5,749 tests · 5,466 passed · 13 failed · 270 skipped (not counted)" in h
+    assert "13 not passed" in F.headline(_s(), failed_word="not passed")
+    assert F.headline({"version": "19.6.0", "totals": dict(_s()["totals"], skipped=0)}).count("skipped") == 0
+
+
+def test_totals_are_set_1s_total_and_kept_with_the_summary(tmp_path):
+    s = F.gather(tmp_path, 0.0, [("self-test", True, "")])
+    s["folder"] = "full-20261228T061216Z"
+    F.write(tmp_path, s)
+    kept = json.loads((tmp_path / "full-20261228T061216Z" / "summary.json").read_text(encoding="utf-8"))
+    assert set(kept["totals"]) == {"tests", "passed", "failed", "skipped", "percent"}
+
+
+def test_every_report_prints_or_saves_as_a_pdf():
+    assert "window.print()" in F.PRINT and "Save as PDF" in F.PRINT
+    assert "@page{size:A4 landscape" in F.CSS and "@media print{.print{display:none}" in F.CSS
+    assert "print-color-adjust:exact" in F.CSS                                       # the shading kept on paper
+    page = F.page(dict(F.gather(Path("."), 0.0, []), folder="full-x", finished_at="x"))
+    assert F.PRINT in page and "headline-figures" in page
+    run = {"run": "20261228T061216Z", "version": "19.6.0", "build": _s()["build"], "tests": {"total": ["Total", 5749, 5466, 13, 270]},
+           "pass_rate": 99.76, "verdict": "passed"}
+    html_ = W.run_html(run, set())
+    assert F.PRINT in html_ and "13 not passed" in html_ and "fail" not in html_.lower().replace("print-color", "")
+    jsx = (ROOT / "services/web/src/FullSummary.jsx").read_text(encoding="utf-8")
+    assert "Print or save as PDF" in jsx and "export function Headline" in jsx and "<Headline s={s} version={one.version} />" in jsx
+    assert ".full-steps tbody tr:nth-child(even) td" in (ROOT / "services/web/src/styles.css").read_text(encoding="utf-8")
+    assert ".test-runs tbody tr:nth-child(even) td { background: var(--zebra); }" in (
+        ROOT / "docs/site/assets/site.css").read_text(encoding="utf-8")

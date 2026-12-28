@@ -3,7 +3,7 @@
 // of our code as a ring, the self-test, the security gate, the attack test, the backup and restore test and SonarQube.
 // The figures stay once the detailed files are deleted (Keep summary only, or eax test prune); the links then go.
 import { useEffect, useState } from "react";
-import { apiDownload, apiFetch } from "./auth";
+import { apiDownload, apiFetch, apiText } from "./auth";
 import { fmtDateTime, fmtNumber } from "./fmt";
 
 const GOOD = "#1a7f37", NEAR = "#b7791f", LOW = "#c62828", GREY = "#8a8f98";
@@ -108,28 +108,48 @@ export function StepTable({ s }) {
 
 // memory and CPU through the run (D1233): every container on this computer, sampled by eax test full
 const gb = (mb) => (mb == null ? "-" : `${(Number(mb) / 1000).toFixed(1)} GB`);
+const cpuPct = (v) => (v == null ? "-" : `${v}%`);
+const memCells = (x) => [gb(x.app_peak_mb), gb(x.app_average_mb), gb(x.test_peak_mb), gb(x.test_average_mb),
+  gb(x.peak_memory_mb), gb(x.average_memory_mb), cpuPct(x.peak_cpu), cpuPct(x.average_cpu)];
+// EA Explorer's memory, the test containers' and all containers', and the CPU: each its peak and its average, the whole
+// run first, rows shaded in turn (D1325; owner, 28 Dec 2026, 12:04), as eaxcli/fullreport.memory_table
 export function Resources({ r }) {
   if (!r?.whole) return null;
   const w = r.whole;
+  const rows = [{ title: "The whole run", whole: true, ...w }, ...(r.steps || [])];
   return (<section className="full-resources"><h3>Memory and CPU</h3>
-    <p><b>The application {gb(w.app_peak_mb)}</b> at its peak · <b>the test containers {gb(w.test_peak_mb)}</b> · all
-      containers {gb(w.peak_memory_mb)} at {w.peak_memory_at}{w.peak_memory_step ? ` (during ${w.peak_memory_step})` : ""}
-      {" "}· <b>peak CPU {w.peak_cpu}%</b> at {w.peak_cpu_at}, average {w.average_cpu}%{w.cpus ? ` of ${w.cpus} CPUs` : ""}</p>
-    <p className="quiet small">The application: this installation's own containers. The test containers: the test runner,
-      SonarQube and the tests' own copies of EA Explorer (D1325). Sampled every {w.every_seconds ?? "?"} s: {w.samples}
-      samples; each column's peak is its own moment.</p>
-    {r.steps?.length > 0 && <table className="small full-steps"><thead><tr><th>Step</th><th>Application memory</th>
-      <th>Test containers' memory</th><th>All containers</th><th>Peak CPU</th><th>Average CPU</th></tr></thead>
-      <tbody>{r.steps.map((x) => <tr key={x.title}><td>{x.title}</td><td>{gb(x.app_peak_mb)}</td><td>{gb(x.test_peak_mb)}</td>
-        <td>{gb(x.peak_memory_mb)}</td><td>{x.peak_cpu}%</td><td>{x.average_cpu}%</td></tr>)}</tbody></table>}
+    <p className="small">All containers' peak at {w.peak_memory_at}{w.peak_memory_step ? ` (during ${w.peak_memory_step})` : ""};
+      CPU's peak at {w.peak_cpu_at}{w.cpus ? `, of ${w.cpus} CPUs` : ""}.</p>
+    <table className="small full-steps full-memory"><thead>
+      <tr><th rowSpan={2}>Step</th><th colSpan={2}>EA Explorer memory</th><th colSpan={2}>Test containers' memory</th>
+        <th colSpan={2}>All containers' memory</th><th colSpan={2}>CPU</th></tr>
+      <tr>{[0, 1, 2, 3].map((k) => [<th key={`p${k}`}>Peak</th>, <th key={`a${k}`}>Average</th>])}</tr></thead>
+      <tbody>{rows.map((x) => <tr key={x.title} className={x.whole ? "whole" : ""}><td>{x.title}</td>
+        {memCells(x).map((c, i) => <td key={i}>{c}</td>)}</tr>)}</tbody></table>
+    <p className="quiet small">EA Explorer: this installation's own containers. The test containers: the test runner,
+      SonarQube and the tests' own copies of EA Explorer. All: every container on this computer. Sampled every
+      {" "}{w.every_seconds ?? "?"} s: {w.samples} samples; each peak is its own moment.</p>
   </section>);
+}
+
+// the line at the top (D1325; owner, 12:05: "On top with passed show percentage, number of tests total, number passed and
+// number failed"; "Show release and build number against the test"; "this is bold"), as eaxcli/fullreport.headline
+export function Headline({ s, version }) {
+  const t = s.totals;
+  const b = s.build;
+  const build = b?.commit ? ` · build ${b.number ? `${b.number} (${b.commit.slice(0, 7)})` : b.commit.slice(0, 7)}`
+    + (b.branch ? ` on ${b.branch}` : "") + (b.changes ? ", with changes not committed" : "") : "";
+  return (<p className="full-headline"><b>Release {version || s.version || "?"}{build}</b>
+    {t && <><br />{t.percent != null && <b>{t.percent.toFixed(2)}% passed · </b>}{fmtNumber(t.tests)} tests
+      · {fmtNumber(t.passed)} passed · {fmtNumber(t.failed)} failed{t.skipped ? ` · ${fmtNumber(t.skipped)} skipped (not counted)` : ""}</>}
+  </p>);
 }
 
 // the API's response times (D1305; owner, 27 Dec 2026, 16:26: "Yes add api response time to card"): per call, from the times
 // the API checks recorded (eaxcli/fullreport.api_times_card draws the same on the summary page)
 export function ApiTimes({ a }) {
   if (!a) return null;
-  const n = (v) => Number(v || 0).toLocaleString();
+  const n = (v) => fmtNumber(Number(v || 0));
   return (<section className="full-card wide"><h3>API response times</h3>
     <p className="big">{a.median_ms} ms typical · {a.mean_ms} ms average · 95% under {n(a.p95_ms)} ms · slowest {n(a.max_ms)} ms</p>
     <Rows rows={[["calls timed", `${n(a.calls)} in ${n(a.checks)} checks, ${a.endpoints} endpoints`],
@@ -276,6 +296,22 @@ export function Gaps({ g }) {
   );
 }
 
+// the summary page in a tab of its own, printed from here (D1325; owner, 28 Dec 2026, 12:05: "allow to print and download
+// as pdf"): to keep a PDF, Save as PDF is the printer. The tab opened first, so no pop-up blocker stops it; the page's
+// own button is a script this app's Content-Security-Policy does not run, so this app calls print on it
+export async function printPage(id, setMsg) {
+  const w = window.open("", "_blank");
+  if (!w) { setMsg("Your browser blocked the new tab: download the summary page and print it."); return; }
+  try {
+    const page = await apiText(`/api/v1/admin/tests/full/${id}/page`);
+    w.document.open();
+    w.document.write(page);
+    w.document.close();
+    w.focus();
+    setTimeout(() => w.print(), 300);
+  } catch (e) { w.close(); setMsg(e.message); }
+}
+
 export default function FullSummary({ onOpen }) {
   const [list, setList] = useState(null);
   const [pick, setPick] = useState(null);
@@ -312,11 +348,13 @@ export default function FullSummary({ onOpen }) {
             {f.files_deleted_at ? " · summary only" : ""}</option>)}</select></label>
         {one?.page && <button className="linkish" onClick={() => apiDownload(`/api/v1/admin/tests/full/${one.id}/page`, `full-test-${one.id}.html`)
           .catch((e) => setMsg(e.message))}>Download the summary page</button>}
+        {one?.page && <button className="linkish" onClick={() => printPage(one.id, setMsg)}>Print or save as PDF</button>}
         {one && !one.files_deleted_at && <button onClick={prune}>Keep the summary only...</button>}
         {msg && <span className="small">{msg}</span>}
       </div>
       {!one ? <p className="quiet"><span className="spinner" aria-hidden="true" /> Reading...</p> : <>
         <h3>Full test {one.id} <State ok={one.passed} /></h3>
+        <Headline s={s} version={one.version} />
         <p className="quiet small">Version {one.version || "?"} · began {fmtDateTime(one.started_at)} · ended {fmtDateTime(one.finished_at)}
           {one.started_by ? ` · by ${one.started_by}` : ""} · <code>work/tests/{one.folder}/index.html</code>
           {one.files_deleted_at ? ` · detailed files deleted ${fmtDateTime(one.files_deleted_at)} by ${one.files_deleted_by}` : ""}</p>

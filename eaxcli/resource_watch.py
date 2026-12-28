@@ -191,6 +191,7 @@ def _figures(rows: list[dict]) -> dict:
             "app_peak_mb": max(apps) if apps else None,
             "app_average_mb": round(sum(apps) / len(apps), 1) if apps else None,
             "test_peak_mb": max(s.get("test_mb") or 0 for s in rows),
+            "test_average_mb": round(sum(s.get("test_mb") or 0 for s in rows) / len(rows), 1),
             "peak_cpu": busy.get("cpu"), "peak_cpu_at": _clock(busy["t"]),
             "average_cpu": round(sum(s.get("cpu") or 0 for s in rows) / len(rows), 1),
             "average_memory_mb": round(sum(s.get("mem_mb") or 0 for s in rows) / len(rows), 1), "samples": len(rows)}
@@ -228,12 +229,16 @@ def lines(r: dict | None) -> list[str]:
     w = r["whole"]
     out = ["", "Set 3: memory and CPU (every container on this computer, sampled every "
            f"{w.get('every_seconds') or EVERY} s)",
-           f"  the application's peak memory {gb(w.get('app_peak_mb'))}; the test containers' peak {gb(w['test_peak_mb'])}",
-           f"  all containers' peak memory {gb(w['peak_memory_mb'])} at {w['peak_memory_at']}"
-           + (f" (during {w['peak_memory_step']})" if w.get("peak_memory_step") else ""),
+           f"  EA Explorer memory: peak {gb(w.get('app_peak_mb'))}, average {gb(w.get('app_average_mb'))}",
+           f"  test containers' memory: peak {gb(w['test_peak_mb'])}, average {gb(w.get('test_average_mb'))}",
+           f"  all containers' memory: peak {gb(w['peak_memory_mb'])} at {w['peak_memory_at']}"
+           + (f" (during {w['peak_memory_step']})" if w.get("peak_memory_step") else "")
+           + f", average {gb(w.get('average_memory_mb'))}",
            f"  peak CPU {w['peak_cpu']}% at {w['peak_cpu_at']}, average {w['average_cpu']}%"
            + (f" (of {w['cpus']} CPUs)" if w.get("cpus") else "")]
     for x in r.get("steps") or []:
-        out.append(f"  {x['title']}: application {gb(x.get('app_peak_mb'))}, test containers {gb(x['test_peak_mb'])}, "
-                   f"all {gb(x['peak_memory_mb'])}, CPU peak {x['peak_cpu']}%, average {x['average_cpu']}%")
+        out.append(f"  {x['title']}: EA Explorer {gb(x.get('app_peak_mb'))} peak, {gb(x.get('app_average_mb'))} average; "
+                   f"test containers {gb(x['test_peak_mb'])} peak, {gb(x.get('test_average_mb'))} average; "
+                   f"all {gb(x['peak_memory_mb'])} peak, {gb(x.get('average_memory_mb'))} average; "
+                   f"CPU {x['peak_cpu']}% peak, {x['average_cpu']}% average")
     return out
