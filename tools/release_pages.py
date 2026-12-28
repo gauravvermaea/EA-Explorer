@@ -10,10 +10,14 @@ marked Latest; releases made after 17.0.1 had no page. Each page made here, for 
                 features of that release as logged in GitHub (D1302), each with its issue, and a link to them all
   marked        a pre-release for an -rc version; Latest: the newest release that is not a pre-release
 A release with no tag on GitHub is listed and left: a tag is made only when a release is published (tools/release.py).
+A draft that is the only page of its tag is published (16.5.0); a draft that copies a published page of the same tag
+("Release 18", "Release 17.0.2", made by hand before CI made the pages) is listed, and deleted by its own id only with
+--delete-copies, which work/release-pages.ps1 asks for first.
 Assets, tags and dates are never changed. Open security work is never named (split(): only what is public already).
 
     python tools/release_pages.py              each page written to work/release-pages/<version>.md, what would change listed
     python tools/release_pages.py --post       ... and made on GitHub with your gh sign-in
+    python tools/release_pages.py --post --delete-copies   ... and the drafts that copy a published page deleted
     python tools/release_pages.py --only 19.6.0
 
 What can be abused: text on a public page. It posts only to this repository's origin (or --repo), with your own gh
@@ -98,65 +102,103 @@ def tags(run=subprocess.run, root: Path = ROOT) -> set[str]:
     return {line.split("refs/tags/", 1)[1].removesuffix("^{}") for line in r.stdout.splitlines() if "refs/tags/" in line}
 
 
-def pages(repo: str, run=subprocess.run) -> dict[str, dict]:
-    """The release pages on GitHub already, by tag: their name, and whether a pre-release or Latest."""
-    out = G.gh(["release", "list", "--repo", repo, "--limit", "500", "--json", "tagName,name,isPrerelease,isLatest"], run=run)
-    return {r["tagName"]: r for r in json.loads(out or "[]")}
+def pages(repo: str, run=subprocess.run) -> list[dict]:
+    """Every release page on GitHub, drafts too (only the owner sees those): id, tag, name, draft, pre-release; read
+    through GitHub's API with your gh sign-in, as only it gives each page's id (one tag can have a draft and a page)."""
+    out = G.gh(["api", f"repos/{repo}/releases?per_page=100", "--paginate",
+                "--jq", ".[] | {id, tag: .tag_name, name, draft, prerelease}"], run=run)
+    return [json.loads(line) for line in (out or "").splitlines() if line.strip().startswith("{")]
 
 
-def plan(vs: list[str], tagged: set[str], existing: dict) -> tuple[list[tuple[str, str, bool, bool]], list[str]]:
-    """(version, "edit" or "create", pre-release, latest) for each release with a tag, and the versions with none."""
+def plan(vs: list[str], tagged: set[str], existing: list[dict]) -> tuple[list[tuple], list[str], list[dict]]:
+    """What to do: (version, how, page id or None, pre-release, latest) for each release with a tag, how being "edit"
+    (its published page), "publish" (only a draft was there: it is written and published) or "create"; the versions
+    with no tag; and the drafts that copy a published page of the same tag (owner, 28 Dec 2026, 12:38: "I did release
+    18 manually as last after that your scripts were supposed to do it": "Release 18" and "Release 17.0.2", drafts kept
+    above every published page)."""
     stable = [v for v in vs if f"v{v}" in tagged and "-" not in v]
     newest = max(stable, key=G.version_key) if stable else ""
-    todo, untagged = [], []
+    by_tag: dict[str, list[dict]] = {}
+    for p in existing:
+        by_tag.setdefault(p.get("tag") or "", []).append(p)
+    todo, untagged, copies = [], [], []
     for v in vs:
         if f"v{v}" not in tagged:
             untagged.append(v)
             continue
-        todo.append((v, "edit" if f"v{v}" in existing else "create", "-" in v, v == newest))
-    return todo, untagged
+        here = by_tag.get(f"v{v}", [])
+        shown = [p for p in here if not p.get("draft")]
+        drafts = sorted((p for p in here if p.get("draft")), key=lambda p: p["id"], reverse=True)
+        if shown:
+            todo.append((v, "edit", shown[0]["id"], "-" in v, v == newest))
+            copies += drafts
+        elif drafts:
+            todo.append((v, "publish", drafts[0]["id"], "-" in v, v == newest))
+            copies += drafts[1:]
+        else:
+            todo.append((v, "create", None, "-" in v, v == newest))
+    return todo, untagged, copies
 
 
-def apply(repo: str, v: str, how: str, pre: bool, latest: bool, notes_file: Path, run=subprocess.run) -> None:
-    """One page written on GitHub: edited when it is there, else made for its tag (never a new tag)."""
-    args = ["release", how, f"v{v}", "--repo", repo, "--title", f"EA Explorer {v}", "--notes-file", str(notes_file),
-            f"--prerelease={'true' if pre else 'false'}", f"--latest={'true' if latest else 'false'}"]
+def apply(repo: str, v: str, how: str, page_id, pre: bool, latest: bool, notes_file: Path, run=subprocess.run) -> None:
+    """One page written on GitHub by its id: its title, its text (the file), published, a pre-release or not, Latest or
+    not; "create" makes a page for a tag that is there (only ever called for one: no tag is made)."""
+    fields = ["-f", f"name=EA Explorer {v}", "-F", f"body=@{notes_file}", "-F", "draft=false",
+              "-F", f"prerelease={'true' if pre else 'false'}", "-f", f"make_latest={'true' if latest else 'false'}"]
     if how == "create":
-        args.insert(3, "--verify-tag")                  # never makes a tag: only a page for one that is there
-        args = [a for a in args if not a.startswith("--prerelease=")] + (["--prerelease"] if pre else [])
-    G.gh(args, run=run)
+        G.gh(["api", "-X", "POST", f"repos/{repo}/releases", "-f", f"tag_name=v{v}", *fields], run=run)
+    else:
+        G.gh(["api", "-X", "PATCH", f"repos/{repo}/releases/{int(page_id)}", *fields], run=run)
+
+
+def delete_copy(repo: str, page: dict, run=subprocess.run) -> None:
+    """A draft that copies a published page deleted by its own id: the published page with the same tag, the tag and
+    its downloads stay."""
+    if not page.get("draft"):
+        raise RuntimeError(f"{page.get('name')} is published: only a draft is deleted here")
+    G.gh(["api", "-X", "DELETE", f"repos/{repo}/releases/{int(page['id'])}"], run=run)
 
 
 def main(argv: list[str], run=subprocess.run, say=print, sleep=time.sleep, root: Path = ROOT) -> int:
-    """python tools/release_pages.py [--post] [--only version] [--repo owner/name]: the pages written, then posted."""
+    """python tools/release_pages.py [--post] [--delete-copies] [--only version] [--repo owner/name]: the pages written,
+    then posted; with --delete-copies, the drafts that copy a published page deleted too."""
     post = "--post" in argv
     only = argv[argv.index("--only") + 1] if "--only" in argv else ""
     repo = argv[argv.index("--repo") + 1] if "--repo" in argv else G.origin_repo(root, run)
     vs = [v for v in versions(root) if not only or v == only]
     entries, _ = G.split(G.everything(root))
     have = G.posted(repo, run)
-    tagged, existing = tags(run, root), pages(repo, run)
-    todo, untagged = plan(vs, tagged, existing)
+    existing = pages(repo, run)
+    tagged = tags(run, root)
+    todo, untagged, copies = plan(vs, tagged, existing)
+    names = {p["id"]: p.get("name") or "" for p in existing}
     out = root / "work" / "release-pages"
     out.mkdir(parents=True, exist_ok=True)
-    for v, how, pre, latest in todo:
+    words = {"edit": "written again", "publish": "a draft till now: written and published", "create": "made"}
+    for v, how, pid, pre, latest in todo:
         f = out / f"{v}.md"
         f.write_text(body(v, (root / "releases" / f"{v}.md").read_text(encoding="utf-8"), entries, have, repo),
                      encoding="utf-8", newline="\n")
-        was = existing.get(f"v{v}", {}).get("name", "")
-        say(f"  {v}: {'made' if how == 'create' else 'written again'}" + (f" (was \"{was}\")" if was else "")
+        was = names.get(pid, "")
+        say(f"  {v}: {words[how]}" + (f" (was \"{was}\")" if was else "")
             + (", pre-release" if pre else "") + (", Latest" if latest else ""))
     for v in untagged:
         say(f"  {v}: no tag v{v} on GitHub: no page (left)")
-    say(f"{len(todo)} page(s) {'to make' if not post else 'made'} on {repo}; {len(untagged)} without a tag. "
-        f"The texts: {out}")
+    for p in copies:
+        say(f"  draft \"{p.get('name')}\" ({p.get('tag')}): a copy of its published page, to delete")
+    say(f"{len(todo)} page(s) {'to make' if not post else 'made'} on {repo}; {len(untagged)} without a tag; "
+        f"{len(copies)} draft copies. The texts: {out}")
     if not post:
-        say("Nothing changed on GitHub: --post makes them.")
+        say("Nothing changed on GitHub: --post makes them (and --delete-copies deletes the draft copies).")
         return 0
-    for v, how, pre, latest in sorted(todo, key=lambda t: t[3]):     # Latest last, so it stays Latest
-        apply(repo, v, how, pre, latest, out / f"{v}.md", run)
+    for v, how, pid, pre, latest in sorted(todo, key=lambda t: t[4]):     # Latest last, so it stays Latest
+        apply(repo, v, how, pid, pre, latest, out / f"{v}.md", run)
         say(f"  posted {v}")
         sleep(PAUSE)
+    if "--delete-copies" in argv:
+        for p in copies:
+            delete_copy(repo, p, run)
+            say(f"  deleted the draft \"{p.get('name')}\" ({p.get('tag')})")
     return 0
 
 

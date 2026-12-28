@@ -46,20 +46,50 @@ def test_a_long_list_is_cut_with_a_link_to_all():
 
 
 def test_pages_only_for_tags_that_are_there_and_one_latest():
-    todo, untagged = RP.plan(["16.0.0-rc.1", "17.0.1", "19.5.0", "19.6.0", "20.0.0"],
-                             {"v16.0.0-rc.1", "v17.0.1", "v19.5.0", "v19.6.0"}, {"v17.0.1": {}, "v16.0.0-rc.1": {}})
-    assert untagged == ["20.0.0"]
-    assert todo == [("16.0.0-rc.1", "edit", True, False), ("17.0.1", "edit", False, False),
-                    ("19.5.0", "create", False, False), ("19.6.0", "create", False, True)]
+    todo, untagged, copies = RP.plan(["16.0.0-rc.1", "17.0.1", "19.5.0", "19.6.0", "20.0.0"],
+                                     {"v16.0.0-rc.1", "v17.0.1", "v19.5.0", "v19.6.0"},
+                                     [{"id": 1, "tag": "v17.0.1", "draft": False}, {"id": 2, "tag": "v16.0.0-rc.1", "draft": False}])
+    assert untagged == ["20.0.0"] and copies == []
+    assert todo == [("16.0.0-rc.1", "edit", 2, True, False), ("17.0.1", "edit", 1, False, False),
+                    ("19.5.0", "create", None, False, False), ("19.6.0", "create", None, False, True)]
 
 
-def test_a_page_for_a_tag_never_a_new_tag(tmp_path):
+def test_a_draft_alone_is_published_and_a_draft_copy_is_found():
+    # the owner's GitHub, 28 Dec 2026: "Release 18" and "Release 17.0.2" drafts beside their published pages; 16.5.0 a draft only
+    existing = [{"id": 10, "tag": "v18.0.0", "name": "EA Explorer 18.0.0", "draft": False},
+                {"id": 11, "tag": "v18.0.0", "name": "Release 18", "draft": True},
+                {"id": 12, "tag": "v17.0.2", "name": "EA Explorer 17.0.2", "draft": False},
+                {"id": 13, "tag": "v17.0.2", "name": "Release 17.0.2", "draft": True},
+                {"id": 14, "tag": "v16.5.0", "name": "EA Explorer 16.5.0", "draft": True}]
+    todo, _, copies = RP.plan(["16.5.0", "17.0.2", "18.0.0"], {"v16.5.0", "v17.0.2", "v18.0.0"}, existing)
+    assert todo == [("16.5.0", "publish", 14, False, False), ("17.0.2", "edit", 12, False, False), ("18.0.0", "edit", 10, False, True)]
+    assert sorted(p["id"] for p in copies) == [11, 13]
+
+
+def _seen():
     seen = []
-    RP.apply(REPO, "19.5.0", "create", False, False, tmp_path / "n.md",
-             run=lambda cmd, **k: seen.append(cmd) or type("R", (), {"returncode": 0, "stdout": "", "stderr": ""})())
-    c = seen[0]
-    assert c[:4] == ["gh", "release", "create", "v19.5.0"] and "--verify-tag" in c and "--latest=false" in c
-    assert "--title" in c and c[c.index("--title") + 1] == "EA Explorer 19.5.0" and "--prerelease" not in c
+    return seen, lambda cmd, **k: seen.append(cmd) or type("R", (), {"returncode": 0, "stdout": "", "stderr": ""})()
+
+
+def test_a_page_is_written_by_its_id_and_published_and_never_makes_a_tag(tmp_path):
+    seen, run = _seen()
+    RP.apply(REPO, "19.5.0", "create", None, False, False, tmp_path / "n.md", run=run)
+    RP.apply(REPO, "16.5.0", "publish", 14, False, True, tmp_path / "m.md", run=run)
+    made, published = seen
+    assert made[:5] == ["gh", "api", "-X", "POST", "repos/o/r/releases"] and "tag_name=v19.5.0" in made
+    assert published[:5] == ["gh", "api", "-X", "PATCH", "repos/o/r/releases/14"]
+    for c in (made, published):
+        assert "name=EA Explorer " + ("19.5.0" if c is made else "16.5.0") in c and "draft=false" in c
+    assert f"body=@{tmp_path / 'm.md'}" in published and "make_latest=true" in published and "make_latest=false" in made
+
+
+def test_only_a_draft_is_ever_deleted_and_by_its_own_id():
+    import pytest
+    seen, run = _seen()
+    RP.delete_copy(REPO, {"id": 11, "tag": "v18.0.0", "name": "Release 18", "draft": True}, run=run)
+    assert seen == [["gh", "api", "-X", "DELETE", "repos/o/r/releases/11"]]
+    with pytest.raises(RuntimeError):
+        RP.delete_copy(REPO, {"id": 10, "tag": "v18.0.0", "name": "EA Explorer 18.0.0", "draft": False}, run=run)
 
 
 class _R:
@@ -74,8 +104,9 @@ def _fake(calls):
             return _R("a\trefs/tags/v19.5.0\nb\trefs/tags/v19.6.0\nb\trefs/tags/v19.6.0^{}\n")
         if cmd[:2] == ["git", "-C"]:
             return _R("https://github.com/o/r.git\n")
-        if cmd[:3] == ["gh", "release", "list"]:
-            return _R(json.dumps([{"tagName": "v19.5.0", "name": "Relase 19.5"}]))
+        if cmd[:2] == ["gh", "api"] and cmd[2].startswith("repos/o/r/releases?"):
+            return _R(json.dumps({"id": 5, "tag": "v19.5.0", "name": "Relase 19.5", "draft": False}) + "\n"
+                      + json.dumps({"id": 6, "tag": "v19.5.0", "name": "Release 19.5", "draft": True}) + "\n")
         if cmd[:3] == ["gh", "issue", "list"]:
             return _R("[]")
         return _R()
@@ -92,16 +123,22 @@ def _root(tmp_path):
     return tmp_path
 
 
+def _writes(calls):
+    return [c for c in calls if c[:3] == ["gh", "api", "-X"]]
+
+
 def test_nothing_changes_on_github_without_post(tmp_path):
     calls = []
     RP.main([], run=_fake(calls), say=lambda *a: None, sleep=lambda s: None, root=_root(tmp_path))
-    assert not [c for c in calls if c[:3] in (["gh", "release", "edit"], ["gh", "release", "create"])]
-    assert (tmp_path / "work" / "release-pages" / "19.6.0.md").is_file()
+    assert not _writes(calls) and (tmp_path / "work" / "release-pages" / "19.6.0.md").is_file()
 
 
-def test_post_edits_one_makes_one_leaves_the_untagged_and_latest_last(tmp_path):
+def test_post_edits_one_makes_one_leaves_the_untagged_and_the_copy_unless_asked(tmp_path):
     calls, said = [], []
     RP.main(["--post"], run=_fake(calls), say=said.append, sleep=lambda s: None, root=_root(tmp_path))
-    done = [c[:4] for c in calls if c[:3] in (["gh", "release", "edit"], ["gh", "release", "create"])]
-    assert done == [["gh", "release", "edit", "v19.5.0"], ["gh", "release", "create", "v19.6.0"]]
+    assert [c[3:5] for c in _writes(calls)] == [["PATCH", "repos/o/r/releases/5"], ["POST", "repos/o/r/releases"]]
     assert any("19.7.0: no tag" in s for s in said) and any('was "Relase 19.5"' in s for s in said)
+    assert any('draft "Release 19.5" (v19.5.0): a copy' in s for s in said)
+    calls = []
+    RP.main(["--post", "--delete-copies"], run=_fake(calls), say=lambda *a: None, sleep=lambda s: None, root=tmp_path)
+    assert _writes(calls)[-1] == ["gh", "api", "-X", "DELETE", "repos/o/r/releases/6"]
