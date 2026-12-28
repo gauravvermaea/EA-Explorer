@@ -682,7 +682,7 @@ def _n(v) -> str:
 def runs_table(runs: list[dict], prefix: str) -> str:
     """A row a run: when, version, result, tests, share passed, coverage, API typical time, peak memory, minutes; each opening its own page."""
     if not runs:
-        return '<p class="quiet">No test report yet: the first comes with the next release\'s full test.</p>'
+        return '<p class="quiet">No test report yet: each full test run is published here, under the release it ran against (D1323).</p>'
     rows = []
     for r in runs:
         t = (r.get("tests") or {}).get("total") or ["", 0, 0, 0, 0]
