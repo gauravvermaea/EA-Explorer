@@ -51,6 +51,7 @@ draw.io, nginx, React screens. How it is built: [docs/architecture.md](docs/arch
   status, a workflow), the laptop sample data (`eax/seed/`, loaded by `eax/seed/later.py`) gets content for it, in each
   of its states, in the sample projects and models it belongs to, so it can be seen and tried straight after a clean
   restart. Made once (skipped when already there); invented names only.
+- **Every new UI function gets a clickable demo (owner, 28 Dec 2026: "Moving forward I want all new UI functions to have clicable demos"; D1328)**: a new screen, or a new function on a screen, is also built into the UI prototype (repository EA-Explorer-UI, C:\Users\gaura\Github\EA-Explorer-UI): the screen with the real screen's words, its sample data (the Master Demo Project and Master Demo Model carry everything), and a demo in js/demos.js that walks it step by step. Its CLAUDE.md says how; `node --test` there fails when a page has no demo. The prototype is plain HTML: no build, opened by double-clicking index.html.
 - **Definition of done for every change (owner, 10 Nov 2026, D550)**: a change is not finished until (1) **the tests are
   updated**: unit and API tests, the self-test's smoke and detailed suites (36.1) where the feature has a screen or an
   endpoint, and the help-catalogue test (D497); (2) **the documents are updated** and **remain current with each
