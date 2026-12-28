@@ -84,6 +84,7 @@ Since D1118 a new industry is a folder in `industry-packs/` and a push, with no 
 | public-sector-starter-pack | Public Sector | Read me, the book, the worked example's workbook (Nolwandle Metropolitan Municipality) and its reference model, "Public Sector reference model (Nolwandle Metropolitan Municipality)" (D1299) |
 | healthcare-starter-pack | Healthcare | Read me, the book, the worked example's workbook (Ravensmere Health Network) and its reference model, "Healthcare reference model (Ravensmere Health Network)" (D1299) |
 | pharmaceuticals-starter-pack | Pharmaceuticals | Read me, the book, the worked example's workbook (Calderon Therapeutics) and its reference model, "Pharmaceuticals reference model (Calderon Therapeutics)" (D1299) |
+| finance-starter-pack | Finance | The finance function (the CFO's office), cross-industry: read me, the book, the worked example's workbook (Mispelhoek Industrial Holdings) and its reference model, "Finance reference model (Mispelhoek Industrial Holdings)" (D1316) |
 
 A pack's reference model is a model package (kind model). `tools/industry_pack_model.py` makes one from a pack's `<Industry>_TOGAF_Metamodel.xlsx`:
 
