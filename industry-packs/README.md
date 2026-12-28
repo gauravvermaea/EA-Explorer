@@ -42,6 +42,9 @@ folder with `python tools/industry_packs_books.py`.
 `finance-starter-pack` (D1316), the same four files: the finance function (the CFO's office) of a South African company,
 cross-industry, its worked example Mispelhoek Industrial Holdings.
 
+`hr-starter-pack` (D1326), the same four files: the people function (HR) of a South African company, cross-industry,
+its worked example Soetdoring Group.
+
 `electricity-starter-pack` is the Electricity starter pack (D1265): the read me, the book, the worked example's
 workbook (Alstroom Energy) and the Electricity reference model. A pack's reference model is made from its
 `<Industry>_TOGAF_Metamodel.xlsx` with `python tools/industry_pack_model.py` (see docs/industry-packs.md).

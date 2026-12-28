@@ -34,6 +34,8 @@ STARTER = [
     ("pharmaceuticals-starter-pack", "Pharmaceuticals", "Pharmaceuticals", "Calderon Therapeutics", 235, 162),
     # the finance function, cross-industry (D1316)
     ("finance-starter-pack", "Finance", "Finance", "Mispelhoek Industrial Holdings", 228, 169),
+    # the people function, cross-industry: the second department set (D1326)
+    ("hr-starter-pack", "HR", "HR", "Soetdoring Group", 228, 168),
 ]
 
 

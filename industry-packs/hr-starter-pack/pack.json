@@ -1,0 +1,32 @@
+{
+  "id": "hr-starter-pack",
+  "name": "HR starter pack",
+  "industry": "HR",
+  "version": "1.0.0",
+  "about": "A starter pack for enterprise architects working with the people function (HR) of a South African company, cross-industry: the book, the worked example's TOGAF content metamodel (Soetdoring Group, invented) and its reference model on ArchiMate 4.",
+  "publisher": "EA Explorer",
+  "needs_ea_explorer": "17.1.1",
+  "files": [
+    {
+      "path": "files/read-me-first.md",
+      "kind": "readme",
+      "title": "Read me first"
+    },
+    {
+      "path": "files/HR - a starter pack for enterprise architects.pdf",
+      "kind": "book",
+      "title": "The book: HR, a starter pack for enterprise architects"
+    },
+    {
+      "path": "files/HR_TOGAF_Metamodel.xlsx",
+      "kind": "metamodel",
+      "title": "Metamodel Excel to study (Soetdoring Group)"
+    },
+    {
+      "path": "files/HR reference model.zip",
+      "kind": "model",
+      "title": "HR reference model",
+      "model_name": "HR reference model (Soetdoring Group)"
+    }
+  ]
+}

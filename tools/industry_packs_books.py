@@ -60,6 +60,9 @@ STARTERS = [
     ("finance-starter-pack", "Finance", "Finance", "Mispelhoek Industrial Holdings",
      "Finance starter pack/01 Learner guide/Finance - a starter pack for enterprise architects.pdf",
      "Finance starter pack/05 Worked example - Mispelhoek Industrial Holdings/Finance_TOGAF_Metamodel.xlsx"),
+    ("hr-starter-pack", "HR", "HR", "Soetdoring Group",
+     "HR starter pack/01 Learner guide/HR - a starter pack for enterprise architects.pdf",
+     "HR starter pack/05 Worked example - Soetdoring Group/HR_TOGAF_Metamodel.xlsx"),
 ]
 
 
