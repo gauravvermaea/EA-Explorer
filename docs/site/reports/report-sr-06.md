@@ -10,7 +10,7 @@ roles: user, system-admin
 **On its dashboard:**
 
 - **Interface and integration catalogue: summary**: a summary table, rows by source application, columns by target application, counting the entities in each cell.
-- **Data flows between applications**: a flow diagram, from source application to target application.
+- **Data flows between applications**: a network, from source application to target application.
 - **Interface and integration catalogue**: a list, one row each, with source application, relationship type, target application, flow, source type, target type.
 
 **The columns of its lists:**

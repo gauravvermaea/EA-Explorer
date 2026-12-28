@@ -13,6 +13,9 @@ Chromium as a person would, and deletes them at the end (and any a stopped run l
   every report opens          each dashboard, as the Super Admin and as the Report Viewer: every chart's query answers
                               without an error; slower than 30 seconds a warning, not done after 60 a failure (the
                               owner's decision, 13 Nov 2026: every report is critical)
+  every chart is drawn        Superset's error boxes on the page once the charts have answered: a chart the browser
+                              could not draw fails its dashboard, named ("Sankey is a DAG, the original data has
+                              cycle!": SR-06 had passed on its answers alone; D1308)
   only their own models       the Report Viewer's charts show no model they do not have, and do show the run's model
   committed content only      an element committed in the run shows; one left uncommitted never does
   refused                     the IT Admin sees no report dashboard
@@ -35,6 +38,7 @@ from __future__ import annotations
 import contextlib
 import json
 import os
+import re
 import secrets
 import time
 import urllib.error
@@ -73,6 +77,7 @@ WARN_MS, FAIL_MS = 30000, 120000
 # 2026: "Page.goto: Timeout 120000ms exceeded" on a busy laptop ended the suite; D912)
 NAV_MS = 300000
 QUIET_MS = 2500                          # no chart query for this long: the dashboard has finished loading
+DRAWN_WAIT_MS = 1500                     # after the charts' answers, for the browser to draw the last (D1308)
 # a fresh page every so many dashboards, in the same signed-in context: one page that opened thirty dashboards grew the
 # test runner's browser to 6.7 GB on a laptop already paging, and the next one never loaded (run 17, D936)
 PAGE_EVERY = 10
@@ -180,8 +185,27 @@ def password() -> str:
 
 
 # ---------------------------------------------------------------- what Superset answered
+# Chromium let go of an answer's body before the test read it (owner, 27 Dec 2026, 19:27: GR-02 failed with five times
+# "HTTP 0: ... Protocol error (Network.getResponseBody): No resource with given identifier found"; D1310): not the
+# report's fault. Its status is kept; the dashboard is opened once more; still gone with HTTP 200, it is counted and said.
+BODY_GONE = "(the answer was not kept by the browser)"
+
+
+def body_gone(said: str) -> bool:
+    """Whether reading an answer failed only because the browser no longer had its body."""
+    s = (said or "").lower()
+    return "no resource with given identifier" in s or "no data found for resource" in s
+
+
+def unread(answers: list) -> int:
+    """How many answers the browser did not keep."""
+    return sum(1 for _st, body in answers if body == BODY_GONE)
+
+
 def chart_answer(status: int, body: str) -> tuple[bool, str, list[dict]]:
     """One /api/v1/chart/data response: (ok, why not, its rows)."""
+    if body == BODY_GONE:            # answered, but the browser let go of it before it was read (D1310)
+        return (True, "", []) if status == 200 else (False, f"HTTP {status}, its answer not kept by the browser", [])
     if status != 200:
         return False, f"HTTP {status}: {body[:200]}", []
     try:
@@ -223,6 +247,36 @@ def verdict(ms: int, errors: list[str], charts: int) -> tuple[str, str]:
     if ms >= WARN_MS:
         return "warning", f"{charts} charts in {ms / 1000:.0f} seconds (slower than {WARN_MS // 1000})"
     return "passed", f"{charts} charts in {ms / 1000:.1f} seconds"
+
+
+# what the browser could not draw (owner, 27 Dec 2026, 19:15: SR-06's "Data error ... Sankey is a DAG, the original data has
+# cycle!" passed, as only Superset's answers were read; D1308): Superset's error boxes on the dashboard's page, each with
+# the title of the chart it is in
+DRAWN_JS = """() => Array.from(document.querySelectorAll('[role="alert"], .ant-alert-error, .alert-danger'))
+  .filter(e => e.offsetParent !== null)
+  .map(e => {
+    const h = e.closest('[data-test="dashboard-component-chart-holder"], .dashboard-component-chart-holder, .chart-slice, .dashboard-chart');
+    const t = h && h.querySelector('[data-test="editable-title"], .header-title, .editable-title, [data-test="slice-header"]');
+    return {chart: t ? t.innerText.trim() : "", text: (e.innerText || "").trim().slice(0, 400)};
+  })"""
+# an error box, not one of Superset's ordinary notes (no results, a filter still loading)
+DRAWN_ERROR = re.compile(r"error|cycle|exception|failed|unexpected|could not|cannot|not supported", re.I)
+DRAWN_NOT = re.compile(r"^\s*no (results|data)\b", re.I)
+
+
+def drawing_errors(found: list) -> list[str]:
+    """The charts the browser could not draw, from what DRAWN_JS found: "<chart>: <what it said>", each once."""
+    out: list[str] = []
+    for f in found or []:
+        if not isinstance(f, dict):
+            continue
+        text = " ".join(str(f.get("text") or "").split())
+        if not text or DRAWN_NOT.search(text) or not DRAWN_ERROR.search(text):
+            continue
+        said = f"{f.get('chart') or 'a chart'}: {text[:300]}"
+        if said not in out:
+            out.append(said)
+    return out
 
 
 def expected_dashboards() -> set[str]:
@@ -294,11 +348,17 @@ class Session:
         if self._mine(req):
             self.pending.discard(req)
             self.last = time.time()
+            status = 0
             try:
                 resp = req.response()
-                self.answers.append((resp.status, resp.text()) if resp else (0, "no response"))
-            except Exception as exc:  # noqa: BLE001 - kept as a failed chart
-                self.answers.append((0, str(exc)))
+                if resp is None:
+                    self.answers.append((0, "no response"))
+                    return
+                status = resp.status
+                self.answers.append((status, resp.text()))
+            except Exception as exc:  # noqa: BLE001 - kept as a failed chart, unless only its body was let go (D1310)
+                said = str(exc)
+                self.answers.append((status, BODY_GONE) if body_gone(said) else (0, said))
 
     def _failed(self, req) -> None:
         if not self._mine(req):
@@ -431,6 +491,15 @@ class Session:
         ms = int((self.last - t0) * 1000) if self.answers else int((time.time() - t0) * 1000)
         return ms, list(self.answers)
 
+    def drawn(self) -> list[str]:
+        """What the browser could not draw on the dashboard open now (D1308): read once its charts have answered, after a
+        moment for the last of them to be drawn."""
+        try:
+            self.page.wait_for_timeout(DRAWN_WAIT_MS)
+            return drawing_errors(self.page.evaluate(DRAWN_JS))
+        except Exception:  # noqa: BLE001 - a page that cannot be read is not a chart that failed
+            return []
+
     def shot(self) -> bytes | None:
         """A screenshot of the page now (None when it cannot be taken)."""
         try:
@@ -524,9 +593,9 @@ def run(base: str, tokens: dict[str, str], ids: dict[str, str], record: Record, 
             with playwright() as pw:
                 def launch(p):
                     return p.chromium.launch(args=[f"--host-resolver-rules=MAP {host} {proxy}, MAP *.{host} {proxy}",
-                                                   "--disable-dev-shm-usage"])
+                                                   "--disable-dev-shm-usage", *heap_args()])
                 browser = launch(pw)
-                opened, every = 0, restart_every()
+                opened, every, limit = 0, restart_every(), restart_mb()
                 sessions: dict[str, Session] = {}
                 for who in PEOPLE:
                     t1 = time.time()
@@ -565,23 +634,41 @@ def run(base: str, tokens: dict[str, str], ids: dict[str, str], record: Record, 
                     for d in ours:
                         if not (who == "report-viewer" and every_one) and not wanted(f"{d.get('dashboard_title') or d.get('slug')} as {who}"):
                             continue
-                        if every and opened and opened % every == 0:
+                        if restart_due(opened, every, browser_memory.used_mb(), limit):    # every 5, or above 1.5 GB (D1309)
                             browser = restart_chromium(pw, browser, sessions, launch, log)
                         opened += 1
-                        ms, answers = s.open(d)
-                        if any(_superset_hiccup(st, body) for st, body in answers):
-                            ms, answers = s.open(d)   # once more: Superset's own error, gone on a second ask (D1289)
+                        title = d.get("dashboard_title") or d.get("slug")
+                        log(f"reports: opening {title} as {who}")   # the step names it, should it stall (D1314)
+                        try:
+                            ms, answers = s.open(d)
+                            if any(_superset_hiccup(st, body) for st, body in answers) or unread(answers):
+                                ms, answers = s.open(d)   # once more: Superset's own error, gone on a second ask (D1289),
+                                                          # or answers the browser did not keep (D1310)
+                        except Exception as exc:  # noqa: BLE001 - only a browser that went away; anything else goes on up
+                            if not browser_gone(str(exc)):
+                                raise
+                            # the browser stopped answering on this dashboard and was closed (the stall watch, D942): this
+                            # one fails, named; Chromium starts again and the next dashboard opens (D1314)
+                            rec(f"{title} as {who}", "failed",
+                                f"the browser stopped answering while this dashboard opened and was closed: {str(exc).splitlines()[0][:200]}")
+                            browser = restart_chromium(pw, browser, sessions, launch, log)
+                            continue
                         errors, rows = [], []
                         for status, body in answers:
                             ok, why, got = chart_answer(status, body)
                             if not ok:
                                 errors.append(why)
                             rows += got
+                        # what the browser could not draw, though Superset answered (D1308)
+                        errors += s.drawn() if hasattr(s, "drawn") else []
                         if who == "report-viewer":
                             seen_models |= models_in(rows)
                             found |= names_in(rows)
                         s.answers = []                # the charts' answers given back: each was read above
                         outcome, detail = verdict(ms, errors, len(answers))
+                        lost = unread(answers)
+                        if lost and not errors:
+                            detail += f"; {lost} answer(s) not kept by the browser to read (HTTP 200: answered)"
                         waited = getattr(s, "waited_ms", 0)
                         if waited:
                             detail = (detail + "; " if detail else "") + \
@@ -626,7 +713,36 @@ def run(base: str, tokens: dict[str, str], ids: dict[str, str], record: Record, 
 # restarting chromium, if you are not please do it every 10 reports"; D1291): the full test of 27 Dec held the runner at
 # 5.5 GB for 45 minutes of dashboards with only a page or a context made afresh. Every person stays signed in (their
 # cookies carried over). EAX_TEST_REPORTS_RESTART_EVERY changes it (0: never).
-RESTART_EVERY = 10
+# Every 5 and by memory (owner, 27 Dec 2026, 19:22: "reports take a lot of memory ensure that browser is restarted";
+# D1309): the full test of 27 Dec held the runner at up to 2.8 GB with Chromium started again every 10 dashboards
+# (2,414 MB before one restart, 823 MB after). Now every RESTART_EVERY dashboards, and before any dashboard once the
+# runner holds more than RESTART_MB (EAX_TEST_REPORTS_RESTART_MB; 0: never by memory).
+RESTART_EVERY = 5
+RESTART_MB = 1500
+
+
+# a page's JavaScript held to this much memory (owner, 27 Dec 2026, 21:16: "yes please look into it", the reports suite
+# stalled with the runner at 5.46 GB: one dashboard's page grew without end, and the check between dashboards could not
+# stop it; D1314): such a page now runs out of its own memory and crashes, which fails that dashboard only and the next
+# opens in a new page (Session.open). EAX_TEST_REPORTS_JS_HEAP_MB changes it (0: no limit).
+JS_HEAP_MB = 1536
+
+
+def heap_args() -> list[str]:
+    """Chromium's switch holding each page's JavaScript memory (EAX_TEST_REPORTS_JS_HEAP_MB; 0: none)."""
+    try:
+        mb = max(0, int(os.environ.get("EAX_TEST_REPORTS_JS_HEAP_MB") or JS_HEAP_MB))
+    except ValueError:
+        mb = JS_HEAP_MB
+    return [f"--js-flags=--max-old-space-size={mb}"] if mb else []
+
+
+def browser_gone(said: str) -> bool:
+    """Whether a call failed because the browser, its context or the page was closed under it (the stall watch closes
+    the run's browsers, D942) or crashed."""
+    s = (said or "").lower()
+    return ("has been closed" in s or "target closed" in s or "browser closed" in s or "connection closed" in s
+            or "crash" in s)
 
 
 def restart_every() -> int:
@@ -635,6 +751,25 @@ def restart_every() -> int:
         return max(0, int(os.environ.get("EAX_TEST_REPORTS_RESTART_EVERY") or RESTART_EVERY))
     except ValueError:
         return RESTART_EVERY
+
+
+def restart_mb() -> int:
+    """The runner's memory above which Chromium is started again before the next dashboard (EAX_TEST_REPORTS_RESTART_MB;
+    0: never by memory)."""
+    try:
+        return max(0, int(os.environ.get("EAX_TEST_REPORTS_RESTART_MB") or RESTART_MB))
+    except ValueError:
+        return RESTART_MB
+
+
+def restart_due(opened: int, every: int, used_mb: float | None, limit_mb: int) -> bool:
+    """Whether Chromium is started again before the next dashboard: never before the first; after every `every`
+    dashboards; or when the runner holds more than the limit (its memory not known: by count only)."""
+    if not opened:
+        return False
+    if every and opened % every == 0:
+        return True
+    return bool(limit_mb) and used_mb is not None and used_mb > limit_mb
 
 
 def restart_chromium(pw, browser, sessions: dict, launch, log: Callable[[str], None]):
@@ -760,21 +895,48 @@ def import_log(base: str, token: str, rec, send) -> None:
     rec("the import at start-up says what it did", "passed" if none_failed else "failed", last[:200])
 
 
+def loop_flows(committed: str) -> tuple[list[str], list[tuple[int, int, str]]]:
+    """Two applications with a flow each way and one to itself (D1308): real interfaces go both ways, and a chart that can
+    only draw one-way flows (a Sankey) fails on them. The names begin as the committed element's, so the Report Viewer's
+    checks find them as the run's own. (applications, flows as (source index, target index, what flows))."""
+    a, b = f"{committed} loop A", f"{committed} loop B"
+    return [a, b], [(0, 1, "orders"), (1, 0, "confirmations"), (0, 0, "retries")]
+
+
+def _json(body) -> dict:
+    try:
+        got = json.loads(body)
+    except (TypeError, ValueError):
+        return {}
+    return got if isinstance(got, dict) else {}
+
+
 def _content(base: str, tokens: dict[str, str], model: str, committed: str, uncommitted: str, send, log) -> None:
-    """An element committed by the Super Admin, and one the Model Admin leaves uncommitted."""
+    """An element committed by the Super Admin, and one the Model Admin leaves uncommitted; two applications with flows
+    both ways and to itself, committed (D1308)."""
     admin, owner = tokens.get("super-admin", ""), tokens.get("model-admin", "")
     path = f"/api/v1/models/{model}/content/entities"
     try:
         _st, made = send(base, "post", path, admin, json.dumps({"entity_type": "ApplicationComponent", "name": committed}).encode())
-        try:
-            got = json.loads(made)
-        except (TypeError, ValueError):
-            got = None
-        change = got.get("change") if isinstance(got, dict) else None
-        # this change alone: the run's account has others pending (the browser journeys'), and one that clashes held the
-        # whole commit back, so the element was never committed (D1223, the full test of 17 Dec 2026)
+        got = _json(made)
+        changes = [got["change"]] if got.get("change") else []
+        apps, flows = loop_flows(committed)
+        ids = []
+        for name in apps:
+            _st, made = send(base, "post", path, admin, json.dumps({"entity_type": "ApplicationComponent", "name": name}).encode())
+            got = _json(made)
+            ids.append(str(got.get("id") or got.get("guid") or ""))
+            changes += [got["change"]] if got.get("change") else []
+        if all(ids):
+            for src, tgt, what in flows:
+                _st, made = send(base, "post", f"/api/v1/models/{model}/content/relationships", admin, json.dumps(
+                    {"relationship_type": "Flow", "source": ids[src], "target": ids[tgt], "name": what}).encode())
+                got = _json(made)
+                changes += [got["change"]] if got.get("change") else []
+        # these changes alone: the run's account has others pending (the browser journeys'), and one that clashes held
+        # the whole commit back, so the element was never committed (D1223, the full test of 17 Dec 2026)
         send(base, "post", f"/api/v1/models/{model}/changes/commit", admin,
-             json.dumps({"message": "self-test reports: committed content", **({"changes": [change]} if change else {})}).encode())
+             json.dumps({"message": "self-test reports: committed content", **({"changes": changes} if changes else {})}).encode())
         if owner:
             send(base, "post", path, owner, json.dumps({"entity_type": "ApplicationComponent", "name": uncommitted}).encode())
     except Exception as exc:  # noqa: BLE001 - the checks then say what is missing

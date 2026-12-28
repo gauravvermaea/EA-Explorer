@@ -797,8 +797,11 @@ AVERAGES["score"] = "Quality score"
 
 # richer pictures on the standard reports (owner, 4 Nov 2026: more impressive reports)
 EXTRA = {
-    "SR-06": lambda: [sankey_chart("SR-06/sankey", "Data flows between applications", "sr06_interfaces", "source_application",
-                                   "target_application")],
+    # a network, not a Sankey: interfaces go both ways and a Sankey cannot draw a loop ("Data error ... Sankey is a DAG,
+    # the original data has cycle!", owner, 27 Dec 2026, 19:15; D1308). The same key, so the chart already in Reports is
+    # changed in place rather than a second one left behind.
+    "SR-06": lambda: [graph_chart("SR-06/sankey", "Data flows between applications", "sr06_interfaces", "source_application",
+                                  "target_application", "source_type", "target_type")],
     "SR-15": lambda: [graph_chart("SR-15/network", "Application network", "sr_matrix", "a_name", "b_name", "a_type", "b_type",
                                   filters=[_filter("a_role", "application"), _filter("b_role", "application"),
                                            _filter("direction", "outgoing")])],
