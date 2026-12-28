@@ -637,6 +637,11 @@ def assess(rows: list[dict], host_levels: dict | None = None, seen_restarts: dic
         name = r.get("key") or r.get("service") or "?"
         if r.get("service") in SELF_TEST and r.get("state") in ("exited", "dead", "created"):
             continue
+        # an optional part switched off in the config file (virus scanning, D191, D1236): stopped by someone's choice, and
+        # its last health check is old news; never an alert or the red banner (owner, 27 Dec 2026, 19:29: "clam av shows
+        # red banner, when its off. I had asked to fix this"; D1292 covered the file screens only; D1311)
+        if r.get("switched_off"):
+            continue
         if r.get("service") in ONE_SHOT or str(r.get("service", "")).endswith("-init"):
             if r.get("state") == "exited" and int(r.get("exit_code") or 0) != 0:
                 out.append({"key": f"{name}:stopped", "service": name, "kind": "stopped",
@@ -660,6 +665,16 @@ def assess(rows: list[dict], host_levels: dict | None = None, seen_restarts: dic
             out.append({"key": f"host:{k}", "service": "host", "kind": f"host-{k}",
                         "detail": f"{k} above the alert level for {_int('EAX_ALERT_HOST_MINUTES', 10)} minutes"})
     return out
+
+
+def drop_switched_off(open_: dict, rows: list[dict]) -> list[str]:
+    """Alerts still open for a container now switched off in the config file, taken away without a "working again"
+    message: it was stopped by someone's choice (D1311). open_ is changed in place; the keys taken away."""
+    off = {r.get("key") or r.get("service") for r in rows if r.get("switched_off")}
+    gone = [k for k, o in open_.items() if o.get("service") in off]
+    for k in gone:
+        open_.pop(k)
+    return gone
 
 
 def step(problems: list[dict], open_: dict, now: float, repeat_minutes: int) -> list[dict]:
@@ -786,6 +801,7 @@ def watch_once(now: float | None = None) -> list[dict]:
         except Exception:  # noqa: BLE001 - the host's numbers are a nicety; containers are still watched
             levels = {}
         problems = assess(rows, levels, s["seen_restarts"])
+        drop_switched_off(s["open"], rows)                        # gone quietly, not "working again" (D1311)
         for svc in list(s["tests"]):                              # the self-test's pretend stop: one look, then gone
             problems.append({"key": f"{svc}:test", "service": svc, "kind": "stopped", "detail": "a test alert (self-test)"})
             s["tests"].pop(svc)
