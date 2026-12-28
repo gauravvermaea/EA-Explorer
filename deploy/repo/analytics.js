@@ -1,8 +1,8 @@
 /* Google Analytics on EA Explorer's public websites, only after the visitor agrees (owner, 28 Dec 2026, 21:46: "can we
    add google analytics to all three sites?"; a consent banner chosen; D1344). The same file on the marketing site, the
    documentation site and the deploy page, each site with its own measurement ID (owner, 21:46: G-ZEM69LY9F3 for the
-   marketing website; 21:50: G-DDR9HP8KTK for the documentation website), found by the site's address. A site with no ID
-   here (the deploy page, until it is given one) loads nothing and asks nothing.
+   marketing website; 21:50: G-DDR9HP8KTK for the documentation website; 21:55: G-D50VV8X7JV for the deploy website),
+   found by the site's address. A page on no site listed here loads nothing and asks nothing.
 
    - Nothing is loaded and no cookie is set until Accept is pressed; Decline is remembered and nothing is ever loaded.
    - The choice is kept in this browser (localStorage "eax-analytics": "yes" or "no"); "Cookie settings" in the footer
@@ -14,6 +14,7 @@
   "use strict";
   var SITES = [                                      // [the site's address starts with, its measurement ID]
     ["/EA-Explorer-Web/", "G-ZEM69LY9F3"],            // the marketing website
+    ["/EA-Explorer-Deploy/", "G-D50VV8X7JV"],         // the deploy website
     ["/EA-Explorer/", "G-DDR9HP8KTK"]                 // the documentation website
   ];
   var KEY = "eax-analytics";

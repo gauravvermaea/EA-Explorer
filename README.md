@@ -55,8 +55,7 @@ the TOGAF ADM to change it, and your own AI to work on it with you.
 - **Running it**: one `eax` command, health and alerts, tagged backups and restores, DR sites and site pairing,
   upgrades one release at a time, single sign-on through Keycloak.
 
-Everything, area by area: [docs/capabilities.md](docs/capabilities.md), and the
-[Features page](https://gauravvermaea.github.io/EA-Explorer/) on the website.
+Everything, area by area: [docs/capabilities.md](docs/capabilities.md), and the [Features page](https://gauravvermaea.github.io/EA-Explorer/) on the website.
 
 ## Get it running
 

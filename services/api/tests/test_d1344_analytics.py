@@ -1,6 +1,6 @@
 """D1344: Google Analytics on the public websites, only after the visitor agrees (owner, 28 Dec 2026, 21:46: "can we add
 google analytics to all three sites?"; a consent banner chosen; G-ZEM69LY9F3 for the marketing website, 21:50:
-G-DDR9HP8KTK for the documentation website).
+G-DDR9HP8KTK for the documentation website; 21:55: G-D50VV8X7JV for the deploy website).
 
 What can be abused: a visitor tracked without agreeing (nothing is loaded and no cookie set before Accept; Decline is
 kept); tracking inside EA Explorer or on an intranet, where the same documentation is served (the file does nothing
@@ -34,6 +34,8 @@ def test_one_file_for_the_documentation_and_the_deploy_page():
 def test_each_site_has_its_own_measurement_id_and_only_on_github_io():
     js = JS.read_text(encoding="utf-8")
     assert '["/EA-Explorer-Web/", "G-ZEM69LY9F3"]' in js and '["/EA-Explorer/", "G-DDR9HP8KTK"]' in js
+    assert '["/EA-Explorer-Deploy/", "G-D50VV8X7JV"]' in js
+    assert js.index("/EA-Explorer-Deploy/") < js.index('["/EA-Explorer/"')
     assert js.index("/EA-Explorer-Web/") < js.index('["/EA-Explorer/"')          # the longer address is matched first
     assert r"github\.io$/.test(host)) return;" in js and "if (!ID) return;" in js
 

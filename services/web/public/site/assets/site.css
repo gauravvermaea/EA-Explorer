@@ -83,6 +83,11 @@ blockquote p { margin: 4px 0; }
 .test-runs td:nth-child(n+4), .test-runs th:nth-child(n+4) { text-align: right; }
 /* the runs a row in turn shaded, to read across (D1325) */
 .test-runs tbody tr:nth-child(even) td { background: var(--zebra); }
+/* the test reports: a wider page so the table needs no wrapped dates (owner, 28 Dec 2026, 19:54) */
+.page:has(.test-runs) { max-width: 1320px; }
+.test-runs th, .test-runs td { padding: 7px 9px; }
+.test-runs td:nth-child(-n+3) { white-space: nowrap; }
+.test-runs td:nth-child(n+4) { white-space: nowrap; }
 .run-ok { color: #1d7a3a; font-weight: 600; }
 .run-short { color: #9a5b00; font-weight: 600; }
 .criteria { margin: 10px 0 14px; padding: 10px 14px; border: 2px solid var(--accent); border-radius: 8px; background: var(--card); }
