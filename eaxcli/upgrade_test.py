@@ -90,7 +90,9 @@ CODE = "code"                    # the path's last stop when it is this code (D1
 ALSO_FROM: tuple[str, ...] = ()  # none since D1296 (was ("19",): 19.0.0 straight to the latest); also_from() kept
 # the first release whose eax update runs the updater on a Windows computer itself (D1197): an installation of an older
 # release on Windows is updated with this code's updater (eaxcli/hostupdate.py --bootstrap), as its release notes say
-HOST_UPDATE_FROM = "19.5.0"
+# 19.6.1 since D1321: 19.5.0's and 19.6.0's eax upgrade went through eaxpy, which never ran the update the helper
+# prepared (the full test of 27 Dec 2026: "ok in 0 minutes", still 19.5.0); the release after 19.6.0 is the first that does
+HOST_UPDATE_FROM = "19.6.1"
 
 
 def upgrade_folder(root: Path = ROOT) -> Path:
@@ -191,16 +193,24 @@ def code_on_github(t: Test) -> None:
 
 
 def build_args() -> list[str]:
-    """docker compose build for this installation, as eax runs compose (its config file and compose files); the test
-    runner too, which the smoke test on this code needs (D1197)."""
-    from .core import compose_args
-    return compose_args(["--profile", "test", "build"])
+    """This code's images built as the published workflow builds them (deploy/release/docker-bake.hcl, the test runner
+    among them), not with docker compose build (D1319): a site's files (tools/deploy_repo.py) leave out the mounts of
+    what a published image holds (the documentation, the help, the release notes, the templates, the packs), so the
+    images a compose build makes, which read those from the repository, had none: the lifecycle test's smoke test on
+    this code found GET /documentation and /admin/tests answering 500 (the full test of 27 Dec 2026). A compose build
+    also put those images over the release test's under the same names."""
+    from .release_test import bake_command
+    return bake_command()
 
 
 def code_images(t: Test) -> bool:
-    """This code's images built here once, named <image>:<its version> as Publish images would name them (D1195)."""
-    code, out = t.sh("this code's images built", build_args(), cwd=ROOT,
-                     env={**os.environ, "EAX_VERSION": version()}, seconds=3 * 3600)
+    """This code's images built here once, named <image>:<its version> as Publish images would name them (D1195), as
+    the published workflow builds them, for this machine's processor (D1319)."""
+    from .release_test import bake_env
+    code, arch = t.sh("this machine's processor", ["docker", "version", "--format", "{{.Server.Arch}}"])
+    arch = arch.strip().splitlines()[-1] if code == 0 and arch.strip() else "amd64"
+    code, out = t.sh("this code's images built", build_args(), cwd=ROOT, env=bake_env(version(), arch),
+                     seconds=3 * 3600)
     return bool(t.rec(f"this code's images built ({version()})", code == 0, _last(out)))
 
 
@@ -377,13 +387,16 @@ def features_there(folder: Path, state_file: Path, frm: str, env: dict, run=None
     return {"error": f"no answer (exit {r.returncode}): an API older than the features command?"}
 
 
-def check_features(t: Test, got: dict, frm: str, to: str, head: str) -> None:
-    """Step 5's last checks recorded: the migration, then what the releases after frm brought."""
+def check_features(t: Test, got: dict, frm: str, to: str, head: str, this_code: bool = False) -> None:
+    """Step 5's last checks recorded: the migration, then what the releases after frm brought. Strict only when the
+    candidate is this code: a published release cannot hold migrations written after it (the full test of 27 Dec 2026
+    failed the published 19.6.0 for not being at 0160, written that day; D1321)."""
     mig = got.get("migration") or ""
     if head and mig:
         same = mig == head
-        t.rec(f"5 the database at the newest migration ({head})", True if same else ("warn" if R.base(to) != R.base(version()) else False),
-              f"it is at {mig}" + ("" if same else (" (the candidate is not this code: a warning)" if R.base(to) != R.base(version()) else "")))
+        t.rec(f"5 the database at the newest migration ({head})", True if same else (False if this_code else "warn"),
+              f"it is at {mig}" + ("" if same or this_code else " (the candidate is a published release, not this code: "
+                                   "a warning)"))
     else:
         t.rec("5 the database at the newest migration", False, got.get("error") or "no migration read")
     checked = got.get("checked") or []
@@ -482,7 +495,7 @@ def content(t: Test, env: dict, label: str = "3") -> bool:
     return True
 
 
-def checked(t: Test, label: str, frm: str, expect: str, env: dict, features: bool) -> None:
+def checked(t: Test, label: str, frm: str, expect: str, env: dict, features: bool, this_code: bool = False) -> None:
     """After an upgrade: the version there, the content read back, the counts compared with before (a difference is a
     warning), and (features) the database's migration and what the releases after frm brought (D1109)."""
     f = t.folder
@@ -495,7 +508,7 @@ def checked(t: Test, label: str, frm: str, expect: str, env: dict, features: boo
     code, out = t.sh("compared", [*eax, "drill", "compare", str(before), str(after)], cwd=f, env=env, seconds=600)
     t.rec(f"{label}: the counts compared with before (a difference is a warning)", True if code == 0 else None, _last(out))
     if features:
-        check_features(t, features_there(f, state, frm, env), frm, expect, newest_migration())
+        check_features(t, features_there(f, state, frm, env), frm, expect, newest_migration(), this_code)
 
 
 def step_up(t: Test, cur: str, nxt: str, env: dict) -> tuple[int, str]:
@@ -624,7 +637,7 @@ def straight(t: Test, frm: str, to: str, path: list[str]) -> None:
                 if not went_up(t, f"{tag}: on the way, {cur} -> {nxt}", code, out, nxt):
                     return
                 cur = installed_there(f) or nxt
-            checked(t, f"{tag}: at {code_label()}", frm, version(), env, True)
+            checked(t, f"{tag}: at {code_label()}", frm, version(), env, True, this_code=True)
             return
         if not needs_bootstrap(frm) and knows_latest(t, env):
             say(f"  ---- {frm} ===> {path[-1]} with eax upgrade latest (it goes {' => '.join([frm, *path])} by itself) ----",
@@ -660,7 +673,7 @@ def one_at_a_time(t: Test, frm: str, to: str, path: list[str]) -> None:
             if nxt == CODE:                               # before a release is published (D1195)
                 if not to_code(t, tag, cur, env):
                     return
-                checked(t, f"{tag}: at {code_label()}", frm, version(), env, True)
+                checked(t, f"{tag}: at {code_label()}", frm, version(), env, True, this_code=True)
                 return
             code, out = step_up(t, cur, nxt, env)
             if not went_up(t, f"{tag}: {cur} -> {nxt}, the smoke test after", code, out, nxt):

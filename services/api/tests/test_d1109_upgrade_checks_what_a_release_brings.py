@@ -52,8 +52,11 @@ def test_the_checks_are_recorded(tmp_path, monkeypatch):
     assert "operating models in a project" in t.results[1]["name"]
     t = _t(tmp_path)
     UT.check_features(t, {"migration": "0135_release_16_5_0", "checked": ["17.0.0: x"], "error": "an operating model made: 500"},
-                      "16.5.0", "17.0.0-rc.1", "0136_r17_operating_models")
+                      "16.5.0", "17.0.0-rc.1", "0136_r17_operating_models", this_code=True)
     assert [r["ok"] for r in t.results] == [False, False]                  # the candidate is this code: it must be there
+    t = _t(tmp_path)                                                       # a published candidate of this version (D1321)
+    UT.check_features(t, {"migration": "0151_release_19_5_0", "checked": []}, "19.5.0", "17.0.0", "0160_x")
+    assert t.results[0]["ok"] == "warn" and "published release" in t.results[0]["detail"]
     t = _t(tmp_path)
     UT.check_features(t, {"migration": "0140_x", "checked": []}, "17.0.0", "17.5.0", "0141_y")
     assert [r["ok"] for r in t.results] == ["warn", None]                  # another candidate; nothing new to check

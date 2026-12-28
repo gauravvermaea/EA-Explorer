@@ -51,7 +51,11 @@ def root() -> Path:
         return Path(env)
     if Path("/data/docs").is_dir():
         return Path("/data/docs")
-    return Path(__file__).resolve().parents[3]                   # services/api/eax -> the repository
+    here = Path(__file__).resolve().parents
+    # services/api/eax -> the repository; in an image without the repository (/app/eax) there is no such folder, and
+    # the list of documents is empty rather than every call answering 500 (IndexError: the full test of 27 Dec 2026,
+    # the lifecycle test's smoke test on this code; D1319)
+    return here[3] if len(here) > 3 else Path("/data/docs")
 
 
 # The list of documents and the Documentation page's list kept a few minutes (D1230): the full test of 18 Dec 2026 found

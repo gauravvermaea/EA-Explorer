@@ -240,7 +240,8 @@ def test_the_upgrade_test_also_goes_from_the_first_19():
 
 def test_on_windows_the_older_releases_are_updated_with_this_codes_updater():
     assert UT.needs_bootstrap("19.0.1", windows=True) and UT.needs_bootstrap("18.0.1", windows=True)
-    assert not UT.needs_bootstrap("19.5.0", windows=True) and not UT.needs_bootstrap("19.0.1", windows=False)
+    assert UT.needs_bootstrap("19.5.0", windows=True) and UT.needs_bootstrap("19.6.0", windows=True)    # D1321
+    assert not UT.needs_bootstrap("19.6.1", windows=True) and not UT.needs_bootstrap("19.0.1", windows=False)
 
 
 def test_the_upgrade_test_pulls_each_releases_runner_and_builds_this_codes(monkeypatch, tmp_path):
@@ -262,7 +263,7 @@ def test_the_upgrade_test_pulls_each_releases_runner_and_builds_this_codes(monke
     assert seen.index(next(c for c in seen if c[:2] == ["docker", "pull"])) < \
         seen.index(next(c for c in seen if "/silent" in c or "--silent" in c))  # before its smoke test
     src = _text("eaxcli/upgrade_test.py")
-    assert 'compose_args(["--profile", "test", "build"])' in src            # this code's runner built with its images
+    assert "from .release_test import bake_command" in src   # this code's runner built with its images, as published (D1319)
 
 
 def test_the_step_up_on_windows_runs_this_codes_updater_then_the_smoke_test(monkeypatch, tmp_path):
