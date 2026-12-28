@@ -29,17 +29,22 @@ def test_the_demo_is_kept_in_the_builder():
 def test_it_plays_on_the_home_features_and_tutorials_pages():
     bw = _bw()
     places = json.loads((REPO / "docs/site/video-places.json").read_text(encoding="utf-8"))["pages"]
-    assert places["index.html"][0] == bw.DEMO_VIDEO_KEY and places["features.html"][0] == bw.DEMO_VIDEO_KEY
+    # after the two-minute film and The Story, Northwind (owner, 28 Dec 2026, 18:35: "The demo was supposed to be after northwind")
+    assert places["index.html"] == ["01-introduction", "the-story", bw.DEMO_VIDEO_KEY, "the-lab"]
+    assert places["features.html"][0] == bw.DEMO_VIDEO_KEY
     assert places["tutorials/index.html"] == [bw.DEMO_VIDEO_KEY]
     for out in ("index.html", "features.html", "tutorials/index.html"):
         got = bw._video_html(bw.Page(out, "x", "", out))
         assert f'data-video="{ID}"' in got and "<iframe" not in got, out
 
 
-def test_it_is_first_in_start_here_on_the_videos_page():
+def test_it_is_after_northwind_in_start_here_on_the_videos_page():
     bw = _bw()
     start = bw._video_html(bw.Page("videos.html", "Videos", "", "videos.html"), []).split('id="overview"')[0]
-    assert start.index(f'data-video="{ID}"') < start.index('data-video="lZHBs1GXwKI"')   # before the Lab's
+    story, film = 'data-video="y3nf3lEmX08"', 'data-video="LA_mnN-Repo"'
+    assert start.index(film) < start.index(story) < start.index(f'data-video="{ID}"')
+    # three in one line (owner, 28 Dec 2026, 18:37: "Same for vidoes tab too"); the Lab's video in Overview
+    assert start.count('class="video-player"') == 3 and 'class="video-grid three"' in start and "lZHBs1GXwKI" not in start
 
 
 def test_the_github_page_links_it():

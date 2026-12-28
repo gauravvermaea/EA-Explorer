@@ -184,7 +184,8 @@ LAB_VIDEO = {"title": "Open the Lab: EA Explorer in your browser", "url": "https
 LAB_VIDEO_KEY = "the-lab"
 
 # The 30-minute demo (owner, 28 Dec 2026, 17:38: "The 30 min demo is uploaded to here - https://youtu.be/N18JiQhTgUY ...
-# Please make changes on all the websites"; D1332): first in Start here on the Videos page, first on the home page, on
+# Please make changes on all the websites"; D1332; 18:35: "The demo was supposed to be after northwind"): in Start here on the
+# Videos page and on the home page after the two-minute film and The Story (Northwind), before the Lab; on
 # the features page and the tutorials' first page (docs/site/video-places.json). Kept here like the Lab's, so a
 # videos.json made again from the owner's workbook never drops it.
 DEMO_VIDEO = {"title": "EA Explorer: the 30-minute demo", "url": "https://www.youtube.com/watch?v=N18JiQhTgUY",
@@ -1383,9 +1384,12 @@ def _videos_page(pages: list[Page]) -> str:
                   f'management system: <a href="{VIDEO_FILES}" target="_blank" rel="noopener">{VIDEO_FILES[8:]} ↗</a> '
                   f'(Code › Download ZIP; CC BY 4.0).</p>')
     secs = {sec.get("title", ""): [k for k in sec.get("videos", []) if k in named] for sec in data.get("sections") or []}
-    first = [k for k in (DEMO_VIDEO_KEY, "01-introduction", "the-story", LAB_VIDEO_KEY) if k in named]
+    # Start here: three in one line, the demo after Northwind (owner, 28 Dec 2026, 18:35 and 18:37: "3 vidoes in one line";
+    # "Same for vidoes tab too"); the Lab's video first in Overview
+    first = [k for k in ("01-introduction", "the-story", DEMO_VIDEO_KEY) if k in named]
     out = [no_youtube] + ([_grid([named[k] for k in first], "Start here", "start-here")] if first else [])
-    out.append(_grid4([named[k] for k in secs.get("Overview", [])], "Overview", "overview",
+    lab = [named[LAB_VIDEO_KEY]] if LAB_VIDEO_KEY in named else []
+    out.append(_grid4(lab + [named[k] for k in secs.get("Overview", [])], "Overview", "overview",
                       "EA Explorer in a few minutes: what it is and what it does."))
     out.append(_grid4([named[k] for k in secs.get("EA Explorer at work", []) if k not in first], "EA Explorer at work",
                       "ea-explorer-at-work", "Short stories of people at work in EA Explorer, one for each role."))
