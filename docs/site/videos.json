@@ -86,6 +86,15 @@
   "export-a-drawn-view": "https://www.youtube.com/watch?v=iejYyrqBpQo",
   "export-settings": "https://www.youtube.com/watch?v=N4Dv4GkzpgA",
   "extend-from-another-model": "https://www.youtube.com/watch?v=7HMu-pjGciU",
+  "fill-in-a-delivery-template": "https://www.youtube.com/watch?v=qiZYbwFZB1g",
+  "fill-in-the-business-model-canvas": "https://www.youtube.com/watch?v=V5q2Zc7WxDU",
+  "find-and-merge-duplicates": "https://www.youtube.com/watch?v=JqPcuSsWYic",
+  "find-anything": "https://www.youtube.com/watch?v=hBmm3Ann7kI",
+  "find-what-an-error-code-means": "https://www.youtube.com/watch?v=uo9o9ymRit8",
+  "finish-a-project": "https://www.youtube.com/watch?v=xeVCI2ymjXo",
+  "finish-the-first-run-setup": "https://www.youtube.com/watch?v=DWynnG3nWsY",
+  "follow-a-setup-guide": "https://www.youtube.com/watch?v=RXA4bdv_j74",
+  "follow-the-adm-phases": "https://www.youtube.com/watch?v=wcJdt6ai7So",
   "try-ea-explorer-in-the-lab": "https://www.youtube.com/watch?v=lZHBs1GXwKI"
  },
  "guides": {
@@ -916,6 +925,51 @@
    "title": "How do I extend a model from another",
    "url": "https://www.youtube.com/watch?v=7HMu-pjGciU",
    "id": "7HMu-pjGciU"
+  },
+  "fill-in-a-delivery-template": {
+   "title": "How do I fill in a delivery template",
+   "url": "https://www.youtube.com/watch?v=qiZYbwFZB1g",
+   "id": "qiZYbwFZB1g"
+  },
+  "fill-in-the-business-model-canvas": {
+   "title": "How do I fill in the business model canvas",
+   "url": "https://www.youtube.com/watch?v=V5q2Zc7WxDU",
+   "id": "V5q2Zc7WxDU"
+  },
+  "find-and-merge-duplicates": {
+   "title": "How do I find and merge duplicates",
+   "url": "https://www.youtube.com/watch?v=JqPcuSsWYic",
+   "id": "JqPcuSsWYic"
+  },
+  "find-anything": {
+   "title": "How do I find anything",
+   "url": "https://www.youtube.com/watch?v=hBmm3Ann7kI",
+   "id": "hBmm3Ann7kI"
+  },
+  "find-what-an-error-code-means": {
+   "title": "How do I find what an error code means",
+   "url": "https://www.youtube.com/watch?v=uo9o9ymRit8",
+   "id": "uo9o9ymRit8"
+  },
+  "finish-a-project": {
+   "title": "How do I finish a project",
+   "url": "https://www.youtube.com/watch?v=xeVCI2ymjXo",
+   "id": "xeVCI2ymjXo"
+  },
+  "finish-the-first-run-setup": {
+   "title": "How do I finish the first-run setup",
+   "url": "https://www.youtube.com/watch?v=DWynnG3nWsY",
+   "id": "DWynnG3nWsY"
+  },
+  "follow-a-setup-guide": {
+   "title": "How do I follow a setup guide",
+   "url": "https://www.youtube.com/watch?v=RXA4bdv_j74",
+   "id": "RXA4bdv_j74"
+  },
+  "follow-the-adm-phases": {
+   "title": "How do I follow a project through the ADM phases",
+   "url": "https://www.youtube.com/watch?v=wcJdt6ai7So",
+   "id": "wcJdt6ai7So"
   },
   "try-ea-explorer-in-the-lab": {
    "title": "How do I try EA Explorer in the Lab",
