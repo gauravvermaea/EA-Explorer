@@ -27,6 +27,7 @@ import json
 import os
 import posixpath
 import re
+import subprocess
 from pathlib import Path
 
 REPO_URL = "https://github.com/gauravvermaea/EA-Explorer-Tutorials"
@@ -36,8 +37,7 @@ INDEX = "tutorials/index.html"
 WIKI = re.compile(r"\[\[([a-z0-9-]+)(?:\|([^\]]+))?\]\]")
 SLUG = re.compile(r"^[a-z]-\d{2}-[a-z0-9-]+$")
 ID = re.compile(r"^[A-Z]-\d{2}$")
-ADDED = re.compile(r"^\d{4}-\d{2}-\d{2}$")      # a tutorial's "added" date in catalogue.json (D1324)
-NEWEST = 8                                        # the newest tutorials named at the top of the Tutorials page
+ADDED = re.compile(r"^\d{4}-\d{2}-\d{2}$")      # a tutorial's "added" date in catalogue.json: used when git has none
 # the tutorials the Lab cannot run (Release 19, R19.8, D1171): the Lab is EA Explorer Lite in a codespace, one Super
 # Admin and no sign-in, with backups, updates, rotation and the self-test greyed out. A tutorial's "lab" field in
 # catalogue.json overrides this: true (it works in the Lab) or the reason it does not.
@@ -233,16 +233,38 @@ def _wiki(md: str, titles: dict[str, tuple[str, str]], misses: list[str], where:
     return WIKI.sub(one, md)
 
 
-def _li_card(href: str, title: str, line: str) -> str:
+def _li_card(href: str, title: str, line: str, when: str = "") -> str:
     return (f'<li><a href="{html.escape(href)}"><strong>{html.escape(title)}</strong>'
-            f'<span>{html.escape(line)}</span></a></li>')
+            f'<span>{html.escape(line)}</span>{_when(when)}</a></li>')
 
 
-def newest(cat: dict, ready: dict) -> list[dict]:
-    """The tutorials with an added date whose lesson is written, newest first (D1324; owner, 28 Dec 2026, 11:35:
-    "Tutorial is still at capstone? Where are the latest tutorials? ... I would like to see latest tutorials")."""
-    got = [t for t in cat.get("tutorials", []) if ADDED.match(str(t.get("added", ""))) and t["id"] in ready]
-    return sorted(got, key=lambda t: (t["added"], t["id"]), reverse=True)[:NEWEST]
+def updated(where: Path, cat: dict, run=subprocess.run) -> dict[str, str]:
+    """When each tutorial was last changed, YYYY-MM-DD (D1324; owner, 28 Dec 2026, 11:43: "can we have a date under each
+    card showing when it was last updated"): the newest commit, in the tutorials repository, of its lesson or its files.
+    Without git or a commit, the catalogue's "added" date, else none."""
+    out: dict[str, str] = {t["id"]: str(t["added"]) for t in cat.get("tutorials", []) if ADDED.match(str(t.get("added", "")))}
+    try:
+        p = run(["git", "-C", str(where), "log", "--format=@%cs", "--name-only", "--", "lessons", "files"],
+                capture_output=True, text=True, timeout=60)
+    except (OSError, subprocess.TimeoutExpired):
+        return out
+    if p.returncode != 0:
+        return out
+    by_slug = {t["slug"]: t["id"] for t in cat.get("tutorials", [])}
+    ids = {t["id"] for t in cat.get("tutorials", [])}
+    day, seen = "", {}
+    for line in p.stdout.splitlines():                  # newest first: the first date a tutorial is met is its last change
+        line = line.strip()
+        if line.startswith("@"):
+            day = line[1:]
+            continue
+        parts = line.split("/")
+        tid = (by_slug.get(parts[1][:-3]) if len(parts) == 2 and parts[0] == "lessons" and parts[1].endswith(".md")
+               else parts[1] if len(parts) >= 3 and parts[0] == "files" and parts[1] in ids else None)
+        if tid and ADDED.match(day) and tid not in seen:
+            seen[tid] = day
+    out.update(seen)
+    return out
 
 
 def _day(iso: str) -> str:
@@ -250,14 +272,8 @@ def _day(iso: str) -> str:
     return f"{int(d)} {('Jan Feb Mar Apr May Jun Jul Aug Sep Oct Nov Dec').split()[int(m) - 1]} {y}"
 
 
-def newest_html(cat: dict, ready: dict) -> str:
-    """The Tutorials page's first block: the newest tutorials, each with its date and path; none, nothing."""
-    names = {p["id"]: p["title"] for p in cat.get("paths", [])}
-    cards = "".join(_li_card(f"{t['slug']}.html", f"{t['id']}  {ready[t['id']][0].get('title', t['title'])}",
-                             f"New on {_day(t['added'])}, in {names.get(t['path'], t['path'])}. "
-                             + ready[t["id"]][0].get("summary", t.get("produces", "")))
-                    for t in newest(cat, ready))
-    return f'<h2 id="newest">Newest tutorials</h2><ul class="cards newest">{cards}</ul>' if cards else ""
+def _when(iso: str, words: str = "Last updated") -> str:
+    return f'<small class="updated">{words} {_day(iso)}</small>' if iso else ""
 
 
 def made_pages(where: Path, version: str, titles: dict[str, tuple[str, str]], roles: set[str]) -> tuple[list[dict], list[str]]:
@@ -271,6 +287,7 @@ def made_pages(where: Path, version: str, titles: dict[str, tuple[str, str]], ro
     ready = {k: v for k, v in ready.items() if v is not None}
     total, done = len(cat["tutorials"]), len(ready)
     in_lab = sum(lab_fit(t)[0] for t in cat["tutorials"])
+    dates = updated(where, cat)
     common = where / "lessons" / "_finding-your-way.md"
     start = ""
     if common.is_file():   # its title as the section's heading, then its words (D1127)
@@ -279,7 +296,9 @@ def made_pages(where: Path, version: str, titles: dict[str, tuple[str, str]], ro
     pages: list[dict] = []
     cards = "".join(_li_card(f"{p['id']}.html", f"{p['letter']}  {p['title']}",
                              f"{p['for']}. {sum(t['id'] in ready for t in by_path[p['id']])} of "
-                             f"{len(by_path[p['id']])} tutorials ready.") for p in paths)
+                             f"{len(by_path[p['id']])} tutorials ready.",
+                             max((dates.get(t["id"], "") for t in by_path[p["id"]] if t["id"] in ready), default=""))
+                    for p in paths)
     intro = (f"Learn EA Explorer by doing it, on the Protea Insurance sample data: {len(paths)} paths and {total} "
              f"tutorials, {done} of them ready. Each tutorial is a lesson to read and follow in EA Explorer, with its "
              "starting files to load from Excel and its answers to check your work against; each path has a printed "
@@ -292,7 +311,7 @@ def made_pages(where: Path, version: str, titles: dict[str, tuple[str, str]], ro
     pages.append({"out": INDEX, "title": "Tutorials", "body_md": intro, "section": INDEX,
                   "summary": "Learn EA Explorer by doing it: paths for every role, each tutorial a lesson with its files.",
                   "roles": [], "group": "", "source": "", "printable": False,
-                  "extra_html": newest_html(cat, ready) + f'<h2 id="paths">The paths</h2><ul class="cards">{cards}</ul>'})
+                  "extra_html": f'<ul class="cards">{cards}</ul>'})
     for p in paths:
         items = []
         for t in by_path[p["id"]]:
@@ -300,7 +319,8 @@ def made_pages(where: Path, version: str, titles: dict[str, tuple[str, str]], ro
             tag = "" if lab_fit(t)[0] else ' <em class="lab-tag">Not in the Lab</em>'
             if t["id"] in ready:
                 items.append(f'<li><a href="{t["slug"]}.html"><strong>{html.escape(label)}</strong>{tag}'
-                             f'<span>{html.escape(ready[t["id"]][0].get("summary", t["produces"]))}</span></a></li>')
+                             f'<span>{html.escape(ready[t["id"]][0].get("summary", t["produces"]))}</span>'
+                             f'{_when(dates.get(t["id"], ""), "Updated")}</a></li>')
             else:
                 items.append(f'<li class="planned"><strong>{html.escape(label)}</strong>{tag}'
                              f'<span>{html.escape(t["produces"])}. Being written.</span></li>')

@@ -139,6 +139,8 @@ blockquote p { margin: 4px 0; }
 .tutorial-list strong { display: block; margin-bottom: 2px; }
 .tutorial-list span { color: var(--quiet); font-size: 14px; }
 .tutorial-list li.planned { opacity: .6; }
+/* when a tutorial, or a path's newest tutorial, was last changed (D1324) */
+.cards .updated, .tutorial-list .updated { display: block; margin-top: 6px; color: var(--quiet); font-size: 13px; }
 /* the Lab (R19.8, D1171): which tutorials work in it */
 .lab-fit { margin: 18px 0 8px; padding: 10px 14px; border-radius: 8px; border: 1px solid var(--line); background: var(--card); }
 .lab-fit.ok { border-left: 4px solid var(--accent); }
