@@ -577,6 +577,8 @@ class ScreenDoer(LessonScreens, PackScreens):
             self.restarts += 1
         self.chains += 1
         self.ctx = self.browser.new_context(ignore_https_errors=True, viewport={"width": 1400, "height": 900}, **video)
+        from .ui_pages import quiet
+        quiet(self.ctx)                                  # the What's new note read as seen (D1348)
         self.page = self.ctx.new_page()
         self.page.on("dialog", lambda d: d.accept())   # "Forget it" asks to be sure
         self.mid = mid

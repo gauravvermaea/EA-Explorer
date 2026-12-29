@@ -194,7 +194,7 @@ def l4_back_from_the_dr_pack(life: Life) -> None:
             t.rec(f"L4 the copy rolled back to runs {life.n}", got == life.n, f"it runs {got or 'unknown'}")
             code, out = t.sh("its content", [*there, "drill", "content-check", str(life.state)], cwd=back,
                              env=env_for(BACK), seconds=1800)
-            t.rec("L4 the content there is as it was before the upgrade", code == 0, _last(out))
+            t.rec("L4 the content there is as it was before the upgrade", *UT.read_back(code, out, life.state))
             code, out = t.sh("a sign-in there", [*there, "drill", "signin"], cwd=back, env=env_for(BACK), seconds=600)
             t.rec("L4 sign-in works there", code == 0 and not json_line(out).get("error"), _last(out))
     finally:
@@ -222,7 +222,7 @@ def l5_old_backup(life: Life) -> None:
     code, out = life.sh("a sign-in", ["drill", "signin"], seconds=600)
     t.rec("L5 sign-in works", code == 0 and not json_line(out).get("error"), _last(out))
     code, out = life.sh("the content", ["drill", "content-check", str(life.state)], seconds=1800)
-    t.rec("L5 the content made on the release before is there", code == 0, _last(out))
+    t.rec("L5 the content made on the release before is there", *UT.read_back(code, out, life.state))
     life.result("L5", start)
 
 
@@ -240,7 +240,7 @@ def l6_backup_and_restore(life: Life) -> None:
     code, out = life.sh("the backup restored", ["restore", "lifecycle-b1", "--what", "full", "--yes"], seconds=2 * 3600)
     if t.rec("L6 eax restore lifecycle-b1 --what full --yes", code == 0, _last(out)):
         code, out = life.sh("the content before it", ["drill", "content-check", str(life.state)], seconds=1800)
-        t.rec("L6 the content from before the backup is back", code == 0, _last(out))
+        t.rec("L6 the content from before the backup is back", *UT.read_back(code, out, life.state))
         if made:
             code, out = life.sh("the content after it", ["drill", "content-check", str(life.more)], seconds=1800)
             t.rec("L6 the content made after the backup is gone", code != 0, "still there" if code == 0 else "gone")
@@ -287,7 +287,7 @@ def l9_impossible_update(life: Life) -> None:
     stuck = any(w in out for w in (": running (", ": failed (", ": rolling-back ("))
     t.rec("L9 no update is left failed or running", code == 0 and not stuck, _last(out))
     code, out = life.sh("the content", ["drill", "content-check", str(life.state)], seconds=1800)
-    t.rec("L9 the content the same after it", code == 0, _last(out))
+    t.rec("L9 the content the same after it", *UT.read_back(code, out, life.state))
     life.result("L9", start)
 
 

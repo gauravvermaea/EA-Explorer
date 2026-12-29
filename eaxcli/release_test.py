@@ -154,6 +154,8 @@ class Test:
         say(f"  $ {' '.join(cmd)}", "cyan")
         t0 = self.clock()
         code, out = self.run_(cmd, cwd, env, seconds)
+        if code == 0 and said_error(out):           # an older eax that exits 0 whatever it said (D1349)
+            code = 1
         self.timed_out = code == -1
         self.commands.append({"what": what, "command": " ".join(cmd), "exit": code, "seconds": round(self.clock() - t0, 1),
                               "tail": "\n".join(out.strip().splitlines()[-12:])})
@@ -183,6 +185,21 @@ def mark(ok) -> str:
 def word(ok) -> str:
     """The word for a result in a report's table: pass, warn, skip or FAIL (pure)."""
     return "pass" if ok is True else "warn" if ok == WARN else "skip" if ok is None else "FAIL"
+
+
+def said_error(out: str) -> bool:
+    """Whether a command's last JSON line says it failed ({"error": ...}) (pure, D1349). eax before D1349 exited 0 after
+    eax drill content-check found a difference, and the releases already published keep that; the DR scripts already
+    read the answer the same way (dr-common: "a step's own answer saying it failed counts too")."""
+    for ln in reversed((out or "").splitlines()):
+        t = ln.strip()
+        if t.startswith("{") and t.endswith("}"):
+            try:
+                got = json.loads(t)
+            except ValueError:
+                continue
+            return isinstance(got, dict) and bool(got.get("error"))
+    return False
 
 
 def _last(out: str) -> str:

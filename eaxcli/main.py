@@ -718,8 +718,8 @@ def need_backups() -> None:
         raise Failure(f"Backups are switched off: {EAX} service backups on")
 
 
-def dispatch(command: str, rest: list[str], wait_all: bool) -> None:
-    """Runs one eax command."""
+def dispatch(command: str, rest: list[str], wait_all: bool) -> int | None:
+    """Runs one eax command; its exit code when it gives one (None: 0, unless it raised a Failure)."""
     ops = ["ops", "python3", "/app/ops.py"]
     api = ["api", "python", "-m", "eax.backups_cli"]
     from . import commands as cmds
@@ -1308,9 +1308,9 @@ def main(argv: list[str]) -> int:
     if Path(ROOT / "eaexplorer.env").exists() and not ENV_FILE.exists():
         say(f"Found eaexplorer.env in the main folder: it is no longer used. The config now lives in {ENV_REL}.", "yellow")
         say(f"Delete the old file and run {EAX} init laptop (or copy your changes into {ENV_REL}).", "yellow")
-    failed = False
+    failed, code = False, None
     try:
-        dispatch(command, rest, wait_all)
+        code = dispatch(command, rest, wait_all)
     except Failure as exc:
         failed = True
         say(f"ERROR: {exc}", "red")
@@ -1321,6 +1321,15 @@ def main(argv: list[str]) -> int:
         if log_path():
             print(on_screen(f"Log: {log_path()}"))                # with the time, as every line (D1239)
         stop_log()
-    return 1 if failed else 0
+    return exit_code(failed, code)
+
+
+def exit_code(failed: bool, code) -> int:
+    """eax's exit code (pure, D1349): 1 after a Failure, else the command's own (eax drill content-check, eax upgrade,
+    eax release-pack ... return 1 when they fail). Until D1349 dispatch's answer was dropped and every such command
+    exited 0 whatever it said: the lifecycle test of 29 Dec 2026 read "differs" as the same and "gone" as still there."""
+    if failed:
+        return 1
+    return code if isinstance(code, int) and not isinstance(code, bool) else 0
 
 

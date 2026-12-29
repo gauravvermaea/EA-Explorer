@@ -431,6 +431,8 @@ def main(argv: list[str]) -> int:
         browser = pw.chromium.launch(args=[f"--host-resolver-rules=MAP {host} {proxy}, MAP *.{host} {proxy}", "--disable-dev-shm-usage"])
         ctx = browser.new_context(ignore_https_errors=True, viewport={"width": opts["width"], "height": opts["height"]},
                                   color_scheme="light", locale="en-GB")
+        from .ui_pages import quiet
+        quiet(ctx)                                  # the What's new note read as seen (D1348)
         page = ctx.new_page()
         # sign in through Keycloak, as a person does: the app's Sign in button, then Keycloak's form
         page.goto(f"{base}/#/", wait_until="domcontentloaded", timeout=90000)

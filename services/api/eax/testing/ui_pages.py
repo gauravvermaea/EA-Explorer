@@ -133,6 +133,62 @@ def _controls(page) -> list[dict]:
     return got if isinstance(got, list) else []
 
 
+# The What's new note (Updates.jsx UpdateNotice) opens on every page for 14 days after an update, in every browser that
+# has not pressed Got it (it is remembered in that browser's localStorage, eax.whatsnew.<version>). The test browsers
+# are new each journey, so after an upgrade it covered every page and every click timed out (the upgrade test of 29 Dec
+# 2026, 19.5.0 -> 19.6.0: 5 journeys failed, "the open dialog: What's new in 19.6.0"; D1348). Every test browser now
+# reads it as already seen (NOTE_SEEN, added by quiet()); whats_new_note() checks the note itself, in a browser of its own.
+NOTE_KEY = "eax.whatsnew."
+NOTE_SEEN = """(() => {
+  try {
+    // on the prototype: a property set on localStorage itself would only be stored as an item
+    const get = Storage.prototype.getItem;
+    Storage.prototype.getItem = function (k) { return String(k).startsWith("eax.whatsnew.") ? "1" : get.call(this, k); };
+  } catch (e) { /* no storage: the note shows, as for a person in a private window */ }
+})();"""
+
+
+def quiet(ctx):
+    """A test browser's context with the What's new note read as seen in it (D1348); ctx returned."""
+    if hasattr(ctx, "add_init_script"):                 # a stand-in without it (the unit tests) is left as it is
+        with contextlib.suppress(Exception):  # noqa: BLE001 - not added: the note shows, the page is still tested
+            ctx.add_init_script(NOTE_SEEN)
+    return ctx
+
+
+def whats_new_note(page, base: str, ticket: str, record: Record, wait_ms: int = 15000) -> str:
+    """The What's new note in a browser of its own that has seen nothing (D1348): after an update in the last 14 days it
+    opens, Got it closes it, and it does not open again in that browser; with no update that recently it is not shown
+    (skipped, saying so)."""
+    t0 = time.time()
+    name = "page: the What's new note after an update"
+    try:
+        page.goto(f"{base}/?eaxselftest={ticket}&eaxrole=super-admin#/", wait_until="domcontentloaded", timeout=60000)
+        page.wait_for_selector("text=EA Explorer", timeout=60000)
+        note = page.locator("text=/What's new in /").first
+        try:
+            note.wait_for(state="visible", timeout=wait_ms)
+        except Exception:  # noqa: BLE001 - no note: no update in the last 14 days
+            record(name, "skipped", "not shown: no update here in the last 14 days", int((time.time() - t0) * 1000))
+            return "skipped"
+        title = (note.inner_text() or "").strip()[:80]
+        page.locator("button:has-text('Got it') >> visible=true").first.click(timeout=30000)
+        note.wait_for(state="hidden", timeout=15000)
+        page.reload(wait_until="domcontentloaded", timeout=60000)
+        page.wait_for_selector("text=EA Explorer", timeout=60000)
+        page.wait_for_timeout(3000)
+        if page.locator("text=/What's new in /").count():
+            record(name, "failed", f"{title}: Got it closed it, but it opened again in the same browser",
+                   int((time.time() - t0) * 1000))
+            return "failed"
+        record(name, "passed", f"{title}: opened once, Got it closed it, not opened again in that browser",
+               int((time.time() - t0) * 1000))
+        return "passed"
+    except Exception as exc:  # noqa: BLE001 - recorded as the check's failure
+        record(name, "failed", str(exc).splitlines()[0][:200], int((time.time() - t0) * 1000))
+        return "failed"
+
+
 def break_glass_page(page, base: str, record: Record) -> str:
     """The break-glass sign-in page in a browser of its own, signed in to nothing (R3.13): it opens and says what it is
     (the form, or that break-glass is not set up here). Nothing is typed into it."""

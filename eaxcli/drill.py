@@ -364,6 +364,9 @@ def _ops(*args: str) -> dict:
     return BR.run_in(BR.OPS, [*args, "--version", version()])
 
 
+IDLE_WAIT = 1800          # seconds eax drill content waits at most for the background before its snapshot (D1349)
+
+
 def _api(cmd: str, state: dict) -> dict:
     return BR.run_in(BR.API, [cmd], state)
 
@@ -380,10 +383,16 @@ def content(path: str) -> dict:
         return {"error": st["error"]}
     bad = [m["what"] + (f": {m['detail']}" if m.get("detail") else "") for m in st.get("made") or [] if not m.get("ok")]
     st.pop("calls", None)
+    # the background finished first (D1349): a new test project's repository copies its templates into Documents for
+    # minutes after it is made; the lifecycle test of 29 Dec 2026 took its snapshot at 47 of the 175 documents, so the
+    # content never read back the same
+    calm = _api("idle", {"wait": IDLE_WAIT})
     snap = _api("snapshot", st)
     st["snapshot"] = snap
+    st["snapshot_idle"] = bool(calm.get("idle"))     # held to every row by content-check (D1349)
     Path(path).write_text(json.dumps(st), encoding="utf-8")
-    out = {"made": len(st.get("made") or []) - len(bad), "sid": st.get("sid"), "file": path}
+    out = {"made": len(st.get("made") or []) - len(bad), "sid": st.get("sid"), "file": path,
+           "waited": calm.get("waited")}
     if snap.get("error"):
         out["error"] = f"its snapshot: {snap['error']}"
     elif bad:
@@ -391,6 +400,8 @@ def content(path: str) -> dict:
         # (it is in neither snapshot); the test's accounts, models and project not made stop start() itself (the owner,
         # 17 Nov 2026, 19:05: "have make things warning and fail and can we continue with it")
         out["warnings"] = [f"not made (not checked after the restore): {b}" for b in bad[:20]]
+    if calm.get("error"):                       # a warning: the snapshot is taken all the same, the test goes on
+        out.setdefault("warnings", []).append(f"the snapshot was taken while busy: {calm['error']}")
     return out
 
 
@@ -540,6 +551,31 @@ def diagnose(folder: str) -> dict:
     return {"folder": str(dest), "containers": len(states), "not_well": bad}
 
 
+GREW = re.compile(r"^documents: \{'rows': (\d+), 'sum': '[0-9a-f]*'\} before, \{'rows': (\d+), 'sum': '[0-9a-f]*'\} after$")
+
+
+def documents_grew(diffs: list[str]) -> tuple[int, int] | None:
+    """(before, after) when the only difference is more of the test project's documents than its snapshot held (pure,
+    D1349): a snapshot taken by a release before D1349 while the project's templates were still being copied into
+    Documents (47 of 175 in the lifecycle test of 29 Dec 2026); None for anything else."""
+    if len(diffs) != 1:
+        return None
+    m = GREW.match(diffs[0].strip())
+    if not m or int(m.group(2)) <= int(m.group(1)):
+        return None
+    return int(m.group(1)), int(m.group(2))
+
+
+def grew_warning(st: dict, diffs: list[str]) -> str:
+    """The warning in place of a failure when only the documents grew and the snapshot did not wait for the background
+    (pure, D1349); "" otherwise: a snapshot that waited (snapshot_idle) is held to every row."""
+    got = None if st.get("snapshot_idle") else documents_grew(diffs)
+    if not got:
+        return ""
+    return (f"the test project's documents: {got[0]} in the snapshot, {got[1]} now: the snapshot was taken before its "
+            "templates had all been copied into Documents (by a release before D1349); everything else reads back the same")
+
+
 def content_check(path: str) -> dict:
     """The test's content read here and compared with the snapshot taken where it was made."""
     st = _state(path)
@@ -549,7 +585,10 @@ def content_check(path: str) -> dict:
     diffs = BR._differences(st.get("snapshot") or {}, now)
     present = BR._present(now)
     out = {"kinds": len(present), "same": not diffs}
-    if diffs:
+    grew = grew_warning(st, diffs)
+    if grew:
+        out["warnings"] = [grew]
+    elif diffs:
         out["error"] = "differs: " + "; ".join(diffs[:20])
     elif not present:
         out["error"] = "none of the test's content is here"

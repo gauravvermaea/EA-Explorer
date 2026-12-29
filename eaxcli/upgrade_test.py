@@ -456,6 +456,33 @@ _NETWORK = ("tls handshake timeout", "i/o timeout", "connection reset", "connect
             "dial tcp", "context deadline exceeded", "server misbehaving")
 
 
+def read_back(code: int, out: str, state: Path | str) -> tuple[bool | str, str]:
+    """A content-check's result for the report (D1349): passed; a warning when an older release's check found only that
+    the test project's documents grew (drill.grew_warning: its snapshot was taken before the templates were all
+    copied); else failed. The check there may be a published release's, which says it in its JSON line only."""
+    from . import drill as D
+    if code == 0:
+        return True, _last(out)
+    err = ""
+    for ln in reversed((out or "").splitlines()):
+        t = ln.strip()
+        if t.startswith("{") and t.endswith("}"):
+            try:
+                err = str(json.loads(t).get("error") or "")
+            except (ValueError, AttributeError):
+                continue
+            break
+    try:
+        st = json.loads(Path(state).read_text(encoding="utf-8"))
+    except (OSError, ValueError):
+        st = {}
+    diffs = err[len("differs: "):].split("; ") if err.startswith("differs: ") else []
+    grew = D.grew_warning(st, diffs) if diffs else ""
+    if grew:
+        return WARN, grew
+    return False, _last(out)
+
+
 def network_hiccup(said: str) -> bool:
     """Whether a docker command failed because the network did not answer, not because of what it asked for (pure)."""
     s = (said or "").lower()
@@ -529,7 +556,7 @@ def checked(t: Test, label: str, frm: str, expect: str, env: dict, features: boo
     now = installed_there(f)
     t.rec(f"{label}: the version there is {expect}", now == expect, f"it is {now or 'unknown'}")
     code, out = t.sh("content read back", [*eax, "drill", "content-check", str(state)], cwd=f, env=env, seconds=1800)
-    t.rec(f"{label}: the content reads back the same", code == 0, _last(out))
+    t.rec(f"{label}: the content reads back the same", *read_back(code, out, state))
     t.sh("counted after", [*eax, "drill", "fingerprint", str(after)], cwd=f, env=env, seconds=1800)
     code, out = t.sh("compared", [*eax, "drill", "compare", str(before), str(after)], cwd=f, env=env, seconds=600)
     t.rec(f"{label}: the counts compared with before (a difference is a warning)", True if code == 0 else None, _last(out))
@@ -854,7 +881,7 @@ def run(t: Test, frm: str, to: str, own_ports: bool = True) -> None:
         t.rec(f"5 the version there is {to}", now == to, f"it is {now or 'unknown'}")
         if upgraded:
             code, out = t.sh("content read back", [*eax, "drill", "content-check", str(state)], cwd=f, env=env, seconds=1800)
-            t.rec("5 the content reads back the same after the upgrade", code == 0, _last(out))
+            t.rec("5 the content reads back the same after the upgrade", *read_back(code, out, state))
             t.sh("counted after", [*eax, "drill", "fingerprint", str(after)], cwd=f, env=env, seconds=1800)
             code, out = t.sh("compared", [*eax, "drill", "compare", str(before), str(after)], cwd=f, env=env, seconds=600)
             t.rec("5 the counts compared with before (a difference is a warning)", True if code == 0 else None, _last(out))

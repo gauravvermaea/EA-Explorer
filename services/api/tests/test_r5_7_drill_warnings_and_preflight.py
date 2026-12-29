@@ -20,6 +20,7 @@ GB = D.GB
 def test_a_kind_of_content_not_made_is_a_warning_not_a_failure(monkeypatch, tmp_path):
     answers = {"start": {"sid": "abc", "made": [{"what": "a tag", "ok": True},
                                                 {"what": "a document with its file", "ok": False, "detail": "not built yet"}]},
+               "idle": {"idle": True, "waited": 0},           # the background waited for first (D1349)
                "snapshot": {"documents": {"rows": []}}}
     monkeypatch.setattr(D, "_api", lambda cmd, state: answers[cmd])
     out = D.content(str(tmp_path / "state.json"))

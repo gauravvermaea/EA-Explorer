@@ -55,7 +55,11 @@ class Browser:
 
     def new_context(self, **kw):
         """A browser context of this Chromium, kept track of until it closes (a fresh browser waits for none open)."""
+        note = kw.pop("whats_new", False)              # True: the What's new note shows as for a person (D1348)
         ctx = self.it.new_context(**kw)
+        if not note:
+            from .ui_pages import quiet
+            quiet(ctx)
         if hasattr(ctx, "on"):                        # a stand-in without events (the unit tests) is never tracked
             self.open.add(ctx)
             ctx.on("close", lambda c=ctx: self.open.discard(c))
@@ -128,6 +132,8 @@ def run(ids: dict[str, str], ticket: str, folder: Path, record: Record, role: st
                 continue
             t0 = time.time()
             ctx = browser.new_context(ignore_https_errors=True, record_video_dir=str(videos), viewport={"width": 1400, "height": 900})
+            from .ui_pages import quiet
+            quiet(ctx)                                              # the What's new note read as seen (D1348)
             if hasattr(ctx, "grant_permissions"):                   # Copy buttons (run 14; run 6, D1015)
                 ctx.grant_permissions(["clipboard-read", "clipboard-write"], origin=base)
             page = ctx.new_page()
@@ -290,6 +296,9 @@ def run_all(ids: dict[str, str], ticket: str, folder: Path, record: Record, role
                 alone = browser.new_context(ignore_https_errors=True, viewport={"width": 1400, "height": 900})
                 ui_pages.break_glass_page(alone.new_page(), base, rec)
                 alone.close()
+                note = browser.new_context(ignore_https_errors=True, viewport={"width": 1400, "height": 900}, whats_new=True)
+                ui_pages.whats_new_note(note.new_page(), base, ticket, rec)     # the note itself (D1348)
+                note.close()
         if repeat and names and any(n.startswith("pop-up: ") for n in names):   # failed pop-ups again (R2.36, D1010)
             from . import ui_popups
             ctx, page, open_route = context(role if role else "super-admin", video=False, label="the pop-ups again")

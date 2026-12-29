@@ -1029,6 +1029,8 @@ def run(ids: dict[str, str], ticket: str, folder: Path, record: Callable[..., No
         version = f"Chromium {browser.version} (headless, on the server)"
         ctx = browser.new_context(ignore_https_errors=True, viewport={"width": 1400, "height": 900},
                                   record_video_dir=str(out))
+        from .ui_pages import quiet
+        quiet(ctx)                                  # the What's new note read as seen (D1348)
         if hasattr(ctx, "grant_permissions"):
             ctx.grant_permissions(["clipboard-read", "clipboard-write"], origin=base)
         page = ctx.new_page()

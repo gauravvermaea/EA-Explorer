@@ -161,6 +161,8 @@ def run(ids: dict[str, str], ticket: str, folder: Path, record: Callable[..., No
             """A context and its page (and the live view's caster on it): never recording, nothing confirmed."""
             c = browser.new_context(ignore_https_errors=True, viewport={"width": P.W, "height": P.H},
                                     color_scheme="light", locale="en-GB")    # never record_video_dir: nothing filmed
+            from .ui_pages import quiet
+            quiet(c)                                  # the What's new note read as seen (D1348)
             with contextlib.suppress(Exception):  # noqa: BLE001 - the pages' own look for the films; not needed to test
                 c.add_init_script(P.PAGE_SCRIPT)
             p = c.new_page()

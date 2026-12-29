@@ -43,6 +43,7 @@ from .upgrade_test import (
     drop_volumes,
     files,
     installed_there,
+    read_back,
     remove_tree,
     there_eax,
 )
@@ -146,7 +147,7 @@ def upgrade_from_pack(t: Test, n: str, here_pack: Path, env: dict) -> None:
     t.rec(f"5 the version there is {v}", now == v, f"it is {now or 'unknown'}")
     if upgraded:
         code, out = t.sh("content read back", [*eax, "drill", "content-check", str(state)], cwd=f, env=env, seconds=1800)
-        t.rec("5 the content reads back the same after the upgrade", code == 0, _last(out))
+        t.rec("5 the content reads back the same after the upgrade", *read_back(code, out, state))
         t.sh("counted after", [*eax, "drill", "fingerprint", str(after)], cwd=f, env=env, seconds=1800)
         code, out = t.sh("compared", [*eax, "drill", "compare", str(before), str(after)], cwd=f, env=env, seconds=600)
         t.rec("5 the counts compared with before (a difference is a warning)", True if code == 0 else None, _last(out))

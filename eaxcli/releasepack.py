@@ -35,7 +35,9 @@ import json
 import os
 import re
 import shutil
+import subprocess
 import tempfile
+import time
 from datetime import UTC, datetime
 from pathlib import Path
 
@@ -153,6 +155,36 @@ def _do(run, args: list[str], what: str) -> str:
     return out
 
 
+PULL_WAITS = (30, 60, 120, 240, 450)     # the network gone for a while is waited out (D1349, as the upgrade test, D1347)
+SLEEP = time.sleep
+
+
+def capture_both(args: list[str]) -> tuple[int, str]:
+    """A program's output, standard error too, not shown: docker pull --quiet says why it failed only there (the full
+    test of 29 Dec 2026: "docker pull ... failed: no output")."""
+    try:
+        r = subprocess.run(args, cwd=ROOT, capture_output=True, text=True, encoding="utf-8", errors="replace", check=False)
+    except FileNotFoundError:
+        return 127, ""
+    return r.returncode, (r.stdout or "") + (r.stderr or "")
+
+
+def _pull(run, ref: str) -> str:
+    """docker pull of one image, tried again after each of PULL_WAITS when the network did not answer (or nothing was
+    said); any other failure stops at once."""
+    from .upgrade_test import network_hiccup
+    for wait in (*PULL_WAITS, None):
+        code, out = run(["docker", "pull", "--quiet", ref])
+        if code == 0:
+            return out
+        if wait is None or not (network_hiccup(out) or not out.strip()):
+            break
+        say(f"   the network did not answer ({(out.strip().splitlines() or ['nothing said'])[-1][:120]}): "
+            f"trying again in {wait} s", "yellow")
+        SLEEP(wait)
+    raise Failure(f"docker pull {ref} failed: {out.strip()[-400:] or 'no output'}")
+
+
 def _published() -> list[dict]:
     try:
         return R.offered_releases(R.DEFAULT_REPO, "prod")
@@ -209,15 +241,16 @@ def make(version: str, out: Path, with_tests: bool = False, run=capture, publish
     others = third_party(compose.read_text(encoding="utf-8"), with_tests)
     say(f"2. The images: {len(ours)} of ours from {reg}, and {len(others)} others", "cyan")
     images = []
+    pull = capture_both if run is capture else run          # a test's own runner as it is
     for name in ours:
         remote, local = f"{reg}{name}:{version}", f"eaexplorer/{name}:{version}"
         say(f"   {remote}")
-        _do(run, ["docker", "pull", "--quiet", remote], f"docker pull {remote}")
+        _pull(pull, remote)
         _do(run, ["docker", "tag", remote, local], f"docker tag {local}")
         images.append({"ref": local, "from": remote, "ours": True})
     for ref in others:
         say(f"   {ref}")
-        _do(run, ["docker", "pull", "--quiet", ref], f"docker pull {ref}")
+        _pull(pull, ref)
         images.append({"ref": ref, "from": ref, "ours": False})
     say("3. The images saved as files (a few minutes; several GB)", "cyan")
     for img in images:
