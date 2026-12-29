@@ -980,6 +980,16 @@ def dispatch(command: str, rest: list[str], wait_all: bool) -> int | None:
             also_new = again == "--failed" and "--new" in rest
             rest = [a for a in rest if a not in full_again.FLAGS]
             before = full_again.last_full(WORK / "tests") if last and again else None
+            self_from = ""
+            if last and again and before is None:     # after a clean restart: from the kept test reports (D1352)
+                from . import logkeep
+                kept = full_again.kept_full(logkeep.kept_backups(logkeep.folder(ROOT)))
+                if kept:
+                    self_from = full_again.bring_back(kept, WORK / "tests")
+                    before = full_again.last_full(WORK / "tests")
+                    say(f"The last full test, {kept['_folder'].name}, brought back from the test reports the cleanup "
+                        f"kept ({kept['_folder'].parent.name})" + (f", its self-test run {self_from} with it." if self_from
+                                                                    else "; its self-test run's report is not there."))
             if last and again and before is None:
                 raise Failure(f"No full test to go on from in {WORK / 'tests'}: run {EAX} test full once, then {again}.")
             redo = full_again.failed_steps(before) if again == "--failed" else None
@@ -1034,7 +1044,8 @@ def dispatch(command: str, rest: list[str], wait_all: bool) -> int | None:
             t_self = time.time()
             self_args = [*rest, "--version", version()]
             if redo is not None:                    # --failed: the self-test's failed checks only (eax test failed)
-                self_args = ["failed", *(["--new"] if also_new else []), "--version", version()]
+                self_args = ["failed", *(["--new"] if also_new else []), *(["--from", self_from] if self_from else []),
+                             "--version", version()]
             skip_self = (redo is not None and "self-test" not in redo) or (again == "--new" and "--journey" not in rest)
             try:
                 if not skip_self:

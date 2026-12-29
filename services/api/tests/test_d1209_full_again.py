@@ -73,7 +73,8 @@ def test_main_wires_it_in():
     assert 'again = "--failed" if "--failed" in rest else "--new" if "--new" in rest else ""' in body
     assert "rest = [a for a in rest if a not in full_again.FLAGS]" in body
     assert 'part = part or (last and again == "--new")' in body          # --new: no backups, DR or upgrades
-    assert 'self_args = ["failed", *(["--new"] if also_new else []), "--version", version()]' in body   # its failed checks
+    assert 'self_args = ["failed", *(["--new"] if also_new else []), *(["--from", self_from] if self_from else []),' \
+        in body                                       # its failed checks (and, after a clean restart, from where: D1352)
     # --failed --new together (D1345): the dev check and the self-test with what is new since
     assert 'also_new = again == "--failed" and "--new" in rest' in body and 'redo |= {"dev check", "self-test"}' in body
     assert 'AGAIN["redo"], AGAIN["before"] = redo, before' in body

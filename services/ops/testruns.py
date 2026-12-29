@@ -726,7 +726,8 @@ def run_sequence(level: str, suites: list[str], role: str = "", area: str = "", 
                  by: str = "", trigger: str = "web", follow=None, journeys: list[str] | None = None,
                  pages_only: bool = False, repeat: int | None = None, warnings: bool = False,
                  bench: dict | None = None, live_slow: bool = False, risky: bool = False, replication: bool = False,
-                 film: bool = False, limit_minutes: int = 0, howdoi: bool = False, new: bool = False) -> dict:
+                 film: bool = False, limit_minutes: int = 0, howdoi: bool = False, new: bool = False,
+                 repeat_from: str = "") -> dict:
     """The whole run: the runner, then (detailed with security) ZAP and Trivy, then collect. Returns {run_id, folder, code};
     limited: true when limit_minutes (the quick test, D1190) ran out and the run was stopped."""
     say = follow or (lambda _m: None)
@@ -786,6 +787,8 @@ def run_sequence(level: str, suites: list[str], role: str = "", area: str = "", 
                 cmd += [f"--bench-{k}", str(v)]
         if repeat is not None:                         # the failed checks of an earlier run only (R2.36)
             cmd += ["--repeat", str(int(repeat))] + (["--warnings"] if warnings else []) + (["--new"] if new else [])
+            if repeat_from:                            # after a clean restart: that run brought back first (D1352)
+                cmd += ["--repeat-from", repeat_from]
         cid = _start_runner(info, name, folder, cmd)
         current["container"] = cid
         say(f"the test runner started ({cid[:12]}); its output: runner-output.log")
@@ -1099,10 +1102,19 @@ def _cli_failed(args: list[str]) -> int:
     if "--version" in args:                          # eax adds the version it prepared the runner for
         i = args.index("--version")
         args = args[:i] + args[i + 2:]
+    frm = ""
+    if "--from" in args:                             # eax test full --failed after a clean restart (D1352)
+        i = args.index("--from")
+        frm = args[i + 1] if i + 1 < len(args) else ""
+        args = args[:i] + args[i + 2:]
+        if not re.fullmatch(r"[0-9A-Za-z_.-]+", frm or ""):
+            print("Usage: eax test failed --from <folder of work/tests>")
+            return 2
     nums = [a for a in args if a.isdigit()]
     bad = [a for a in args if not a.isdigit() and a not in ("--warnings", "--ci", "--new")]
     if bad or len(nums) > 1:
-        print("Usage: eax test failed [run] [--warnings] [--new]   (the run's number from Self-test > History or eax test --last)")
+        print("Usage: eax test failed [run] [--warnings] [--new] [--from <folder>]   (the run's number from Self-test > "
+              "History or eax test --last)")
         return 2
     of = int(nums[0]) if nums else 0
     warnings, new = "--warnings" in args, "--new" in args
@@ -1112,7 +1124,7 @@ def _cli_failed(args: list[str]) -> int:
            "models, project and accounts, and runs only those checks. Results: System Admin > Tools > Self-test, and "
            "work/tests."), flush=True)
     r = run_sequence("smoke", list(FULL_SUITES), by="eax test", trigger="ci" if "--ci" in args else "eax",
-                     follow=lambda line: print(line, flush=True), repeat=of, warnings=warnings, new=new)
+                     follow=lambda line: print(line, flush=True), repeat=of, warnings=warnings, new=new, repeat_from=frm)
     if r.get("error"):
         print(f"The self-test could not finish: {r['error']}")
         return 1

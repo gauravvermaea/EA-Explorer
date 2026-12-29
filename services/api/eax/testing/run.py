@@ -1235,6 +1235,16 @@ def cmd_run(args) -> int:
                                {"id": args.run_id}).first()
             if got and got[0]:
                 rep_of, rep_warn = int(got[0]), bool(got[1])
+        if getattr(args, "repeat_from", "") and args.repeat is not None and not rep_of:
+            # after a clean restart (D1352): the run of that folder put back from its kept report, then repeated
+            from . import bring_back
+            got = bring_back.into_db(conn, RESULTS, args.repeat_from)
+            if got:
+                print(f"Self-test {got}: the run of {args.repeat_from} brought back from its report.", flush=True)
+                args.repeat = got
+            else:
+                print(f"Nothing to bring back from {args.repeat_from} (no summary.json and report.xlsx there): the "
+                      "newest finished run is repeated, if any.", flush=True)
         if args.repeat is not None and not rep_of:  # `eax test failed [N]`: what it repeats, before any run is made
             try:
                 o = store.repeat_options(conn, args.repeat or None, rep_warn)
@@ -1638,6 +1648,8 @@ def main(argv: list[str] | None = None) -> int:
     a.add_argument("--repeat", type=int, default=None, help="repeat run N's failed checks (0: the newest finished run)")
     a.add_argument("--warnings", action="store_true", help="with --repeat: its warnings too")
     a.add_argument("--new", action="store_true", help="with --repeat: the API scenarios and journeys run N never had too (D1345)")
+    a.add_argument("--repeat-from", default="", help="with --repeat: the run of this folder of work/tests, brought back "
+                   "from its report when the database no longer has it (after a clean restart, D1352)")
     a.add_argument("--live-slow", action="store_true", help="slow motion and pause after each step, to be watched (R5.20)")
     a.add_argument("--film", action="store_true", help="the tutorials filmed: a video a chain of their loads, which are "
                                                          "always done on the screens (D1133, D1138); never on by default")
