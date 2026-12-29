@@ -93,7 +93,7 @@ def test_the_three_releases_are_read_each_time_from_github():
     assert UT.path_from(published, "19.0.0", "19.0.1-rc.1") == ["19.0.1-rc.1"]
 
 
-def test_the_full_upgrade_test_runs_both_paths_from_the_older_releases(monkeypatch, tmp_path):
+def test_the_full_upgrade_test_runs_one_path_from_the_oldest_of_the_last_releases(monkeypatch, tmp_path):
     folder = tmp_path / "inst-upgrade-test"
     t = UT.Test(folder, tmp_path / "rep", True, run=None)
     seen, at, dr = [], {"v": ""}, {"from": ""}
@@ -128,19 +128,16 @@ def test_the_full_upgrade_test_runs_both_paths_from_the_older_releases(monkeypat
     assert all(r["ok"] is not False for r in t.results), [r for r in t.results if r["ok"] is False]
     words = [" ".join(c) for c in seen]
     assert sum(1 for w in words if w.startswith("eax stop")) == 1 and words[-1].startswith("eax up --wait-all")
+    # one upgrade since D1347 (owner, 29 Dec 2026, 09:42: "having 3 upgrade tests makes no sense they all do the same
+    # thing. Please just do the one from last 3 to latest"): the oldest start, one release at a time, checked at each
     clones = [w.split("--branch ")[1].split()[0] for w in words if w.startswith("git clone")]
-    assert clones == ["v19.0.0", "v18.0.1", "v18.0.1", "v18.0.0", "v18.0.0"]        # each path from a fresh install
+    assert clones == ["v18.0.0"]
     ups = [w.split("upgrade --from ")[1].split(" --channel")[0] for w in words if "upgrade --from" in w]
-    assert ups == ["19.0.0 --to 19.0.1-rc.1",
-                   "18.0.1 --to 19.0.0", "19.0.0 --to 19.0.1-rc.1",                                    # 18.0.1, test 1
-                   "18.0.1 --to 19.0.0", "19.0.0 --to 19.0.1-rc.1",                                    # 18.0.1, test 2
-                   "18.0.0 --to 18.0.1", "18.0.1 --to 19.0.0", "19.0.0 --to 19.0.1-rc.1",              # 18.0.0, test 1
-                   "18.0.0 --to 18.0.1", "18.0.1 --to 19.0.0", "19.0.0 --to 19.0.1-rc.1"]              # 18.0.0, test 2
+    assert ups == ["18.0.0 --to 18.0.1", "18.0.1 --to 19.0.0", "19.0.0 --to 19.0.1-rc.1"]
     names = [r["name"] for r in t.results]
-    assert any(n.startswith("18.0.0 straight to 19.0.1-rc.1: at 19.0.1-rc.1: the content reads back") for n in names)
-    for stop in ("18.0.1", "19.0.0", "19.0.1-rc.1"):                          # test 2 checks at every release
+    for stop in ("18.0.1", "19.0.0", "19.0.1-rc.1"):                          # checked at every release
         assert any(n.startswith(f"18.0.0 one release at a time to 19.0.1-rc.1: at {stop}: the content reads back") for n in names)
-    assert not any(n.startswith("18.0.0 straight to 19.0.1-rc.1: at 18.0.1") for n in names)    # test 1 checks only at the end
+    assert not any(" straight to " in n for n in names)
     # the newest goes one release up; the way back from a DR pack is the lifecycle test's (D1260): never eax rollback,
     # and no DR pack made or restored here
     assert not any(" rollback" in w for w in words)
@@ -203,7 +200,7 @@ def test_both_the_command_line_and_the_website_list_each_upgrade_proved(tmp_path
     assert "(m.upgrades || []).length > 0" in jsx and "The upgrades proved: to {m.upgraded_to" in jsx
 
 
-def test_before_publishing_it_upgrades_the_last_two_releases_to_this_code(monkeypatch, tmp_path):
+def test_before_publishing_the_oldest_of_the_last_releases_goes_one_at_a_time_to_this_code(monkeypatch, tmp_path):
     """D1195 (owner, 14 Dec 2026, 17:08: "We can take the last 2 published releases and the latest code from github not
     published ... So last 2 releases and whatever is on main branch"): no candidate published, so the two newest releases
     go to this code, its images built here once; nothing is skipped."""
@@ -240,12 +237,12 @@ def test_before_publishing_it_upgrades_the_last_two_releases_to_this_code(monkey
     assert any(" build" in w for w in words[:6])                                   # this code's images, built once, first
     assert sum(1 for w in words if w.endswith(" build")) == 1
     clones = [w.split("--branch ")[1].split()[0] for w in words if w.startswith("git clone")]
-    assert clones == ["v19.0.1", "v19.0.0", "v19.0.0"]                             # 19.0.1 once, 19.0.0 by both paths
-    assert sum(1 for w in words if "deploy_repo.py --to" in w) == 3                # each path ends on this code
+    assert clones == ["v19.0.0"]                                                    # one path (D1347): the oldest start
+    assert sum(1 for w in words if "deploy_repo.py --to" in w) == 1                # it ends on this code
     assert [w.split("upgrade --from ")[1].split(" --channel")[0] for w in words if "upgrade --from" in w] == \
-        ["19.0.0 --to 19.0.1", "19.0.0 --to 19.0.1"]                               # the published release on the way
-    assert [u["how"] for u in t.upgrades] == ["straight to this code", "straight to the latest", "one release at a time"]
-    assert all(u["passed"] for u in t.upgrades) and t.upgrades[0]["route"].startswith("19.0.1 -> main (" + here)
+        ["19.0.0 --to 19.0.1"]                                                     # the published release on the way
+    assert [u["how"] for u in t.upgrades] == ["one release at a time"]
+    assert all(u["passed"] for u in t.upgrades) and t.upgrades[0]["route"].startswith("19.0.0 -> 19.0.1 -> main (" + here)
     names = [r["name"] for r in t.results]
     assert any(n.startswith("19.0.0 one release at a time to main") and ": at 19.0.1: the content reads back" in n for n in names)
     assert "the code tested is GitHub's main, committed" in names

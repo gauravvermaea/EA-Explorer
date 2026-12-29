@@ -30,6 +30,10 @@ It runs whatever release this installation is on (owner, 6 Dec 2026, 10:18: "Eve
 this upgrade can be tested"): the upgrade is between published releases in a folder and Docker project of its own;
 this installation is only stopped for the ports and started again at the end. --from and --to choose another pair.
 
+Since D1347 (owner, 29 Dec 2026, 09:42: "having 3 upgrade tests makes no sense they all do the same thing. Please just do
+the one from last 3 to latest") the full test proves one upgrade: from the oldest of the last 3 releases, one release at a
+time to the latest (Test 2 below), so each step is proved once. What follows is how it was, kept for the two paths' code.
+
 From the last releases, by both paths (D1194; owner, 14 Dec 2026, 16:48: "in the full test test upgrades from last 3
 releases"; "They need to be updated in each release"): since D1296 (owner, 27 Dec 2026, 10:35: "Always do this for last 3
 releases only") the last 3 releases counting the one tested, so the two newest published releases before it, read every
@@ -68,6 +72,7 @@ import re
 import shutil
 import stat
 import sys
+import time
 from datetime import UTC, datetime
 from pathlib import Path
 
@@ -441,6 +446,22 @@ def fresh(t: Test, frm: str, label: str = "2") -> bool:
     return True
 
 
+# a pull that met a network that had gone (the full test of 29 Dec 2026, 09:39: "TLS handshake timeout" from ghcr.io while
+# the laptop's internet was down; owner, 09:40: "Looks like my net went down"; D1346): tried again after these waits, about
+# 15 minutes in all, before it counts as failed. Anything else (a tag that is not there, no space) fails at once.
+PULL_WAITS = (30, 60, 120, 240, 450)
+SLEEP = time.sleep
+_NETWORK = ("tls handshake timeout", "i/o timeout", "connection reset", "connection refused", "no such host",
+            "temporary failure in name resolution", "network is unreachable", "client.timeout exceeded", "eof",
+            "dial tcp", "context deadline exceeded", "server misbehaving")
+
+
+def network_hiccup(said: str) -> bool:
+    """Whether a docker command failed because the network did not answer, not because of what it asked for (pure)."""
+    s = (said or "").lower()
+    return any(w in s for w in _NETWORK)
+
+
 def pull_runner(t: Test, ver: str) -> tuple[int, str]:
     """The test runner of a published release pulled and named eaexplorer/testrunner:<ver>, when it is not here (D1197;
     the full test of 15 Dec 2026: the releases before 19.5.0 install without it, so their smoke test stopped at once,
@@ -451,7 +472,12 @@ def pull_runner(t: Test, ver: str) -> tuple[int, str]:
     if code == 0:
         return 0, "there"
     remote = f"{I.registry()}testrunner:{ver}"
-    code, out = t.sh(f"the test runner of {ver} pulled", ["docker", "pull", "--quiet", remote], seconds=1800)
+    for wait in (*PULL_WAITS, None):                # the network gone for a while is waited out, not a failure (D1346)
+        code, out = t.sh(f"the test runner of {ver} pulled", ["docker", "pull", "--quiet", remote], seconds=1800)
+        if code == 0 or wait is None or not network_hiccup(out):
+            break
+        say(f"   the network did not answer ({_last(out)[:120]}): trying again in {wait} s")
+        SLEEP(wait)
     if code != 0:
         return code, out
     return t.sh(f"the test runner of {ver} named", ["docker", "tag", remote, local], seconds=120)
@@ -734,9 +760,23 @@ def proved(t: Test, frm: str, how: str, route: list[str], fn, *args) -> None:
                        "warnings": sum(1 for r in got if r["ok"] == WARN)})          # a smoke test that failed (D1249)
 
 
+def one_path(published: list[dict], starts: list[str], to: str) -> list[tuple]:
+    """The one upgrade the full test proves (D1347; owner, 29 Dec 2026, 09:42: "having 3 upgrade tests makes no sense they
+    all do the same thing. Please just do the one from last 3 to latest"): from the oldest of the last 3 releases (the two
+    newest published before this one), one release at a time to the latest, its smoke test, content and counts checked
+    after each step, so every step of the last 3 releases is proved once. Before, three: the newest one release up, and
+    the older one straight to the latest and one at a time, which went over the same steps again.
+    [(from, how, route, the function, its arguments without t)] (pure)."""
+    if not starts:
+        return []
+    frm = starts[-1]
+    path = path_from(published, frm, to)
+    return [(frm, "one release at a time", [frm, *path], one_at_a_time, (frm, to, path))]
+
+
 def run_all(t: Test, starts: list[str], to: str, published: list[dict], also: list[str] | None = None) -> None:
-    """Every start (D1194): the newest one release up (run), the older ones by both paths; this installation
-    stopped once for all of them (they share its ports) and started again whatever happens."""
+    """The one upgrade (one_path, D1347): the oldest of the last 3 releases, one release at a time to the latest; this
+    installation stopped once for it (it shares its ports) and started again whatever happens."""
     stopped = False
     t.upgrades = []
     try:
@@ -744,11 +784,7 @@ def run_all(t: Test, starts: list[str], to: str, published: list[dict], also: li
         stopped = True
         if not t.rec("this installation stopped (its data kept)", code == 0, _last(out)):
             return              # still running: every install here would only meet "Another EA Explorer is running" (D1296)
-        todo = [(starts[0], "one release up", [starts[0], to], run, (t, starts[0], to, False))]
-        for frm in starts[1:]:
-            path = path_from(published, frm, to)
-            todo.append((frm, "straight to the latest", [frm, *path], straight, (t, frm, to, path)))
-            todo.append((frm, "one release at a time", [frm, *path], one_at_a_time, (t, frm, to, path)))
+        todo = [(frm, how, route, fn, (t, *a)) for frm, how, route, fn, a in one_path(published, starts, to)]
         for frm in also or []:                            # for now, from 18 too (D1197)
             path = path_from(published, frm, to)
             todo.append((frm, "straight to the latest", [frm, *path], straight, (t, frm, to, path)))
@@ -761,8 +797,8 @@ def run_all(t: Test, starts: list[str], to: str, published: list[dict], also: li
 
 
 def run_all_to_code(t: Test, starts: list[str], published: list[dict], also: list[str] | None = None) -> None:
-    """Before a release is published (D1195): this code's images built once; this installation stopped once; the newest
-    release straight to this code; the one before by both paths; this installation started again whatever happens."""
+    """Before a release is published (D1195): this code's images built once; this installation stopped once; the oldest
+    of the last 3 releases one release at a time to this code (one_path, D1347); started again whatever happens."""
     stopped = False
     t.upgrades = []
     code_on_github(t)
@@ -774,15 +810,7 @@ def run_all_to_code(t: Test, starts: list[str], published: list[dict], also: lis
         if not t.rec("this installation stopped (its data kept)", code == 0, _last(out)):
             return              # still running: every install here would only meet "Another EA Explorer is running" (D1296)
         here = code_label()
-        todo = []
-        for frm in starts:
-            path = path_from(published, frm, CODE)
-            route = [frm, *path[:-1], here]
-            if len(path) == 1:                            # the newest release: one step, both paths the same
-                todo.append((frm, "straight to this code", route, one_at_a_time, (t, frm, CODE, path)))
-                continue
-            todo.append((frm, "straight to the latest", route, straight, (t, frm, CODE, path)))
-            todo.append((frm, "one release at a time", route, one_at_a_time, (t, frm, CODE, path)))
+        todo = [(frm, how, [*route[:-1], here], fn, (t, *a)) for frm, how, route, fn, a in one_path(published, starts, CODE)]
         for frm in also or []:                            # for now, from 18 too (D1197): straight to this code only
             path = path_from(published, frm, CODE)
             todo.append((frm, "straight to the latest", [frm, *path[:-1], here], straight, (t, frm, CODE, path)))
