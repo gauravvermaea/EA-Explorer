@@ -139,6 +139,21 @@ def add_new(p: dict[str, Any], new: set[tuple[str, str]]) -> dict[str, Any]:
     return p
 
 
+ALWAYS_NEW = ("tutorials",)        # run whole with --new (D1351): their lessons are read from the tutorials' own site
+
+
+def add_always(p: dict[str, Any], note: str) -> dict[str, Any]:
+    """--new's checks that new_since cannot list from this code (D1351; owner, 29 Dec 2026, 16:17: "I want to test the
+    failed tests and the new ones u have built around tutotrials and stuff"): the tutorials, run whole and every result
+    recorded (each lesson needs the one before, and their names come from the tutorials' site), and the What's new note
+    in a browser of its own (note: its result's name; it is no page to open, so not among the routes)."""
+    p["keys"] = set(p["keys"]) | {("ui", note)}
+    p["suites"] = sorted(set(p["suites"]) | set(ALWAYS_NEW) | {"ui"})
+    p["journeys"] = set(p["journeys"]) | {note}
+    p["whole"] = set(p.get("whole") or ()) | set(ALWAYS_NEW)
+    return p
+
+
 def scans(p: dict[str, Any]) -> dict[str, Any]:
     """scans.json for the operations helper: whether ZAP runs and which images Trivy scans ("*": every one)."""
     return {"zap": bool(p["zap"]), "images": sorted(set(p["images"]))}

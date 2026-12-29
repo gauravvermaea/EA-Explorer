@@ -102,6 +102,7 @@ class Run:
         self.dir.mkdir(parents=True, exist_ok=True)
         self.counts: dict[str, int] = {}
         self.only: set[tuple[str, str]] | None = None    # a repeat (R2.36): the checks to record, by suite and canon name
+        self.whole: set[str] = set()                    # suites a repeat records whole (--new: the tutorials, D1351)
         self.ids: dict[str, str] = {}                     # this run's fixture ids (for the canon names)
         self.left_out = 0
         self.ready: dict[str, str] = {}               # each container under test: up, starting, failed, off
@@ -159,7 +160,7 @@ class Run:
             # a repeat records only what it repeats, but the story is played again whole, so a part of it failing now is
             # always recorded (run 9: part 7 failed and the run said only 3 failures, D1046)
             if self.only is not None and (suite, repeat.canon(name, self.ids)) not in self.only \
-                    and not (outcome == "failed" and suite in WHOLE_AGAIN):
+                    and not (outcome == "failed" and suite in WHOLE_AGAIN) and suite not in getattr(self, "whole", ()):
                 self.left_out += 1                # run because a repeated check needs it, not itself repeated
                 return
             with self.engine.begin() as conn:
@@ -168,7 +169,8 @@ class Run:
             print(f"  {outcome.upper():<8}{suite:<9}{name}" + (f": {detail[:1500]}" if outcome in ("failed", "warning") else ""),
                   flush=True)
         # whether a check is wanted at all: a repeat skips the slow work behind checks it does not repeat (D944)
-        record.wants = lambda name: self.only is None or (suite, repeat.canon(name, self.ids)) in self.only
+        record.wants = lambda name: self.only is None or suite in getattr(self, "whole", ()) or \
+            (suite, repeat.canon(name, self.ids)) in self.only
         return record
 
 
@@ -1294,11 +1296,14 @@ def cmd_run(args) -> int:
                 if getattr(args, "new", False):      # and what run N never had: new scenarios and journeys (D1345)
                     from . import api_scenarios as _sc
                     from . import ui_flows as _flows
+                    from . import ui_pages as _pages
                     now = [(_sc.SUITE, _sc.name_of(x)) for x in _sc.catalogue(ids)] + \
                           [("ui", f"journey: {j['name']}") for j in _flows.journeys(ids)]
                     p = repeat.add_new(p, repeat.new_since(conn, rep_of, now, ids))
-                    r.log(f"and {p['new']} new check(s) run {rep_of} never had (--new)")
-            r.only, r.ids = p["keys"], ids
+                    p = repeat.add_always(p, _pages.NOTE_CHECK)
+                    r.log(f"and {p['new']} new check(s) run {rep_of} never had, the tutorials whole and the What's new "
+                          "note (--new)")
+            r.only, r.ids, r.whole = p["keys"], ids, set(p.get("whole") or ())
             r.log(f"repeating {len(p['keys'])} check(s) of run {rep_of}: {', '.join(p['suites'])}")
         test_tokens = {k: v for k, v in tokens.items() if not role or k == role}
         ticket = secrets.token_urlsafe(24)

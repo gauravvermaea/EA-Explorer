@@ -96,4 +96,5 @@ def test_a_repeated_check_across_every_chart_opens_every_one_as_the_viewer(monke
 
 def test_the_runs_recorder_says_what_it_wants():
     src = inspect.getsource(run.Run.recorder)
-    assert "record.wants = lambda name: self.only is None or (suite, repeat.canon(name, self.ids)) in self.only" in src
+    assert 'record.wants = lambda name: self.only is None or suite in getattr(self, "whole", ()) or' in src  # D1351
+    assert "(suite, repeat.canon(name, self.ids)) in self.only" in src

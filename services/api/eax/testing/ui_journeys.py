@@ -296,6 +296,7 @@ def run_all(ids: dict[str, str], ticket: str, folder: Path, record: Record, role
                 alone = browser.new_context(ignore_https_errors=True, viewport={"width": 1400, "height": 900})
                 ui_pages.break_glass_page(alone.new_page(), base, rec)
                 alone.close()
+            if (not repeat or ui_pages.NOTE_CHECK in (names or set())) and howdoi != "only":
                 note = browser.new_context(ignore_https_errors=True, viewport={"width": 1400, "height": 900}, whats_new=True)
                 ui_pages.whats_new_note(note.new_page(), base, ticket, rec)     # the note itself (D1348)
                 note.close()

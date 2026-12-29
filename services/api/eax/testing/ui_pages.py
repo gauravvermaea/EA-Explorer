@@ -156,12 +156,15 @@ def quiet(ctx):
     return ctx
 
 
+NOTE_CHECK = "page: the What's new note after an update"     # its result's name; a repeat asks for it by this (D1351)
+
+
 def whats_new_note(page, base: str, ticket: str, record: Record, wait_ms: int = 15000) -> str:
     """The What's new note in a browser of its own that has seen nothing (D1348): after an update in the last 14 days it
     opens, Got it closes it, and it does not open again in that browser; with no update that recently it is not shown
     (skipped, saying so)."""
     t0 = time.time()
-    name = "page: the What's new note after an update"
+    name = NOTE_CHECK
     try:
         page.goto(f"{base}/?eaxselftest={ticket}&eaxrole=super-admin#/", wait_until="domcontentloaded", timeout=60000)
         page.wait_for_selector("text=EA Explorer", timeout=60000)

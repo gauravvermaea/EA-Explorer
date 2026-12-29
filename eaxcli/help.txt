@@ -600,7 +600,8 @@ and IT Admins.
           not run. --new: only what is new since the last full test: the dev check, then the self-test's journeys that
           were not there then (each full test keeps the list in journeys.json beside its summary). --failed --new
           together (D1345): what failed, the dev check, and in the self-test its failed checks with the API scenarios
-          and journeys the last one never had, in one go. All are for fixing and checking again: a release still needs
+          and journeys the last one never had, the tutorials whole and the What's new note (D1351), in one go. All are for
+          fixing and checking again: a release still needs
           one whole full test.
           With --suite (other than all), --role, --area, --journey or --pages-only only the dev check and that part of
           the self-test run: no backup and restore test, SonarQube or DR drill.
