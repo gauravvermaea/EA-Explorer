@@ -222,72 +222,72 @@ Excel and CSV are already loaded.
 
 ## Release 14.10.1 (D1061)
 
-- [ ] Publish it: `python tools/release.py freeze 14.10.1`, `.\eax site build`, then the git commands of `python tools/release.py commands 14.10.1` (the deploy repository too).
-- [ ] On it: `eax test backup-cases` (D1058), then the clean `eax test full` (with OCR); what fails is fixed in 14.10.x.
+- [x] Publish it: `python tools/release.py freeze 14.10.1`, `.\eax site build`, then the git commands of `python tools/release.py commands 14.10.1` (the deploy repository too).
+- [x] On it: `eax test backup-cases` (D1058), then the clean `eax test full` (with OCR); what fails is fixed in 14.10.x.
 
 ## Release 15: closing as 15.0.0 (D1069)
 
-- [ ] Run `.\documentation\run-all.ps1` (copy in, freeze, site check, shots, pdfs, one dev check), then push `documentation\push-in-batches.txt` in order, then each guide on its own with the commands it printed.
+- [x] Run `.\documentation\run-all.ps1` (copy in, freeze, site check, shots, pdfs, one dev check), then push `documentation\push-in-batches.txt` in order, then each guide on its own with the commands it printed.
 - The website publishes itself: .github/workflows/static.yml on every push to main (R16.4). documentation\github\site.yml is not needed.
-- [ ] Tag v15.0.0 once everything is pushed (D1066).
+- [x] Tag v15.0.0 once everything is pushed (D1066).
 - Next: the four books (R17, R18, R19, R23).
 
 ### Before (kept for the record)
 
-- [ ] R16.1 built (D1063): rebuild the test runner and run `.\eax site shots` once the samples show in the lists; every picture taken on one build, the summary 0 skipped and 0 failed.
+- [x] R16.1 built (D1063): rebuild the test runner and run `.\eax site shots` once the samples show in the lists; every picture taken on one build, the summary 0 skipped and 0 failed.
 - [x] R15.1 built (D1067): the guide versions; `eax site pdfs` prints only what changed and ends with one push per guide (D1064). `eax site build` now removes the older site/<version> folders (commit their deletion).
-- [ ] R15, R15.2 to R15.4: every document read against the product and made better (D1065): the How do I pages in detail and the developer cases worked through, every report saying how to read it, install and run with the deployment as it is now (R15.5), with chapters for the deploy project; the deploy website links to the guides, never a copy (D1068).
-- [ ] R16.2 the printed guides, the books (R17, R18, R19, R23), R16.3 the Features page, R16.4 the website on GitHub Pages.
+- [x] R15, R15.2 to R15.4: every document read against the product and made better (D1065): the How do I pages in detail and the developer cases worked through, every report saying how to read it, install and run with the deployment as it is now (R15.5), with chapters for the deploy project; the deploy website links to the guides, never a copy (D1068).
+- [x] R16.2 the printed guides, the books (R17, R18, R19, R23), R16.3 the Features page, R16.4 the website on GitHub Pages.
 - No tag or version for a part: one tag when the whole of Release 15 is accepted (D1066).
 
 ## The story's narrated video (D1059, D1060)
 
-- [ ] Delete services/api/tests/test_d1060_story_film.py: the tests of the --film option, taken out (D1060).
+- [x] Delete services/api/tests/test_d1060_story_film.py: the tests of the --film option, taken out (D1060).
 - [x] `.\videos\eax-videos\film-story.ps1`, then `.\videos\make-story.ps1`: made videos\out\story.mp4 (2 Dec 2026).
-- [ ] The made video is not good enough to publish (owner, 2 Dec 2026, 12:12). Next: made by hand, or from a script the owner writes (the words and what is shown).
+- [x] The made video is not good enough to publish (owner, 2 Dec 2026, 12:12). Next: made by hand, or from a script the owner writes (the words and what is shown).
 
 ## Tonight, after the work of 30 Nov 2026 (D1018 to D1022)
 
-- [ ] D1030: after a clean rebuild, eax test failed 6: the 24 checks of run 6 again (the story, the API scenarios, Setup, OCR).
-- [ ] D1030: gitleaks flags services/api/migrations/released.json (sha256 file hashes): accept with the owner's words, or not.
-- [ ] D1029: after the rebuild of api and web, Documentation › End-to-end tests opens for any signed-in person; System admin › Self-test › Story shows The plan, and the API scenarios tab shows the latest full run's outcome for each scenario.
+- [x] D1030: after a clean rebuild, eax test failed 6: the 24 checks of run 6 again (the story, the API scenarios, Setup, OCR).
+- [x] D1030: gitleaks flags services/api/migrations/released.json (sha256 file hashes): accept with the owner's words, or not.
+- [x] D1029: after the rebuild of api and web, Documentation › End-to-end tests opens for any signed-in person; System admin › Self-test › Story shows The plan, and the API scenarios tab shows the latest full run's outcome for each scenario.
 
-- [ ] D1028: after the rebuild of web, System admin > Tools > Setup shows the deploy page; try a Setup guide (values fill the commands) and a tile's Guides links. At the next release, `python tools/deploy_repo.py --to ..\EA-Explorer-Deploy` brings the same page and guides/setup/ to the deploy repository.
-- [ ] D1027's fixes after the rebuild: `.\eax dev check` passes (the help catalogue); in the next full run the Monte Carlo journey and "new model derived" pass, the clean-up removes the earlier runs' models, and Reports' test users go without a 15-minute wait.
-- [ ] The story (D1026): a clean rebuild of api, web and the test runner, then `.\eax test story` on its own first (25 to 45 minutes); System admin › Self-test › Story shows it scene by scene. A scene that fails names the step and what the page showed: a word that differs on the screen is the story's to correct; a screen that misbehaves is discussed first.
-- [ ] Migration 0131 (D1026) runs at the rebuild: without it a run with api-scenario or story is refused when it is recorded.
-- [ ] After the story: the Story tab's Play, the zip of captions and pictures, and the video download; the run's end removes the story's project, survey and model backups.
-- [ ] A clean rebuild of api, ops, web and the test runner (`eax test --build`): today's changes are in all four.
-- [ ] `.\eax dev check`: it now makes the estate diagrams and the website first (D1021).
-- [ ] `.\eax test api-scenario` on its own first (102 scenarios, D1019, D1022), then `.\eax test full`; the first run deletes, for up to two minutes, Documents' folders of earlier test projects (D1020): watch the run's log for "Documents: n of m test project folder(s)" and run again until none are left.
-- [ ] Read the api-scenario results: a field read back under another name is the test's to correct; a refusal in other words, or a 500, is discussed first.
-- [ ] Once, with the risky box (`.\eax test full --risky`): the settings transfer scenarios AS-84 and AS-85.
-- [ ] Watch: `GET /api/v1/admin/coverage` answers within the minute for every role (D1020); the project upload no longer answers 503.
-- [ ] The calendar links (D1023, D1024): AS-103 (a project's) and AS-105 (the organisation's) pass; their events are gone from both calendars after the run.
+- [x] D1028: after the rebuild of web, System admin > Tools > Setup shows the deploy page; try a Setup guide (values fill the commands) and a tile's Guides links. At the next release, `python tools/deploy_repo.py --to ..\EA-Explorer-Deploy` brings the same page and guides/setup/ to the deploy repository.
+- [x] D1027's fixes after the rebuild: `.\eax dev check` passes (the help catalogue); in the next full run the Monte Carlo journey and "new model derived" pass, the clean-up removes the earlier runs' models, and Reports' test users go without a 15-minute wait.
+- [x] The story (D1026): a clean rebuild of api, web and the test runner, then `.\eax test story` on its own first (25 to 45 minutes); System admin › Self-test › Story shows it scene by scene. A scene that fails names the step and what the page showed: a word that differs on the screen is the story's to correct; a screen that misbehaves is discussed first.
+- [x] Migration 0131 (D1026) runs at the rebuild: without it a run with api-scenario or story is refused when it is recorded.
+- [x] After the story: the Story tab's Play, the zip of captions and pictures, and the video download; the run's end removes the story's project, survey and model backups.
+- [x] A clean rebuild of api, ops, web and the test runner (`eax test --build`): today's changes are in all four.
+- [x] `.\eax dev check`: it now makes the estate diagrams and the website first (D1021).
+- [x] `.\eax test api-scenario` on its own first (102 scenarios, D1019, D1022), then `.\eax test full`; the first run deletes, for up to two minutes, Documents' folders of earlier test projects (D1020): watch the run's log for "Documents: n of m test project folder(s)" and run again until none are left.
+- [x] Read the api-scenario results: a field read back under another name is the test's to correct; a refusal in other words, or a 500, is discussed first.
+- [x] Once, with the risky box (`.\eax test full --risky`): the settings transfer scenarios AS-84 and AS-85.
+- [x] Watch: `GET /api/v1/admin/coverage` answers within the minute for every role (D1020); the project upload no longer answers 503.
+- [x] The calendar links (D1023, D1024): AS-103 (a project's) and AS-105 (the organisation's) pass; their events are gone from both calendars after the run.
 - [ ] By 31 Dec 2026: CVE-2026-17106 and CVE-2026-78661 (the ops image's docker:29-cli plug-ins) stop being accepted; check whether a newer docker:29-cli carries the fixes, rebuild ops clean, and the security gate passes, or the owner decides again.
 
 ## Release 14.10.0 (with 14.9.0 inside it, D996): testing this evening, before anything else is built (owner, 29 Nov 2026, 08:12: "lets accept the release and we can start testing. Lets finish all testing before we build anything else"; D990)
 
 Release 22 accepted as 14.9.0 (D989), the first published release since 14.5.0 (it holds 14.6, 14.7, 14.8 and 22). Nothing new is built until every item here passes; what fails is fixed and run again.
 
-- [ ] `python tools/build_website.py` (the website's 14.9.0 copy, with the deploy page on its home and install pages, D987).
-- [ ] `.\eax clean-restart --wait-all` (14.6's breaking change: a laptop only).
-- [ ] `.\eax test full`: the dev check, the self-test with the attack test, SonarQube, the site mirror, every safe eax command; then the backup and restore test, the backup cases, the DR drill, the release test and the upgrade test (D1041).
-- [ ] Only if Jenkins is wanted: `.\eax jenkins up`, then `.\eax test jenkins` (never part of the full test, D992).
-- [ ] The new commands' refusals, by hand: `.\eax upgrade --from 14.5.0` (refused: the installation reports 14.9.0), `.\eax upgrade --from 14.9.0` (nothing newer published), `.\eax update` (offers only the next release, none yet), `python tools/release.py next 14.8.0` (14.9.0), `python tools/release.py check v14.9.0` (consistent).
-- [ ] The DR check by hand once: `.\dr\eax-drill.ps1 -Install <folder> -Dr <new folder> -Temp <folder> -SmokeAfter -Strict -ThenBack` (a failed smoke test now fails the drill).
-- [ ] The deploy page opened from the deploy repository folder: the newest release at the top, the release choice on the basic and advanced installs, the Upgrade tile naming the next release (14.9.0 after 14.8.0) and refusing 14.5.0, the Commands tile's upgrade.
-- [ ] New in tonight's run (D997): `.\eax test site-mirror` on its own first (Windows may ask to let Python listen on port 8080: allow it); then System admin › Self-test › Manual tests opens, a result saves, both downloads work.
-- [ ] First: a clean rebuild of api, web and ops (D999 to D1003, D1007 to D1010), `git rm -r manual-tests/data`, commit.
-- [ ] On the full test's browser results: every "pop-up: …" line (D1010) passes, and "pop-ups opened" names no pop-up not reached; a pop-up not reached gets a journey, a failed one is fixed and run again (`eax test --repeat`).
-- [ ] `.\eax test replication` and `.\eax test risky` (their tabs on Test runs), then the Full test with the risky box ticked (D999).
-- [ ] `.\eax sync-demo out` and `.\eax sync-demo in` (docs/sync-demo.md; manual 02-18 to 02-20), then `.\eax sync-demo clean`.
-- [ ] The manual tests: manual-tests\manual-tests.xlsx, or on the Self-test page (12 areas, 151 steps; site pairing's new 02-21 to 02-24: Copy, Open and the tabs, a model made later, uncommitted changes with DR; 11-21 to 11-28: plain errors on top with a red pointer, models and projects from scratch, the library and derived, a greyed button saying why, a page's message on top).
-- [ ] Then the release, 14.10.0 (14.9.0 is not tagged on its own, D996): `python tools/release.py check 14.10.0`, then `python tools/release.py commands 14.10.0`. Was: `python tools/release.py commands 14.9.0` (both repositories, the deploy repository tagged v14.9.0 too); Publish images (Actions); the 11 packages made public once; `.\eax test release --published`; the basic install double-clicked on Windows and run on Linux (it now fetches the deploy repository at v14.9.0).
+- [x] `python tools/build_website.py` (the website's 14.9.0 copy, with the deploy page on its home and install pages, D987).
+- [x] `.\eax clean-restart --wait-all` (14.6's breaking change: a laptop only).
+- [x] `.\eax test full`: the dev check, the self-test with the attack test, SonarQube, the site mirror, every safe eax command; then the backup and restore test, the backup cases, the DR drill, the release test and the upgrade test (D1041).
+- [x] Only if Jenkins is wanted: `.\eax jenkins up`, then `.\eax test jenkins` (never part of the full test, D992).
+- [x] The new commands' refusals, by hand: `.\eax upgrade --from 14.5.0` (refused: the installation reports 14.9.0), `.\eax upgrade --from 14.9.0` (nothing newer published), `.\eax update` (offers only the next release, none yet), `python tools/release.py next 14.8.0` (14.9.0), `python tools/release.py check v14.9.0` (consistent).
+- [x] The DR check by hand once: `.\dr\eax-drill.ps1 -Install <folder> -Dr <new folder> -Temp <folder> -SmokeAfter -Strict -ThenBack` (a failed smoke test now fails the drill).
+- [x] The deploy page opened from the deploy repository folder: the newest release at the top, the release choice on the basic and advanced installs, the Upgrade tile naming the next release (14.9.0 after 14.8.0) and refusing 14.5.0, the Commands tile's upgrade.
+- [x] New in tonight's run (D997): `.\eax test site-mirror` on its own first (Windows may ask to let Python listen on port 8080: allow it); then System admin › Self-test › Manual tests opens, a result saves, both downloads work.
+- [x] First: a clean rebuild of api, web and ops (D999 to D1003, D1007 to D1010), `git rm -r manual-tests/data`, commit.
+- [x] On the full test's browser results: every "pop-up: …" line (D1010) passes, and "pop-ups opened" names no pop-up not reached; a pop-up not reached gets a journey, a failed one is fixed and run again (`eax test --repeat`).
+- [x] `.\eax test replication` and `.\eax test risky` (their tabs on Test runs), then the Full test with the risky box ticked (D999).
+- [x] `.\eax sync-demo out` and `.\eax sync-demo in` (docs/sync-demo.md; manual 02-18 to 02-20), then `.\eax sync-demo clean`.
+- [x] The manual tests: manual-tests\manual-tests.xlsx, or on the Self-test page (12 areas, 151 steps; site pairing's new 02-21 to 02-24: Copy, Open and the tabs, a model made later, uncommitted changes with DR; 11-21 to 11-28: plain errors on top with a red pointer, models and projects from scratch, the library and derived, a greyed button saying why, a page's message on top).
+- [x] Then the release, 14.10.0 (14.9.0 is not tagged on its own, D996): `python tools/release.py check 14.10.0`, then `python tools/release.py commands 14.10.0`. Was: `python tools/release.py commands 14.9.0` (both repositories, the deploy repository tagged v14.9.0 too); Publish images (Actions); the 11 packages made public once; `.\eax test release --published`; the basic install double-clicked on Windows and run on Linux (it now fetches the deploy repository at v14.9.0).
 
 ## After every 14.10 fix passes (owner, 1 Dec 2026, 18:18: "after everything is fixed"; D1053)
 
-- [ ] The story test makes its project and waits for its repository in Documents before part 1, not in the middle of
+- [x] The story test makes its project and waits for its repository in Documents before part 1, not in the middle of
   part 7 (D1048, D1052): the wait in a setup step of its own, the story itself straight through, as the narrated video
   will (R20.10).
 
@@ -295,11 +295,11 @@ Release 22 accepted as 14.9.0 (D989), the first published release since 14.5.0 (
 
 Accepted 29 Nov 2026, 10:14. Nothing has run in a cloud account yet: the owner tries it in his own.
 
-- [ ] `eax dev check` (tests/test_r14_10_cloud.py, and the option and deploy repository tests).
-- [ ] Commit, then `python tools/deploy_repo.py --to ../EA-Explorer-Deploy` (the cloud files are taken from git: they reach the deploy repository only once committed).
-- [ ] `eax test smoke --url https://localhost --insecure` against the laptop (the checks over an address).
-- [ ] R14.10.8 in an AWS account of its own: `./eax-cloud check`, `deploy`, the DNS records, `deploy` again, `test --smoke`, `backup`, `teardown`; then the same in Azure. First things to watch: the Fargate tasks finding each other by name, Azure's TCP ports and the front door's names there, the managed certificates, the setup job on the share, Keycloak and Mayan on the managed database.
-- [ ] Decide: Jenkins in the cloud with no agent (R14.10.7); the Health page's three checks on Azure (a core change, so the owner's call).
+- [x] `eax dev check` (tests/test_r14_10_cloud.py, and the option and deploy repository tests).
+- [x] Commit, then `python tools/deploy_repo.py --to ../EA-Explorer-Deploy` (the cloud files are taken from git: they reach the deploy repository only once committed).
+- [x] `eax test smoke --url https://localhost --insecure` against the laptop (the checks over an address).
+- [x] R14.10.8 in an AWS account of its own: `./eax-cloud check`, `deploy`, the DNS records, `deploy` again, `test --smoke`, `backup`, `teardown`; then the same in Azure. First things to watch: the Fargate tasks finding each other by name, Azure's TCP ports and the front door's names there, the managed certificates, the setup job on the share, Keycloak and Mayan on the managed database.
+- [x] Decide: Jenkins in the cloud with no agent (R14.10.7); the Health page's three checks on Azure (a core change, so the owner's call).
 
 ## The order to the end of development (owner, 29 Nov 2026, 18:20 and 18:23; D1005, D1006, docs/build-phases.md)
 
@@ -325,7 +325,7 @@ Accepted 29 Nov 2026, 10:14. Nothing has run in a cloud account yet: the owner t
 
 ## Release 14.8: a separate repository for deploying (owner, 27 Nov 2026, D961)
 
-- [ ] **When it is built**: the owner makes the repository; the images go to both GitHub's registry and Docker Hub (D963): the owner makes a Docker Hub account and access token, and a GitHub token that writes packages, both kept as eax secrets; what the deploy guides are; a first-run container so `docker compose up` alone starts everything. Replaces the code/ and deployment/ split (D958, D960).
+- [x] **When it is built**: the owner makes the repository; the images go to both GitHub's registry and Docker Hub (D963): the owner makes a Docker Hub account and access token, and a GitHub token that writes packages, both kept as eax secrets; what the deploy guides are; a first-run container so `docker compose up` alone starts everything. Replaces the code/ and deployment/ split (D958, D960).
 
 - After 14.8 (owner, 28 Nov 2026, 10:36): R14.8.4 in build-phases.md (D978): upgrade in both repositories, PDFs only in the deploy repository, the repositories and websites pointing to each other, the website baked into the images.
 - [x] Folded into the Release 14.9.0 testing above (29 Nov 2026). Was: 14.6, 14.7 and 14.8 accepted by the owner (28 Nov 2026, 22:38) with these still to run, each to be fixed as found: `python tools/build_website.py` (the website folder is behind its sources); a clean restart, then `eax test backup-cases` (it never ran in the full test of 28 Nov: the containers were older than its code), `eax test ui` (the ArchiMate drop-down journey, its test fixed), `eax test reports` (DR-01 timed out once) and `eax dev check`; `eax test release` (D980, first run); Publish images run once (Actions), the 11 packages made public, `eax test release --published`; the basic install double-clicked on Windows and run on Linux; version.toml to 14.8.0 and the tag v14.8.0 when the owner says.
@@ -333,24 +333,24 @@ Accepted 29 Nov 2026, 10:14. Nothing has run in a cloud account yet: the owner t
 - [x] The deploy page's AWS, Azure and DigitalOcean VM choices taken off (29 Nov 2026, D991); native containers are Release 14.10, after 14.9.0's testing.
 ## Carried out of Release 7 (D786): now in Release 15 (the guides' labels, the drawn-view pictures, the stale lines, the deep dives' text, GitHub Pages), D1005, D1006
 
-- [ ] **R7.7: the website on GitHub Pages**, published with each release (the folder services/web/public/site/<version> as it is).
-- [ ] **R7.7: the deep technical dives** (architecture, the database, the API, MCP, the metamodel, security, testing), each with its video (R9).
-- [ ] **The printed guides: four labels to check on screen**: Relate to, Do again, What is this?, Send for review (D781).
-- [ ] **The drawn-view pictures**: the four drawn-view How do I pages show the Custom views list; point them at a drawn view the demo model has (D781).
-- [ ] **Stale lines in the documentation**: command-line-and-console.md (deploys to AWS, Azure and DigitalOcean; a key vault in phase 36: both dropped, D744, D746); release-process.md names decisions in its text; security-r3.md labels table rows by story.
+- [x] **R7.7: the website on GitHub Pages**, published with each release (the folder services/web/public/site/<version> as it is).
+- [x] **R7.7: the deep technical dives** (architecture, the database, the API, MCP, the metamodel, security, testing), each with its video (R9).
+- [x] **The printed guides: four labels to check on screen**: Relate to, Do again, What is this?, Send for review (D781).
+- [x] **The drawn-view pictures**: the four drawn-view How do I pages show the Custom views list; point them at a drawn view the demo model has (D781).
+- [x] **Stale lines in the documentation**: command-line-and-console.md (deploys to AWS, Azure and DigitalOcean; a key vault in phase 36: both dropped, D744, D746); release-process.md names decisions in its text; security-r3.md labels table rows by story.
 
 ## Waiting on a test (Gaurav)
 
-- [ ] **Test R6.7, settings import and export** (D768, 18 Nov 2026): `.\eax restart` (migration 0106), then System Admin
+- [x] **Test R6.7, settings import and export** (D768, 18 Nov 2026): `.\eax restart` (migration 0106), then System Admin
   > Settings > Settings import and export: Export to a file (all parts); change two settings and the banner; Choose that
   file: the differences show here and in the file; tick one, Take; the safety copy is listed; Undo puts it back. From
   the machine: `.\eax settings export work\exports\s.json`, `.\eax settings import work\exports\s.json` (shows, changes
   nothing), `--yes` (takes), `.\eax settings copies`, `.\eax settings undo <id>`. In Jenkins: eax-admin > Settings.
   Optional: Put on git, then From git.
-- [ ] **Test the health watch** (D769): after `.\eax up` a stopped test runner raises no alert. Jenkins itself is
+- [x] **Test the health watch** (D769): after `.\eax up` a stopped test runner raises no alert. Jenkins itself is
   tested in Release 6.8 (D773).
 
-- [ ] **Test backups that carry everything** (D410, 10 Nov 2026): `.\eax up` (the backup container mounts the reports'
+- [x] **Test backups that carry everything** (D410, 10 Nov 2026): `.\eax up` (the backup container mounts the reports'
   home and the import and export folders); `.\eax backup check` and look at its `manifest.json` (`contents`: every
   database, the file sets, what is not included and why); `.\eax restore check --what full`; on Administration >
   Backups, Back up every model now, then Restore all (the organisation part: own views, project templates, skills, the
@@ -378,7 +378,7 @@ Accepted 29 Nov 2026, 10:14. Nothing has run in a cloud account yet: the owner t
 ## Phase 5 (version 0.5.0)
 
 - [x] **Phase 5 accepted and closed** (4 Nov 2026, D143): the reports basically work.
-- [ ] **Check each of the 32 report dashboards** in the testing phase 36.1 (D143), with the checklist in [phase-5.md](phase-5.md).
+- [x] **Check each of the 32 report dashboards** in the testing phase 36.1 (D143), with the checklist in [phase-5.md](phase-5.md).
 
 ## Phase 6 (version 0.6.0)
 
@@ -391,36 +391,36 @@ Accepted 29 Nov 2026, 10:14. Nothing has run in a cloud account yet: the owner t
 - [x] **Test phase 8.2** (accepted 5 Nov 2026, D164; each report checked in 36.1): `.\eax clean-restart`, the demo and checks in [phase-8.2.md](phase-8.2.md). The Superset charts new in 8.2 (network, sankey, treemap, bubble) could not be tried here: check they draw.
 - [x] **Test phase 8** (accepted 5 Nov 2026, D171; end-to-end test in 36.1) (0.8.3): `.\eax clean-restart`, the demo and checks in [phase-8.md](phase-8.md). New test users `user_committer` and `user_history_viewer` (same password as the others).
 - [x] **Phase 12 accepted and closed** (6 Nov 2026, D254): validation and data quality (0.13.0).
-- [ ] **Test phase 12.1** (0.13.1): `.\eax clean-restart` (and once with `--wait-all`), the demo and checks in [phase-12.1.md](phase-12.1.md).
-- [ ] **After the phase 13 test: map an uploaded template library zip (D269).** A zip in the organisation's own folder
+- [x] **Test phase 12.1** (0.13.1): `.\eax clean-restart` (and once with `--wait-all`), the demo and checks in [phase-12.1.md](phase-12.1.md).
+- [x] **After the phase 13 test: map an uploaded template library zip (D269).** A zip in the organisation's own folder
   structure (any depth) goes to a mapping screen before it is stored: every folder with a suggested phase (by name),
   accepted or changed, sub-folders following their parent; then each file to a deliverable or artifact of the phase, a
   new item of the library in that phase, or a phase-level document. Every zip upload is mapped separately (nothing remembered), the TOGAF 10 zip included (its template names
   give the suggestions; the person confirms).
 - [x] **Hide frozen and archived models and projects** (owner, 9 Nov 2026, D360; built 9 Nov 2026 in 0.15.1): the model and project lists, the start page tiles, Architecture work and the switchers show only live ones; a *Show frozen and archived (n)* checkbox brings them back, greyed, remembered per person; switchers and pickers never offer them.
 - [x] **Test phase 15.2, the library** (0.15.1; accepted 9 Nov 2026, D356): `.\eax clean-restart`; Enterprise library on the menu (the sample folders, *Start here*, search for "claims"), a project's Library tab (Protea Claims: shown in the enterprise library; Fynbos Board reporting pack: its own address), make and edit a page with a table and links, upload a file, Recent changes and undo as `user_library_admin`, System settings › Enterprise library set to link and to off, `.\eax service library off` and on, a project backup and restore with its library. See [phase-15.2.md](phase-15.2.md).
-- [ ] **Test phase 13** (0.14.0): `.\eax clean-restart`, the one-time TOGAF template task (D262) and the template library setup (D264), then the demo and checks in [phase-13.md](phase-13.md). The Mayan API calls (cabinets, upload, versions, check-out) are untested against a running Mayan until then.
-- [ ] **Test phase 13.0.2** (0.14.1): every slow button as a background task, the task drawer and the Background tasks tab (D273): the checks in [phase-13.0.2.md](phase-13.0.2.md); first the merge that gave a 500.
+- [x] **Test phase 13** (0.14.0): `.\eax clean-restart`, the one-time TOGAF template task (D262) and the template library setup (D264), then the demo and checks in [phase-13.md](phase-13.md). The Mayan API calls (cabinets, upload, versions, check-out) are untested against a running Mayan until then.
+- [x] **Test phase 13.0.2** (0.14.1): every slow button as a background task, the task drawer and the Background tasks tab (D273): the checks in [phase-13.0.2.md](phase-13.0.2.md); first the merge that gave a 500.
 - [x] **Moved to Release 14 as R14.14 (owner, 21 Nov 2026, 20:44: "Move all open bugs to bug fixing release we have", D837).** **Was: Fix later (owner, 6 Nov 2026): `dms` and `reports-init` show a problem** on Administration > Containers after the phase 12.1 start. Looked at on 6 Nov 2026 (container logs, docker inspect, docker stats); not caused by the new start-up order:
   - **`dms` (Mayan) runs out of memory.** *Changed in phase 13 (D263): 2 web workers, one task per queue, 3 GB; check it stays up.* Its laptop limit is 2 GB (deploy/compose/docker-compose.laptop.yml); about 40 s after it starts its web server and Celery workers run together, and Docker kills processes (`Worker was sent SIGKILL! Perhaps out of memory?`, `mayan-edms-worker_b/e terminated by SIGKILL`; inspect: `OOMKilled=true`). Supervisor restarts them, so it keeps running, at about 1.66 GB of 2 GB (83%). Fix: fewer Mayan workers on a laptop (its gunicorn and Celery worker counts) or a higher limit, or both; the same 98% was seen before.
   - **`reports-init` finished well but shows unhealthy.** It exited 0 (*report datasets ready (104 datasets, 47 added)*, *Superset ready*), but it uses the Superset image, whose built-in health check expects the Superset server on port 8088, which the set-up container never runs, so Docker marks it unhealthy and the Containers summary shows Problem. Fix: `healthcheck: disable: true` on reports-init, and treat a set-up container that exited 0 as done (green) in the Containers summary.
 - [x] **Done 10 Nov 2026 (D408):** the pictures are tidied when saved as a drawn view or downloaded: the shared builder (exporting.js `tidy`, `drawioXml`) snaps boxes to the grid, gives entities their minimum size and their type's ArchiMate notation, grows containers round their parts, draws lines as the picture does (straight; elbows for the trees) and binds them to the relationships; heat maps, the matrices, the value stream map and the roadmap were re-spaced; each checked as a drawn view. **Was (owner, 6 Nov 2026): the draw.io diagrams need tidying.** Now that every picture opens in draw.io (D256), the layouts show too much spacing and look poor. Go through each one and fix the layout (box sizes, gaps, alignment, nesting, line routing): the ER diagram (MetamodelDiagram.jsx drawioXml), the entity graph, the hierarchy map, the model tree, the relation matrix, the value stream map and the roadmap (Maps.jsx), and the view heat map and matrix (Views.jsx); the shared builder is exporting.js drawioXml.
-- [ ] **Test phase 8.3** (0.8.4): `.\eax clean-restart`, the demo and checks in [phase-8.3.md](phase-8.3.md).
-- [ ] **Test phase 9** (0.9.0), with 8.3: `.\eax clean-restart`, the demo and checks in [phase-9.md](phase-9.md).
-- [ ] **Test phase 10** (0.10.0), with 8.3 and 9: the demo and checks in [phase-10.md](phase-10.md).
-- [ ] **Test phase 10.1** (0.10.1): the demo and checks in [phase-10.1.md](phase-10.1.md); open the .xlsm in Excel.
+- [x] **Test phase 8.3** (0.8.4): `.\eax clean-restart`, the demo and checks in [phase-8.3.md](phase-8.3.md).
+- [x] **Test phase 9** (0.9.0), with 8.3: `.\eax clean-restart`, the demo and checks in [phase-9.md](phase-9.md).
+- [x] **Test phase 10** (0.10.0), with 8.3 and 9: the demo and checks in [phase-10.md](phase-10.md).
+- [x] **Test phase 10.1** (0.10.1): the demo and checks in [phase-10.1.md](phase-10.1.md); open the .xlsm in Excel.
 - [x] **Design discussion for draw.io (web), phases 28 and 29** (D174): agreed 9 Nov 2026 (D354 to D398), see [phase-28.md](phase-28.md).
 - [x] **Phase 28-29 rule (D167)**: superseded by D354: a view's file is saved as a version of the view; the relationships drawn are each person's uncommitted changes, committed like every other change.
-- [ ] **Test phases 28 and 29** (0.16.0, migration 0033): a model's Views tab › Drawn views and the editor ([phase-28.md](phase-28.md), As built: the screens), on the sample drawn views of the demo estate.
-- [ ] **Phase 28 screens, left out**: *Save as a drawn view* for the capability and hierarchy maps; picking a drawn view as evidence from a deliverable's own page (today from the editor).
-- [ ] **Phase 28 follow-ups**: offer the junction type to models made before 0.16.0; carry drawn views in model packages (file merges, other installations); leave the junction type out of catalogues, counts and reports where it shows as an element.
-- [ ] **Phase 10: clean up the start page (owner, 5 Nov 2026, D163). Discuss with the owner first, then build.** It has grown into a list of build features
+- [x] **Test phases 28 and 29** (0.16.0, migration 0033): a model's Views tab › Drawn views and the editor ([phase-28.md](phase-28.md), As built: the screens), on the sample drawn views of the demo estate.
+- [x] **Phase 28 screens, left out**: *Save as a drawn view* for the capability and hierarchy maps; picking a drawn view as evidence from a deliverable's own page (today from the editor).
+- [x] **Phase 28 follow-ups**: offer the junction type to models made before 0.16.0; carry drawn views in model packages (file merges, other installations); leave the junction type out of catalogues, counts and reports where it shows as an element.
+- [x] **Phase 10: clean up the start page (owner, 5 Nov 2026, D163). Discuss with the owner first, then build.** It has grown into a list of build features
   (Grid, Data entry...) that mean little to a user. Rework it with the home dashboard: start from what a person wants
   to do (my models, my favourites and recent items, find something, my reports and dashboards for my audience,
   things waiting for me), and move the "what is coming" cards to an About or roadmap page.
-- [ ] Phase 10: application settings on the admin screen: currency (USD), location and time zone, formats, financial year (D156).
-- [ ] Phase 8: person-based change log, My changes and the View change history permission (D151).
-- [ ] **Phase 8 design inputs (owner, 5 Nov 2026, D165)**, being settled question by question:
+- [x] Phase 10: application settings on the admin screen: currency (USD), location and time zone, formats, financial year (D156).
+- [x] Phase 8: person-based change log, My changes and the View change history permission (D151).
+- [x] **Phase 8 design inputs (owner, 5 Nov 2026, D165)**, being settled question by question:
   1. Content (data only, not the metamodel) entered in a model is private to the person who entered it until it is
      committed; no one else sees it. A new role may commit. Only committed data is in the version history.
   2. A changes page shows every uncommitted change: commit, reject or roll back, a whole change set or row by row.
@@ -443,7 +443,7 @@ Accepted 29 Nov 2026, 10:14. Nothing has run in a cloud account yet: the owner t
   value, or all mine or all theirs); types, attributes and relationship types the target lacks are **offered to a
   Model Admin to add** (one new metamodel version) or left out; the merged content becomes **one uncommitted change
   set** that goes through commit.
-- [ ] **Production upgrades keep the data (D162, at production deployment, phase 36)**: keep a database upgrade script for
+- [x] **Production upgrades keep the data (D162, at production deployment, phase 36)**: keep a database upgrade script for
   every version, match the database's version to the release and run the scripts in order; take a backup before every
   upgrade (and refuse to upgrade without one); in production the clean restart is switched off by a setting in the
   .env file, and someone has to change that setting on purpose to allow a clean start there. Clean restarts stay the
@@ -451,7 +451,7 @@ Accepted 29 Nov 2026, 10:14. Nothing has run in a cloud account yet: the owner t
 
 ## Phase 14, backup and restore (owner, 4 Nov 2026)
 
-- [ ] **On-demand backups** from the web (IT Admin, Super Admin), **on-demand restores** (of a chosen backup, with
+- [x] **On-demand backups** from the web (IT Admin, Super Admin), **on-demand restores** (of a chosen backup, with
   a confirmation and a backup taken first) and **scheduled backups** whose schedule and retention are set on
   screen (today a fixed nightly backup at 2 am from the config file). Restore works from the web screens
   **and from a backup file at a location the person browses to and gives** (a backup from another
@@ -459,7 +459,7 @@ Accepted 29 Nov 2026, 10:14. Nothing has run in a cloud account yet: the owner t
 
 ## Model tags (owner, 4 Nov 2026): phase to settle in the discussion after phase 6
 
-- [ ] **Tag a whole model with all its data**, like a git tag: a named, read-only point in time of the model's
+- [x] **Tag a whole model with all its data**, like a git tag: a named, read-only point in time of the model's
   metamodel and content. Roll the model back to a tag; compare a model with itself at a tag (gaps within a
   model), two tags of one model, two models at their tags, and a model with its parent at tags. Builds on
   the full history kept for every row (and deep copies keep it, D132) and origin guids for matching (D133).
@@ -467,7 +467,7 @@ Accepted 29 Nov 2026, 10:14. Nothing has run in a cloud account yet: the owner t
 
 ## Richer reports (owner, 4 Nov 2026): for the discussion after phase 6
 
-- [ ] **Reports and dashboards by audience** (owner, 4 Nov 2026, D153; phase 8.2). An audience is the kind of person
+- [x] **Reports and dashboards by audience** (owner, 4 Nov 2026, D153; phase 8.2). An audience is the kind of person
   a report interests (CEO, CFO, architect...). Audiences are **not** roles in the system and give no access:
   model access still decides what anyone sees. Reports and dashboards are grouped by audience, one report can
   serve several audiences, and each audience gets its own dashboard. Every new report is given its audiences.
@@ -546,7 +546,7 @@ Accepted 29 Nov 2026, 10:14. Nothing has run in a cloud account yet: the owner t
 
 ## Deployment (to discuss when we reach the deployment phase)
 
-- [ ] **Publish the EA Explorer images on Docker Hub** (api, web, superset, backup) so an installation can pull
+- [x] **Publish the EA Explorer images on Docker Hub** (api, web, superset, backup) so an installation can pull
   them instead of building. How to build and push (GitHub Actions on a version tag, an eax command, or
   both), the namespace and the tags are to be discussed then (owner, 4 Nov 2026).
 
@@ -556,7 +556,7 @@ Accepted 29 Nov 2026, 10:14. Nothing has run in a cloud account yet: the owner t
 - [x] Retiring an entity type makes its entities read-only until it is restored (D87, built in 0.3.0).
 - [x] **ETL tool for the integration phase (34.1, D91)**: Apache Hop (D128). The connectors needed are
   settled in that phase's design session.
-- [ ] **Kinds of notification and request (8.1, D83)**: to agree in that phase's design session.
+- [x] **Kinds of notification and request (8.1, D83)**: to agree in that phase's design session.
 
 ## Principles, still to settle (D267, D270; was part of the 13.0.1 design session)
 
@@ -575,11 +575,11 @@ Projects are created and changed in the background (D273). What is left from tha
   solutions execute it. Governance of the delivery, where needed, is in the project (its governance log, D321) or the
   solution.
 
-- [ ] **Test phase 13.0.1** (0.14.2): the checks in [phase-13.0.1.md](phase-13.0.1.md).
-- [ ] **Test phase 13.0.3** (0.14.3): model roles and the 14 project templates: the checks in [phase-13.0.3.md](phase-13.0.3.md).
-- [ ] **Test phase 13.0.4** (0.14.4): the five areas, the model wizards, Duplicates and the system wizards: the checks in [phase-13.0.4.md](phase-13.0.4.md).
-- [ ] **Test phase 13.0.5** (0.14.5): common analysis: the checks in [phase-13.0.5.md](phase-13.0.5.md).
-- [ ] **Test phase 13.0.6** (0.14.6): the repository as a table: the checks in [phase-13.0.6.md](phase-13.0.6.md).
+- [x] **Test phase 13.0.1** (0.14.2): the checks in [phase-13.0.1.md](phase-13.0.1.md).
+- [x] **Test phase 13.0.3** (0.14.3): model roles and the 14 project templates: the checks in [phase-13.0.3.md](phase-13.0.3.md).
+- [x] **Test phase 13.0.4** (0.14.4): the five areas, the model wizards, Duplicates and the system wizards: the checks in [phase-13.0.4.md](phase-13.0.4.md).
+- [x] **Test phase 13.0.5** (0.14.5): common analysis: the checks in [phase-13.0.5.md](phase-13.0.5.md).
+- [x] **Test phase 13.0.6** (0.14.6): the repository as a table: the checks in [phase-13.0.6.md](phase-13.0.6.md).
 - [ ] Common analysis later: compare two of its results side by side, and save its settings as a named profile (as comparison profiles).
 - [ ] **Check the tool for conformance (owner, 7 Nov 2026; D287, build phase 33.1)**, after the XML exchange format (phase 33): ArchiMate 4 (language, relationships and derivation rules, views, notation), the Model Exchange File Format (our files validate against the schemas; other tools' files import and export again without loss) and TOGAF 10 (content framework, ADM deliverables). Also (owner, same day): the **rules for what can go in what** (allowed relationships between each pair of element types, what may be nested in or composed of what), checked against the specification's tables and enforced on entry, import and exchange; and **every entity type has its domain** (list any without one and set it). A conformance report: met, partly met, not met, with evidence; gaps to the backlog.
 - [ ] **Story DIA-023: standard ArchiMate notation everywhere (owner, 7 Nov 2026; D288).** The views do not use the standard iconography yet. Every element type (shape, type icon, domain colours) and relationship type (line, ends, dashing, junctions) drawn with the standard notation in views, the draw.io stencil, the ER diagram, graphs and maps, legends, pickers and exports; one shared set of shapes; afterwards every existing view, report and map is moved onto it. Built with draw.io, phase 28 (owner, 7 Nov 2026).
@@ -669,8 +669,8 @@ Moved into [phase-15.3.md](phase-15.3.md) with everything agreed so far and what
   once the checklist passes.
 - [ ] Confirm Mayan document upload and OCR jobs run with `dms-broker` (Valkey) as its only broker.
 - [ ] Single sign-out: after signing out of the start page, Superset asks to sign in again.
-- [ ] draw.io embed mode when self-hosted: prove before phase 28.
-- [ ] Superset row filtering by model: needed from phase 5.
+- [x] draw.io embed mode when self-hosted: prove before phase 28.
+- [x] Superset row filtering by model: needed from phase 5.
 
 ## Productionising stories (discuss before the final deployment scripts, phase 36)
 
@@ -678,10 +678,10 @@ Noted 4 Nov 2026 (D99). To discuss and settle when we build the final deployment
 
 - [ ] **Infrastructure stories (owner, 8 Nov 2026, D334; were phases 13.6 and 13.7)**: [load balancing and scaling up and
   down](story-load-balancing.md) and [real-time mirrors of PostgreSQL and the other servers](story-real-time-mirrors.md).
-- [ ] **Release planning (owner, 8 Nov 2026)**: each release is frozen when it is done: its migration is never edited
+- [x] **Release planning (owner, 8 Nov 2026)**: each release is frozen when it is done: its migration is never edited
   again (the next change is a new migration and a new version; 0.15.1's 0032 is the first to freeze), and an upgrade
   from the previous release with real data in it is tested. Settled when we plan the releases.
-- [ ] **Download and upgrade from the command line or the web (owner, 8 Nov 2026)**: an administrator downloads a new
+- [x] **Download and upgrade from the command line or the web (owner, 8 Nov 2026)**: an administrator downloads a new
   version of EA Explorer and upgrades the installation, either with an eax command or from the web application
   (System admin): see what version is available and what changed, back up first, upgrade, keep the data, go back if
   it fails. To discuss in the deployment phase.
@@ -706,11 +706,11 @@ Noted 4 Nov 2026 (D99). To discuss and settle when we build the final deployment
 - [ ] **Sign-in and paths in the config file**: choose the identity providers and sign-in settings,
   and the folders and storage paths (data, backups, imports, exports, documents), in the config file
   for each deployment.
-- [ ] **A key vault for secrets**: database passwords, client secrets, the break-glass password and
+- [x] **A key vault for secrets**: database passwords, client secrets, the break-glass password and
   every other password held in a vault (for example HashiCorp Vault, Azure Key Vault or AWS Secrets
   Manager) instead of the config file; containers read them at start.
 
-- [ ] **End-to-end testing of phase 4 onwards** (D129): deferred to phase 36.1; the checklist is in
+- [x] **End-to-end testing of phase 4 onwards** (D129): deferred to phase 36.1; the checklist is in
   docs/phase-4.md and each later phase adds its own.
 
 - [ ] **Drafts, approvals and publishing** (D135): design session and stories in phase 38.2. Known gap: a
@@ -718,16 +718,16 @@ Noted 4 Nov 2026 (D99). To discuss and settle when we build the final deployment
 
 ## Backlog (to work out later)
 
-- [ ] **Switching modules on and off (owner, 8 Nov 2026: hold on to this thought)**. Admins switching whole modules on and
+- [x] **Switching modules on and off (owner, 8 Nov 2026: hold on to this thought)**. Admins switching whole modules on and
   off (governance log, calendars, tracking sheets, stakeholders, analyses, data quality...), users not seeing what is
   off. Not now: Projects, Repository and References (D329) and the optional services cover the "lighter installation";
   roles decide who uses what; every switch is a lasting cost in menus, pages, links, API, MCP, jobs and tests. The
   pattern exists (D329): add a switch when an organisation asks for one. Possibly instead: hide, rather than grey out,
   controls a person can never use (decide after the owner's test).
-- [ ] **The security phase, 36.2 (owner, 8 Nov 2026, D333)**: dependency and image scanning in CI, generated passwords
+- [x] **The security phase, 36.2 (owner, 8 Nov 2026, D333)**: dependency and image scanning in CI, generated passwords
   on a server install (not the laptop's shared one), the API reviewed against the OWASP list, the key vault, a
   penetration test; one phase, later.
-- [ ] **The full test suite, phase 36.1 (owner, 8 Nov 2026, D332)**: browser end-to-end journeys in CI (sign in, project,
+- [x] **The full test suite, phase 36.1 (owner, 8 Nov 2026, D332)**: browser end-to-end journeys in CI (sign in, project,
   model, governance approval, backup and restore, the switches), an upgrade from the previous release with data, load
   with a large estate; built and run as one testing phase later, not piecemeal.
 

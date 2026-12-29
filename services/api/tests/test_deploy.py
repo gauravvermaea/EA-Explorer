@@ -95,9 +95,9 @@ def test_laptop_plan(nothing_runs):
 
 
 def test_server_over_ssh_plan(nothing_runs):
-    text = "\n".join(plan({"kind": "server", "where": "ssh", "ssh_target": "ubuntu@203.0.113.10", "ssh_key": KEY,
+    text = "\n".join(plan({"kind": "server", "where": "ssh", "ssh_target": "ubuntu@ea-server.acme.test", "ssh_key": KEY,
                            "hostname": "ea.acme.test", "repo": "https://github.com/acme/ea-explorer", "ref": "v0.19.0"}))
-    assert "ubuntu@203.0.113.10" in text and "get.docker.com" in text
+    assert "ubuntu@ea-server.acme.test" in text and "get.docker.com" in text
     assert "archive/refs/tags/v0.19.0.tar.gz" in text and "eaexplorer.env" in text and "./eax.sh up" in text
     assert "EA Explorer is at https://ea.acme.test" in text
 
@@ -316,3 +316,34 @@ def test_web_wizard_needs_its_key_and_plans(monkeypatch):
         assert all(st["status"] == "done" for st in s["steps"])
     finally:
         server.shutdown()
+
+
+def test_always_a_dns_name_never_an_ip_address():
+    # D1346 (owner, 29 Dec 2026, 08:30: "In the deploy site it asks for ip address in advance install this wont work, we
+    # always need DNS so fix the scripts"): the name people open and the server reached over SSH are DNS names
+    from eaxcli import hostname as H
+    for ip in ("10.0.0.5", "203.0.113.10", "::1", "[2001:db8::1]"):
+        assert H.is_ip(ip)
+        with pytest.raises(Failure, match="IP address"):
+            H.valid(ip)
+    assert not H.is_ip("ea.example.org") and H.valid("EA.Example.org.") == "ea.example.org"
+    with pytest.raises(Failure, match="hostname: 10.1.1.1 is an IP address"):
+        D.complete({"kind": "server", "where": "here", "hostname": "10.1.1.1"})
+    with pytest.raises(Failure, match="not the IP address 203.0.113.10"):
+        D.complete({"kind": "server", "where": "ssh", "ssh_target": "ubuntu@203.0.113.10", "hostname": "ea.acme.test"})
+    ok = D.complete({"kind": "server", "where": "ssh", "ssh_target": "ubuntu@ea-server.acme.test", "hostname": "EA.acme.test"})
+    assert ok["hostname"] == "ea.acme.test"
+
+
+def test_the_deploy_page_asks_for_dns_names_and_its_scripts_check_them():
+    # D1346: the advanced install asks for the server's DNS name, refuses an IP address before the next step, and the
+    # scripts it writes stop before installing anything when the name, reports.<name> or docs.<name> is not in DNS
+    page = (Path(__file__).resolve().parents[3] / "deploy" / "repo" / "index.html").read_text(encoding="utf-8")
+    assert 'label: "The server\'s DNS name"' in page and "(name or IP)" not in page
+    assert "const bad = problems(keys.filter((k) => !F[k].show || F[k].show()));" in page
+    assert "function isIp(v)" in page and "function dnsName(v)" in page
+    assert 'step "0. DNS: ${A.hostname}, reports.${A.hostname} and docs.${A.hostname}"' in page
+    assert 'Step "0. DNS: ${A.hostname}, reports.${A.hostname} and docs.${A.hostname}"' in page
+    assert "Resolve-DnsName" in page and "getent hosts" in page
+    assert 'Eax "init ${A.kind} --${A.auth}${A.kind === "server" && A.hostname ? " --hostname " + A.hostname : ""}"' in page
+    assert '["EAX_HOSTNAME", A.kind === "server" ? A.hostname : ""], ["EAX_HTTP_PORT", A.http_port], ["EAX_HTTPS_PORT", A.https_port], ...fs]' in page

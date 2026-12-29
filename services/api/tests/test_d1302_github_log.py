@@ -348,3 +348,36 @@ def test_only_posts_the_entries_whose_title_holds_the_text(monkeypatch, tmp_path
     monkeypatch.setattr(G, "post", lambda entries, repo, **k: sent.append([e.title for e in entries]) or 0)
     assert G.main(["--post", "--only", "link the DEMOS"]) == 0
     assert sent == [["Link the demos on the website"]]
+
+
+def test_issues_of_items_no_longer_open_here_are_closed_with_every_entry_only():
+    # Fix, D1346 (owner, 29 Dec 2026, 08:32: "why do we have 142 issues open, please fix it to be the correct count";
+    # 08:33: "Lot of this stuff is fixed ages ago"): an item reworded or tidied away left its first issue open, and a test's
+    # issue stayed open once its full test was pruned; with every entry (no --only) they are closed
+    issues = [{"number": 20, "state": "OPEN", "body": "<!-- eax-log:todo-old -->"},       # reworded since: gone here
+              {"number": 21, "state": "OPEN", "body": "<!-- eax-log:todo-now -->"},       # still open here: kept
+              {"number": 22, "state": "OPEN", "body": "<!-- eax-log:test-pruned -->"},    # its full test pruned
+              {"number": 23, "state": "OPEN", "body": "<!-- eax-log:D5 -->"},             # a decision: never touched here
+              {"number": 24, "state": "CLOSED", "body": "<!-- eax-log:todo-shut -->"}]
+    entries = [G.Entry("todo-now", "feature", "Still open", "b", G.NEXT, False)]
+    have = {"todo-old": (20, "OPEN"), "todo-now": (21, "OPEN"), "test-pruned": (22, "OPEN"), "D5": (23, "OPEN"),
+            "todo-shut": (24, "CLOSED")}
+    assert G.stale(entries, have) == [("todo-old", 20), ("test-pruned", 22)]
+    fake = Fake(issues=issues)
+    G.post(entries, "o/r", say=lambda *_: None, run=fake, sleep=lambda *_: None, tidy=True)
+    closes = [c[3] for c, _i in fake.calls if c[1:3] == ["issue", "close"]]
+    assert closes == ["20", "22"]
+    fake = Fake(issues=issues)                       # --only: a few entries, so nothing else is closed
+    G.post(entries, "o/r", say=lambda *_: None, run=fake, sleep=lambda *_: None)
+    assert not [c for c, _i in fake.calls if c[1:3] == ["issue", "close"]]
+    src = (REPO / "tools" / "github_log.py").read_text(encoding="utf-8")
+    assert "post(public, repo, tidy=not only)" in src and "post(secret, secure_repo, tidy=not only)" in src
+
+
+def test_the_old_checklists_are_ticked_so_their_issues_close():
+    # D1346: the to-do items of releases shipped long ago (14.8 to 15, phases 5, 7 and 14, the tests of phase 13.0.x)
+    # ticked, their words unchanged so each closes its own issue; today's work stays open
+    items = G.todo(REPO)
+    old = [e for e in items if "Test phase 8.3 (0.8.4)" in e.title or "Tag v15.0.0 once everything is pushed" in e.title]
+    assert old and all(e.done for e in old)
+    assert any(not e.done for e in items if "Tutorial M-07" in e.title or "Release 19.10" in e.title)

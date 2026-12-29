@@ -56,13 +56,13 @@ def test_questions_never_offer_the_laptop(ops):
 
 
 def test_a_plan_runs_end_to_end_and_keeps_no_secret(ops):
-    about = ops.start({"answers": {"kind": "server", "hostname": "ea.fynbos.example", "ssh_target": "eaxadmin@198.51.100.7"},
+    about = ops.start({"answers": {"kind": "server", "hostname": "ea.fynbos.example", "ssh_target": "eaxadmin@ea-server.fynbos.example"},
                        "secrets": {"do_token": "dop_v1_secret_token"},
                        "ssh_key": KEY, "plan": True, "keep": True, "by": "user_it_admin"})
     assert about["plan"] and about["kind"] == "server" and about["target"] == "ea.fynbos.example" and not ops.started
     r = wait_for(ops, about["id"])
     text = "\n".join(r["lines"])
-    assert r["status"] == "planned" and "eaxadmin@198.51.100.7" in text and "get.docker.com" in text
+    assert r["status"] == "planned" and "eaxadmin@ea-server.fynbos.example" in text and "get.docker.com" in text
     assert all(s["status"] == "done" for s in r["steps"])
     folder = Path(ops.RUNS) / about["id"]
     everything = "".join(p.read_text(errors="replace") for p in folder.rglob("*") if p.is_file())
@@ -75,10 +75,10 @@ def test_a_plan_runs_end_to_end_and_keeps_no_secret(ops):
 
 def test_a_deployment_starts_the_deployer_and_needs_a_key(ops):
     with pytest.raises(ValueError, match="SSH private key"):
-        ops.start({"answers": {"kind": "server", "ssh_target": "ubuntu@203.0.113.10", "hostname": "ea.acme.test"}})
+        ops.start({"answers": {"kind": "server", "ssh_target": "ubuntu@ea-server.acme.test", "hostname": "ea.acme.test"}})
     with pytest.raises(ValueError, match="does not look like"):
         ops.start({"answers": {"kind": "server", "ssh_target": "u@h", "hostname": "ea.acme.test"}, "ssh_key": "hello"})
-    about = ops.start({"answers": {"kind": "server", "ssh_target": "ubuntu@203.0.113.10", "hostname": "ea.acme.test"},
+    about = ops.start({"answers": {"kind": "server", "ssh_target": "ubuntu@ea-server.acme.test", "hostname": "ea.acme.test"},
                        "ssh_key": KEY, "keep": True, "by": "user_super_admin"})
     assert ops.started == [about["id"]]
     folder = Path(ops.RUNS) / about["id"]
@@ -92,7 +92,7 @@ def test_a_deployment_starts_the_deployer_and_needs_a_key(ops):
     assert ops.kept() == ["ea.acme.test"]
     assert (Path(ops.KEEP) / "ea.acme.test" / "ssh_key").read_text().startswith("-----BEGIN")
     # used again for the same target, then forgotten
-    again = ops.start({"answers": {"kind": "server", "ssh_target": "ubuntu@203.0.113.10", "hostname": "ea.acme.test"},
+    again = ops.start({"answers": {"kind": "server", "ssh_target": "ubuntu@ea-server.acme.test", "hostname": "ea.acme.test"},
                        "use_kept": "ea.acme.test"})
     assert (Path(ops.RUNS) / again["id"] / "ssh_key").exists()
     ops.forget("ea.acme.test")

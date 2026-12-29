@@ -28,6 +28,7 @@ from dataclasses import dataclass, field
 from datetime import datetime
 from pathlib import Path
 
+from . import hostname as H
 from . import releases as R
 from .core import EAX, ROOT, WINDOWS, WORK, Failure, log_only, say
 
@@ -104,7 +105,7 @@ QUESTIONS: list[Question] = [
              when=lambda a: a.get("kind") == "server"),
     # --- SSH
     Question("ssh_target", "The server to set up, as user@address", "", when=_remote,
-             help="A user who may use sudo, e.g. ubuntu@203.0.113.10"),
+             help="A user who may use sudo, at the server's DNS name, e.g. ubuntu@ea-server.example.org (a name, not an IP address)"),
     Question("ssh_key", "SSH private key to sign in with", _ssh_key_default, when=_remote,
              help="The key whose public half the server already has."),
     Question("ssh_port", "SSH port", "22", when=_remote),
@@ -179,6 +180,14 @@ def complete(answers: dict) -> dict:
             problems.append(f"{q.key}: one of {', '.join(q.choices)} (not {v!r})")
         elif q.required and not v and not q.secret:
             problems.append(f"{q.key}: {q.text}")
+        elif q.key == "hostname" and v:             # a DNS name, never an IP address (D1346)
+            try:
+                out[q.key] = H.valid(v)
+            except Failure as exc:
+                problems.append(f"{q.key}: {exc}")
+        elif q.key == "ssh_target" and v and H.is_ip(v.rsplit("@", 1)[-1]):
+            problems.append(f"{q.key}: the server's DNS name, not the IP address {v.rsplit('@', 1)[-1]} (e.g. "
+                            "ubuntu@ea-server.example.org): we always go by DNS (D1346)")
     if problems:
         raise Failure("Answers missing or not allowed:\n  " + "\n  ".join(problems))
     return out

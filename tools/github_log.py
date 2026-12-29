@@ -400,8 +400,20 @@ def posted(repo: str, run=subprocess.run) -> dict[str, tuple[int, str]]:
     return got
 
 
-def post(entries: list[Entry], repo: str, say=print, run=subprocess.run, pause: float = PAUSE, sleep=time.sleep) -> int:
-    """Labels and milestones made when missing, then each entry not yet posted; returns how many were posted."""
+def stale(entries: list[Entry], have: dict[str, tuple[int, str]]) -> list[tuple[str, int]]:
+    """The open issues of to-do items and tests that are no longer open here (Fix, D1346; owner, 29 Dec 2026, 08:32: "why do
+    we have 142 issues open, please fix it to be the correct count", 08:33: "Lot of this stuff is fixed ages ago"): an
+    item's key is its words, so an item reworded or tidied away left its first issue open for good, and a test's issue
+    stayed open once the full test that failed it was pruned. (key, number) of each, to close (pure)."""
+    open_now = {e.key for e in entries if not e.done and not e.close_only}
+    return sorted(((k, n) for k, (n, state) in have.items()
+                   if state == "OPEN" and k.startswith(("todo-", "test-")) and k not in open_now), key=lambda x: x[1])
+
+
+def post(entries: list[Entry], repo: str, say=print, run=subprocess.run, pause: float = PAUSE, sleep=time.sleep,
+         tidy: bool = False) -> int:
+    """Labels and milestones made when missing, then each entry not yet posted; returns how many were posted. tidy: the
+    open issues of items and tests no longer open here closed too (only with every entry, never with --only)."""
     if any(e.kind == "security" and not e.done for e in entries) and not is_private(repo, run):
         raise RuntimeError(f"{repo} is not private: security items are only posted to a private repository")
     have = posted(repo, run)
@@ -412,8 +424,14 @@ def post(entries: list[Entry], repo: str, say=print, run=subprocess.run, pause: 
         gh(["issue", "close", str(have[e.key][0]), "--repo", repo, "--comment",
             f"Done{' in ' + e.milestone() if e.release != NEXT else ''} ({why})."], run=run)
         say(f"  closed #{have[e.key][0]}: {e.title}")
+    gone = [x for x in stale(entries, have) if x[0] not in {e.key for e in closing}] if tidy else []
+    for key, number in gone:
+        why = ("no longer failing in the newest full test" if key.startswith("test-") else
+               "no longer open in docs/todo.md: done, reworded or tidied away since it was posted")
+        gh(["issue", "close", str(number), "--repo", repo, "--comment", f"Closed: {why}."], run=run)
+        say(f"  closed #{number} ({why})")
     todo_ = [e for e in entries if e.key not in have and not e.close_only]
-    say(f"{len(entries)} entries, {len(todo_)} to post to {repo}, {len(closing)} closed.")
+    say(f"{len(entries)} entries, {len(todo_)} to post to {repo}, {len(closing) + len(gone)} closed.")
     if not todo_:
         return 0
     labels = {x["name"] for x in json.loads(gh(["label", "list", "--repo", repo, "--limit", "1000", "--json", "name"], run=run) or "[]")}
@@ -483,7 +501,7 @@ def main(argv: list[str]) -> int:
         gh(["auth", "status"])
         if secret and secure_repo == repo:
             raise RuntimeError("the security repository must not be the public one")
-        post(public, repo)
+        post(public, repo, tidy=not only)
         waiting = [e for e in secret if not e.close_only]
         if not waiting:
             pass
@@ -493,7 +511,7 @@ def main(argv: list[str]) -> int:
         elif not is_private(secure_repo):
             raise RuntimeError(f"{secure_repo} is not private: security items are only posted to a private repository")
         else:
-            post(secret, secure_repo)
+            post(secret, secure_repo, tidy=not only)
     except FileNotFoundError:
         print("The gh command is not here: install GitHub CLI (https://cli.github.com), run gh auth login, then this again.")
         return 1

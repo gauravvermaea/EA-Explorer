@@ -256,7 +256,8 @@ const F = {
     choices: [["linux", "Linux"], ["mac", "macOS"], ["windows", "Windows"]] },
   server_os: { label: "The server's operating system", type: "choice", show: () => remote() || !isWin(),
     choices: [["ubuntu", "Ubuntu"], ["debian", "Debian"], ["rhel", "RHEL / Rocky / Alma"], ["amazon", "Amazon Linux"], ["mac", "macOS"]] },
-  ssh_host: { label: "The server's address (name or IP)", type: "text", show: () => A.where === "ssh", hint: "For a new cloud server the script finds it." },
+  ssh_host: { label: "The server's DNS name", type: "text", show: () => A.where === "ssh", placeholder: "ea-server.example.org",
+    hint: "Its name in DNS, not an IP address: EA Explorer always goes by DNS (D1346). For a new cloud server the script finds it." },
   ssh_user: { label: "The user to sign in as over SSH", type: "text", show: remote, hint: "One that may use Docker (in the docker group) or sudo." },
   ssh_port: { label: "SSH port", type: "text", show: remote },
   ssh_key: { label: "Your SSH private key file (its path on this computer)", type: "text", show: remote,
@@ -570,7 +571,15 @@ function render() {
       A[el.dataset.k] = el.type === "radio" ? el.value : el.value.trim(); render();
     }));
     if ($("#back")) $("#back").onclick = () => { step -= 1; render(); };
-    $("#next").onclick = () => { step += 1; render(); };
+    $("#next").onclick = () => {
+      const bad = problems(keys.filter((k) => !F[k].show || F[k].show()));
+      if (bad.length) {                         // a name in DNS, never an IP address (D1346): said, and not past this step
+        $("#problems") && $("#problems").remove();
+        $("#next").insertAdjacentHTML("beforebegin", `<div class="note" id="problems" role="alert">${bad.map(esc).join("<br>")}</div>`);
+        return;
+      }
+      step += 1; render();
+    };
   }
   bindCrumbs();
 }
@@ -775,6 +784,32 @@ async function basicDownload(kind, which = "basic", version = "") {
 }
 
 // hints and notes are this page's own text (they may hold <code>); what people type is always escaped
+// EA Explorer always goes by DNS (owner, 29 Dec 2026, 08:30: "In the deploy site it asks for ip address in advance install
+// this wont work, we always need DNS so fix the scripts"; D1346): reports.<name> and docs.<name> need a name, and so does
+// the certificate. isIp(): an IPv4 or IPv6 address; dnsName(): a host name of two or more parts, letters, digits and hyphens
+function isIp(v) {
+  const t = String(v || "").trim().replace(/^\[|\]$/g, "");
+  return /^\d{1,3}(\.\d{1,3}){3}$/.test(t) || (t.includes(":") && /^[0-9a-f:.%]+$/i.test(t));
+}
+function dnsName(v) {
+  const t = String(v || "").trim().toLowerCase().replace(/\.$/, "");
+  return !isIp(t) && /^(?=.{1,253}$)[a-z0-9]([a-z0-9-]{0,61}[a-z0-9])?(\.[a-z0-9]([a-z0-9-]{0,61}[a-z0-9])?)+$/.test(t);
+}
+function problems(keys) {
+  const out = [];
+  if (keys.includes("ssh_host") && A.where === "ssh") {
+    if (!A.ssh_host) out.push("Give the server's DNS name.");
+    else if (isIp(A.ssh_host)) out.push(`${A.ssh_host} is an IP address: give the server's DNS name (e.g. ea-server.example.org). EA Explorer always goes by DNS.`);
+    else if (!dnsName(A.ssh_host)) out.push(`${A.ssh_host} is not a DNS name: letters, digits and hyphens, in parts separated by dots.`);
+  }
+  if (keys.includes("hostname") && A.kind === "server") {
+    if (!A.hostname) out.push("Give the name people will open, e.g. ea.example.org (with reports.<name> and docs.<name> in DNS too).");
+    else if (isIp(A.hostname)) out.push(`${A.hostname} is an IP address: Reports and Documents are at reports.<name> and docs.<name>, and the certificate covers all three, so EA Explorer needs a DNS name.`);
+    else if (!dnsName(A.hostname)) out.push(`${A.hostname} is not a DNS name (no https://, port or path): e.g. ea.example.org.`);
+  }
+  return out;
+}
+
 function fieldHtml(k) {
   const f = F[k];
   if (f.type === "note") return `<div class="info">${fn(f.text)}</div>`;
@@ -954,7 +989,15 @@ function makeNew() {
   const services = ["reports", "documents", "library", "drawio"].filter((s) => A[s] === "off");
   const after = A.save_logins === "file" ? [psSaveLogins(loginsFile(), A.logins_which, false)] : [];
   const sh = `${cloud() && MODE === "client" ? cloudPart() : ""}
-step "1. The machine"
+${A.kind === "server" && A.hostname ? `step "0. DNS: ${A.hostname}, reports.${A.hostname} and docs.${A.hostname}"
+there NAME=${q(A.hostname)} <<'EOS'
+# EA Explorer always goes by DNS (D1346): the three names must resolve on the machine before anything is installed
+found() { getent hosts "$1" >/dev/null 2>&1 || nslookup "$1" >/dev/null 2>&1 || host "$1" >/dev/null 2>&1 || dscacheutil -q host -a name "$1" 2>/dev/null | grep -q ip_address; }
+missing=""
+for n in "$NAME" "reports.$NAME" "docs.$NAME"; do if found "$n"; then echo "   in DNS: $n"; else missing="$missing $n"; fi; done
+[ -z "$missing" ] || { echo "STOPPED: not in DNS:$missing. Make DNS records pointing at this server for all three, then run this again."; exit 1; }
+EOS
+` : ""}step "1. The machine"
 there INSTALL=${q(A.install_docker)} <<'EOS'
 set -e
 if ! command -v docker >/dev/null; then
@@ -1018,7 +1061,14 @@ TEXT`;
 }
 
 function psNewLocal(fs, services) {
-  return `Step "1. This machine"
+  const dns = A.kind === "server" && A.hostname ? `Step "0. DNS: ${A.hostname}, reports.${A.hostname} and docs.${A.hostname}"
+# EA Explorer always goes by DNS (D1346): the three names must resolve before anything is installed
+$Missing = @(${pq(A.hostname)}, ${pq("reports." + A.hostname)}, ${pq("docs." + A.hostname)} | Where-Object { -not (Resolve-DnsName $_ -ErrorAction SilentlyContinue) })
+if ($Missing.Count) { throw "Not in DNS: $($Missing -join ', '). Make DNS records pointing at this machine for all three, then run this again." }
+Write-Host "   in DNS: ${A.hostname}, reports.${A.hostname}, docs.${A.hostname}"
+
+` : "";
+  return `${dns}Step "1. This machine"
 if (-not (Get-Command docker -ErrorAction SilentlyContinue)) { throw "Docker Desktop is not installed: https://docs.docker.com/desktop/setup/install/windows-install/" }
 docker info *> $null; if ($LASTEXITCODE -ne 0) { throw "Docker Desktop is not running: start it, wait until it says running, and run this again." }
 if (-not (Get-Command git -ErrorAction SilentlyContinue)) { throw "git is not installed: https://git-scm.com/download/win" }
@@ -1028,7 +1078,7 @@ if (Test-Path (Join-Path $Folder ".git")) { git -C $Folder fetch --tags --quiet;
 else { git clone --quiet --branch ${pq("v" + pickedVersion())} ${DEPLOY_REPO}.git $Folder }
 
 Step "3. The settings"
-if (-not (Test-Path (Join-Path $Folder "work\\eaexplorer.env"))) { $env:EAX_NONINTERACTIVE = "1"; Eax "init ${A.kind} --${A.auth}" }
+if (-not (Test-Path (Join-Path $Folder "work\\eaexplorer.env"))) { $env:EAX_NONINTERACTIVE = "1"; Eax "init ${A.kind} --${A.auth}${A.kind === "server" && A.hostname ? " --hostname " + A.hostname : ""}" }
 # Set-Setting: one setting in work\\eaexplorer.env (paths kept with /, which Docker reads on Windows too)
 function Set-Setting([string]$Key, [string]$Value) {
   $f = Join-Path $Folder "work\\eaexplorer.env"; $done = $false
@@ -1036,7 +1086,7 @@ function Set-Setting([string]$Key, [string]$Value) {
   if (-not $done) { $lines += "$Key=$Value" }
   [IO.File]::WriteAllLines($f, $lines)
 }
-${[["EAX_HTTP_PORT", A.http_port], ["EAX_HTTPS_PORT", A.https_port], ...fs].filter(([, v]) => v).map(([k, v]) => `Set-Setting ${k} ${pq(v)}`).join("\n")}
+${[["EAX_HOSTNAME", A.kind === "server" ? A.hostname : ""], ["EAX_HTTP_PORT", A.http_port], ["EAX_HTTPS_PORT", A.https_port], ...fs].filter(([, v]) => v).map(([k, v]) => `Set-Setting ${k} ${pq(v)}`).join("\n")}
 ${fs.length ? `Step "4. The folders"\n${fs.map(([, v]) => `New-Item -ItemType Directory -Force ${pq(v)} | Out-Null`).join("\n")}\nEax "folders"` : ""}
 ${services.map((s) => `Eax "service ${s} off"`).join("\n")}
 ${A.passwords === "set" ? `Write-Host "Type the Super Admin's password (it goes into the settings, nowhere else):"\nEax "secrets set EAX_FIRST_ADMIN_PASSWORD"` : ""}

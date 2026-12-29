@@ -23,11 +23,26 @@ NAME = re.compile(r"^(?=.{1,253}$)(localhost|([a-z0-9]([a-z0-9-]{0,61}[a-z0-9])?
 def valid(name: str) -> str:
     """The name, lower case, or Failure in words (pure)."""
     n = (name or "").strip().lower().rstrip(".")
+    if is_ip(n):
+        raise Failure(f"{name} is an IP address: EA Explorer needs a DNS name, e.g. ea.example.org. Reports is at "
+                      "reports.<name> and Documents at docs.<name>, so the three need DNS records pointing at the server, and "
+                      "the certificate covers all three: an IP address can do neither.")
     if n.startswith(("http://", "https://")) or "/" in n or ":" in n:
         raise Failure("Give the name only, e.g. ea.example.org (no https://, no port, no path).")
     if not NAME.match(n):
         raise Failure(f"{name} is not a host name: letters, digits and hyphens, in parts separated by dots, e.g. ea.example.org.")
     return n
+
+
+def is_ip(text: str) -> bool:
+    """Whether the text is an IP address, v4 or v6 (owner, 29 Dec 2026, 08:30: "In the deploy site it asks for ip address in
+    advance install this wont work, we always need DNS so fix the scripts"; D1346) (pure)."""
+    import ipaddress
+    try:
+        ipaddress.ip_address((text or "").strip().strip("[]").split("%")[0])
+        return True
+    except ValueError:
+        return False
 
 
 def addresses(name: str) -> list[str]:
