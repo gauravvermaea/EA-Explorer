@@ -48,7 +48,8 @@ def test_what_a_journey_makes_carries_the_runs_id_and_is_removed():
     copies = next(j for j in F.BATCH_5_JOURNEYS if F.key(j) == "model copies")["steps"]
     deleted = [s["value"] for i, s in enumerate(copies)
                if s.get("fill") == "Type the model's name" and copies[i + 1].get("click") == "Delete the model"]
-    assert deleted == ["self_test_{sid} split {role}", "self_test_{sid} copy {role}"], "the split first: it is built on the copy"
+    # only the split is deleted; the copy lives on, removed with the run's test data (owner, 29 Dec 2026; D1345)
+    assert deleted == ["self_test_{sid} split {role}"], "the split deleted, the copy kept"
     family = next(j for j in F.BATCH_5_JOURNEYS if F.key(j) == "model family")["steps"]
     assert [s.get("expect") for s in family if s.get("open") == "#/model-admin/{other}/family"] == [
         "Has no parent model.", "Merges into"], "the run's child is given its parent back"

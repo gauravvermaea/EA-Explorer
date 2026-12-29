@@ -48,7 +48,7 @@ from collections.abc import Callable
 from datetime import UTC, datetime
 
 from .. import httpopen
-from . import browser_memory
+from . import browser_memory, watchdog
 from .negative import send as _send_part
 
 
@@ -639,20 +639,30 @@ def run(base: str, tokens: dict[str, str], ids: dict[str, str], record: Record, 
                         opened += 1
                         title = d.get("dashboard_title") or d.get("slug")
                         log(f"reports: opening {title} as {who}")   # the step names it, should it stall (D1314)
-                        try:
-                            ms, answers = s.open(d)
-                            if any(_superset_hiccup(st, body) for st, body in answers) or unread(answers):
-                                ms, answers = s.open(d)   # once more: Superset's own error, gone on a second ask (D1289),
-                                                          # or answers the browser did not keep (D1310)
-                        except Exception as exc:  # noqa: BLE001 - only a browser that went away; anything else goes on up
-                            if not browser_gone(str(exc)):
-                                raise
-                            # the browser stopped answering on this dashboard and was closed (the stall watch, D942): this
-                            # one fails, named; Chromium starts again and the next dashboard opens (D1314)
-                            rec(f"{title} as {who}", "failed",
-                                f"the browser stopped answering while this dashboard opened and was closed: {str(exc).splitlines()[0][:200]}")
-                            browser = restart_chromium(pw, browser, sessions, launch, log)
+                        # watched as it opens: Chromium closed at once when it grows too big or takes too long, and
+                        # the dashboard opened once more in a new Chromium; it fails only if it stops again (D1345)
+                        fired: list[str] = []
+                        got = None
+                        for attempt in (1, 2):
+                            try:
+                                ms, answers = open_dashboard(s, d, log, fired=fired)
+                                got = (ms, answers)
+                                break
+                            except Exception as exc:  # noqa: BLE001 - only a browser that went away; anything else goes on up
+                                if not browser_gone(str(exc)):
+                                    raise
+                                said = str(exc).splitlines()[0][:200]
+                                browser = restart_chromium(pw, browser, sessions, launch, log)
+                                if attempt == 1:
+                                    log(f"reports: opening {title} as {who} once more, in a new Chromium")
+                                    continue
+                                # stopped twice (the stall watch, D942, or the guard): this one fails, named (D1314)
+                                rec(f"{title} as {who}", "failed",
+                                    f"the browser stopped answering while this dashboard opened, twice, and was closed: {said}"
+                                    + (f" ({'; '.join(fired)})" if fired else ""))
+                        if got is None:
                             continue
+                        ms, answers = got
                         errors, rows = [], []
                         for status, body in answers:
                             ok, why, got = chart_answer(status, body)
@@ -669,6 +679,8 @@ def run(base: str, tokens: dict[str, str], ids: dict[str, str], record: Record, 
                         lost = unread(answers)
                         if lost and not errors:
                             detail += f"; {lost} answer(s) not kept by the browser to read (HTTP 200: answered)"
+                        if fired:                 # opened at the second try, after the guard closed Chromium (D1345)
+                            detail = (detail + "; " if detail else "") + f"opened at the second try ({fired[0]} at the first)"
                         waited = getattr(s, "waited_ms", 0)
                         if waited:
                             detail = (detail + "; " if detail else "") + \
@@ -735,6 +747,109 @@ def heap_args() -> list[str]:
     except ValueError:
         mb = JS_HEAP_MB
     return [f"--js-flags=--max-old-space-size={mb}"] if mb else []
+
+
+# A dashboard watched while it opens (owner, 29 Dec 2026, 07:33: "add report fix now"; D1345): the full test of 28 to
+# 29 Dec stalled twice for 15 minutes on one dashboard (DR-02 as the Super Admin, the runner at 3,663 MB; the
+# Application architect dashboard), the laptop paging, until the run's stall watch (D942) closed Chromium. Now, while a
+# dashboard opens, a thread looks every GUARD_EVERY seconds: above GUARD_MB (EAX_TEST_REPORTS_GUARD_MB; 0: never by
+# memory), or open longer than GUARD_S (EAX_TEST_REPORTS_GUARD_S; the time waited for the maintenance page not counted),
+# it closes Chromium at once; that dashboard then opens once more in a new Chromium, and fails only if it stops again.
+GUARD_MB, GUARD_S, GUARD_EVERY = 3000, 600, 5
+# Reports' own answers lost to a busy laptop (the same run, the Data steward dashboard: its charts answered "HTTP 503"
+# with the maintenance page and a chart's code did not load, "ChunkLoadError"): the dashboard opens again after
+# MAINT_EVERY_MS, at most BUSY_TRIES times more, and fails only if Reports still answers so
+BUSY_TRIES = 3
+BUSY = (502, 503, 504)
+
+
+def _env_int(name: str, default: int) -> int:
+    try:
+        return max(0, int(os.environ.get(name) or default))
+    except ValueError:
+        return default
+
+
+class DashboardGuard:
+    """Watches one dashboard as it opens, in a thread of its own; closes Chromium when the runner holds more than its
+    memory limit or the dashboard takes longer than its time. why: what it did ("" when nothing)."""
+
+    def __init__(self, session, log: Callable[[str], None], mb: int | None = None, seconds: int | None = None,
+                 used: Callable[[], float | None] = browser_memory.used_mb, close: Callable[[], int] = watchdog.close_browsers,
+                 clock: Callable[[], float] = time.time, every: float = GUARD_EVERY):
+        self.session, self.log, self.used, self.close, self.clock, self.every = session, log, used, close, clock, every
+        self.mb = _env_int("EAX_TEST_REPORTS_GUARD_MB", GUARD_MB) if mb is None else mb
+        self.seconds = _env_int("EAX_TEST_REPORTS_GUARD_S", GUARD_S) if seconds is None else seconds
+        self.why = ""
+        self._stop = None
+
+    def look(self, t0: float) -> str:
+        """One look: why Chromium must be closed now, or ""."""
+        waited = getattr(self.session, "waited_ms", 0) / 1000
+        took = self.clock() - t0 - waited
+        if self.seconds and took > self.seconds:
+            return f"open for {int(took)} s, past the {self.seconds} s allowed"
+        used = self.used() if self.mb else None
+        if used is not None and used > self.mb:
+            return f"the runner held {round(used)} MB, past the {self.mb} MB allowed"
+        return ""
+
+    def __enter__(self):
+        import threading
+        self._stop = threading.Event()
+        t0 = self.clock()
+
+        def loop() -> None:
+            while not self._stop.wait(self.every):
+                why = self.look(t0)
+                if why:
+                    self.why = why
+                    with contextlib.suppress(Exception):  # noqa: BLE001 - the guard never breaks the run
+                        self.log(f"reports: Chromium closed while a dashboard opened: {why}")
+                    with contextlib.suppress(Exception):  # noqa: BLE001
+                        self.close()
+                    return
+        threading.Thread(target=loop, daemon=True, name="reports-dashboard-guard").start()
+        return self
+
+    def __exit__(self, *exc) -> bool:
+        if self._stop is not None:
+            self._stop.set()
+        return False
+
+
+def busy(answers: list[tuple[int, str]]) -> bool:
+    """Whether Reports answered as a busy installation does, not as a report that is wrong: a chart's answer was the front
+    door's 502, 503 (the maintenance page) or 504."""
+    return any(status in BUSY for status, _ in answers)
+
+
+def open_dashboard(s, d: dict, log: Callable[[str], None], guard=DashboardGuard, wait=None,
+                   fired: list[str] | None = None) -> tuple[int, list]:
+    """Opens one dashboard in the session, watched by the guard: asked once more after Superset's own passing error or
+    answers the browser did not keep (D1289, D1310), and up to BUSY_TRIES times more while Reports answers busy (D1345).
+    The time and the answers; a browser closed under it raises. Why the guard closed Chromium, when it did, goes in fired."""
+    g = guard(s, log)
+    try:
+        with g:
+            return _open_watched(s, d, log, wait)
+    finally:
+        if g.why and fired is not None:
+            fired.append(g.why)
+
+
+def _open_watched(s, d: dict, log: Callable[[str], None], wait) -> tuple[int, list]:
+    """open_dashboard's own tries, inside its guard."""
+    ms, answers = s.open(d)
+    if any(_superset_hiccup(st, body) for st, body in answers) or unread(answers):
+        ms, answers = s.open(d)
+    tries = 0
+    while busy(answers) and tries < BUSY_TRIES:
+        tries += 1
+        log(f"reports: Reports answered busy (HTTP 503 or the like): {d.get('dashboard_title') or d.get('slug')} opens again")
+        (wait or s.page.wait_for_timeout)(MAINT_EVERY_MS)
+        ms, answers = s.open(d)
+    return ms, answers
 
 
 def browser_gone(said: str) -> bool:

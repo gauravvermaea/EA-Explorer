@@ -98,7 +98,8 @@ def test_gr02_as_it_was_now_passes_and_says_so():
 
 def test_the_suite_opens_it_once_more_and_says_what_was_not_kept():
     src = inspect.getsource(R.run)
-    assert "or unread(answers):" in src
     assert "answer(s) not kept by the browser to read (HTTP 200: answered)" in src
-    i = src.index("or unread(answers):")
-    assert src.index("ms, answers = s.open(d)", i) > i
+    assert "open_dashboard(s, d, log, fired=fired)" in src          # the dashboard's tries, watched (D1345)
+    own = inspect.getsource(R._open_watched)
+    i = own.index("or unread(answers):")
+    assert own.index("ms, answers = s.open(d)", i) > i

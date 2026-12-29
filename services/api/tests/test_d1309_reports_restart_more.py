@@ -59,4 +59,4 @@ def test_the_suite_asks_before_each_dashboard():
     assert "opened, every, limit = 0, restart_every(), restart_mb()" in src
     assert "if restart_due(opened, every, browser_memory.used_mb(), limit):" in src
     i = src.index("if restart_due(")
-    assert src.index("browser = restart_chromium(pw, browser, sessions, launch, log)", i) < src.index("ms, answers = s.open(d)", i)
+    assert src.index("browser = restart_chromium(pw, browser, sessions, launch, log)", i) < src.index("open_dashboard(s, d, log, fired=fired)", i)

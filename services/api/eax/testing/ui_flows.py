@@ -99,6 +99,22 @@ def option_named(opts: list[str], name: str) -> str | None:
     return None
 
 
+def _where_shown(where, text: str) -> str:
+    """Where a text that should be gone still shows (D1345; the full test of 28 Dec 2026: "model copies" step 51 said only
+    "still shows", so a model still listed could not be told from another model's row naming it): each visible element
+    holding it (at most three), with its tag and the text of its table row or nearest block, so the report says which."""
+    try:
+        found = where.locator(f"text={text} >> visible=true").evaluate_all(
+            """els => els.slice(0, 3).map(e => {
+                 const box = e.closest('tr, li, [role=row], .card, .tile, .lock-banner, .status, p, h1, h2, h3') || e;
+                 return e.tagName.toLowerCase() + (box !== e ? ' in ' + box.tagName.toLowerCase() : '') + ': '
+                        + (box.innerText || '').replace(/\\s+/g, ' ').trim().slice(0, 200);
+               })""")
+    except Exception:  # noqa: BLE001 - the report goes on without it
+        return ""
+    return (" · it shows in: " + " | ".join(found)) if found else ""
+
+
 def _wizard_on(wizard: str, model: str) -> list[dict]:
     """A Model admin wizard opened afresh on a model: chosen, then Next."""
     return [_FRESH, {"open": f"#/model-admin/wizards?wizard={wizard}", "expect": "Run it on"},
@@ -2294,7 +2310,7 @@ BATCH_5_JOURNEYS: list[dict] = [
     # ModelAdmin.jsx (the copy card: NewModelDialog, Name, Create; the archive-db card: MoveToArchiveDialog, Why, Type the
     # model's name, Move to the archive; SplitWizard: Name, A separate model, Next, the types, Split, Close; the delete card),
     # Archive.jsx (Bring back), ModelOps.jsx (DeleteDialog: Type the model's name, Delete the model)
-    {"name": "model copies: a separate copy made, moved to the archive and back, split, both deleted", "smoke": False,
+    {"name": "model copies: a separate copy made, moved to the archive and back, split, the split deleted", "smoke": False,
      "roles": ["super-admin"],
      "why_no_refusal": "every Model admin wizard is offered to everyone (ModelAdmin.jsx Card): the model chosen in its first step says who may run it, and the API suite refuses the writes",
      "steps": [
@@ -2334,13 +2350,14 @@ BATCH_5_JOURNEYS: list[dict] = [
          # (ModelOps.jsx DeleteDialog: refreshAll): waited for, so that refresh does not land on the next delete's
          # dialog after its name is typed (the full test of 26 Dec 2026, step 46: "Delete the model" is disabled; D1284)
          {"expect_not": "Type the model's name", "timeout": 300000},
-         *_wizard_on("delete", _COPY),
-         {"fill": "Type the model's name", "value": _COPY, "within": DIALOG},
-         {"click": "Delete the model", "within": DIALOG},
-         {"expect_not": "Type the model's name", "timeout": 300000},
+         # the copy itself lives on, removed with the run's test data at the end (owner, 29 Dec 2026, 07:34: "Can we skip
+         # deleting them? Can they live?"; D1345): the full test of 28 Dec, step 51, still found the copy's name on the
+         # list after its delete. The delete is still done and checked here, on the split, by a name nothing else holds
          {"open": "#/model-admin/list", "expect": "Model admin"},
+         {"fill": "Search name, description, owner, industry", "value": "self_test_{sid} split {role}"},
+         {"expect_not": "self_test_{sid} split {role}", "timeout": 120000},
          {"fill": "Search name, description, owner, industry", "value": _COPY},
-         {"expect_not": _COPY, "timeout": 120000},
+         {"expect": _COPY, "timeout": 60000},                 # the copy still there, as it should be
      ]},
     # ModelAdmin.jsx (ReparentWizard: Detach, Derive from, Save), on the run's second model: detached, then its parent again
     {"name": "model family: the run's child detached, then given its parent again", "smoke": False, "roles": ["super-admin"],
@@ -3566,7 +3583,7 @@ def step(page, s: dict, open_route: Callable[..., None], state: dict | None = No
             if not where.locator(f"text={s['expect_not']} >> visible=true").count():
                 break
             if time.time() >= end:
-                return f"\"{s['expect_not']}\" still shows"
+                return f"\"{s['expect_not']}\" still shows" + _where_shown(where, s["expect_not"])
     elif "expect_sel" in s:
         page.wait_for_selector(s["expect_sel"], timeout=timeout)
     elif "upload" in s:

@@ -158,10 +158,10 @@ PAGES: dict[str, dict] = {
     "freeze-a-model": _screen("#/model-admin/wizards?wizard=freeze", "model-admin"),
     "unfreeze-a-model": _screen("#/model-admin/wizards?wizard=freeze", "model-admin"),
     "archive-a-model": _j("archive: the run's second model archived and reactivated"),   # done on the screens by its batch's journey, as its video shows (D1306)
-    "bring-a-model-back-from-the-archive": _j("model copies: a separate copy made, moved to the archive and back, split, both deleted"),   # done on the screens by its batch's journey, as its video shows (D1306)
+    "bring-a-model-back-from-the-archive": _j("model copies: a separate copy made, moved to the archive and back, split, the split deleted"),   # done on the screens by its batch's journey, as its video shows (D1306)
     "move-a-model-to-the-archive-database": _screen("#/archive", "model-admin"),
     "reactivate-a-model": _screen("#/model-admin/wizards?wizard=archive", "model-admin"),
-    "delete-a-model": _j("model copies: a separate copy made, moved to the archive and back, split, both deleted"),   # done on the screens by its batch's journey, as its video shows (D1306)
+    "delete-a-model": _j("model copies: a separate copy made, moved to the archive and back, split, the split deleted"),   # done on the screens by its batch's journey, as its video shows (D1306)
     "hand-over-a-model": _by_hand("13-06"),
     "give-people-roles-on-a-model": _by_hand("13-04"),
     "set-a-models-architecture-level": _screen("#/projects/{p}/edit", "super-admin"),   # the project's Depth (D1207)

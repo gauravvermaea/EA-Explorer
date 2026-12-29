@@ -20,7 +20,7 @@ def _steps() -> list[dict]:
 def test_each_delete_is_waited_for():
     steps = _steps()
     deletes = [i for i, s in enumerate(steps) if s.get("click") == "Delete the model"]
-    assert len(deletes) == 2
+    assert len(deletes) == 1          # the split; the copy lives on, removed with the run's test data (D1345)
     for i in deletes:
         nxt = steps[i + 1]
         assert nxt.get("expect_not") == "Type the model's name" and nxt["timeout"] >= 300000

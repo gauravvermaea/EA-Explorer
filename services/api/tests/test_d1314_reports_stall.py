@@ -43,7 +43,7 @@ def test_a_browser_gone_is_known():
 def test_each_dashboard_named_as_it_opens():
     src = inspect.getsource(R.run)
     i = src.index('log(f"reports: opening {title} as {who}")')
-    assert i < src.index("ms, answers = s.open(d)", i)
+    assert i < src.index("ms, answers = open_dashboard(s, d, log, fired=fired)", i)   # watched as it opens (D1345)
 
 
 def test_a_browser_closed_under_a_dashboard_fails_it_and_the_suite_goes_on():
