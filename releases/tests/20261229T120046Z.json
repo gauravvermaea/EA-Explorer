@@ -1,0 +1,716 @@
+{
+ "run": "20261229T120046Z",
+ "version": "19.6.0",
+ "started_at": "2026-12-28T16:46:02Z",
+ "finished_at": "2026-12-29T12:00:46Z",
+ "minutes": 1154.7,
+ "began_local": "",
+ "ended_local": "",
+ "verdict": "passed",
+ "pass_rate": 99.75,
+ "pass_bar": 95.0,
+ "steps": [
+  {
+   "title": "dev check",
+   "ok": false,
+   "passed_of": [
+    6,
+    7
+   ],
+   "minutes": 51.5,
+   "within": "",
+   "start": "",
+   "end": "",
+   "skipped": false
+  },
+  {
+   "title": "name check",
+   "ok": true,
+   "passed_of": null,
+   "minutes": 0.0,
+   "within": "",
+   "start": "",
+   "end": "",
+   "skipped": false
+  },
+  {
+   "title": "self-test",
+   "ok": false,
+   "passed_of": [
+    5330,
+    5337
+   ],
+   "minutes": 559.5,
+   "within": "",
+   "start": "",
+   "end": "",
+   "skipped": false
+  },
+  {
+   "title": "story (the end-to-end story)",
+   "ok": true,
+   "passed_of": [
+    10,
+    10
+   ],
+   "minutes": null,
+   "within": "self-test",
+   "start": "",
+   "end": "",
+   "skipped": false
+  },
+  {
+   "title": "API scenarios (end to end)",
+   "ok": true,
+   "passed_of": [
+    190,
+    190
+   ],
+   "minutes": null,
+   "within": "self-test",
+   "start": "",
+   "end": "",
+   "skipped": false
+  },
+  {
+   "title": "SonarQube scan",
+   "ok": true,
+   "passed_of": [
+    185,
+    185
+   ],
+   "minutes": 9.8,
+   "within": "",
+   "start": "",
+   "end": "",
+   "skipped": false
+  },
+  {
+   "title": "site mirror test",
+   "ok": false,
+   "passed_of": [
+    114,
+    115
+   ],
+   "minutes": 49.8,
+   "within": "",
+   "start": "",
+   "end": "",
+   "skipped": false
+  },
+  {
+   "title": "every safe eax command",
+   "ok": true,
+   "passed_of": [
+    42,
+    42
+   ],
+   "minutes": 5.3,
+   "within": "",
+   "start": "",
+   "end": "",
+   "skipped": false
+  },
+  {
+   "title": "OCR test",
+   "ok": true,
+   "passed_of": [
+    8,
+    8
+   ],
+   "minutes": 15.3,
+   "within": "",
+   "start": "",
+   "end": "",
+   "skipped": false
+  },
+  {
+   "title": "backup and restore test",
+   "ok": true,
+   "passed_of": [
+    100,
+    100
+   ],
+   "minutes": 43.3,
+   "within": "",
+   "start": "",
+   "end": "",
+   "skipped": false
+  },
+  {
+   "title": "room made before the release test: containers removed, Docker restarted",
+   "ok": true,
+   "passed_of": null,
+   "minutes": 1.0,
+   "within": "",
+   "start": "",
+   "end": "",
+   "skipped": false
+  },
+  {
+   "title": "release test",
+   "ok": true,
+   "passed_of": [
+    6,
+    6
+   ],
+   "minutes": 49.9,
+   "within": "",
+   "start": "",
+   "end": "",
+   "skipped": false
+  },
+  {
+   "title": "room made before the upgrade test: containers removed, Docker restarted",
+   "ok": true,
+   "passed_of": null,
+   "minutes": 1.2,
+   "within": "",
+   "start": "",
+   "end": "",
+   "skipped": false
+  },
+  {
+   "title": "upgrade test",
+   "ok": false,
+   "passed_of": [
+    14,
+    16
+   ],
+   "minutes": 123.0,
+   "within": "",
+   "start": "",
+   "end": "",
+   "skipped": false
+  },
+  {
+   "title": "room made before the release pack test: containers removed, Docker restarted",
+   "ok": true,
+   "passed_of": null,
+   "minutes": 2.6,
+   "within": "",
+   "start": "",
+   "end": "",
+   "skipped": false
+  },
+  {
+   "title": "release pack test",
+   "ok": false,
+   "passed_of": [
+    1,
+    2
+   ],
+   "minutes": 2.6,
+   "within": "",
+   "start": "",
+   "end": "",
+   "skipped": false
+  },
+  {
+   "title": "room made before the lifecycle test: containers removed, Docker restarted",
+   "ok": true,
+   "passed_of": null,
+   "minutes": 1.8,
+   "within": "",
+   "start": "",
+   "end": "",
+   "skipped": false
+  },
+  {
+   "title": "lifecycle test",
+   "ok": false,
+   "passed_of": [
+    32,
+    35
+   ],
+   "minutes": 245.1,
+   "within": "",
+   "start": "",
+   "end": "",
+   "skipped": false
+  },
+  {
+   "title": "EA Explorer started again",
+   "ok": true,
+   "passed_of": null,
+   "minutes": 2.4,
+   "within": "",
+   "start": "",
+   "end": "",
+   "skipped": false
+  },
+  {
+   "title": "no test container left running",
+   "ok": true,
+   "passed_of": [
+    1,
+    1
+   ],
+   "minutes": null,
+   "within": "",
+   "start": "",
+   "end": "",
+   "skipped": false
+  }
+ ],
+ "tests": {
+  "rows": [
+   [
+    "Self-test: api",
+    3228,
+    3136,
+    0,
+    92
+   ],
+   [
+    "Self-test: api-scenario",
+    192,
+    190,
+    0,
+    2
+   ],
+   [
+    "Self-test: attack",
+    11,
+    11,
+    0,
+    0
+   ],
+   [
+    "Self-test: backup",
+    3,
+    3,
+    0,
+    0
+   ],
+   [
+    "Self-test: db",
+    35,
+    34,
+    0,
+    1
+   ],
+   [
+    "Self-test: demos",
+    15,
+    15,
+    0,
+    0
+   ],
+   [
+    "Self-test: jobs",
+    7,
+    7,
+    0,
+    0
+   ],
+   [
+    "Self-test: mcp",
+    231,
+    226,
+    0,
+    5
+   ],
+   [
+    "Self-test: reports",
+    482,
+    477,
+    3,
+    2
+   ],
+   [
+    "Self-test: security",
+    94,
+    89,
+    0,
+    5
+   ],
+   [
+    "Self-test: smoke",
+    25,
+    25,
+    0,
+    0
+   ],
+   [
+    "Self-test: story",
+    10,
+    10,
+    0,
+    0
+   ],
+   [
+    "Self-test: tutorials",
+    141,
+    141,
+    0,
+    0
+   ],
+   [
+    "Self-test: ui",
+    1123,
+    966,
+    4,
+    153
+   ],
+   [
+    "Backup and restore test",
+    100,
+    100,
+    0,
+    0
+   ],
+   [
+    "Site mirror",
+    115,
+    114,
+    1,
+    0
+   ],
+   [
+    "Every safe eax command",
+    42,
+    42,
+    0,
+    0
+   ],
+   [
+    "OCR",
+    8,
+    8,
+    0,
+    0
+   ],
+   [
+    "Release test",
+    7,
+    6,
+    0,
+    1
+   ],
+   [
+    "Upgrade test",
+    18,
+    14,
+    2,
+    2
+   ],
+   [
+    "Release packs",
+    2,
+    1,
+    1,
+    0
+   ],
+   [
+    "Lifecycle: backups, restores, DR and upgrades",
+    36,
+    32,
+    3,
+    1
+   ]
+  ],
+  "total": [
+   "Total",
+   5925,
+   5647,
+   14,
+   264
+  ]
+ },
+ "coverage": {
+  "rows": [
+   [
+    "The API",
+    12293,
+    11074,
+    90.1,
+    85.0
+   ],
+   [
+    "The background jobs",
+    1685,
+    1491,
+    88.5,
+    85.0
+   ],
+   [
+    "The rest of our code",
+    51590,
+    40093,
+    77.7,
+    null
+   ]
+  ],
+  "total": [
+   "Total (our code)",
+   65568,
+   52658,
+   80.3,
+   85.0
+  ],
+  "screens": "Screens: 231 of 253 used (91.3%, goal 85.0%)",
+  "figures": {
+   "api": 90.1,
+   "jobs": 88.5,
+   "percent": 80.3,
+   "goal": 85.0,
+   "api_lines": 12293,
+   "api_run": 11074,
+   "jobs_lines": 1685,
+   "jobs_run": 1491,
+   "lines": 65568,
+   "run": 52658
+  },
+  "screen_figures": {
+   "screens": 253,
+   "covered": 231,
+   "percent": 91.3,
+   "bar": 85.0
+  }
+ },
+ "sonar": {
+  "to_fix": 0,
+  "issues": 185,
+  "hotspots": 0,
+  "accepted": 185,
+  "ok": true
+ },
+ "build": {
+  "number": 1120,
+  "commit": "6b5cc5e8fe19",
+  "branch": "main",
+  "changes": true
+ },
+ "resources": {
+  "whole": {
+   "peak_memory_mb": 11628.9,
+   "average_memory_mb": 5798.5,
+   "app_peak_mb": 8889.4,
+   "app_average_mb": 3775.7,
+   "test_peak_mb": 6771.1,
+   "test_average_mb": 1874.6,
+   "peak_cpu": 141.4,
+   "average_cpu": 49.0,
+   "cpus": 8,
+   "peak_memory_at": "02:26",
+   "peak_cpu_at": "11:14",
+   "peak_memory_step": "self-test"
+  },
+  "steps": [
+   {
+    "title": "dev check",
+    "peak_memory_mb": 6752.1,
+    "average_memory_mb": 6248.1,
+    "app_peak_mb": 5371.4,
+    "app_average_mb": 4929.6,
+    "test_peak_mb": 1286.3,
+    "test_average_mb": 1211.3,
+    "peak_cpu": 84.9,
+    "average_cpu": 61.6
+   },
+   {
+    "title": "name check",
+    "peak_memory_mb": 4987.6,
+    "average_memory_mb": 4987.6,
+    "app_peak_mb": 4880.4,
+    "app_average_mb": 4880.4,
+    "test_peak_mb": 0.0,
+    "test_average_mb": 0.0,
+    "peak_cpu": 46.7,
+    "average_cpu": 46.7
+   },
+   {
+    "title": "self-test",
+    "peak_memory_mb": 11628.9,
+    "average_memory_mb": 7135.2,
+    "app_peak_mb": 8889.4,
+    "app_average_mb": 6212.1,
+    "test_peak_mb": 5002.6,
+    "test_average_mb": 675.8,
+    "peak_cpu": 122.3,
+    "average_cpu": 55.7
+   },
+   {
+    "title": "site mirror test",
+    "peak_memory_mb": 6955.3,
+    "average_memory_mb": 6153.4,
+    "app_peak_mb": 6860.8,
+    "app_average_mb": 6058.8,
+    "test_peak_mb": 0.0,
+    "test_average_mb": 0.0,
+    "peak_cpu": 94.0,
+    "average_cpu": 46.8
+   },
+   {
+    "title": "every safe eax command",
+    "peak_memory_mb": 6192.8,
+    "average_memory_mb": 5983.0,
+    "app_peak_mb": 6089.1,
+    "app_average_mb": 5879.3,
+    "test_peak_mb": 0.0,
+    "test_average_mb": 0.0,
+    "peak_cpu": 39.1,
+    "average_cpu": 22.1
+   },
+   {
+    "title": "OCR test",
+    "peak_memory_mb": 6371.8,
+    "average_memory_mb": 6068.7,
+    "app_peak_mb": 6267.9,
+    "app_average_mb": 5965.0,
+    "test_peak_mb": 0.0,
+    "test_average_mb": 0.0,
+    "peak_cpu": 37.4,
+    "average_cpu": 20.2
+   },
+   {
+    "title": "backup and restore test",
+    "peak_memory_mb": 7492.7,
+    "average_memory_mb": 4709.3,
+    "app_peak_mb": 7416.9,
+    "app_average_mb": 4630.5,
+    "test_peak_mb": 0.0,
+    "test_average_mb": 0.0,
+    "peak_cpu": 99.8,
+    "average_cpu": 34.2
+   },
+   {
+    "title": "room made before the release test: containers removed, Docker restarted",
+    "peak_memory_mb": 3993.5,
+    "average_memory_mb": 3993.5,
+    "app_peak_mb": 3918.5,
+    "app_average_mb": 3918.5,
+    "test_peak_mb": 0.0,
+    "test_average_mb": 0.0,
+    "peak_cpu": 11.6,
+    "average_cpu": 11.6
+   },
+   {
+    "title": "release test",
+    "peak_memory_mb": 6664.8,
+    "average_memory_mb": 5455.6,
+    "app_peak_mb": 0.0,
+    "app_average_mb": 0.0,
+    "test_peak_mb": 6643.8,
+    "test_average_mb": 5420.5,
+    "peak_cpu": 98.4,
+    "average_cpu": 63.9
+   },
+   {
+    "title": "upgrade test",
+    "peak_memory_mb": 6406.2,
+    "average_memory_mb": 4146.1,
+    "app_peak_mb": 0.0,
+    "app_average_mb": 0.0,
+    "test_peak_mb": 6386.1,
+    "test_average_mb": 4115.3,
+    "peak_cpu": 112.0,
+    "average_cpu": 48.6
+   },
+   {
+    "title": "release pack test",
+    "peak_memory_mb": 131.7,
+    "average_memory_mb": 131.7,
+    "app_peak_mb": 0.0,
+    "app_average_mb": 0.0,
+    "test_peak_mb": 0.0,
+    "test_average_mb": 0.0,
+    "peak_cpu": 0.0,
+    "average_cpu": 0.0
+   },
+   {
+    "title": "room made before the lifecycle test: containers removed, Docker restarted",
+    "peak_memory_mb": 131.7,
+    "average_memory_mb": 131.7,
+    "app_peak_mb": 0.0,
+    "app_average_mb": 0.0,
+    "test_peak_mb": 0.0,
+    "test_average_mb": 0.0,
+    "peak_cpu": 0.0,
+    "average_cpu": 0.0
+   },
+   {
+    "title": "lifecycle test",
+    "peak_memory_mb": 6791.2,
+    "average_memory_mb": 3803.6,
+    "app_peak_mb": 0.0,
+    "app_average_mb": 0.0,
+    "test_peak_mb": 6771.1,
+    "test_average_mb": 3763.9,
+    "peak_cpu": 141.4,
+    "average_cpu": 35.5
+   },
+   {
+    "title": "EA Explorer started again",
+    "peak_memory_mb": 3677.9,
+    "average_memory_mb": 1772.4,
+    "app_peak_mb": 3657.8,
+    "app_average_mb": 1752.3,
+    "test_peak_mb": 0.0,
+    "test_average_mb": 0.0,
+    "peak_cpu": 31.4,
+    "average_cpu": 17.4
+   }
+  ]
+ },
+ "api_times": {
+  "checks": 1451,
+  "calls": 5235,
+  "endpoints": 355,
+  "median_ms": 153,
+  "mean_ms": 261,
+  "p95_ms": 852,
+  "max_ms": 2901,
+  "refused_median_ms": 23,
+  "refused_calls": 1022,
+  "by_method": {
+   "GET": {
+    "median_ms": 153,
+    "checks": 429
+   }
+  },
+  "slowest": [
+   {
+    "endpoint": "GET /api/v1/admin/testbench/state",
+    "ms": 2901
+   },
+   {
+    "endpoint": "GET /api/v1/models/library",
+    "ms": 1997
+   },
+   {
+    "endpoint": "GET /api/v1/admin/mounts/{mid}",
+    "ms": 1885
+   },
+   {
+    "endpoint": "GET /api/v1/admin/containers/{service}",
+    "ms": 1723
+   },
+   {
+    "endpoint": "GET /api/v1/admin/services/health",
+    "ms": 1540
+   },
+   {
+    "endpoint": "GET /api/v1/admin/mounts/{mid}/search",
+    "ms": 1319
+   },
+   {
+    "endpoint": "GET /api/v1/admin/services",
+    "ms": 1262
+   },
+   {
+    "endpoint": "GET /api/v1/admin/servers",
+    "ms": 1255
+   },
+   {
+    "endpoint": "GET /api/v1/models/{model_id}/quality/pdf",
+    "ms": 1255
+   },
+   {
+    "endpoint": "GET /api/v1/documentation",
+    "ms": 1253
+   }
+  ]
+ }
+}
