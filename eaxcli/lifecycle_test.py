@@ -48,7 +48,7 @@ from . import releases as R
 from . import upgrade_test as UT
 from .command_tests import launcher
 from .core import ROOT, WORK, say, version
-from .release_test import Test, _last, start_again, word
+from .release_test import WARN, Test, _last, start_again, word
 
 PROJECT = "eaexplorer-lifecycle"
 BACK = "eaexplorer-lifecycle-back"           # the copy rolled back to from the DR pack (L4)
@@ -295,6 +295,30 @@ SCENARIOS = (l1_install, l2_way_back, l3_upgrade, l4_back_from_the_dr_pack, l5_o
              l7_cases, l8_drill, l9_impossible_update)
 
 
+KEPT = ("l6", "l7", "l8", "l9")     # this code's images checked still to be there before each of these (D1350)
+
+
+def code_images_kept(t: Test, before: str, previous: str, head: str = "") -> bool:
+    """Before a scenario that needs this code (D1350): eaexplorer/api:<this version> still has this code's newest
+    migration. The full test of 29 Dec 2026: at L8 the DR copy's API was the published 19.6.0 under that name (it has
+    no 0160, D1321) and never started after the restore ("Can't locate revision 0160_r19_9_dr04_counted_once"); and at
+    L9 eax update --to 99.0.0 answered as the published ops does, from before D1318. Something between L3 and L8 put
+    the published images over this code's under the same names. When so: a warning naming the step it happened after,
+    and this code's images built again (the build cache makes it quick), so the scenario tests this code. Whether it
+    was there (or built again)."""
+    head = head or UT.newest_migration()
+    if not head:
+        return True
+    img = f"eaexplorer/api:{version()}"
+    code, out = t.sh(f"this code's images still there before {before}", ["docker", "run", "--rm", "--entrypoint", "ls",
+                                                                          img, "migrations/versions"], seconds=600)
+    if code == 0 and f"{head}.py" in out.split():
+        return True
+    t.rec(f"before {before}: this code's images are the ones there", WARN,
+          f"{img} has no {head}: the published images were put over this code's after {previous}; built again")
+    return UT.code_images(t)
+
+
 def run(t: Test, n: str, scenarios=SCENARIOS) -> Life:
     """Every scenario, this installation stopped once and started again whatever happens (L10)."""
     life = Life(t, n)
@@ -305,8 +329,13 @@ def run(t: Test, n: str, scenarios=SCENARIOS) -> Life:
         code, out = t.sh("this installation stopped", [*launcher(), "stop"], seconds=900)
         stopped = True
         t.rec("this installation stopped (its data kept)", code == 0, _last(out))
+        last = ""
         for s in scenarios:
+            key = s.__name__[:2]
+            if key in KEPT and last:
+                code_images_kept(t, key.upper(), last.upper())
             s(life)
+            last = key
     finally:
         if life.f.exists():
             t.sh("the drill's DR copy removed", [*life.eax, "drill", "remove-copy", DR_COPY], cwd=life.f, env=life.env, seconds=900)
