@@ -562,7 +562,7 @@ $ {eax} import --all
 > Checks that Docker is running and the config and compose files are valid. Starts nothing.
 $ {eax} check
 
-### test [smoke|quick|full|api-scenario|story|jobs|mcp|reports|security|performance|attack|sonar [--keep|--open|--reset]|backup|backup-restore|restore|jenkins [--only NAMES]|commands [--only NAMES]|failed [run] [--warnings]|watch [run] [--log|--browser]|stop [run]|api <method> <path>|delete <run|all> [--older-than DAYS]|prune <run|full-N|all> [--older-than DAYS]|summary [full-N]|tutorials [--film]|status|clean] [--yes] [--detach] [--coverage|--no-coverage]
+### test [smoke|quick|full|api-scenario|story|jobs|mcp|reports|security|performance|attack|sonar [--keep|--open|--reset]|backup|backup-restore|restore|jenkins [--only NAMES]|commands [--only NAMES]|failed [run] [--warnings] [--new]|watch [run] [--log|--browser]|stop [run]|api <method> <path>|delete <run|all> [--older-than DAYS]|prune <run|full-N|all> [--older-than DAYS]|summary [full-N]|tutorials [--film]|status|clean] [--yes] [--detach] [--coverage|--no-coverage]
 > Test this installation: smoke or full; only what failed last time; or delete the test data.
 The same two tests as System Admin > Tools > Self-test (owner, 12 Nov 2026, D592: "Smoke or Full. Not too many
 options"); a run started in either place shows in both. Each run first removes any test data earlier runs left
@@ -598,8 +598,10 @@ and IT Admins.
           --failed (D1209): only the steps that failed in the last full test (work/tests/full-<time>/summary.json) run
           again, the self-test as test failed (its failed checks only); each step that passed is listed as passed then,
           not run. --new: only what is new since the last full test: the dev check, then the self-test's journeys that
-          were not there then (each full test keeps the list in journeys.json beside its summary). Both are for fixing
-          and checking again: a release still needs one whole full test.
+          were not there then (each full test keeps the list in journeys.json beside its summary). --failed --new
+          together (D1345): what failed, the dev check, and in the self-test its failed checks with the API scenarios
+          and journeys the last one never had, in one go. All are for fixing and checking again: a release still needs
+          one whole full test.
           With --suite (other than all), --role, --area, --journey or --pages-only only the dev check and that part of
           the self-test run: no backup and restore test, SonarQube or DR drill.
           Code coverage is measured by default (D1232): the dev check measures its unit tests and the self-test
@@ -799,7 +801,8 @@ and IT Admins.
   failed  only the checks that failed in the last finished run (or in the run named: failed 12), as the same roles,
           in fresh test data; --warnings repeats its warnings too. Quicker while fixing; the report shows each check
           then and now, and when all pass the earlier run is marked as followed up. A full run is still what counts
-          for a release. Also Self-test > History > Run the failed ones again (R2.36).
+          for a release. Also Self-test > History > Run the failed ones again (R2.36). --new: the API scenarios and
+          browser journeys that run never had join them, so one command checks the fixes and what is new (D1345).
   watch   follow a run as it happens, from a second terminal (R3.2): the step running now (what it checks), each
           check as it is recorded with its outcome, each failure with its reason, and the counts at the end; --log
           adds the run's log lines. The run going on, else the run named (watch 12), else the last one. Ctrl+C stops
@@ -866,6 +869,8 @@ $ {eax} test full --failed
 $ {eax} test full --new
 $ {eax} test failed
 $ {eax} test failed 12 --warnings
+$ {eax} test failed 12 --new
+$ {eax} test full --failed --new
 $ {eax} test delete --older-than 30
 $ {eax} test prune --older-than 14
 $ {eax} test summary

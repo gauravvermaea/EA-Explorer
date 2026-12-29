@@ -550,10 +550,20 @@ def run_test(port: int) -> int:
         before_answers, before = len(sink.answers), len(sink.received)
         rw = helper("rewind", n["out"], "1")
         helper("resend", n["out"])
+        # the minute job may send them at the same moment, so a batch can go twice: that is allowed, as long as Site 2
+        # takes none of them (owner, 29 Dec 2026, 07:49: "Its ok for a site to send duplicates, as long as receiver doesnt
+        # pick them"; D1345). Waited for until none is queued (at most 90 seconds), then each counted by its number
+        waited = time.time() + 90
+        while time.time() < waited and any(b.get("direction") == "out" and b.get("status") == "queued"
+                                           for b in helper("batches", n["out"]).get("batches", [])):
+            time.sleep(3)
+            helper("resend", n["out"])
         dup = [a for a in sink.answers[before_answers:] if a[2] == "duplicate"]
-        r.check((rw.get("queued again") or 0) >= 1 and len(dup) == rw.get("queued again") and len(sink.received) == before,
-                "sent again to a Site 2 that has them: each answered duplicate, none taken twice",
-                json.dumps({"rewind": rw, "answers": sink.answers[before_answers:][:6]})[:300])
+        queued = rw.get("queued again") or 0
+        r.check(queued >= 1 and len({a[0] for a in dup}) == queued and len(dup) == len(sink.answers[before_answers:])
+                and len(sink.received) == before,
+                "sent again to a Site 2 that has them: each answered duplicate (some perhaps twice), none taken",
+                json.dumps({"rewind": rw, "answers": sink.answers[before_answers:][:8]})[:300])
         after = len(sink.answers)
         helper("resend", n["out"])
         sent = [b for b in helper("batches", n["out"]).get("batches", []) if b.get("direction") == "out"]
@@ -752,6 +762,7 @@ def run_test(port: int) -> int:
             r.check(code == 200 and c.get("status") == "committed" and now.get("entities") == made["entities"] + 1,
                     "the change sent later goes over the model already here", json.dumps({"answer": ans, "model": now})[:300])
         duplicates_in(src, 3 if real.get(2) else 2)
+        at_once_in(src, 3 if real.get(2) else 2)
         helper("stop", n["in"])
         code, ans = src.batch(4, empty_batch())
         r.check(code == 403, "stopped on this site: refused", f"{code} {ans}")
@@ -803,6 +814,30 @@ def run_test(port: int) -> int:
                 "after Clear the same batch is still refused, by its number", f"{code} {ans}")
         r.check(helper("model", made["model"]).get("entities") == model_before.get("entities"),
                 "and the model is still as it was", "")
+
+    def at_once_in(src: Source, last: int) -> None:
+        """The same new batch sent twice at the same moment, as two senders on Site 1 can (D1345; owner, 29 Dec 2026,
+        07:49: "Its ok for a site to send duplicates, as long as receiver doesnt pick them. I will call this a valid test
+        and want it to be explictly tested"): one is taken, the other answered duplicate, one row kept for it."""
+        data, seq = empty_batch(note=f"sent twice at once {uuid.uuid4().hex[:8]}"), last + 1
+        answers: list = [None, None]
+        go = threading.Event()
+
+        def send(i: int) -> None:
+            go.wait(10)
+            answers[i] = src.batch(seq, data)
+        threads = [threading.Thread(target=send, args=(i,)) for i in (0, 1)]
+        for t in threads:
+            t.start()
+        go.set()
+        for t in threads:
+            t.join(120)
+        said = sorted(str((a or (0, {}))[1].get("status")) for a in answers)
+        rows = [x for x in helper("batches", n["in"]).get("batches", []) if x["seq"] == seq]
+        taken = [x for x in rows if x["status"] != "duplicate"]
+        r.check(all(a and a[0] == 200 for a in answers) and said == ["duplicate", "received"] and len(taken) == 1,
+                "the same batch twice at the same moment: one taken, the other answered duplicate, never taken twice",
+                json.dumps({"answers": answers, "rows": rows}, default=str)[:400])
 
     def refused_in() -> None:
         k = helper("make-key", n["in-refused"])

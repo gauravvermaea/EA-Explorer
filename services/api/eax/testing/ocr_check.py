@@ -21,6 +21,7 @@ from __future__ import annotations
 import contextlib
 import json
 import sys
+import time
 import uuid
 from datetime import UTC, datetime
 from pathlib import Path
@@ -144,12 +145,42 @@ def read(state: dict) -> dict:
     doc = mayan.upload(f"{label}.png", PAGE.read_bytes(), "image/png", label=label)
     did = doc.get("id")
     ahead = docr.queue()
+    pages = _pages_made(did)
+    return {"document": did, "label": label, "asked": _ask(did), "ahead": ahead, "pages": pages}
+
+
+PAGES_WAIT = 180                   # seconds for Documents to make the uploaded page before it is asked to be read
+
+
+def _pages_made(document_id: int, seconds: float = PAGES_WAIT, sleep=time.sleep, clock=time.time) -> str:
+    """Waits until Documents has made the document's pages (Fix, D1345; the full test of 29 Dec 2026, O7: "not read
+    within 15 minutes ... asked to read it: yes; the OCR queue now: 0 waiting": an upload is made into pages in the
+    background, and the page was asked to be read before it had any, so the reading found nothing to read and, with
+    automatic OCR off, nothing read it later). Where it stands, in words."""
+    end, where = clock() + seconds, ""
+    while True:
+        try:
+            _, where = page_text(document_id)
+        except Exception as exc:  # noqa: BLE001 - Documents still making it: looked at again
+            where = f"not readable yet: {str(exc)[:120]}"
+        if where in ("not read yet", "read") or clock() >= end:
+            return where
+        sleep(5)
+
+
+def _ask(document_id: int):
+    """Documents asked to read the document: True, or why not."""
+    from .. import mayan
     try:
-        mayan._first_path("POST", mayan.OCR_SUBMIT_PATHS, did, {})
-        asked = True
+        mayan._first_path("POST", mayan.OCR_SUBMIT_PATHS, document_id, {})
+        return True
     except Exception as exc:  # noqa: BLE001 - with automatic OCR on it is read anyway
-        asked = f"not asked: {str(exc)[:200]}"
-    return {"document": did, "label": label, "asked": asked, "ahead": ahead}
+        return f"not asked: {str(exc)[:200]}"
+
+
+def ask(state: dict) -> dict:
+    """The test's page asked to be read once more (when it is still not read with nothing waiting, D1345)."""
+    return {"asked": _ask(int(state.get("document") or 0))}
 
 
 def page_text(document_id: int) -> tuple[str, str]:
@@ -191,7 +222,7 @@ def finish(state: dict) -> dict:
     return out
 
 
-COMMANDS = {"start": start, "again": again, "window": window, "read": read, "wait": wait, "finish": finish}
+COMMANDS = {"start": start, "again": again, "window": window, "read": read, "wait": wait, "ask": ask, "finish": finish}
 
 
 def main(argv: list[str]) -> int:

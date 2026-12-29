@@ -2897,6 +2897,109 @@ XML_JOURNEYS: list[dict] = [
 ]
 JOURNEYS += XML_JOURNEYS
 
+# Agile sprints, scenario planning and discovery on the screens (D1345; owner, 28 Dec 2026, 23:00: "Please write detailed
+# test cases for these ... please always write UI and api test cases for anything new thats developed"); their API
+# scenarios are AS-177 to AS-180 and discovery's AS-89, AS-90
+_AGILE = "self_test_{sid} agile {role}"
+_AGILE_TARGET = 'section.goal-box:has(h3:text-is("Target state"))'
+_MAP, _FLOWS = "self_test_{sid} capability map {role}", "self_test_{sid} data flows {role}"
+_DISCOVERY, _SOURCE = "self_test_{sid}_discovery {role}", "self_test_{sid}_source {role}"
+NEW_FEATURE_JOURNEYS: list[dict] = [
+    # Projects.jsx (the wizard with the Agile template: Target state + New model…, NewModel: Create empty, Its metamodel
+    # comes from, Name, Add the model; Basics, Review, Create the project), Sprints.jsx (the counts line: change to, Set;
+    # Prioritised by; Add an item by its title, Add; PlanSprint: Goal, the phases, Who accepts its deliverables, the items,
+    # Plan the sprint; Review: Demo, each item accepted or not, Retrospective, Record the review; Take out)
+    {"name": "Agile sprints: an Agile project made, its backlog filled and prioritised, a sprint planned and reviewed",
+     "smoke": False, "roles": ["super-admin"],
+     "why_no_refusal": "making a project needs a global role that makes projects; AS-178 refuses a sprint to someone with "
+                       "no role on the project",
+     "headless_only": True, "why_headless": "the Target state section is found by its heading (a :has selector)",
+     "steps": [
+         {"open": "#/projects/new?template=agile", "expect": "Agile architecture in sprints", "timeout": 30000},
+         {"click": "+ New model…", "within": _AGILE_TARGET, "opens": DIALOG},
+         {"click": "Create empty", "within": DIALOG},
+         {"select": "Its metamodel comes from", "option": "Agile model template", "within": DIALOG},
+         {"fill": "Name", "value": "self_test_{sid} agile target {role}", "within": DIALOG},
+         {"click": "Add the model", "within": DIALOG},
+         {"expect": "self_test_{sid} agile target {role}"},
+         *_basics(_AGILE), *_create(_AGILE),
+         {"open": "#/projects/{$pid}/sprints", "expect": "The architecture is built sprint by sprint", "timeout": 60000},
+         {"expect": "0 sprint(s) · 0 in the backlog · 0 accepted · sprints usually 14 days"},
+         {"fill": "change to", "value": "10"}, {"click": "Set", "exact": True},
+         {"expect": "sprints usually 10 days", "timeout": 30000},
+         {"select": "Prioritised by", "option": "The riskiest first"},
+         {"expect": "the riskiest parts of the business change", "timeout": 30000},
+         {"fill": "Add an item by its title", "value": _MAP}, {"click": "Add", "exact": True},
+         {"expect": "0 sprint(s) · 1 in the backlog", "timeout": 30000},
+         {"fill": "Add an item by its title", "value": _FLOWS}, {"click": "Add", "exact": True},
+         {"expect": "0 sprint(s) · 2 in the backlog", "timeout": 30000},
+         {"fill": "Goal (what the sprint must achieve)", "value": "self_test_{sid} the capability map agreed"},
+         {"choose": "B", "checked": True},
+         {"fill": "Who accepts its deliverables", "value": "self_test_{sid} product owner"},
+         {"choose": _MAP, "checked": True},
+         {"click": "Plan the sprint", "exact": True},
+         {"expect": "The review", "timeout": 30000},
+         {"expect": "1 sprint(s) · 1 in the backlog"},
+         {"fill": "Demo: what was shown, and to whom", "value": "self_test_{sid} the map shown to the board"},
+         {"choose": _MAP + ": accepted"},
+         {"fill": "Retrospective: how the team worked, and what changes next sprint", "value": "self_test_{sid} smaller items"},
+         {"click": "Record the review", "exact": True},
+         {"expect": "✓ accepted: " + _MAP, "timeout": 30000},
+         {"expect": "Sprints before"},
+         {"expect": "1 sprint(s) · 1 in the backlog · 1 accepted"},
+         {"expect": "Plan the next sprint"},
+         {"click": "Take out", "exact": True, "row": _FLOWS},
+         {"expect": "1 sprint(s) · 0 in the backlog · 1 accepted", "timeout": 30000},
+     ]},
+    # ScenarioPlanning.jsx (read only): the run's own finished study (sp_study.py, made with the fixtures): its
+    # recommendation, forces, futures, signposts, options with their working, players and game in words
+    {"name": "scenario planning: the run's study read on its tab, every part and its working",
+     "smoke": False, "roles": ["super-admin"],
+     "why_no_refusal": "the tab only reads: anyone on the project reads it; the study is changed through MCP alone, where "
+                       "AS-180 refuses the Stakeholder",
+     "steps": [
+         {"open": "#/projects/{p}/planning", "expect": "Read only. The study is made with your AI assistant through MCP",
+          "timeout": 60000},
+         {"expect": "Self-test: where should the claims platform run?"},
+         {"expect": "Recommendation: Buy"},
+         {"expect": "Driving forces"}, {"expect": "Cloud prices"},
+         {"expect": "The futures"}, {"expect": "Cheap cloud"}, {"expect": "Dear cloud"},
+         {"expect": "Signposts"}, {"expect": "A provider cuts its prices by a fifth"},
+         {"expect": "The options across the futures"},
+         {"expect": "Most robust: Buy (its worst case, 3, is the best of the options' worst cases)."},
+         {"expect": "The players"}, {"expect": "Price war"},
+         {"expect": "Us does best with Cut whatever the others do (a dominant option)."},
+     ]},
+    # DiscoveryProjects.jsx (the list: Set up a discovery project; ProjectDialog: Name, Purpose, Target model, Save; the
+    # project's page: Add a source; SourceDialog: Name, Where it is, Save, Remove; Delete), each delete confirmed
+    {"name": "enterprise discovery: a discovery project set up, a source added and removed, the project deleted",
+     "smoke": False, "roles": ["super-admin"],
+     "refused": {"role": "architect", "open": "#/discovery-projects", "disabled_or_absent": "＋ Set up a discovery project"},
+     "steps": [
+         {"open": "#/discovery-projects", "expect": "Enterprise discovery", "timeout": 30000},
+         {"click": "＋ Set up a discovery project", "exact": True, "opens": DIALOG},
+         {"fill": "Name", "value": _DISCOVERY, "within": DIALOG},
+         {"fill": "Purpose", "value": "self_test_{sid} what the intranet holds", "within": DIALOG},
+         {"select": "Target model", "option": "{model_name}", "within": DIALOG},
+         {"click": "Save", "exact": True, "within": DIALOG},
+         {"expect": _DISCOVERY, "timeout": 30000},
+         {"click": _DISCOVERY, "exact": True},
+         {"expect": "Sources", "timeout": 30000},
+         {"click": "＋ Add a source", "exact": True, "opens": DIALOG},
+         {"fill": "Name", "value": _SOURCE, "within": DIALOG},
+         {"fill": "Where it is", "value": "https://intranet.example.test/self_test_{sid}", "within": DIALOG},
+         {"click": "Save", "exact": True, "within": DIALOG},
+         {"expect": _SOURCE, "timeout": 30000},
+         {"click": _SOURCE, "exact": True, "opens": DIALOG},
+         {"click": "Remove", "exact": True, "within": DIALOG},         # its confirm is accepted (ui_journeys: every dialog)
+         {"expect_not": _SOURCE, "timeout": 30000},
+         {"click": "Delete", "exact": True},
+         {"expect": "Enterprise discovery", "timeout": 30000},
+         {"expect_not": _DISCOVERY, "timeout": 30000},
+     ]},
+]
+JOURNEYS += NEW_FEATURE_JOURNEYS
+
 # their How do I pages, moved from "opened" to these once the owner has seen them pass (D1212)
 BATCH_6 = {
     "start-a-blank-project": "blank project", "make-a-gap-analysis": "blank project",
@@ -3494,6 +3597,17 @@ def step(page, s: dict, open_route: Callable[..., None], state: dict | None = No
             page.wait_for_timeout(300)                 # (run 18: the merge page's "Without data" looked for at once)
             loc = _in_modal_first(page, root, s, label)
         if loc is None:
+            # a radio or checkbox named only by its aria-label, with no <label> around it (Sprints.jsx's review: "<item>:
+            # accepted" and "<item>: not accepted" in a table; D1345): found by that name, exactly, and ticked
+            boxes = root.get_by_label(s["choose"], exact=True)
+            for i in range(min(boxes.count(), 10)):
+                el = boxes.nth(i)
+                if _visible(el) and el.get_attribute("type") in ("radio", "checkbox"):
+                    if s.get("checked") is False:
+                        el.uncheck()
+                    else:
+                        el.check()
+                    return ""
             return f"no choice \"{s['choose']}\""
         box = loc.locator("input[type=radio], input[type=checkbox]")
         # "checked": a checkbox set to that state, not toggled: a run stopped half-way can leave one ticked, and the

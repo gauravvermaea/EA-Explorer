@@ -4,7 +4,7 @@ What each screen or workflow does, as the API calls it makes in order, run by th
 without a browser (`eax test api-scenario`, and part of the full test; D1019). Made from
 `services/api/eax/testing/api_scenarios.py` by `python -m eax.testing.api_scenarios`; a test keeps the two in step.
 
-176 scenarios: 103 positive, 73 negative. Each makes its own data, named
+180 scenarios: 105 positive, 75 negative. Each makes its own data, named
 `self_test_<run>_<scenario>`, and removes it in its clean-up, which runs even when a step fails. Positive scenarios
 read back what they saved and check it field by field, and after a removal check it is gone. Negative scenarios
 check the status, the words of the message, and that nothing was saved.
@@ -190,6 +190,10 @@ Placeholders: `{model}`, `{other_model}` and `{project}` are the run's own test 
 | AS-174 | Reference library › TOGAF books | TOGAF books as a folder, the licence allowing AI: the folder's own name dropped, its sub-folders kept | positive |
 | AS-175 | Reference library › Other reference material | other material as a folder, with a tag of its own: not marked licensed | positive |
 | AS-176 | Reference library › collections | an Architect uploading, a collection nobody has, a zip or a folder that climbs out, a folder's paths missing: each refused, nothing stored | negative |
+| AS-177 | Project › Sprints | an Agile project's backlog, two sprints planned and reviewed: one item accepted, one back to the backlog and taken out | positive |
+| AS-178 | Project › Sprints | a backlog and sprints sent wrong, out of turn or by someone not on the project: each refused in words, nothing changed | negative |
+| AS-179 | Project › Scenario planning | a study made with the AI through MCP, part by part, previewed and confirmed: worked out, finished, shown on the tab, a signpost marked | positive |
+| AS-180 | Project › Scenario planning | a study sent wrong, out of turn or by someone who may not: each refused in words, nothing saved, the draft thrown away | negative |
 
 ## AS-01 Models: make a model from scratch, find it in the list, delete it (positive)
 
@@ -3277,3 +3281,126 @@ What can be abused (D1269): an Architect uploads books (only Super Admins); a co
 | 5 | a folder's files without their paths | `POST /api/v1/reference-library/collections/other` | super-admin | 400 | says "needs its path" |
 | 6 | the library holds no folder of it | `GET /api/v1/reference-library` | super-admin | 200 | does not hold "self_test_<run>_as176_library" |
 | 7 | clean-up: remove its folder, if one was made | `POST /api/v1/reference-library/folders` `{"path": "self_test_<run>_as176_library", "delete": true}` | super-admin | 200, 201, 404, 409 |  |
+
+## AS-177 Project › Sprints: an Agile project's backlog, two sprints planned and reviewed: one item accepted, one back to the backlog and taken out (positive)
+
+Sprints.jsx on an Agile project of its own (D858, D879): the backlog starts empty at the template's 14 days; two items added by title, the second given the higher priority and so listed first; the usual length set to 10 days and the backlog prioritised by risk; Sprint 1 planned with its goal, phases B and C, a named accepter and the first item, its dates moved, and reviewed with the demo and retrospective: the item accepted; Sprint 2 planned with the second item and reviewed with it not accepted: it goes back to the backlog, counted as returned once, and is taken out. Every change read back from the Sprints tab's own read.
+
+Kept for the run's end: the project and its model (no delete in the API; removed with the run's test data).
+
+| # | Step | Call | As | Passes on | Checks |
+|---|---|---|---|---|---|
+| 1 | the wizard lists the root metamodels: the ArchiMate 4 one | `GET /api/v1/models` | super-admin | 200 | keeps {root} |
+| 2 | make the project from the Agile template, with its target model | `POST /api/v1/projects` `{"name": "self_test_<run>_as177 agile", "purpose": "project", "template": "agile", "description": "made by an API scenario", "models": [{"how": "created", "start": "empty", "from": "{root}", "name": "self_test_<run>_as177 agile target", "role": "target", "home": true}], "members": [], "views": [], "items": []}` | super-admin | 200, 201, 202 | waits for done; keeps {ptask} |
+| 3 | the projects list holds it | `GET /api/v1/projects?test_data=1` | super-admin | 200 | keeps {proj} (recorded as the run's test data) |
+| 4 | its target model | `GET /api/v1/projects/{proj}` | super-admin | 200 | holds "self_test_<run>_as177 agile"; keeps {pmodel} (recorded as the run's test data) |
+| 5 | the Sprints tab: no sprint, an empty backlog, the template's 14 days | `GET /api/v1/projects/{proj}/agile` | super-admin | 200 | holds ""backlog": []"; holds ""sprints": []"; sprint_days = 14; accepted = 0; priority_rule = "value" |
+| 6 | add an item by its title | `POST /api/v1/projects/{proj}/agile/backlog` `{"title": "self_test_<run>_as177 capability map", "priority": 5}` | super-admin | 200, 201 | added.0.kind = "item"; added.0.status = "backlog"; keeps {i1} |
+| 7 | add a second | `POST /api/v1/projects/{proj}/agile/backlog` `{"title": "self_test_<run>_as177 data flows", "priority": 3}` | super-admin | 200, 201 | keeps {i2} |
+| 8 | give the second the higher priority | `PATCH /api/v1/projects/{proj}/agile/backlog/{i2}` `{"priority": 9}` | super-admin | 200, 201 | priority = 9 |
+| 9 | the backlog lists it first | `GET /api/v1/projects/{proj}/agile` | super-admin | 200 | backlog.0.id = "{i2}"; backlog.1.id = "{i1}" |
+| 10 | sprints usually 10 days | `PUT /api/v1/projects/{proj}/agile/sprint-length` `{"days": 10}` | super-admin | 200 |  |
+| 11 | prioritised by risk | `PUT /api/v1/projects/{proj}/agile/priority-rule` `{"rule": "risk"}` | super-admin | 200 |  |
+| 12 | both read back | `GET /api/v1/projects/{proj}/agile` | super-admin | 200 | sprint_days = 10; priority_rule = "risk" |
+| 13 | plan Sprint 1: its goal, phases B and C, who accepts, the first item | `POST /api/v1/projects/{proj}/agile/sprints` `{"goal": "self_test_<run>_as177 the capability map agreed", "phases": ["B", "C"], "accepter": "self_test_<run>_as177 product owner", "items": ["{i1}"], "starts_on": "2030-01-07", "ends_on": "2030-01-16"}` | super-admin | 200, 201 | holds "Sprint 1 planned: 1 item(s), phases B, C"; seq = 1; status = "open"; phases = ["B", "C"]; accepter = "self_test_<run>_as177 product owner"; keeps {s1} |
+| 14 | its own dates moved while it is open | `PATCH /api/v1/projects/{proj}/agile/sprints/{s1}` `{"starts_on": "2030-01-07", "ends_on": "2030-01-18"}` | super-admin | 200, 201 | ends_on = "2030-01-18" |
+| 15 | the tab shows it open with the item, and the backlog without it | `GET /api/v1/projects/{proj}/agile` | super-admin | 200 | backlog.0.id = "{i2}"; an item with id = "{s1}", status = "open"; no item with id = "{i1}", status = "backlog" |
+| 16 | review it: the demo, the item accepted, the retrospective | `POST /api/v1/projects/{proj}/agile/sprints/{s1}/review` `{"decisions": {"{i1}": {"accepted": true, "note": "agreed by the board"}}, "demo": "self_test_<run>_as177 map shown", "retrospective": "self_test_<run>_as177 smaller items next time", "note": "self_test_<run>_as177 done"}` | super-admin | 200, 201 | holds "1 accepted, 0 back to the backlog"; status = "reviewed"; demo_note = "self_test_<run>_as177 map shown"; retrospective = "self_test_<run>_as177 smaller items next time" |
+| 17 | one accepted; the sprint reviewed with its decision | `GET /api/v1/projects/{proj}/agile` | super-admin | 200 | accepted = 1; an item with id = "{i1}", accepted = true, decision_note = "agreed by the board" |
+| 18 | plan Sprint 2 with the second item | `POST /api/v1/projects/{proj}/agile/sprints` `{"goal": "self_test_<run>_as177 the data flows drawn", "phases": ["C"], "accepter": "self_test_<run>_as177 product owner", "items": ["{i2}"], "starts_on": "2030-01-21", "ends_on": "2030-01-30"}` | super-admin | 200, 201 | seq = 2; keeps {s2} |
+| 19 | review it: the item not accepted | `POST /api/v1/projects/{proj}/agile/sprints/{s2}/review` `{"decisions": {"{i2}": false}, "note": "self_test_<run>_as177 not finished"}` | super-admin | 200, 201 | holds "0 accepted, 1 back to the backlog" |
+| 20 | it is back in the backlog, returned once | `GET /api/v1/projects/{proj}/agile` | super-admin | 200 | backlog.0.id = "{i2}"; backlog.0.returned = 1; backlog.0.status = "backlog"; accepted = 1 |
+| 21 | take it out of the backlog | `DELETE /api/v1/projects/{proj}/agile/backlog/{i2}` | super-admin | 200, 204 |  |
+| 22 | the backlog is empty; both sprints are kept, reviewed | `GET /api/v1/projects/{proj}/agile` | super-admin | 200 | holds ""backlog": []"; an item with id = "{s2}", status = "reviewed" |
+
+## AS-178 Project › Sprints: a backlog and sprints sent wrong, out of turn or by someone not on the project: each refused in words, nothing changed (negative)
+
+Sprints.jsx's calls sent wrong on an Agile project of its own: nothing to add, a requirement or a deliverable that is not there, an item that is not there, a sprint length of 0 days or in words, an unknown way to prioritise; a sprint with no goal, no phases, no accepter, no items, ending before it starts or picking an item not in the backlog; a second sprint while one is open; an item taken out while a sprint has it; a review that decides nothing, a second review, and dates moved after it; and someone with no role on the project planning a sprint. Read back at the end: one sprint, reviewed, one item accepted.
+
+Kept for the run's end: the project and its model (no delete in the API; removed with the run's test data).
+
+| # | Step | Call | As | Passes on | Checks |
+|---|---|---|---|---|---|
+| 1 | the wizard lists the root metamodels: the ArchiMate 4 one | `GET /api/v1/models` | super-admin | 200 | keeps {root} |
+| 2 | make the project from the Agile template, with its target model | `POST /api/v1/projects` `{"name": "self_test_<run>_as178 agile", "purpose": "project", "template": "agile", "description": "made by an API scenario", "models": [{"how": "created", "start": "empty", "from": "{root}", "name": "self_test_<run>_as178 agile target", "role": "target", "home": true}], "members": [], "views": [], "items": []}` | super-admin | 200, 201, 202 | waits for done; keeps {ptask} |
+| 3 | the projects list holds it | `GET /api/v1/projects?test_data=1` | super-admin | 200 | keeps {proj} (recorded as the run's test data) |
+| 4 | its target model | `GET /api/v1/projects/{proj}` | super-admin | 200 | holds "self_test_<run>_as178 agile"; keeps {pmodel} (recorded as the run's test data) |
+| 5 | nothing to add | `POST /api/v1/projects/{proj}/agile/backlog` `{}` | super-admin | 400 | says "Choose what to add" |
+| 6 | a requirement that is not in the project's models | `POST /api/v1/projects/{proj}/agile/backlog` `{"entities": ["00000000-0000-0000-0000-000000000000"]}` | super-admin | 400 | says "is not a requirement, epic or feature" |
+| 7 | a deliverable that is not there | `POST /api/v1/projects/{proj}/agile/backlog` `{"item": 999999999}` | super-admin | 404 | says "No such deliverable" |
+| 8 | the priority of an item that is not there | `PATCH /api/v1/projects/{proj}/agile/backlog/00000000-0000-0000-0000-000000000000` `{"priority": 1}` | super-admin | 404 | says "No such backlog item" |
+| 9 | a sprint of 0 days | `PUT /api/v1/projects/{proj}/agile/sprint-length` `{"days": 0}` | super-admin | 400 | says "A sprint is 1 to 90 days long" |
+| 10 | a sprint length in words | `PUT /api/v1/projects/{proj}/agile/sprint-length` `{"days": "two weeks"}` | super-admin | 400 | says "a whole number of days" |
+| 11 | an unknown way to prioritise | `PUT /api/v1/projects/{proj}/agile/priority-rule` `{"rule": "loudest"}` | super-admin | 400 | says "Prioritise by one of" |
+| 12 | add the one item | `POST /api/v1/projects/{proj}/agile/backlog` `{"title": "self_test_<run>_as178 the only item"}` | super-admin | 200, 201 | keeps {i1} |
+| 13 | a sprint with no goal | `POST /api/v1/projects/{proj}/agile/sprints` `{"goal": "", "phases": ["B"], "accepter": "self_test_<run>_as178 product owner", "items": ["{i1}"], "starts_on": "2030-02-04", "ends_on": "2030-02-13"}` | super-admin | 400 | says "Give the sprint its goal" |
+| 14 | a sprint with no ADM phases | `POST /api/v1/projects/{proj}/agile/sprints` `{"goal": "self_test_<run>_as178 goal", "phases": [], "accepter": "self_test_<run>_as178 product owner", "items": ["{i1}"], "starts_on": "2030-02-04", "ends_on": "2030-02-13"}` | super-admin | 400 | says "Agree the ADM phases" |
+| 15 | a sprint nobody accepts | `POST /api/v1/projects/{proj}/agile/sprints` `{"goal": "self_test_<run>_as178 goal", "phases": ["B"], "accepter": "", "items": ["{i1}"], "starts_on": "2030-02-04", "ends_on": "2030-02-13"}` | super-admin | 400 | says "Name who accepts" |
+| 16 | a sprint with no items | `POST /api/v1/projects/{proj}/agile/sprints` `{"goal": "self_test_<run>_as178 goal", "phases": ["B"], "accepter": "self_test_<run>_as178 product owner", "items": [], "starts_on": "2030-02-04", "ends_on": "2030-02-13"}` | super-admin | 400 | says "Pick at least one backlog item" |
+| 17 | a sprint that ends before it starts | `POST /api/v1/projects/{proj}/agile/sprints` `{"goal": "self_test_<run>_as178 goal", "phases": ["B"], "accepter": "self_test_<run>_as178 product owner", "items": ["{i1}"], "starts_on": "2030-02-04", "ends_on": "2030-02-01"}` | super-admin | 400 | says "ends on or after the day it starts" |
+| 18 | a sprint picking an item not in the backlog | `POST /api/v1/projects/{proj}/agile/sprints` `{"goal": "self_test_<run>_as178 goal", "phases": ["B"], "accepter": "self_test_<run>_as178 product owner", "items": ["00000000-0000-0000-0000-000000000000"], "starts_on": "2030-02-04", "ends_on": "2030-02-13"}` | super-admin | 400 | says "not waiting in the backlog" |
+| 19 | someone with no role on the project plans a sprint | `POST /api/v1/projects/{proj}/agile/sprints` `{"goal": "self_test_<run>_as178 goal", "phases": ["B"], "accepter": "self_test_<run>_as178 product owner", "items": ["{i1}"], "starts_on": "2030-02-04", "ends_on": "2030-02-13"}` | no-role | refused (401, 403, 404) |  |
+| 20 | nothing was planned: no sprint | `GET /api/v1/projects/{proj}/agile` | super-admin | 200 | holds ""sprints": []"; backlog.0.id = "{i1}" |
+| 21 | plan the sprint properly | `POST /api/v1/projects/{proj}/agile/sprints` `{"goal": "self_test_<run>_as178 goal", "phases": ["B"], "accepter": "self_test_<run>_as178 product owner", "items": ["{i1}"], "starts_on": "2030-02-04", "ends_on": "2030-02-13"}` | super-admin | 200, 201 | seq = 1; keeps {s1} |
+| 22 | a second sprint while it is open | `POST /api/v1/projects/{proj}/agile/sprints` `{"goal": "self_test_<run>_as178 goal", "phases": ["B"], "accepter": "self_test_<run>_as178 product owner", "items": [], "starts_on": "2030-02-04", "ends_on": "2030-02-13"}` | super-admin | 409 | says "A sprint is still open" |
+| 23 | take its item out of the backlog while the sprint has it | `DELETE /api/v1/projects/{proj}/agile/backlog/{i1}` | super-admin | 404 | says "an item in a sprint stays until the review" |
+| 24 | a review that decides nothing | `POST /api/v1/projects/{proj}/agile/sprints/{s1}/review` `{"decisions": {}}` | super-admin | 400 | says "Decide every item of the sprint" |
+| 25 | the review | `POST /api/v1/projects/{proj}/agile/sprints/{s1}/review` `{"decisions": {"{i1}": true}}` | super-admin | 200, 201 | status = "reviewed" |
+| 26 | a second review | `POST /api/v1/projects/{proj}/agile/sprints/{s1}/review` `{"decisions": {"{i1}": false}}` | super-admin | 409 | says "was reviewed already" |
+| 27 | its dates moved after the review | `PATCH /api/v1/projects/{proj}/agile/sprints/{s1}` `{"ends_on": "2030-03-01"}` | super-admin | 409 | says "A reviewed sprint keeps its dates" |
+| 28 | read back: one sprint, reviewed, its item accepted; nothing else changed | `GET /api/v1/projects/{proj}/agile` | super-admin | 200 | holds ""backlog": []"; accepted = 1; sprints.0.id = "{s1}"; sprints.0.status = "reviewed"; sprints.0.ends_on = "2030-02-13"; sprint_days = 14; priority_rule = "value" |
+
+## AS-179 Project › Scenario planning: a study made with the AI through MCP, part by part, previewed and confirmed: worked out, finished, shown on the tab, a signpost marked (positive)
+
+The scenario planning wizard as the person's AI runs it over MCP (mcp_scenario_planning.py, D857), in a project of its own: the templates read; version 1 started on the single-uncertainty template; the driving force, the uncertainty, two futures, a signpost, two players and their price war, two options and their four scores saved, each previewed and then confirmed; the working read (nothing still needed; Buy the most robust; each player's dominant option); finished with Buy recommended; the Scenario planning tab's read shows version 1 finished with every part and its working, and the signpost due; the signpost marked seen, and the tab shows the mark.
+
+Kept for the run's end: the project and its model (no delete in the API; removed with the run's test data).
+
+| # | Step | Call | As | Passes on | Checks |
+|---|---|---|---|---|---|
+| 1 | the wizard lists the root metamodels: the ArchiMate 4 one | `GET /api/v1/models` | super-admin | 200 | keeps {root} |
+| 2 | make the project | `POST /api/v1/projects` `{"name": "self_test_<run>_as179 planning", "purpose": "strategy", "description": "made by an API scenario", "models": [{"how": "created", "start": "empty", "from": "{root}", "name": "self_test_<run>_as179 planning model", "role": "current", "home": true}], "members": [], "views": [], "items": []}` | super-admin | 200, 201, 202 | waits for done; keeps {ptask} |
+| 3 | the projects list holds it | `GET /api/v1/projects?test_data=1` | super-admin | 200 | keeps {proj} (recorded as the run's test data) |
+| 4 | its model | `GET /api/v1/projects/{proj}` | super-admin | 200 | keeps {pmodel} (recorded as the run's test data) |
+| 5 | the templates | `MCP sp_templates` `{}` | super-admin | 200 | holds "single"; holds "One uncertainty, low to high" |
+| 6 | the tab before: no study yet | `GET /api/v1/projects/{proj}/scenario-planning` | super-admin | 200 | holds ""latest": null"; holds ""draft": null"; holds ""versions": []" |
+| 7 | start version 1 (previewed, then confirmed) | `MCP sp_start` (previewed, then confirmed) `{"project": "{proj}", "question": "self_test_<run>_as179 where should the claims platform run?", "template": "single"}` | super-admin | 200 | version = 1; status = "draft" |
+| 8 | save the forces (previewed, then confirmed) | `MCP sp_save` (previewed, then confirmed) `{"project": "{proj}", "part": "forces", "items": [{"name": "Cloud prices", "kind": "economic", "impact": 4, "uncertainty": 5, "note": "Self-test"}]}` | super-admin | 200 | saved = "forces"; count = 1 |
+| 9 | save the uncertainties (previewed, then confirmed) | `MCP sp_save` (previewed, then confirmed) `{"project": "{proj}", "part": "uncertainties", "items": [{"name": "Cloud prices", "low": "Prices fall", "high": "Prices rise", "force": "Cloud prices"}]}` | super-admin | 200 | saved = "uncertainties"; count = 1 |
+| 10 | save the futures (previewed, then confirmed) | `MCP sp_save` (previewed, then confirmed) `{"project": "{proj}", "part": "futures", "items": [{"name": "Cheap cloud", "story": "Prices fall by a third.", "true": ["Three providers compete"], "when": "2028", "positions": {"Cloud prices": "low"}}, {"name": "Dear cloud", "story": "Prices rise by a quarter.", "true": ["One provider leads"], "when": "2028", "positions": {"Cloud prices": "high"}}]}` | super-admin | 200 | saved = "futures"; count = 2 |
+| 11 | save the signposts (previewed, then confirmed) | `MCP sp_save` (previewed, then confirmed) `{"project": "{proj}", "part": "signposts", "items": [{"future": "Cheap cloud", "sign": "A provider cuts its prices by a fifth", "watch": "The providers' price lists", "level": "20%"}]}` | super-admin | 200 | saved = "signposts"; count = 1 |
+| 12 | save the players (previewed, then confirmed) | `MCP sp_save` (previewed, then confirmed) `{"project": "{proj}", "part": "players", "items": [{"name": "Us", "kind": "organisation", "goals": "Low running cost"}, {"name": "Rival", "kind": "competitor", "goals": "Market share"}]}` | super-admin | 200 | saved = "players"; count = 2 |
+| 13 | save the games (previewed, then confirmed) | `MCP sp_save` (previewed, then confirmed) `{"project": "{proj}", "part": "games", "items": [{"name": "Price war", "kind": "simultaneous", "players": ["Us", "Rival"], "options": {"Us": ["Hold", "Cut"], "Rival": ["Hold", "Cut"]}, "payoffs": [{"options": {"Us": "Hold", "Rival": "Hold"}, "values": {"Us": 3, "Rival": 3}}, {"options": {"Us": "Hold", "Rival": "Cut"}, "values": {"Us": 0, "Rival": 5}}, {"options": {"Us": "Cut", "Rival": "Hold"}, "values": {"Us": 5, "Rival": 0}}, {"options": {"Us": "Cut", "Rival": "Cut"}, "values": {"Us": 1, "Rival": 1}}]}]}` | super-admin | 200 | saved = "games"; count = 1 |
+| 14 | save the options (previewed, then confirmed) | `MCP sp_save` (previewed, then confirmed) `{"project": "{proj}", "part": "options", "items": [{"name": "Build", "description": "Run it ourselves"}, {"name": "Buy", "description": "A hosted service"}]}` | super-admin | 200 | saved = "options"; count = 2 |
+| 15 | save the scores (previewed, then confirmed) | `MCP sp_save` (previewed, then confirmed) `{"project": "{proj}", "part": "scores", "items": [{"option": "Build", "future": "Cheap cloud", "value": 2, "why": "Our own hardware costs the same"}, {"option": "Build", "future": "Dear cloud", "value": 4, "why": "Our own hardware is cheaper then"}, {"option": "Buy", "future": "Cheap cloud", "value": 3, "why": "Cheaper"}, {"option": "Buy", "future": "Dear cloud", "value": 3, "why": "The contract fixes the price"}]}` | super-admin | 200 | saved = "scores"; count = 4 |
+| 16 | the working: nothing still needed | `MCP sp_work_out` `{"project": "{proj}"}` | super-admin | 200 | holds "Most robust: Buy (its worst case, 3, is the best of the options' worst cases)."; holds "Us does best with Cut whatever the others do (a dominant option)."; status = "draft"; still_needed = [] |
+| 17 | finish it, Buy recommended (previewed, then confirmed) | `MCP sp_finish` (previewed, then confirmed) `{"project": "{proj}", "recommendation": "Buy: its worst case is the best of the options' worst cases.", "recommended": "Buy"}` | super-admin | 200 | version = 1; status = "done" |
+| 18 | the tab: version 1 finished with every part, its working and the signpost due | `GET /api/v1/projects/{proj}/scenario-planning` | super-admin | 200 | holds "self_test_<run>_as179 where should the claims platform run?"; holds "Cheap cloud"; holds "Dear cloud"; holds "A provider cuts its prices by a fifth"; holds "Price war"; holds "Most robust: Buy (its worst case, 3, is the best of the options' worst cases)."; holds "Us does best with Cut whatever the others do (a dominant option)."; latest.version = 1; latest.status = "done"; latest.recommended = "Buy"; latest.template = "single"; signposts_due = 1; draft = null |
+| 19 | version 1 read on its own | `GET /api/v1/projects/{proj}/scenario-planning/1` | super-admin | 200 | version = 1; status = "done"; signposts.0.ref = "SP-1" |
+| 20 | mark the signpost seen (previewed, then confirmed) | `MCP sp_mark_signposts` (previewed, then confirmed) `{"project": "{proj}", "marks": [{"signpost": "SP-1", "seen": true, "note": "self_test_<run>_as179 prices cut"}]}` | super-admin | 200 | marked = 1; seen = ["SP-1"] |
+| 21 | the tab shows the mark, and nothing is due | `GET /api/v1/projects/{proj}/scenario-planning` | super-admin | 200 | holds "self_test_<run>_as179 prices cut"; signposts_due = 0 |
+
+## AS-180 Project › Scenario planning: a study sent wrong, out of turn or by someone who may not: each refused in words, nothing saved, the draft thrown away (negative)
+
+The MCP tools sent wrong in the run's project (it holds the run's finished study, sp_study.py): a part saved and a study finished with no draft open; a signpost that is not one marked; a study with no question or an unknown template; then a draft started, and a second one refused while it is open; a part that is not one; a future placed on an uncertainty not saved; a signpost for a future not saved; a score for an option not saved; finishing while the template still needs its parts; and the Stakeholder starting one. The tab still shows the run's finished study, untouched; the draft is thrown away in the clean-up.
+
+| # | Step | Call | As | Passes on | Checks |
+|---|---|---|---|---|---|
+| 1 | save a part with no draft open | `MCP sp_save` (previewed, then confirmed) `{"project": "{project}", "part": "forces", "items": []}` | super-admin | 400 | says "No draft study is open" |
+| 2 | finish with no draft open | `MCP sp_finish` (previewed, then confirmed) `{"project": "{project}", "recommendation": "x"}` | super-admin | 400 | says "No draft study is open" |
+| 3 | mark a signpost that is not one | `MCP sp_mark_signposts` (previewed, then confirmed) `{"project": "{project}", "marks": [{"signpost": "SP-99", "seen": true}]}` | super-admin | 400 | says "is not one of the signposts" |
+| 4 | mark one with seen in words | `MCP sp_mark_signposts` (previewed, then confirmed) `{"project": "{project}", "marks": [{"signpost": "SP-1", "seen": "yes"}]}` | super-admin | 400 | says "seen is true or false" |
+| 5 | a study with no question | `MCP sp_start` `{"project": "{project}", "question": "", "template": "single"}` | super-admin | 400 | says "Say what question the study answers" |
+| 6 | an unknown template | `MCP sp_start` `{"project": "{project}", "question": "self_test_<run>_as180 q", "template": "crystal-ball"}` | super-admin | 400 | says "A template is one of" |
+| 7 | the Stakeholder starts one (they may only read the project) | `MCP sp_start` `{"project": "{project}", "question": "self_test_<run>_as180 never", "template": "single"}` | report-viewer | 400 |  |
+| 8 | start a draft (previewed, then confirmed) | `MCP sp_start` (previewed, then confirmed) `{"project": "{project}", "question": "self_test_<run>_as180 q", "template": "single"}` | super-admin | 200 | status = "draft" |
+| 9 | a second draft while it is open | `MCP sp_start` `{"project": "{project}", "question": "self_test_<run>_as180 again", "template": "single"}` | super-admin | 400 | says "A draft study is open" |
+| 10 | a part that is not one | `MCP sp_save` `{"project": "{project}", "part": "omens", "items": []}` | super-admin | 400 | says "A part is one of" |
+| 11 | a future on an uncertainty not saved | `MCP sp_save` `{"project": "{project}", "part": "futures", "items": [{"name": "Somewhere", "positions": {"Weather": "low"}}]}` | super-admin | 400 | says "which is not one of the uncertainties saved" |
+| 12 | a signpost for a future not saved | `MCP sp_save` `{"project": "{project}", "part": "signposts", "items": [{"future": "Nowhere", "sign": "x"}]}` | super-admin | 400 | says "belongs to one of the futures saved" |
+| 13 | a score for an option not saved | `MCP sp_save` `{"project": "{project}", "part": "scores", "items": [{"option": "Nothing", "future": "Nowhere", "value": 1}]}` | super-admin | 400 | says "is for one of the options saved" |
+| 14 | a force of an unknown kind | `MCP sp_save` `{"project": "{project}", "part": "forces", "items": [{"name": "x", "kind": "magic", "impact": 3, "uncertainty": 3}]}` | super-admin | 400 | says "A force's kind is one of" |
+| 15 | finish while the template still needs its parts | `MCP sp_finish` (previewed, then confirmed) `{"project": "{project}", "recommendation": "x"}` | super-admin | 400 | says "The study still needs" |
+| 16 | the tab: the run's study still shown, the draft holding nothing | `GET /api/v1/projects/{project}/scenario-planning` | super-admin | 200 | does not hold "self_test_<run>_as180 never"; latest.question = "Self-test: where should the claims platform run?"; latest.status = "done"; draft.question = "self_test_<run>_as180 q"; draft.forces = []; draft.futures = [] |
+| 17 | clean-up: throw the draft away (previewed, then confirmed) | `MCP sp_discard` (previewed, then confirmed) `{"project": "{project}"}` | super-admin | 200, 400 |  |
+| 18 | clean-up: no draft is left | `GET /api/v1/projects/{project}/scenario-planning` | super-admin | 200 | draft = null |

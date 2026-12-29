@@ -59,6 +59,20 @@ def bad(what: str, method: str, path: str, body=None, says: str = "", who: str =
     return dict(what=what, method=method, path=path, who=who, body=body, ok=set(status), says=says, refusal=True)
 
 
+def mc(what: str, tool: str, args: dict, who: str = SU, confirm: bool = False, **kw) -> dict:
+    """One MCP tool call, as an AI client makes it (JSON-RPC tools/call on /mcp, D1345): for what the screens only read
+    and the person's AI changes (scenario planning). confirm: a tool that previews first is called again with the confirm
+    token its preview gave, as the AI does after the person's yes. A tool's own refusal ({"error": ...}) answers 400."""
+    return {"what": what, "method": "mcp", "path": tool, "who": who, "body": args, "mcp": tool, "confirm": confirm,
+            "ok": {200}, **kw}
+
+
+def mbad(what: str, tool: str, args: dict, says: str = "", who: str = SU, confirm: bool = False) -> dict:
+    """An MCP tool call that must be refused in words (its {"error": ...}), and so change nothing."""
+    return dict(what=what, method="mcp", path=tool, who=who, body=args, mcp=tool, confirm=confirm, ok={400}, says=says,
+                refusal=True)
+
+
 def gone(what: str, path: str, text: str, who: str = SU) -> dict:
     """The list read again does not hold it (removed, or never saved)."""
     return st(what, "get", path, who, hides=text)
@@ -2543,6 +2557,7 @@ def catalogue(ids: dict[str, str]) -> list[dict]:
        needs=("model",))
     reports_on_known_data(sc, T, sid)          # 19.6, batch 7 (D1267)
     reference_collections(sc, T)               # TOGAF and ArchiMate books, other material, as a zip or a folder (D1269)
+    agile_and_scenario_planning(sc, T, b)      # sprints and scenario planning, positive and negative (D1345)
     return out
 
 
@@ -2675,6 +2690,240 @@ def reference_collections(sc, T) -> None:
         | {"parts": {"files": "reference/folder-notes.md"}, "form": {"folder": f}},
         gone("the library holds no folder of it", RL, f)],
        [st("remove its folder, if one was made", "post", f"{RL}/folders", SU, {"path": f, "delete": True}, ok={200, 201, 404, 409})])
+
+
+def agile_and_scenario_planning(sc, T, b: str) -> None:
+    """AS-177 to AS-180 (D1345; owner, 28 Dec 2026, 23:00: "Please write detailed test cases for these ... please always
+    write UI and api test cases for anything new thats developed"): an Agile project's backlog, sprints and reviews
+    (Sprints.jsx), and scenario planning (the person's AI over MCP; the Scenario planning tab reads it), each positive and
+    negative. The Agile scenarios work in an Agile project of their own (the run's project is not one); the API has no
+    delete for a project, so each is kept for the run's end. Scenario planning: AS-179 in a project of its own, through
+    the MCP tools as an AI calls them, each change previewed and then confirmed; AS-180 in the run's project, which holds
+    the run's finished study (sp_study.py), its draft thrown away in its clean-up. Dates are fixed (2030), so the
+    catalogue's document stays in step from one day to the next."""
+    from . import sp_study as SP
+
+    def agile_project(t: str) -> list[dict]:
+        name = f"{t} agile"
+        return [
+            st("the wizard lists the root metamodels: the ArchiMate 4 one", "get", "/api/v1/models", save="root",
+               find={"kind": "template", "name": "ArchiMate 4*"}, optional=True),
+            st("make the project from the Agile template, with its target model", "post", "/api/v1/projects",
+               body={"name": name, "purpose": "project", "template": "agile", "description": "made by an API scenario",
+                     "models": [{"how": "created", "start": "empty", "from": "{root}", "name": f"{t} agile target",
+                                 "role": "target", "home": True}], "members": [], "views": [], "items": []},
+               ok={200, 201, 202}, save="ptask", save_at="task", timeout=600,
+               until={"path": "/api/v1/tasks/{ptask}", "status": ["done"], "seconds": 600}),
+            st("the projects list holds it", "get", "/api/v1/projects?test_data=1", save="proj", find={"name": name},
+               register="project"),
+            st("its target model", "get", "/api/v1/projects/{proj}", shows=name, save="pmodel",
+               find={"name": f"{t} agile target"}, register="model")]
+
+    A = "/api/v1/projects/{proj}/agile"
+    KEPT = "the project and its model (no delete in the API; removed with the run's test data)"
+
+    # ------------------------------------------------ Agile: positive
+    t = T("AS-177")
+    one, two = f"{t} capability map", f"{t} data flows"
+    sc("AS-177", "Project › Sprints", "an Agile project's backlog, two sprints planned and reviewed: one item accepted, "
+       "one back to the backlog and taken out", "positive",
+       "Sprints.jsx on an Agile project of its own (D858, D879): the backlog starts empty at the template's 14 days; two "
+       "items added by title, the second given the higher priority and so listed first; the usual length set to 10 days "
+       "and the backlog prioritised by risk; Sprint 1 planned with its goal, phases B and C, a named accepter and the first "
+       "item, its dates moved, and reviewed with the demo and retrospective: the item accepted; Sprint 2 planned with the "
+       "second item and reviewed with it not accepted: it goes back to the backlog, counted as returned once, and is "
+       "taken out. Every change read back from the Sprints tab's own read.",
+       agile_project(t) + [
+           st("the Sprints tab: no sprint, an empty backlog, the template's 14 days", "get", A,
+              has={"sprint_days": 14, "accepted": 0, "priority_rule": "value"}, shows=['"backlog": []', '"sprints": []']),
+           st("add an item by its title", "post", f"{A}/backlog", body={"title": one, "priority": 5}, save="i1",
+              save_from="added.0.id", has={"added.0.kind": "item", "added.0.status": "backlog"}),
+           st("add a second", "post", f"{A}/backlog", body={"title": two, "priority": 3}, save="i2", save_from="added.0.id"),
+           st("give the second the higher priority", "patch", A + "/backlog/{i2}", body={"priority": 9}, has={"priority": 9}),
+           st("the backlog lists it first", "get", A, has={"backlog.0.id": "{i2}", "backlog.1.id": "{i1}"}),
+           st("sprints usually 10 days", "put", f"{A}/sprint-length", body={"days": 10}, ok={200}),
+           st("prioritised by risk", "put", f"{A}/priority-rule", body={"rule": "risk"}, ok={200}),
+           st("both read back", "get", A, has={"sprint_days": 10, "priority_rule": "risk"}),
+           st("plan Sprint 1: its goal, phases B and C, who accepts, the first item", "post", f"{A}/sprints",
+              body={"goal": f"{t} the capability map agreed", "phases": ["B", "C"], "accepter": f"{t} product owner",
+                    "items": ["{i1}"], "starts_on": "2030-01-07", "ends_on": "2030-01-16"},
+              save="s1", has={"seq": 1, "status": "open", "phases": ["B", "C"], "accepter": f"{t} product owner"},
+              shows="Sprint 1 planned: 1 item(s), phases B, C"),
+           st("its own dates moved while it is open", "patch", A + "/sprints/{s1}",
+              body={"starts_on": "2030-01-07", "ends_on": "2030-01-18"}, has={"ends_on": "2030-01-18"}),
+           st("the tab shows it open with the item, and the backlog without it", "get", A,
+              finds={"id": "{s1}", "status": "open"}, has={"backlog.0.id": "{i2}"}, nofinds={"id": "{i1}", "status": "backlog"}),
+           st("review it: the demo, the item accepted, the retrospective", "post", A + "/sprints/{s1}/review",
+              body={"decisions": {"{i1}": {"accepted": True, "note": "agreed by the board"}}, "demo": f"{t} map shown",
+                    "retrospective": f"{t} smaller items next time", "note": f"{t} done"},
+              has={"status": "reviewed", "demo_note": f"{t} map shown", "retrospective": f"{t} smaller items next time"},
+              shows="1 accepted, 0 back to the backlog"),
+           st("one accepted; the sprint reviewed with its decision", "get", A,
+              has={"accepted": 1}, finds={"id": "{i1}", "accepted": True, "decision_note": "agreed by the board"}),
+           st("plan Sprint 2 with the second item", "post", f"{A}/sprints",
+              body={"goal": f"{t} the data flows drawn", "phases": ["C"], "accepter": f"{t} product owner",
+                    "items": ["{i2}"], "starts_on": "2030-01-21", "ends_on": "2030-01-30"}, save="s2", has={"seq": 2}),
+           st("review it: the item not accepted", "post", A + "/sprints/{s2}/review",
+              body={"decisions": {"{i2}": False}, "note": f"{t} not finished"}, shows="0 accepted, 1 back to the backlog"),
+           st("it is back in the backlog, returned once", "get", A,
+              has={"backlog.0.id": "{i2}", "backlog.0.returned": 1, "backlog.0.status": "backlog", "accepted": 1}),
+           st("take it out of the backlog", "delete", A + "/backlog/{i2}", ok={200, 204}),
+           st("the backlog is empty; both sprints are kept, reviewed", "get", A,
+              shows='"backlog": []', finds={"id": "{s2}", "status": "reviewed"})],
+       kept=KEPT)
+
+    # ------------------------------------------------ Agile: negative
+    t = T("AS-178")
+    item = f"{t} the only item"
+    good = {"goal": f"{t} goal", "phases": ["B"], "accepter": f"{t} product owner", "items": ["{i1}"],
+            "starts_on": "2030-02-04", "ends_on": "2030-02-13"}
+    sc("AS-178", "Project › Sprints", "a backlog and sprints sent wrong, out of turn or by someone not on the project: "
+       "each refused in words, nothing changed", "negative",
+       "Sprints.jsx's calls sent wrong on an Agile project of its own: nothing to add, a requirement or a deliverable that "
+       "is not there, an item that is not there, a sprint length of 0 days or in words, an unknown way to prioritise; a "
+       "sprint with no goal, no phases, no accepter, no items, ending before it starts or picking an item not in the "
+       "backlog; a second sprint while one is open; an item taken out while a sprint has it; a review that decides "
+       "nothing, a second review, and dates moved after it; and someone with no role on the project planning a sprint. "
+       "Read back at the end: one sprint, reviewed, one item accepted.",
+       agile_project(t) + [
+           bad("nothing to add", "post", f"{A}/backlog", {}, "Choose what to add"),
+           bad("a requirement that is not in the project's models", "post", f"{A}/backlog", {"entities": [ZERO]},
+               "is not a requirement, epic or feature"),
+           bad("a deliverable that is not there", "post", f"{A}/backlog", {"item": 999999999}, "No such deliverable",
+               status={404}),
+           bad("the priority of an item that is not there", "patch", f"{A}/backlog/{ZERO}", {"priority": 1},
+               "No such backlog item", status={404}),
+           bad("a sprint of 0 days", "put", f"{A}/sprint-length", {"days": 0}, "A sprint is 1 to 90 days long"),
+           bad("a sprint length in words", "put", f"{A}/sprint-length", {"days": "two weeks"}, "a whole number of days"),
+           bad("an unknown way to prioritise", "put", f"{A}/priority-rule", {"rule": "loudest"}, "Prioritise by one of"),
+           st("add the one item", "post", f"{A}/backlog", body={"title": item}, save="i1", save_from="added.0.id"),
+           bad("a sprint with no goal", "post", f"{A}/sprints", {**good, "goal": ""}, "Give the sprint its goal"),
+           bad("a sprint with no ADM phases", "post", f"{A}/sprints", {**good, "phases": []}, "Agree the ADM phases"),
+           bad("a sprint nobody accepts", "post", f"{A}/sprints", {**good, "accepter": ""}, "Name who accepts"),
+           bad("a sprint with no items", "post", f"{A}/sprints", {**good, "items": []}, "Pick at least one backlog item"),
+           bad("a sprint that ends before it starts", "post", f"{A}/sprints", {**good, "ends_on": "2030-02-01"},
+               "ends on or after the day it starts"),
+           bad("a sprint picking an item not in the backlog", "post", f"{A}/sprints", {**good, "items": [ZERO]},
+               "not waiting in the backlog"),
+           no("someone with no role on the project plans a sprint", "post", f"{A}/sprints", NR, good),
+           st("nothing was planned: no sprint", "get", A, shows='"sprints": []', has={"backlog.0.id": "{i1}"}),
+           st("plan the sprint properly", "post", f"{A}/sprints", body=good, save="s1", has={"seq": 1}),
+           bad("a second sprint while it is open", "post", f"{A}/sprints", {**good, "items": []},
+               "A sprint is still open", status={409}),
+           bad("take its item out of the backlog while the sprint has it", "delete", A + "/backlog/{i1}", None,
+               "an item in a sprint stays until the review", status={404}),
+           bad("a review that decides nothing", "post", A + "/sprints/{s1}/review", {"decisions": {}},
+               "Decide every item of the sprint"),
+           st("the review", "post", A + "/sprints/{s1}/review", body={"decisions": {"{i1}": True}}, has={"status": "reviewed"}),
+           bad("a second review", "post", A + "/sprints/{s1}/review", {"decisions": {"{i1}": False}}, "was reviewed already",
+               status={409}),
+           bad("its dates moved after the review", "patch", A + "/sprints/{s1}", {"ends_on": "2030-03-01"},
+               "A reviewed sprint keeps its dates", status={409}),
+           st("read back: one sprint, reviewed, its item accepted; nothing else changed", "get", A,
+              has={"accepted": 1, "sprints.0.id": "{s1}", "sprints.0.status": "reviewed", "sprints.0.ends_on": "2030-02-13",
+                   "sprint_days": 14, "priority_rule": "value"}, shows='"backlog": []')],
+       kept=KEPT)
+
+    # ------------------------------------------------ scenario planning: positive, through MCP
+    t = T("AS-179")
+    pname, q = f"{t} planning", f"{t} where should the claims platform run?"
+    P = "{proj}"
+    sc("AS-179", "Project › Scenario planning", "a study made with the AI through MCP, part by part, previewed and "
+       "confirmed: worked out, finished, shown on the tab, a signpost marked", "positive",
+       "The scenario planning wizard as the person's AI runs it over MCP (mcp_scenario_planning.py, D857), in a project of "
+       "its own: the templates read; version 1 started on the single-uncertainty template; the driving force, the "
+       "uncertainty, two futures, a signpost, two players and their price war, two options and their four scores saved, "
+       "each previewed and then confirmed; the working read (nothing still needed; Buy the most robust; each player's "
+       "dominant option); finished with Buy recommended; the Scenario planning tab's read shows version 1 finished with "
+       "every part and its working, and the signpost due; the signpost marked seen, and the tab shows the mark.",
+       [st("the wizard lists the root metamodels: the ArchiMate 4 one", "get", "/api/v1/models", save="root",
+           find={"kind": "template", "name": "ArchiMate 4*"}, optional=True),
+        st("make the project", "post", "/api/v1/projects",
+           body={"name": pname, "purpose": "strategy", "description": "made by an API scenario",
+                 "models": [{"how": "created", "start": "empty", "from": "{root}", "name": f"{t} planning model",
+                             "role": "current", "home": True}], "members": [], "views": [], "items": []},
+           ok={200, 201, 202}, save="ptask", save_at="task", timeout=600,
+           until={"path": "/api/v1/tasks/{ptask}", "status": ["done"], "seconds": 600}),
+        st("the projects list holds it", "get", "/api/v1/projects?test_data=1", save="proj", find={"name": pname},
+           register="project"),
+        st("its model", "get", "/api/v1/projects/{proj}", save="pmodel", find={"name": f"{t} planning model"},
+           register="model"),
+        mc("the templates", "sp_templates", {}, shows=["single", "One uncertainty, low to high"]),
+        st("the tab before: no study yet", "get", "/api/v1/projects/{proj}/scenario-planning",
+           shows=['"latest": null', '"draft": null', '"versions": []']),
+        mc("start version 1 (previewed, then confirmed)", "sp_start", {"project": P, "question": q, "template": "single"},
+           confirm=True, has={"version": 1, "status": "draft"}),
+        *[mc(f"save the {part} (previewed, then confirmed)", "sp_save", {"project": P, "part": part, "items": items},
+             confirm=True, has={"saved": part, "count": len(items)}) for part, items in SP.PARTS],
+        mc("the working: nothing still needed", "sp_work_out", {"project": P},
+           has={"status": "draft", "still_needed": []}, shows=[SP.ROBUST, SP.DOMINANT]),
+        mc("finish it, Buy recommended (previewed, then confirmed)", "sp_finish",
+           {"project": P, "recommendation": SP.RECOMMENDATION, "recommended": SP.BUY}, confirm=True,
+           has={"version": 1, "status": "done"}),
+        st("the tab: version 1 finished with every part, its working and the signpost due", "get",
+           "/api/v1/projects/{proj}/scenario-planning",
+           has={"latest.version": 1, "latest.status": "done", "latest.recommended": SP.BUY, "latest.template": "single",
+                "signposts_due": 1, "draft": None},
+           shows=[q, SP.CHEAP, SP.DEAR, SP.SIGN, SP.GAME, SP.ROBUST, SP.DOMINANT]),
+        st("version 1 read on its own", "get", "/api/v1/projects/{proj}/scenario-planning/1",
+           has={"version": 1, "status": "done", "signposts.0.ref": "SP-1"}),
+        mc("mark the signpost seen (previewed, then confirmed)", "sp_mark_signposts",
+           {"project": P, "marks": [{"signpost": "SP-1", "seen": True, "note": f"{t} prices cut"}]}, confirm=True,
+           has={"marked": 1, "seen": ["SP-1"]}),
+        st("the tab shows the mark, and nothing is due", "get", "/api/v1/projects/{proj}/scenario-planning",
+           has={"signposts_due": 0}, shows=f"{t} prices cut")],
+       kept=KEPT)
+
+    # ------------------------------------------------ scenario planning: negative, through MCP, in the run's project
+    t = T("AS-180")
+    R = b.rsplit("/", 1)[1]                    # the run's project, as the MCP tools take it
+    sc("AS-180", "Project › Scenario planning", "a study sent wrong, out of turn or by someone who may not: each refused "
+       "in words, nothing saved, the draft thrown away", "negative",
+       "The MCP tools sent wrong in the run's project (it holds the run's finished study, sp_study.py): a part saved and a "
+       "study finished with no draft open; a signpost that is not one marked; a study with no question or an unknown "
+       "template; then a draft started, and a second one refused while it is open; a part that is not one; a future placed "
+       "on an uncertainty not saved; a signpost for a future not saved; a score for an option not saved; finishing while "
+       "the template still needs its parts; and the Stakeholder starting one. The tab still shows the run's finished "
+       "study, untouched; the draft is thrown away in the clean-up.",
+       [mbad("save a part with no draft open", "sp_save", {"project": R, "part": "forces", "items": []}, "No draft study is open",
+             confirm=True),
+        mbad("finish with no draft open", "sp_finish", {"project": R, "recommendation": "x"}, "No draft study is open",
+             confirm=True),
+        mbad("mark a signpost that is not one", "sp_mark_signposts", {"project": R, "marks": [{"signpost": "SP-99", "seen": True}]},
+             "is not one of the signposts", confirm=True),
+        mbad("mark one with seen in words", "sp_mark_signposts", {"project": R, "marks": [{"signpost": "SP-1", "seen": "yes"}]},
+             "seen is true or false", confirm=True),
+        mbad("a study with no question", "sp_start", {"project": R, "question": "", "template": "single"},
+             "Say what question the study answers"),
+        mbad("an unknown template", "sp_start", {"project": R, "question": f"{t} q", "template": "crystal-ball"},
+             "A template is one of"),
+        mbad("the Stakeholder starts one (they may only read the project)", "sp_start", {"project": R, "question": f"{t} never", "template": "single"},
+             "", who=RV),
+        mc("start a draft (previewed, then confirmed)", "sp_start", {"project": R, "question": f"{t} q", "template": "single"},
+           confirm=True, has={"status": "draft"}),
+        mbad("a second draft while it is open", "sp_start", {"project": R, "question": f"{t} again", "template": "single"},
+             "A draft study is open"),
+        mbad("a part that is not one", "sp_save", {"project": R, "part": "omens", "items": []}, "A part is one of"),
+        mbad("a future on an uncertainty not saved", "sp_save",
+             {"project": R, "part": "futures", "items": [{"name": "Somewhere", "positions": {"Weather": "low"}}]},
+             "which is not one of the uncertainties saved"),
+        mbad("a signpost for a future not saved", "sp_save",
+             {"project": R, "part": "signposts", "items": [{"future": "Nowhere", "sign": "x"}]},
+             "belongs to one of the futures saved"),
+        mbad("a score for an option not saved", "sp_save",
+             {"project": R, "part": "scores", "items": [{"option": "Nothing", "future": "Nowhere", "value": 1}]},
+             "is for one of the options saved"),
+        mbad("a force of an unknown kind", "sp_save",
+             {"project": R, "part": "forces", "items": [{"name": "x", "kind": "magic", "impact": 3, "uncertainty": 3}]},
+             "A force's kind is one of"),
+        mbad("finish while the template still needs its parts", "sp_finish",
+             {"project": R, "recommendation": "x"}, "The study still needs", confirm=True),
+        st("the tab: the run's study still shown, the draft holding nothing", "get", f"{b}/scenario-planning",
+           has={"latest.question": SP.QUESTION, "latest.status": "done", "draft.question": f"{t} q",
+                "draft.forces": [], "draft.futures": []}, hides=f"{t} never")],
+       [mc("throw the draft away (previewed, then confirmed)", "sp_discard", {"project": R}, confirm=True, ok={200, 400}),
+        st("no draft is left", "get", f"{b}/scenario-planning", has={"draft": None})],
+       needs=("project",))
 
 
 def reports_on_known_data(sc, T, sid: str) -> None:
@@ -3438,6 +3687,18 @@ def _keep(step: dict, answer, saved: dict[str, str]) -> str | None:
 
 def _do(base: str, step: dict, token: str, saved: dict[str, str]) -> tuple[int, object, str]:
     path, body = _fill(step["path"], saved), _fill(step.get("body"), saved)
+    if step.get("mcp"):                            # an MCP tool, as an AI client calls it (D1345)
+        from .discovery_projects_check import mcp_call, mcp_url
+        args = body or {}
+        status, answer, raw = mcp_call(mcp_url(base), token or "", step["mcp"], args, timeout=step.get("timeout", 120))
+        if step.get("confirm") and status == 200 and isinstance(answer, dict) and answer.get("confirm") \
+                and not answer.get("error"):       # the preview's token: called again, as after the person's yes
+            status, answer, raw = mcp_call(mcp_url(base), token or "", step["mcp"], {**args, "confirm": answer["confirm"]},
+                                           timeout=step.get("timeout", 120))
+        if status == 200 and isinstance(answer, dict) and answer.get("error"):
+            status = 400                           # the tool refused, in words
+        req = f"MCP {step['mcp']}  arguments {json.dumps(args, ensure_ascii=False)[:600]}" + (" (then confirmed)" if step.get("confirm") else "")
+        return status, (answer if answer is not None else raw), req
     if step.get("parts"):                          # several files and fields in one form (D1255)
         from . import ui_flows
         try:
@@ -3694,7 +3955,7 @@ def doc_markdown() -> str:
         for part, steps in (("", s["steps"]), ("clean-up: ", s["cleanup"])):
             for x in steps:
                 n += 1
-                call_ = f"`{x['method'].upper()} {x['path']}`"
+                call_ = f"`{x['method'].upper()} {x['path']}`" + (" (previewed, then confirmed)" if x.get("confirm") else "")
                 if x.get("body") is not None:
                     call_ += f" `{json.dumps(x['body'], ensure_ascii=False)}`"
                 if x.get("data"):

@@ -73,7 +73,9 @@ def test_main_wires_it_in():
     assert 'again = "--failed" if "--failed" in rest else "--new" if "--new" in rest else ""' in body
     assert "rest = [a for a in rest if a not in full_again.FLAGS]" in body
     assert 'part = part or (last and again == "--new")' in body          # --new: no backups, DR or upgrades
-    assert 'self_args = ["failed", "--version", version()]' in body                # the self-test's failed checks only
+    assert 'self_args = ["failed", *(["--new"] if also_new else []), "--version", version()]' in body   # its failed checks
+    # --failed --new together (D1345): the dev check and the self-test with what is new since
+    assert 'also_new = again == "--failed" and "--new" in rest' in body and 'redo |= {"dev check", "self-test"}' in body
     assert 'AGAIN["redo"], AGAIN["before"] = redo, before' in body
     assert "full_again.keep_journeys(folder, ROOT)" in SRC                       # every full test keeps its journeys
     # clean-restart-full-test passes every -- option on to test full, these two with them
@@ -85,3 +87,51 @@ def test_the_help_and_the_screen_say_it():
     assert "$ {eax} test full --failed" in help_text and "$ {eax} test full --new" in help_text
     assert "$ {eax} clean-restart-full-test --failed" in help_text and "[--failed|--new]" in help_text
     assert '"--failed/--new"' in (REPO / "eaxcli" / "commands.py").read_text(encoding="utf-8")
+
+
+class _Conn:
+    """The tests database for repeat.new_since: run 6's results and its fixtures' ids."""
+
+    def __init__(self, results, ids):
+        self.results, self.ids = results, ids
+
+    def execute(self, stmt, params=None):
+        sql = str(stmt)
+
+        class R:
+            def __init__(self, rows=(), value=None):
+                self.rows, self.value = list(rows), value
+
+            def all(self):
+                return self.rows
+
+            def scalar(self):
+                return self.value
+        if "fixture_ids" in sql:
+            return R(value=self.ids)
+        return R(rows=self.results)
+
+
+def test_new_since_finds_what_the_run_never_had_and_joins_it_to_the_repeat():
+    # D1345 (owner, 29 Dec 2026, 08:02: "I will need one command to run all that failed and new stuff")
+    from eax.testing import repeat
+    old = {"sid": "aaaaaaaaaaaa", "project": "11111111-1111-1111-1111-111111111111"}
+    new = {"sid": "bbbbbbbbbbbb", "project": "22222222-2222-2222-2222-222222222222"}
+    conn = _Conn([("api-scenario", "AS-176 Library: books (positive)"),
+                  ("ui", "journey: model copies: … split, both deleted"),
+                  ("ui", "page: #/projects/11111111-1111-1111-1111-111111111111")], old)
+    now = [("api-scenario", "AS-176 Library: books (positive)"), ("api-scenario", "AS-177 Project › Sprints: x (positive)"),
+           ("ui", "journey: Agile sprints: y"), ("ui", "page: #/projects/22222222-2222-2222-2222-222222222222")]
+    got = repeat.new_since(conn, 6, now, new)
+    assert got == {("api-scenario", "AS-177 Project › Sprints: x (positive)"), ("ui", "journey: Agile sprints: y")}
+    p = repeat.add_new(repeat.plan([{"suite": "ui", "name": "journey: model copies: … split, both deleted",
+                                     "outcome": "failed"}], old), got)
+    assert p["new"] == 2 and "api-scenario" in p["suites"] and "journey: Agile sprints: y" in p["journeys"]
+    assert ("ui", "journey: model copies: … split, both deleted") in p["keys"]
+
+
+def test_the_runner_and_the_command_take_new():
+    run = (REPO / "services" / "api" / "eax" / "testing" / "run.py").read_text(encoding="utf-8")
+    assert 'a.add_argument("--new", action="store_true"' in run and "repeat.add_new(p, repeat.new_since(" in run
+    ops = (REPO / "services" / "ops" / "testruns.py").read_text(encoding="utf-8")
+    assert '(["--new"] if new else [])' in ops and 'new = "--warnings" in args, "--new" in args' in ops

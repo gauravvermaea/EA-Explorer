@@ -1291,6 +1291,13 @@ def cmd_run(args) -> int:
         if rep_of:                                   # only the failed checks are recorded from here (R2.36)
             with engine.connect() as conn:
                 p = repeat.plan(repeat.wanted(conn, rep_of, rep_warn), repeat.fixture_ids(conn, rep_of))
+                if getattr(args, "new", False):      # and what run N never had: new scenarios and journeys (D1345)
+                    from . import api_scenarios as _sc
+                    from . import ui_flows as _flows
+                    now = [(_sc.SUITE, _sc.name_of(x)) for x in _sc.catalogue(ids)] + \
+                          [("ui", f"journey: {j['name']}") for j in _flows.journeys(ids)]
+                    p = repeat.add_new(p, repeat.new_since(conn, rep_of, now, ids))
+                    r.log(f"and {p['new']} new check(s) run {rep_of} never had (--new)")
             r.only, r.ids = p["keys"], ids
             r.log(f"repeating {len(p['keys'])} check(s) of run {rep_of}: {', '.join(p['suites'])}")
         test_tokens = {k: v for k, v in tokens.items() if not role or k == role}
@@ -1625,6 +1632,7 @@ def main(argv: list[str] | None = None) -> int:
     a.add_argument("--folder", default="")
     a.add_argument("--repeat", type=int, default=None, help="repeat run N's failed checks (0: the newest finished run)")
     a.add_argument("--warnings", action="store_true", help="with --repeat: its warnings too")
+    a.add_argument("--new", action="store_true", help="with --repeat: the API scenarios and journeys run N never had too (D1345)")
     a.add_argument("--live-slow", action="store_true", help="slow motion and pause after each step, to be watched (R5.20)")
     a.add_argument("--film", action="store_true", help="the tutorials filmed: a video a chain of their loads, which are "
                                                          "always done on the screens (D1133, D1138); never on by default")

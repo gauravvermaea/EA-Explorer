@@ -70,8 +70,8 @@ def test_levels_and_suites_as_eax_test():
 def test_the_bench_takes_every_option_of_eax_test():
     help_txt = (REPO / "eaxcli" / "help.txt").read_text(encoding="utf-8")
     line = next(x for x in help_txt.splitlines() if x.startswith("### test "))
-    # building the runner image is inside only; so is repeating a run's failed checks (R2.36: failed [run] --warnings)
-    test_opts = set(__import__("re").findall(r"--[a-z-]+", line)) - {"--build", "--warnings", "--older-than", "--log", "--browser",
+    # building the runner image is inside only; so is repeating a run's failed checks (R2.36: failed [run] --warnings; --new, D1345)
+    test_opts = set(__import__("re").findall(r"--[a-z-]+", line)) - {"--build", "--warnings", "--new", "--older-than", "--log", "--browser",
                                                                      "--keep", "--open", "--reset", "--only", "--film", "--detach",
                                                                      "--coverage", "--no-coverage"}   # the machine's own API's coverage, set before it starts (D1232)   # --detach: the full test in the background on the machine itself (D1200)   # --only: test jenkins and test commands, the machine's own (R9.13, R9.14); delete: inside only (R2.43); watch --log (R3.2); sonar --keep/--open/--reset: the machine's own SonarQube (R8, D805)
     bench_opts = {o for a in cli.parser()._subparsers._group_actions[0].choices["run"]._actions for o in a.option_strings}

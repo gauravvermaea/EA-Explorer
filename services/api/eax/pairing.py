@@ -38,6 +38,7 @@ through the organisation's own directory, or set a password with "Forgot passwor
 
 from __future__ import annotations
 
+import contextlib
 import hashlib
 import io
 import json
@@ -56,6 +57,7 @@ from pathlib import Path
 from typing import Any
 
 from sqlalchemy import text
+from sqlalchemy.exc import IntegrityError
 
 from . import __version__, httpopen
 from .metamodel_edit import EditError
@@ -885,15 +887,33 @@ def receive(core, key: str, seq: int, digest: str, data: bytes, batch: str = "")
     (folder() / file).parent.mkdir(parents=True, exist_ok=True)
     (folder() / file).write_bytes(data)
     status = "received" if p["commit_mode"] == "auto" else "waiting"
-    core.execute(text("""INSERT INTO core.sync_batches (pairing_id, direction, seq, batch_id, status, items, file, sha256, size,
-                                                        created_by)
-                         VALUES (:p, 'in', :s, CAST(NULLIF(:b, '') AS uuid), :st, CAST(:i AS jsonb), :f, :h, :n, :by)"""),
-                 {"p": p["_id"], "s": seq, "b": bid, "st": status, "i": json.dumps(head.get("items") or [], default=str),
-                  "f": file, "h": digest, "n": len(data), "by": str(head.get("by") or "")[:60]})
-    core.execute(text("UPDATE core.site_pairings SET last_seq = :s, last_received_at = now() WHERE id = :id"), {"s": seq, "id": p["_id"]})
+    try:
+        with core.begin_nested():               # a savepoint: the batch taken, or found taken by one that came with it
+            core.execute(text("""INSERT INTO core.sync_batches (pairing_id, direction, seq, batch_id, status, items, file,
+                                                                sha256, size, created_by)
+                                 VALUES (:p, 'in', :s, CAST(NULLIF(:b, '') AS uuid), :st, CAST(:i AS jsonb), :f, :h, :n, :by)"""),
+                         {"p": p["_id"], "s": seq, "b": bid, "st": status, "i": json.dumps(head.get("items") or [], default=str),
+                          "f": file, "h": digest, "n": len(data), "by": str(head.get("by") or "")[:60]})
+            core.execute(text("UPDATE core.site_pairings SET last_seq = :s, last_received_at = now() WHERE id = :id"),
+                         {"s": seq, "id": p["_id"]})
+    except IntegrityError:
+        return _taken_together(core, key, seq, bid, digest, len(data), file)
     out = {"status": "received", "seq": seq, "expect": seq + 1,
            "commit": "by itself" if status == "received" else "waiting for this site's admin"}
     return 200, ({**out, "batch": bid} if bid else out)
+
+
+def _taken_together(core, key: str, seq: int, bid: str, digest: str, size: int, file: str) -> tuple[int, dict]:
+    """Site 2: the same batch arrived twice at the same moment (two senders on Site 1) and the other was taken first: the
+    database's own rule (one row per number, sync_batches_seq) refused this one, so it is answered "duplicate" like any
+    other, its file removed. No lock (Fix, D1345; owner, 29 Dec 2026, 07:49: "Its ok for a site to send duplicates, as
+    long as receiver doesnt pick them", 07:51: "Locks are bad things always avoid when u can")."""
+    with contextlib.suppress(OSError):
+        (folder() / file).unlink()
+    p = _by_key(core, key)
+    had = already_here(core, p, seq, bid, digest) or {"seq": seq, "status": "taken before", "batch_id": None, "items": [],
+                                                      "created_at": None, "by": "number"}
+    return duplicate(core, p, seq, bid, digest, size, had)
 
 
 def already_here(core, p: dict, seq: int, bid: str, digest: str) -> dict | None:

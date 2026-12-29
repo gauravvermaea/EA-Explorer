@@ -16,8 +16,9 @@ images next to it; then the runner reads their reports (collect) and closes the 
   POST /tests/results/delete    {folders}: removes test runs' folders in work/tests (R2.43)
   ops.py test [--smoke|--detailed] [--suite S]... [--role R] [--area A] [--version V] [--ci]
                                 the same from `eax test`, at once, following the runner's output in the console
-  ops.py test failed [N] [--warnings]
-                                only the checks that failed in run N (the newest finished run when no N), R2.36
+  ops.py test failed [N] [--warnings] [--new]
+                                only the checks that failed in run N (the newest finished run when no N), R2.36;
+                                --new: and the API scenarios and journeys run N never had (D1345)
 
 Bound to ops.py's helpers with bind(globals()) (ops.py runs as __main__, so it is not imported back)."""
 
@@ -725,7 +726,7 @@ def run_sequence(level: str, suites: list[str], role: str = "", area: str = "", 
                  by: str = "", trigger: str = "web", follow=None, journeys: list[str] | None = None,
                  pages_only: bool = False, repeat: int | None = None, warnings: bool = False,
                  bench: dict | None = None, live_slow: bool = False, risky: bool = False, replication: bool = False,
-                 film: bool = False, limit_minutes: int = 0, howdoi: bool = False) -> dict:
+                 film: bool = False, limit_minutes: int = 0, howdoi: bool = False, new: bool = False) -> dict:
     """The whole run: the runner, then (detailed with security) ZAP and Trivy, then collect. Returns {run_id, folder, code};
     limited: true when limit_minutes (the quick test, D1190) ran out and the run was stopped."""
     say = follow or (lambda _m: None)
@@ -784,7 +785,7 @@ def run_sequence(level: str, suites: list[str], role: str = "", area: str = "", 
             if v:
                 cmd += [f"--bench-{k}", str(v)]
         if repeat is not None:                         # the failed checks of an earlier run only (R2.36)
-            cmd += ["--repeat", str(int(repeat))] + (["--warnings"] if warnings else [])
+            cmd += ["--repeat", str(int(repeat))] + (["--warnings"] if warnings else []) + (["--new"] if new else [])
         cid = _start_runner(info, name, folder, cmd)
         current["container"] = cid
         say(f"the test runner started ({cid[:12]}); its output: runner-output.log")
@@ -1099,18 +1100,19 @@ def _cli_failed(args: list[str]) -> int:
         i = args.index("--version")
         args = args[:i] + args[i + 2:]
     nums = [a for a in args if a.isdigit()]
-    bad = [a for a in args if not a.isdigit() and a not in ("--warnings", "--ci")]
+    bad = [a for a in args if not a.isdigit() and a not in ("--warnings", "--ci", "--new")]
     if bad or len(nums) > 1:
-        print("Usage: eax test failed [run] [--warnings]   (the run's number from Self-test > History or eax test --last)")
+        print("Usage: eax test failed [run] [--warnings] [--new]   (the run's number from Self-test > History or eax test --last)")
         return 2
     of = int(nums[0]) if nums else 0
-    warnings = "--warnings" in args
+    warnings, new = "--warnings" in args, "--new" in args
     print(("Self-test now: the failed checks " + (f"of run {of}" if of else "of the last finished run")
-           + (" and its warnings" if warnings else "") + ". It removes test data left by earlier runs, makes fresh test "
+           + (" and its warnings" if warnings else "")
+           + (", and the API scenarios and journeys it never had (--new)" if new else "") + ". It removes test data left by earlier runs, makes fresh test "
            "models, project and accounts, and runs only those checks. Results: System Admin > Tools > Self-test, and "
            "work/tests."), flush=True)
     r = run_sequence("smoke", list(FULL_SUITES), by="eax test", trigger="ci" if "--ci" in args else "eax",
-                     follow=lambda line: print(line, flush=True), repeat=of, warnings=warnings)
+                     follow=lambda line: print(line, flush=True), repeat=of, warnings=warnings, new=new)
     if r.get("error"):
         print(f"The self-test could not finish: {r['error']}")
         return 1

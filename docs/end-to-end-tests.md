@@ -59,7 +59,7 @@ Rules the story keeps:
 
 ## The API scenarios
 
-176 scenarios: 103 positive, 73 negative, over the models, the report screens proven on known data (D1267), the Reference library's books and reference material as a zip or a folder (D1269), model content (XML exchange among it), projects and their tabs (architecture trade-offs among them), governance,
+180 scenarios: 105 positive, 75 negative, over the models, Agile sprints and scenario planning (D1345), the report screens proven on known data (D1267), the Reference library's books and reference material as a zip or a folder (D1269), model content (XML exchange among it), projects and their tabs (architecture trade-offs among them), governance,
 reports, imports, surveys, the service desk, operating models, industry packs from GitHub, and the admin screens'
 own calls.
 

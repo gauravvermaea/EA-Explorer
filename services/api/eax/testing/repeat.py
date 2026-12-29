@@ -14,7 +14,9 @@ level, role and area, fresh fixtures and the clean-up of earlier test data first
 
 Result names that carry a fixture's id (a page of the run's own model) are compared with the ids replaced by what they
 are ({model}, {project}, ...), so a page of the earlier run's model is the same check as that page of the new one.
-When every repeated check passes, the earlier run is marked as followed up by the repeat. Plain rows (D248)."""
+When every repeated check passes, the earlier run is marked as followed up by the repeat. With --new (D1345) the API
+scenarios and browser journeys run N never had join the repeat too, so one command runs what failed and what is new.
+Plain rows (D248)."""
 
 from __future__ import annotations
 
@@ -116,6 +118,25 @@ def plan(rows: list[dict[str, Any]], old_ids: dict[str, str]) -> dict[str, Any]:
         elif suite == "api" or suite == "smoke":
             out["api"].add(name)
     return out
+
+
+def new_since(conn, run_id: int, now: list[tuple[str, str]], ids: dict[str, str]) -> set[tuple[str, str]]:
+    """The checks there now that run N never had (D1345; owner, 29 Dec 2026, 08:02: "I will need one command to run all
+    that failed and new stuff"): now, the (suite, name) of every API scenario and browser journey this code has (with the
+    new run's ids); those whose canon name has no result at all in run N, whatever its outcome, are new."""
+    old = fixture_ids(conn, run_id)
+    had = {(s, canon(n, old)) for s, n in conn.execute(text("SELECT DISTINCT suite, name FROM tests.test_results WHERE run_id = :id"),
+                                                       {"id": run_id}).all()}
+    return {(s, canon(n, ids)) for s, n in now} - had
+
+
+def add_new(p: dict[str, Any], new: set[tuple[str, str]]) -> dict[str, Any]:
+    """A repeat's plan with the new checks joined: recorded, their suites run, the new journeys among those opened."""
+    p["keys"] = set(p["keys"]) | new
+    p["suites"] = sorted(set(p["suites"]) | {s for s, _ in new})
+    p["journeys"] = set(p["journeys"]) | {n for s, n in new if s == "ui" and n.startswith("journey: ")}
+    p["new"] = len(new)
+    return p
 
 
 def scans(p: dict[str, Any]) -> dict[str, Any]:

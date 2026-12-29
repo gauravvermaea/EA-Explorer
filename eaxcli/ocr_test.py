@@ -32,6 +32,9 @@ from .release_test import WARN, mark, word
 
 API = ["exec", "-T", "api", "python", "-m", "eax.testing.ocr_check"]
 READ_WAIT = 15 * 60          # seconds for the test's page to be read
+# still not read after this long with nothing in the OCR queue: asked once more (the full test of 29 Dec 2026, O7: "not
+# read within 15 minutes ... asked to read it: yes; the OCR queue now: 0 waiting, 0 parked"; D1345)
+ASK_AGAIN = 5 * 60
 APPLY_WAIT = 20 * 60         # seconds for the start to apply the config file (the packs load reaches Documents)
 
 
@@ -128,11 +131,16 @@ def run(o: Ocr, restart: bool = False) -> None:
         o.rec("O7", "a scanned page of the test's own is read", False, r.get("error") or "the page was not uploaded")
         return
     ahead = (r.get("ahead") or {}).get("waiting", 0)
-    until, last = o.clock() + READ_WAIT, {}
+    until, last, again = o.clock() + READ_WAIT, {}, o.clock() + ASK_AGAIN
     while o.clock() < until:
         last = o.helper("wait", {"document": doc})
         if last.get("all") or last.get("error"):
             break
+        q = last.get("queue") or {}
+        if again and o.clock() >= again and not q.get("waiting") and not q.get("parked"):
+            # still not read with nothing waiting: the ask was lost, so it is asked once more (D1345)
+            r["asked_again"] = o.helper("ask", {"document": doc}).get("asked")
+            again = 0
         o.sleep(15)
     if last.get("all"):
         o.rec("O7", "a scanned page of the test's own is read", True, f"found {', '.join(last.get('found') or [])}")
@@ -145,7 +153,9 @@ def run(o: Ocr, restart: bool = False) -> None:
         q = last.get("queue") or {}
         o.rec("O7", "a scanned page of the test's own is read", WARN,
               f"not read within {READ_WAIT // 60} minutes ({last.get('where')}; {ahead} page(s) were waiting before it; "
-              f"read so far: {last.get('text', '')[:120]!r}; asked to read it: {'yes' if asked is True else asked}; "
+              f"read so far: {last.get('text', '')[:120]!r}; asked to read it: {'yes' if asked is True else asked}"
+              f"{'' if 'asked_again' not in r else '; asked again: ' + ('yes' if r['asked_again'] is True else str(r['asked_again']))}; "
+              f"its pages when asked: {r.get('pages', '?')}; "
               f"the OCR queue now: {q.get('waiting', '?')} waiting, {q.get('parked', '?')} parked)")
     f = o.helper("finish", {"document": doc})
     o.rec("O8", "the test's document removed", bool(f.get("deleted")), f.get("delete_error") or f"document {doc}")

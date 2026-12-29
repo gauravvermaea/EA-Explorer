@@ -87,7 +87,7 @@ GOOD = {"start": ON, "again": {"before": True, "after": True, "said": "already a
         "window": {"parked_probe": True, "status_parked": "parked", "back": True, "left_parked": [], "probe_gone": True},
         "read": {"document": 77, "asked": True, "ahead": {"waiting": 40}},
         "wait": [{"where": "not read yet", "found": []}, {"all": True, "found": ["QUOKKA", "7319"]}],
-        "finish": {"deleted": True}}
+        "ask": {"asked": True}, "finish": {"deleted": True}}
 
 
 def _fresh(d):
@@ -328,3 +328,40 @@ def test_a_connection_that_already_ran_a_statement_cannot_begin():
     conn.ran()
     with pytest.raises(RuntimeError):
         conn.begin()   # the fake behaves as the real one, so the tests above would catch the old order
+
+
+def test_a_page_not_read_with_nothing_waiting_is_asked_once_more(tmp_path):
+    # the full test of 29 Dec 2026, O7: not read in 15 minutes with nothing in the OCR queue; asked once more after
+    # ASK_AGAIN, and the warning says so (D1345)
+    a = _fresh(GOOD)
+    a["wait"] = {"where": "not read yet", "found": [], "text": "", "queue": {"waiting": 0, "parked": 0}}
+    o, calls = _ocr(tmp_path, a)
+    T.run(o)
+    asks = [c for c, _ in calls if c == "ask"]
+    assert asks == ["ask"]                                # once, not every look
+    assert "asked again: yes" in {r["case"]: r for r in o.results}["O7"]["detail"]
+
+
+def test_a_page_waiting_in_the_queue_is_not_asked_again(tmp_path):
+    a = _fresh(GOOD)
+    a["wait"] = {"where": "not read yet", "found": [], "text": "", "queue": {"waiting": 3, "parked": 0}}
+    o, calls = _ocr(tmp_path, a)
+    T.run(o)
+    assert "ask" not in [c for c, _ in calls]
+
+
+def test_the_page_is_asked_to_be_read_only_once_documents_made_it():
+    import inspect
+
+    from eax.testing import ocr_check as C
+    src = inspect.getsource(C.read)
+    assert src.index("pages = _pages_made(did)") < src.index('"asked": _ask(did)')
+    seen = iter(["the document has no page yet", "the document's pages are not made yet", "not read yet"])
+    C.page_text, saved = (lambda d: ("", next(seen))), C.page_text
+    try:
+        assert C._pages_made(1, seconds=60, sleep=lambda s: None, clock=lambda: 0) == "not read yet"
+        C.page_text = lambda d: ("", "the document has no page yet")
+        t = iter(range(0, 1000, 50))
+        assert C._pages_made(1, seconds=100, sleep=lambda s: None, clock=lambda: next(t)) == "the document has no page yet"
+    finally:
+        C.page_text = saved

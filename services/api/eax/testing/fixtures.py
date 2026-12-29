@@ -179,6 +179,13 @@ def models_and_project(engine, run: dict, by: str, roles: list[str], log) -> dic
                                        ON CONFLICT DO NOTHING"""),
                                {"u": f"svc-self-test-{sid}-{role}", "r": PROJECT_TEST_ROLES[role], "by": by,
                                 "g": str(p["project"])})
+            # a finished scenario planning study in it, for the Scenario planning tab's journey and AS-180 (D1345)
+            try:
+                from . import sp_study
+                with pj.connections(True) as pc:
+                    sp_study.make(pc, str(p["project"]), me)
+            except Exception as exc:  # noqa: BLE001 - the journey then says the study is not there
+                log(f"no scenario planning study in the run's project: {str(exc).splitlines()[0][:200]}")
     except Exception as exc:  # noqa: BLE001 - the project journeys and endpoints are then skipped, with why
         log(f"no project made: {exc}")
     log(f"fixtures made: {m1['name']}, {m2['name']}" + (f", {ids['project_name']}" if "project" in ids else ""))

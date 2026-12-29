@@ -974,6 +974,10 @@ def dispatch(command: str, rest: list[str], wait_all: bool) -> None:
             # only what failed, or only what is new, since the last full test (D1209)
             from . import full_again
             again = "--failed" if "--failed" in rest else "--new" if "--new" in rest else ""
+            # both (D1345; owner, 29 Dec 2026, 08:02: "I will need one command to run all that failed and new stuff"): the
+            # steps that failed again, the dev check (every unit test, the new ones with them), and in the self-test its
+            # failed checks with the API scenarios and journeys the last one never had
+            also_new = again == "--failed" and "--new" in rest
             rest = [a for a in rest if a not in full_again.FLAGS]
             before = full_again.last_full(WORK / "tests") if last and again else None
             if last and again and before is None:
@@ -987,7 +991,11 @@ def dispatch(command: str, rest: list[str], wait_all: bool) -> None:
                 say(f"Only what is new since {before['_folder'].name}: the dev check, then "
                     + (f"{len(fresh)} new journey(s): {', '.join(fresh)}." if fresh else "no new journey (the self-test is left out)."))
                 rest += full_again.self_test_args(fresh)
-            if redo is not None:
+            if redo is not None and also_new:
+                redo |= {"dev check", "self-test"}
+                say(f"What failed in {before['_folder'].name} (" + (", ".join(sorted(redo - {'dev check'})) or "nothing failed")
+                    + "), the dev check, and the self-test's API scenarios and journeys that are new since it.")
+            elif redo is not None:
                 say(f"Only what failed in {before['_folder'].name}: " + (", ".join(sorted(redo)) or "nothing failed") + ".")
             AGAIN["redo"], AGAIN["before"] = redo, before   # full_step: with --failed, a step that passed is not run again
             part = last and narrowed(rest)   # only part of the self-test: no backup and restore, Sonar or DR
@@ -1026,7 +1034,7 @@ def dispatch(command: str, rest: list[str], wait_all: bool) -> None:
             t_self = time.time()
             self_args = [*rest, "--version", version()]
             if redo is not None:                    # --failed: the self-test's failed checks only (eax test failed)
-                self_args = ["failed", "--version", version()]
+                self_args = ["failed", *(["--new"] if also_new else []), "--version", version()]
             skip_self = (redo is not None and "self-test" not in redo) or (again == "--new" and "--journey" not in rest)
             try:
                 if not skip_self:

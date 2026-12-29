@@ -310,8 +310,8 @@ PAGES: dict[str, dict] = {
     "see-whats-new": _view("#/documentation?group=Release%20notes"),
     "use-the-standard-look": _screen("#/my-profile?look=standard", "architect"),
     # ---------------------------------------------------------------- discovery and AI
-    "set-up-a-discovery-project": _suite("the API's discovery checks: discovery through REST and MCP (Release 5.5)"),
-    "add-a-discovery-source": _suite("the API's discovery checks: a push source in the run's test model"),
+    "set-up-a-discovery-project": _j("enterprise discovery: a discovery project set up, a source added and removed, the project deleted"),   # on the screens since D1345 (the API's discovery checks too)
+    "add-a-discovery-source": _j("enterprise discovery: a discovery project set up, a source added and removed, the project deleted"),   # on the screens since D1345
     "read-a-discovery-report": _suite("the API's discovery checks: decision records and dispensations"),
     "connect-your-ai-assistant": _manual("needs an AI assistant of your own; " + MCP),
     "explore-a-model-with-ai": _manual("needs an AI assistant; " + MCP),

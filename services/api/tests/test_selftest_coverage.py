@@ -369,6 +369,7 @@ def test_eax_test_has_two_choices_and_clean():
                                  "{eax} test api GET /api/v1/models --as architect", "{eax} test watch", "{eax} test watch --browser",
                                  "{eax} test stop 12", "{eax} test full --failed", "{eax} test full --new",   # D1209
                                  "{eax} test failed", "{eax} test failed 12 --warnings",
+                                 "{eax} test failed 12 --new", "{eax} test full --failed --new",   # D1345
                                  "{eax} test delete --older-than 30", "{eax} test prune --older-than 14", "{eax} test summary",
                                  "{eax} test clean", "{eax} test clean --dry-run"]
     ops = (ROOT / "services" / "ops" / "testruns.py").read_text(encoding="utf-8")
