@@ -22,7 +22,7 @@ changes, and only the newest is kept.
 | 12 | [Disaster recovery guide](EA-Explorer-12-disaster-recovery-v3.pdf) | 3 | 8 Dec 2026 | Super Admins and IT Admins responsible for recovery |
 | 13 | [Site pairing for hot-standby DR](EA-Explorer-13-site-pairing-v4.pdf) | 4 | 13 Dec 2026 | Super Admins setting up a second site |
 | 14 | [Emergency guide](EA-Explorer-14-emergency-v3.pdf) | 3 | 8 Dec 2026 | Super Admins and IT Admins, when something urgent has gone wrong |
-| 15 | [EAX command guide](EA-Explorer-15-eax-commands-v10.pdf) | 10 | 30 Dec 2026 | Anyone who runs EA Explorer from the machine |
+| 15 | [EAX command guide](EA-Explorer-15-eax-commands-v11.pdf) | 11 | 30 Dec 2026 | Anyone who runs EA Explorer from the machine |
 | 16 | [Jenkins guide](EA-Explorer-16-jenkins-v1.pdf) | 1 | 2 Dec 2026 | Super Admins and IT Admins who run eax commands from Jenkins |
 | 17 | [An example project, end to end](EA-Explorer-17-example-project-v3.pdf) | 3 | 8 Dec 2026 | Architects and Project Admins learning EA Explorer |
 | 18 | [Guide to testing the installation](EA-Explorer-18-testing-the-installation-v4.pdf) | 4 | 19 Dec 2026 | IT Admins and Super Admins checking an installation works |

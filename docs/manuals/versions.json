@@ -242,13 +242,13 @@
    ]
   },
   "15-eax-commands": {
-   "version": 10,
+   "version": 11,
    "date": "30 Dec 2026",
    "for": "19.6.0",
-   "fingerprint": "45437a79ebe06bbe936dc1b7a806248f86ae8d203d1ea58fb4c17b53396faef2",
+   "fingerprint": "c3262c973a7e38db1551c089dcb099fe04a93429529fd4f4da0de8af321c0991",
    "chapters": {
     "The command line and the console": "28bda8eeb2b3defa5f748ae3249101eb6551fcb13c05e8fe35ffe31a681bb8a8",
-    "Every command": "02a0aab2cacfcf580073f1e64dc84ad836a0f11121ddd24961568ba128c51894"
+    "Every command": "b204b57d64e015972711d582f2b0ae931ed4c324675f50c293e18da813bf4ca6"
    },
    "changed": [
     "Every command"
