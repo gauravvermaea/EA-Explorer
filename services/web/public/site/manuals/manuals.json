@@ -146,9 +146,9 @@
    "title": "EAX command guide",
    "audience": "Anyone who runs EA Explorer from the machine",
    "purpose": "The eax command, in full: how it is used, what each group of commands does, and every command with its options and examples, as `eax help` gives them.",
-   "file": "EA-Explorer-15-eax-commands-v9.pdf",
-   "bytes": 662141,
-   "version": 9,
+   "file": "EA-Explorer-15-eax-commands-v10.pdf",
+   "bytes": 664827,
+   "version": 10,
    "date": "30 Dec 2026"
   },
   {
