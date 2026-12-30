@@ -39,9 +39,11 @@ def folder_name(now: float | None = None) -> str:
 
 
 def runner(args: list[str]) -> list[str]:
-    """A step in the test runner: its own Python, on the internal network, nothing else started."""
-    return ["-f", RUNNER_FILE, "--profile", "test", "run", "--rm", "--no-deps", "--entrypoint", "python", "testrunner", "-m",
-            "eax.testing.sonar", *args]
+    """A step in the test runner: its own Python, on the internal network, nothing else started; on Linux as this
+    folder's user, who owns work/tests (D1358: the server, 30 Dec 2026: "Permission denied: '/results/sonar/admin'")."""
+    from .dev_cli import as_host_user
+    return ["-f", RUNNER_FILE, "--profile", "test", "run", "--rm", "--no-deps", *as_host_user(), "--entrypoint", "python",
+            "testrunner", "-m", "eax.testing.sonar", *args]
 
 
 def scanner_args() -> list[str]:

@@ -62,9 +62,11 @@ def remove_old_copies(root: Path) -> list[str]:
 
 def shots_command(rest: list[str]) -> list[str]:
     """The compose arguments that take the pictures: the test runner with docs/site mounted, its own program."""
+    # on Linux as this folder's user, who owns docs/site (D1358)
+    from .dev_cli import as_host_user
     site = (Path(ROOT) / "docs" / "site").resolve().as_posix()
-    return ["--profile", "test", "run", "--rm", "--no-deps", "-v", f"{site}:/site-src", "--entrypoint", "python",
-            "testrunner", "-m", "eax.testing.site_shots", *rest]
+    return ["--profile", "test", "run", "--rm", "--no-deps", "-v", f"{site}:/site-src", *as_host_user(), "--entrypoint",
+            "python", "testrunner", "-m", "eax.testing.site_shots", *rest]
 
 
 def pdfs_command(rest: list[str]) -> list[str]:
