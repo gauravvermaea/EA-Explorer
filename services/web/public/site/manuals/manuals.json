@@ -146,10 +146,10 @@
    "title": "EAX command guide",
    "audience": "Anyone who runs EA Explorer from the machine",
    "purpose": "The eax command, in full: how it is used, what each group of commands does, and every command with its options and examples, as `eax help` gives them.",
-   "file": "EA-Explorer-15-eax-commands-v8.pdf",
-   "bytes": 657095,
-   "version": 8,
-   "date": "27 Dec 2026"
+   "file": "EA-Explorer-15-eax-commands-v9.pdf",
+   "bytes": 662141,
+   "version": 9,
+   "date": "30 Dec 2026"
   },
   {
    "id": "16-jenkins",
@@ -256,10 +256,10 @@
    "title": "Security and performance testing guide",
    "audience": "Super Admins and IT Admins who test that EA Explorer is safe and quick, and developers who fix what they find",
    "purpose": "The four tests that check EA Explorer is safe and quick: the security suite, the attack test that tries to break it with tools kept up to date, the SonarQube scan of the code, and the benchmark under load; how to run each, read its results, fix or accept a finding in writing, and run it again.",
-   "file": "EA-Explorer-26-security-and-performance-testing-v7.pdf",
-   "bytes": 559660,
-   "version": 7,
-   "date": "19 Dec 2026"
+   "file": "EA-Explorer-26-security-and-performance-testing-v8.pdf",
+   "bytes": 561786,
+   "version": 8,
+   "date": "30 Dec 2026"
   },
   {
    "id": "27-project-types",

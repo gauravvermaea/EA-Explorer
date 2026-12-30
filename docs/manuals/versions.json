@@ -242,13 +242,13 @@
    ]
   },
   "15-eax-commands": {
-   "version": 8,
-   "date": "27 Dec 2026",
+   "version": 9,
+   "date": "30 Dec 2026",
    "for": "19.6.0",
-   "fingerprint": "5bf1cb00d654ed41de9028a024c889f79a0d27dee0f949c5af8874fcdb7426ff",
+   "fingerprint": "a895dfa0d8d6f8d05f24c61433618b3463db86610f73dfbfaefe097b0c9ba34e",
    "chapters": {
     "The command line and the console": "28bda8eeb2b3defa5f748ae3249101eb6551fcb13c05e8fe35ffe31a681bb8a8",
-    "Every command": "ec6fc9819030186469e2f1c3805dca3784f15c509c1b18c810a52497f76961b9"
+    "Every command": "7f6d4ebd41749b1ce59f2a51b9feb961f7a32b71d913cf35b7d8fbf055e1ea72"
    },
    "changed": [
     "Every command"
@@ -423,14 +423,14 @@
    ]
   },
   "26-security-and-performance-testing": {
-   "version": 7,
-   "date": "19 Dec 2026",
-   "for": "19.5.0",
-   "fingerprint": "48ece64c531d81c950ae21219b974728d8d9b93c74c227bb5a1487212d2e7fad",
+   "version": 8,
+   "date": "30 Dec 2026",
+   "for": "19.6.0",
+   "fingerprint": "bc96ad2582e07e8e94fd845ef3998bd621bea3db3d8c3b54fede95053d2ba964",
    "chapters": {
     "Security and performance testing": "356af49251e157cecad3e51f83a29594c7c2c862b83c380ee60bc3035bec7c17",
     "Running and watching a test": "8913aeaa01348b2612d4bf504c6ce3c3246fb6dbe8d3f1411fa8631320999f03",
-    "The commands": "b2212454c5f8af8cb67432a350e0299f17c1ca0cec20eecc6dc096e1a44a7141"
+    "The commands": "a1ce0e2d3c3258f335901b788d3d887a05c7e04cbf95aad119c08163057d85cc"
    },
    "changed": [
     "The commands"
