@@ -186,6 +186,17 @@ def docker_abilities() -> None:
         raise Failure(str(exc)) from exc
 
 
+def folder_permissions() -> None:
+    """Before a full test starts, on Linux (D1354; owner, 30 Dec 2026, 07:59: "add a test that would check all the
+    permission it needs to start, if permissions are not there then fail"): the API's folders writable by it, this
+    user's by this user (permissions_check); a Failure naming each, with the command that sets it right."""
+    from . import permissions_check
+    found = permissions_check.check(ROOT, setting, say=say)
+    if found:
+        raise Failure(f"The full test did not start: {len(found)} place(s) it could not write in (listed above, each "
+                      "with the command that sets it right). Nothing was changed.")
+
+
 def room_once(before: str, make=None, clock=time.time) -> tuple[str, bool, str]:
     """Room made before each of the release, upgrade, release pack and lifecycle tests (D1296; owner, 27 Dec 2026, 10:46:
     "would it make sense to restart docker before every upgrade test, update tests etc?"): every container of this
@@ -958,6 +969,7 @@ def dispatch(command: str, rest: list[str], wait_all: bool) -> int | None:
                 import atexit
 
                 docker_abilities()                     # first of all: may this user use Docker? (D1296)
+                folder_permissions()                   # and may everything write where it must? (D1354)
 
                 from . import sonar as _sonar
                 _sonar.after_tests()
