@@ -3647,6 +3647,11 @@ def step(page, s: dict, open_route: Callable[..., None], state: dict | None = No
         # metamodel), later on a slower machine (R2.0.1, the laptop's smoke run)
         end = time.time() + timeout / 1000
         while True:
+            # the pop-up looked in found again each time, as a field's is (_fill): a pop-up that was last when the step
+            # began can close (the New model dialog after Create, slower than its wait: "no drop-down \"Target model\""
+            # with Set up a discovery project open behind it; the server's full test, 30 Dec 2026; D1365)
+            if s.get("within") or s.get("row"):
+                root = _root(page, {**s, "timeout": 1000}) or root
             # "sel": a drop-down with no label to find it by (Versions.jsx SidePicker), by a CSS selector (D1211)
             el = _field(root, s["select"], bool(s.get("last"))) if not s.get("sel") else (
                 root.locator(f"{s['sel']} >> visible=true").first if root.locator(f"{s['sel']} >> visible=true").count() else None)

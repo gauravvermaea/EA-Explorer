@@ -521,9 +521,11 @@ function AddRelationshipDialog({ model, m, e, onClose }) {
             </select></label>
         </div>
       )}
+      {/* the search box takes the focus when the dialog opens, not again after each Add: focused, its list opens over
+          the Done button (the server's full test, 30 Dec 2026; D1364) */}
       {(pick || (mode === "any" && relType)) && (
         <div className="ed-field"><span>{pick ? `The ${pick.other_type}` : "The other entity"} (existing entities only; save a new one first)</span>
-          <EntityPicker model={model} autoFocus value={other?.id} label={other?.name} types={pick ? [pick.other_type_id] : []}
+          <EntityPicker model={model} autoFocus={added.length === 0} value={other?.id} label={other?.name} types={pick ? [pick.other_type_id] : []}
             onChange={(i, n) => { setOther(i ? { id: i, name: n } : null); setOutside(false); setMsg(""); }} />
         </div>
       )}
