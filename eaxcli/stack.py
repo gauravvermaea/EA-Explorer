@@ -7,6 +7,7 @@ import shutil
 import subprocess
 import sys
 import time
+from pathlib import Path
 
 from .core import (
     EAX,
@@ -680,11 +681,76 @@ def mark_full_test(on: bool) -> None:
     try:
         if on:
             mark.parent.mkdir(parents=True, exist_ok=True)
-            mark.write_text(f"{time.time()}\n", encoding="utf-8")
+            mark.write_text(f"{time.time()} {os.getpid()}\n", encoding="utf-8")   # its process too (D1357)
         elif mark.exists():
             mark.unlink()
     except OSError:
         pass
+
+
+def process_alive(pid: int) -> bool:
+    """True when the process with this id is running (D1357): on Windows asked of the system (os.kill there would end
+    it); elsewhere signal 0, which sends nothing. On Linux it must also be EA Explorer's Python, so a process id used
+    again after a restart is not taken for a full test."""
+    if pid <= 0:
+        return False
+    if os.name == "nt":
+        import ctypes
+        k = ctypes.windll.kernel32
+        h = k.OpenProcess(0x1000, False, pid)            # PROCESS_QUERY_LIMITED_INFORMATION
+        if not h:
+            return False
+        try:
+            code = ctypes.c_ulong()
+            return bool(k.GetExitCodeProcess(h, ctypes.byref(code))) and code.value == 259   # STILL_ACTIVE
+        finally:
+            k.CloseHandle(h)
+    try:
+        os.kill(pid, 0)
+    except ProcessLookupError:
+        return False
+    except PermissionError:
+        return True
+    except OSError:
+        return False
+    cmdline = Path(f"/proc/{pid}/cmdline")
+    if cmdline.exists():
+        try:
+            return b"eaxpy" in cmdline.read_bytes()
+        except OSError:
+            return True
+    return True
+
+
+def full_test_alive(now: float | None = None, alive=None, me: int | None = None) -> int:
+    """The process id of a full test running now on this installation, 0 when none (D1357; the server, 30 Dec 2026:
+    three full tests ran at once, and a clean restart wiped the database under the other two). Its mark names its
+    process; a mark without one (written before D1357), older than a day, or whose process has ended is no full test."""
+    now = time.time() if now is None else now
+    mark = WORK / "tests" / FULL_MARK
+    try:
+        words = mark.read_text(encoding="utf-8").split()
+        old = now - mark.stat().st_mtime >= 24 * 3600
+    except OSError:
+        return 0
+    if old or len(words) < 2 or not words[1].isdigit():
+        return 0
+    pid = int(words[1])
+    if pid == (os.getpid() if me is None else me):
+        return 0
+    return pid if (alive or process_alive)(pid) else 0
+
+
+def another_full_test(what: str, alive=None) -> None:
+    """A Failure when another full test is running (D1357): what was asked would stop or wipe what it uses. Not a
+    lock: nothing is held; the running test's own mark is read, and it goes away when that test ends."""
+    pid = full_test_alive(alive=alive)
+    if not pid:
+        return
+    stop = f"Stop-Process -Id {pid}" if os.name == "nt" else f"kill {pid}"
+    raise Failure(f"{what} did not start: a full test is already running here (process {pid}). Two at once break each "
+                  f"other (one wipes or restarts what the other uses). Wait for it to finish, or stop it: {stop}. "
+                  "Nothing was touched.")
 
 
 # virus scanning off through the full test (D1279; owner, 26 Dec 2026, 08:51: "when full test starts it should shut down

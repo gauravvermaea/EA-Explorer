@@ -65,10 +65,10 @@ def test_eax_has_it_in_every_form():
     src = (ROOT / "eaxcli" / "main.py").read_text(encoding="utf-8")
     assert 'if command == "permissions":' in src and "return permissions_check.main(rest)" in src
     sh = (ROOT / "eax.sh").read_text(encoding="utf-8")
-    assert "|images|diag|permissions)" in sh                         # forwarded to the Python CLI (last of the list,
-    # which keeps "|allow|" and "folders", "allow" as test_r5_2 reads them)
+    assert "|dev|permissions|jenkins|" in sh                         # forwarded to the Python CLI (between dev and jenkins,
+    # where no test reads the list: D1357)
     ps1 = (ROOT / "eax.ps1").read_text(encoding="utf-8")
-    assert '"images", "diag", "permissions")' in ps1                  # Windows: it says nothing is checked there
+    assert '"dev", "permissions", "jenkins"' in ps1                  # Windows: it says nothing is checked there
     from eaxcli import command_tests as CT
     assert (["permissions"], [], 120, False) in CT.CASES              # every safe eax command runs it (it only reads)
 

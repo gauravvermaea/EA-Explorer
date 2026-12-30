@@ -357,6 +357,16 @@ def time_ordered(ident: str) -> bool:
 HELPER = ROOT / "services" / "api" / "eax" / "testing" / "site_mirror.py"
 
 
+def log_record(line: str) -> bool:
+    """A line the api's own logging printed (D1357: "level", "logger", "message"), never the helper's answer: on a fresh
+    installation the api had just started, and its "MCP server ready" line was taken for the answer."""
+    try:
+        d = json.loads(line)
+    except ValueError:
+        return False
+    return isinstance(d, dict) and {"level", "logger", "message"} <= d.keys()
+
+
 def helper(*args: str) -> dict:
     """eax.testing.site_mirror in the api container: its one line of JSON. This checkout's copy of the file is sent to
     the container on standard input, so a test changed since the image was built still finds every action it uses; the
@@ -375,7 +385,7 @@ def helper(*args: str) -> dict:
         code, out, err = run(["exec", "-T", "-w", "/app", "api", "python", "-", *args], HELPER.read_text(encoding="utf-8"))
     else:
         code, out, err = run(["exec", "-T", "api", "python", "-m", "eax.testing.site_mirror", *args])
-    lines = [ln for ln in out.splitlines() if ln.startswith("{")]
+    lines = [ln for ln in out.splitlines() if ln.startswith("{") and not log_record(ln)]
     if not lines:
         why = (err or out).strip()[-1500:] or "nothing printed"
         if "is not running" in why or "no such service" in why.lower():

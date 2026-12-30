@@ -1080,6 +1080,12 @@ if ($Command -in @("clean-run", "clean-debug", "clean-restart", "clean-restart-f
         if (Test-Path $EnvFile) { $steps = @(, @("down")) + $steps }
         else { Write-Host "No $EnvFile yet: nothing running to bring down; going straight to clean-run." -ForegroundColor Yellow }
     }
+    # no full test running here: a clean command would wipe what it uses (D1357; the server, 30 Dec 2026: three at once)
+    & (Join-Path $PSScriptRoot "eaxpy.ps1") no-full-test $Command
+    if ($LASTEXITCODE -ne 0) {
+        Write-Host "ERROR: $Command did not start: a full test is running here (above); nothing was touched." -ForegroundColor Red
+        exit $LASTEXITCODE
+    }
     if ($fullTest) {
         # first of all, before anything is brought down or scanned: may this user use Docker? (D1296; owner, 27 Dec
         # 2026, 11:04: "it should be very first thing", "so that someone can fix and go away")
@@ -1218,7 +1224,7 @@ if ($Command -eq "menu") {   # the numbered menu (R2.29): one Python program for
     & (Join-Path $PSScriptRoot "eaxpy.ps1") menu
     exit $LASTEXITCODE
 }
-if (($Command -in @("init", "certs", "deploy", "secrets", "packs", "schedule", "persist", "folders", "allow", "drill", "dr-pack", "sign", "verify", "db", "ticket", "jobs", "optimise", "estimate", "dev", "jenkins", "setup", "upgrade", "release-pack", "update-here", "sync-sim", "sync-demo", "access", "hostname", "settings", "site", "errors", "sonar", "images", "diag", "permissions")) -or ($Command -eq "stuck") -or ($Command -eq "logs" -and $RestArgs.Count -gt 0 -and $RestArgs[0] -in @("backup", "clean")) -or ($Command -eq "test" -and ($RestArgs -contains "--reset-survival" -or $RestArgs -contains "backup-restore" -or $RestArgs -contains "restore" -or $RestArgs -contains "full" -or $RestArgs -contains "sonar" -or $RestArgs[0] -eq "jenkins" -or $RestArgs[0] -eq "commands" -or $RestArgs[0] -eq "backup-cases" -or $RestArgs[0] -eq "release" -or $RestArgs[0] -eq "upgrade" -or $RestArgs[0] -eq "release-pack" -or $RestArgs[0] -eq "lifecycle" -or $RestArgs[0] -eq "status" -or $RestArgs[0] -eq "site-mirror" -or $RestArgs[0] -eq "ocr" -or $RestArgs -contains "--url"))) {   # packs (D546); schedule (D559); test --reset-survival (D561); test backup-restore, restore, full (R5.6-B1)
+if (($Command -in @("init", "certs", "deploy", "secrets", "packs", "schedule", "persist", "folders", "allow", "drill", "dr-pack", "sign", "verify", "db", "ticket", "jobs", "optimise", "estimate", "dev", "permissions", "jenkins", "setup", "upgrade", "release-pack", "update-here", "sync-sim", "sync-demo", "access", "hostname", "settings", "site", "errors", "sonar", "images", "diag")) -or ($Command -eq "stuck") -or ($Command -eq "logs" -and $RestArgs.Count -gt 0 -and $RestArgs[0] -in @("backup", "clean")) -or ($Command -eq "test" -and ($RestArgs -contains "--reset-survival" -or $RestArgs -contains "backup-restore" -or $RestArgs -contains "restore" -or $RestArgs -contains "full" -or $RestArgs -contains "sonar" -or $RestArgs[0] -eq "jenkins" -or $RestArgs[0] -eq "commands" -or $RestArgs[0] -eq "backup-cases" -or $RestArgs[0] -eq "release" -or $RestArgs[0] -eq "upgrade" -or $RestArgs[0] -eq "release-pack" -or $RestArgs[0] -eq "lifecycle" -or $RestArgs[0] -eq "status" -or $RestArgs[0] -eq "site-mirror" -or $RestArgs[0] -eq "ocr" -or $RestArgs -contains "--url"))) {   # packs (D546); schedule (D559); test --reset-survival (D561); test backup-restore, restore, full (R5.6-B1)
     # phase 36 (D498, D504): one Python program for every form (D500); eaxpy.ps1 fetches uv and Python into work\tools
     $env:EAX_TYPED = ".\eax"   # messages then say .\eax, as typed, not .\eaxpy (R14)
     & (Join-Path $PSScriptRoot "eaxpy.ps1") $Command @RestArgs

@@ -430,6 +430,7 @@ def _clean_steps(command: str, rest: list[str], steps: list[list[str]], full_tes
 
 BEFORE_FULL_UP = "before-full-up"     # called by .\eax and ./eax.sh only, so not in the help (D1238)
 DOCKER_ABILITIES = "docker-abilities"  # called by .\eax and ./eax.sh only, first of all in clean-restart-full-test (D1296)
+NO_FULL_TEST = "no-full-test"          # called by .\eax and ./eax.sh only, before the clean commands touch anything (D1357)
 SONAR_BEFORE_FILE = "sonar-before"    # the scan's "<exit code> <start> <end>" for .\eax and ./eax.sh to read (D1238)
 
 
@@ -968,6 +969,7 @@ def dispatch(command: str, rest: list[str], wait_all: bool) -> int | None:
             if last:                                  # SonarQube left behind by a run cut off before: removed (D1011)
                 import atexit
 
+                stack.another_full_test("The full test")   # first of all: no other full test running here (D1357)
                 docker_abilities()                     # first of all: may this user use Docker? (D1296)
                 folder_permissions()                   # and may everything write where it must? (D1354)
 
@@ -1218,6 +1220,9 @@ def main(argv: list[str]) -> int:
     try:
         if command in ("clean-run", "clean-debug", "clean-restart", "clean-restart-full-test"):
             return clean(command, rest, wait_all)
+        if command == NO_FULL_TEST:             # not typed by people: the launchers' clean commands, first (D1357)
+            stack.another_full_test(" ".join(rest) or "This")   # a Failure: the launcher stops before anything is touched
+            return 0
         if command == DOCKER_ABILITIES:         # not typed by people: the launchers' clean-restart-full-test, first (D1296)
             docker_abilities()                  # a Failure: the launcher stops before anything is touched
             return 0

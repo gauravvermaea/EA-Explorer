@@ -891,7 +891,7 @@ case "$CMD" in
   menu) EAX_FORM=sh exec "$BASH" ./eaxpy.sh menu ;;   # the numbered menu (R2.29), one Python program for every form
   screen) EAX_FORM=sh exec "$BASH" ./eaxpy.sh screen ;;   # the full screen (R3.1), Python with Textual
   measure) EAX_FORM=sh exec "$BASH" ./eaxpy.sh "$@" ;;   # memory measured in one go (R3.5-M1); eax commands run back here
-  certs|deploy|secrets|packs|schedule|persist|folders|allow|drill|dr-pack|sign|verify|db|ticket|jobs|optimise|estimate|dev|jenkins|setup|access|hostname|settings|site|errors|sonar|images|diag|permissions)   # diag: the one Python report (R14.23); images (R9.12); packs (D546); schedule (D559); persist (R2.26); folders (R5.4); allow (R5.2); drill (R5.6-B2)
+  certs|deploy|secrets|packs|schedule|persist|folders|allow|drill|dr-pack|sign|verify|db|ticket|jobs|optimise|estimate|dev|permissions|jenkins|setup|access|hostname|settings|site|errors|sonar|images|diag)   # diag: the one Python report (R14.23); images (R9.12); packs (D546); schedule (D559); persist (R2.26); folders (R5.4); allow (R5.2); drill (R5.6-B2)
     # phase 36 (D498, D504): one Python program for every form (D500): eaxpy.sh fetches uv and Python into work/tools
     EAX_TYPED=./eax.sh exec "$BASH" ./eaxpy.sh "$@" ;;   # messages then say ./eax.sh, as typed (R14)
   restart)
@@ -932,6 +932,8 @@ case "$CMD" in
       EAX_TYPED=./eax.sh "$BASH" ./eaxpy.sh docker-abilities || { err "Docker cannot be used here as above; $CMD did not start (nothing was touched)."; exit 1; }
     fi
     export EAX_BUILD_PULL=1   # the last step builds on fresh base images (R3.12, D673)
+    # no full test running here: a clean command would wipe what it uses (D1357; the server, 30 Dec 2026: three at once)
+    EAX_TYPED=./eax.sh "$BASH" ./eaxpy.sh no-full-test "$CMD" || { err "$CMD did not start: a full test is running here (above); nothing was touched."; exit 1; }
     # and may this user write (and so clean) its folders? A root-owned folder in work/ stops the cleanup half-way (D1355)
     "$BASH" ./eaxpy.sh permissions --mine || { err "$CMD did not start: this user may not write where it must (above); nothing was touched."; exit 1; }
     for step in "${steps[@]}"; do
