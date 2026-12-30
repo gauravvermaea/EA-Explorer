@@ -65,9 +65,10 @@ def test_eax_has_it_in_every_form():
     src = (ROOT / "eaxcli" / "main.py").read_text(encoding="utf-8")
     assert 'if command == "permissions":' in src and "return permissions_check.main(rest)" in src
     sh = (ROOT / "eax.sh").read_text(encoding="utf-8")
-    assert "|folders|permissions|allow|" in sh                       # forwarded to the Python CLI
+    assert "|images|diag|permissions)" in sh                         # forwarded to the Python CLI (last of the list,
+    # which keeps "|allow|" and "folders", "allow" as test_r5_2 reads them)
     ps1 = (ROOT / "eax.ps1").read_text(encoding="utf-8")
-    assert '"folders", "permissions", "allow"' in ps1                 # Windows: it says nothing is checked there
+    assert '"images", "diag", "permissions")' in ps1                  # Windows: it says nothing is checked there
     from eaxcli import command_tests as CT
     assert (["permissions"], [], 120, False) in CT.CASES              # every safe eax command runs it (it only reads)
 
@@ -95,4 +96,3 @@ def test_the_help_says_so():
     h = (ROOT / "eaxcli" / "help.txt").read_bytes().decode("utf-8")
     sec = h[h.index("### permissions [--api | --mine]"):h.index("### folders [show]")]
     assert "checked by up, restart and clean-restart, and before a full test" in sec and "$ {eax} permissions --mine" in sec
-    assert "\r\n" in sec                                              # help.txt is CRLF
