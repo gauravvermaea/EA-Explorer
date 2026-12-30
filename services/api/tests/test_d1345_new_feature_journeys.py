@@ -75,7 +75,7 @@ def test_discovery_sets_up_and_removes_its_own_and_is_refused_to_an_architect():
                             "disabled_or_absent": "＋ Set up a discovery project"}
     clicks = [s.get("click") for s in j["steps"] if s.get("click")]
     assert clicks.index("＋ Add a source") < clicks.index("Remove") < clicks.index("Delete")
-    assert j["steps"][-1] == {"expect_not": U._DISCOVERY, "timeout": 30000}
+    assert j["steps"][-1] == {"expect_not": U._DISCOVERY, "within": "table", "timeout": 30000}   # the list (D1366)
     js = _jsx("DiscoveryProjects.jsx")
     for w in ("Enterprise discovery", "＋ Set up a discovery project", "＋ Add a source", 'label="Where it is"',
               'label="Target model"', ">Remove<", ">Delete<"):

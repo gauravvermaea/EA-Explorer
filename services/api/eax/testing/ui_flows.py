@@ -3003,10 +3003,12 @@ NEW_FEATURE_JOURNEYS: list[dict] = [
          {"expect": _SOURCE, "timeout": 30000},
          {"click": _SOURCE, "exact": True, "opens": DIALOG},
          {"click": "Remove", "exact": True, "within": DIALOG},         # its confirm is accepted (ui_journeys: every dialog)
-         {"expect_not": _SOURCE, "timeout": 30000},
+         # gone from the lists (the tables), not from the page: its status line says "Source <name> removed." (the
+         # server's full test, 30 Dec 2026: "still shows · it shows in: p: Source ... removed."; D1366)
+         {"expect_not": _SOURCE, "within": "table", "timeout": 30000},
          {"click": "Delete", "exact": True},
          {"expect": "Enterprise discovery", "timeout": 30000},
-         {"expect_not": _DISCOVERY, "timeout": 30000},
+         {"expect_not": _DISCOVERY, "within": "table", "timeout": 30000},
      ]},
 ]
 JOURNEYS += NEW_FEATURE_JOURNEYS
