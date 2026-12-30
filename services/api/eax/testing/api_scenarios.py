@@ -1607,7 +1607,10 @@ def catalogue(ids: dict[str, str]) -> list[dict]:
        [st("OCR's status", "get", ocr, skip_if={"on": True}, skip_why="OCR was already on: the scenario leaves it as it is"),
         no("an Architect switches it on", "put", "/api/v1/admin/settings", AR, {"documents_ocr": True}),
         bad("a value that is not on or off", "put", "/api/v1/admin/settings", {"documents_ocr": "maybe"}, "on or off"),
-        st("it is still off", "get", ocr, has={"on": False}),
+        # polled: AS-107, just before, switches OCR off, and an API worker can keep its settings copy (15 seconds,
+        # D1046) for that long: "on" from that copy is the switch being seen late, not the refusals let through (the
+        # server, 30 Dec 2026, 09:45:02: "step 4 ...: 200, but on is True", the same second AS-107 ended; D1359, as D1282)
+        st("it is still off", "get", ocr, has={"on": False}, poll={"seconds": 45, "every": 5}),
         st("the settings hold it off", "get", "/api/v1/admin/settings",
            finds={"key": "documents_ocr", "value": False})])
     t = T("AS-109")

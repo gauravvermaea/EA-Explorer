@@ -1753,7 +1753,7 @@ System Admin › Settings › Documents' OCR: switched on by an Architect, and s
 | 1 | OCR's status | `GET /api/v1/documents-ocr` | super-admin | 200 | skipped when on = true |
 | 2 | an Architect switches it on | `PUT /api/v1/admin/settings` `{"documents_ocr": true}` | architect | refused (401, 403, 404) |  |
 | 3 | a value that is not on or off | `PUT /api/v1/admin/settings` `{"documents_ocr": "maybe"}` | super-admin | 400 | says "on or off" |
-| 4 | it is still off | `GET /api/v1/documents-ocr` | super-admin | 200 | on = false |
+| 4 | it is still off | `GET /api/v1/documents-ocr` | super-admin | 200 | on = false; read again until it holds (up to 45 s) |
 | 5 | the settings hold it off | `GET /api/v1/admin/settings` | super-admin | 200 | an item with key = "documents_ocr", value = false |
 
 ## AS-109 Project › Operating models: an operating model: items in its areas, a target state, the gaps made tasks, exported, removed (positive)
