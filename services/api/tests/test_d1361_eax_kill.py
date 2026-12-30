@@ -14,6 +14,13 @@ REPO = Path(__file__).resolve().parents[3]
 ROOT = Path("/home/gaurav/EA-Explorer")
 
 
+@pytest.fixture(autouse=True)
+def own_work(monkeypatch, tmp_path):
+    """Every test with a work folder of its own: eax kill clears the full test's mark, and the dev check runs these
+    tests on the real folder (the server, 30 Dec 2026: the running full test's mark was deleted; D1362)."""
+    monkeypatch.setattr(K, "WORK", tmp_path)
+
+
 def row(pid, ppid, args, cwd=""):
     return {"pid": pid, "ppid": ppid, "args": args, "cwd": cwd}
 
@@ -70,7 +77,6 @@ def test_it_asks_and_stops_nothing_without_yes(monkeypatch):
 
 
 def test_with_yes_it_ends_the_runs_and_removes_the_containers(monkeypatch, tmp_path):
-    monkeypatch.setattr(K, "WORK", tmp_path)
     mark = tmp_path / "tests" / "full-test-running"
     mark.parent.mkdir()
     mark.write_text("1 294708\n")
@@ -86,10 +92,14 @@ def test_with_yes_it_ends_the_runs_and_removes_the_containers(monkeypatch, tmp_p
     assert docker == [["docker", "rm", "-f", "c1", "c2"]] and not mark.exists()
 
 
-def test_nothing_running_says_so(monkeypatch):
+def test_nothing_running_says_so(monkeypatch, tmp_path):
     monkeypatch.setattr(K, "processes", lambda: ROWS[:2])
     monkeypatch.setattr(K, "containers", lambda root: [])
     assert K.run(["--yes"], root=ROOT, me=902) == 0
+
+
+def test_no_test_reaches_the_real_work_folder(tmp_path):
+    assert tmp_path in K.WORK.parents or K.WORK == tmp_path
 
 
 def test_an_unknown_option_is_refused():
