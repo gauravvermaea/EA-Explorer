@@ -95,6 +95,16 @@
   "finish-the-first-run-setup": "https://www.youtube.com/watch?v=DWynnG3nWsY",
   "follow-a-setup-guide": "https://www.youtube.com/watch?v=RXA4bdv_j74",
   "follow-the-adm-phases": "https://www.youtube.com/watch?v=wcJdt6ai7So",
+  "freeze-a-model": "https://www.youtube.com/watch?v=V5WmvgRDZao",
+  "get-a-token-or-api-key": "https://www.youtube.com/watch?v=62HvbjGjCow",
+  "get-help-on-any-screen": "https://www.youtube.com/watch?v=YqBRQBHOIpU",
+  "give-a-model-a-new-parent": "https://www.youtube.com/watch?v=G8lUAhQBB4U",
+  "give-people-roles-on-a-model": "https://www.youtube.com/watch?v=qOO7a2veUks",
+  "give-people-roles-on-a-project": "https://www.youtube.com/watch?v=Ba_gMoIPWUE",
+  "give-someone-an-installation-role": "https://www.youtube.com/watch?v=qCGDxaVNL6A",
+  "go-back-to-a-tag": "https://www.youtube.com/watch?v=m786ih1EaYM",
+  "hand-over-a-model": "https://www.youtube.com/watch?v=GRCLIKBChow",
+  "import-settings": "https://www.youtube.com/watch?v=bdXnXIanZ8c",
   "try-ea-explorer-in-the-lab": "https://www.youtube.com/watch?v=lZHBs1GXwKI"
  },
  "guides": {
@@ -970,6 +980,56 @@
    "title": "How do I follow a project through the ADM phases",
    "url": "https://www.youtube.com/watch?v=wcJdt6ai7So",
    "id": "wcJdt6ai7So"
+  },
+  "freeze-a-model": {
+   "title": "How do I freeze a model",
+   "url": "https://www.youtube.com/watch?v=V5WmvgRDZao",
+   "id": "V5WmvgRDZao"
+  },
+  "get-a-token-or-api-key": {
+   "title": "How do I get a token or an API key",
+   "url": "https://www.youtube.com/watch?v=62HvbjGjCow",
+   "id": "62HvbjGjCow"
+  },
+  "get-help-on-any-screen": {
+   "title": "How do I get help on any screen",
+   "url": "https://www.youtube.com/watch?v=YqBRQBHOIpU",
+   "id": "YqBRQBHOIpU"
+  },
+  "give-a-model-a-new-parent": {
+   "title": "How do I give a model a new parent",
+   "url": "https://www.youtube.com/watch?v=G8lUAhQBB4U",
+   "id": "G8lUAhQBB4U"
+  },
+  "give-people-roles-on-a-model": {
+   "title": "How do I give people roles on a model",
+   "url": "https://www.youtube.com/watch?v=qOO7a2veUks",
+   "id": "qOO7a2veUks"
+  },
+  "give-people-roles-on-a-project": {
+   "title": "How do I give people roles on a project",
+   "url": "https://www.youtube.com/watch?v=Ba_gMoIPWUE",
+   "id": "Ba_gMoIPWUE"
+  },
+  "give-someone-an-installation-role": {
+   "title": "How do I give someone a role on the installation",
+   "url": "https://www.youtube.com/watch?v=qCGDxaVNL6A",
+   "id": "qCGDxaVNL6A"
+  },
+  "go-back-to-a-tag": {
+   "title": "How do I put a model back to a tag",
+   "url": "https://www.youtube.com/watch?v=m786ih1EaYM",
+   "id": "m786ih1EaYM"
+  },
+  "hand-over-a-model": {
+   "title": "How do I hand a model over",
+   "url": "https://www.youtube.com/watch?v=GRCLIKBChow",
+   "id": "GRCLIKBChow"
+  },
+  "import-settings": {
+   "title": "How do I import settings from a file",
+   "url": "https://www.youtube.com/watch?v=bdXnXIanZ8c",
+   "id": "bdXnXIanZ8c"
   },
   "try-ea-explorer-in-the-lab": {
    "title": "How do I try EA Explorer in the Lab",
