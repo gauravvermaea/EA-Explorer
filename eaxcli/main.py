@@ -1234,6 +1234,9 @@ def main(argv: list[str]) -> int:
         if command == "cleanup":
             cleanup(rest)
             return 0
+        if command == "kill":                   # everything of this folder stopped, data kept (D1361)
+            from . import kill as _kill
+            return _kill.run(rest)
         if command == "console":
             console(rest)
             return 0

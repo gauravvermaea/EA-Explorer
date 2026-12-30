@@ -48,6 +48,14 @@ two, so EA Explorer comes back open. Each step writes its own log. To start agai
 clean-restart instead.
 $ {eax} restart
 
+### kill [--yes]
+> Stops everything of EA Explorer here at once: every eax command, test and container. Keeps the data.
+Ends every eax command running from this folder (a full test, a clean restart, an up) and what it started, and removes
+every container of this folder and of the copies its tests make (release, upgrade, lifecycle, DR). Keeps the databases,
+documents, work folder and images. Lists them and asks you to type yes unless --yes is given. Then clean-restart.
+$ {eax} kill
+$ {eax} kill --yes
+
 ### cleanup [--all] [--yes] [--certificate]
 > Stops EA Explorer and DELETES the work folder (config, logs, backups); --all: the databases too.
 Deletes: the config file, every log, the laptop data folders, and every backup and restore log. With --all it also

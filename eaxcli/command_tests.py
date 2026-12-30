@@ -73,6 +73,7 @@ NOT_RUN: dict[str, str] = {
     "stop": "stops EA Explorer",
     "restart": "restarts EA Explorer",
     "cleanup": "deletes everything",
+    "kill": "stops every EA Explorer command and container of this folder (D1361)",
     "clean-restart": "deletes everything and starts again",
     "clean-restart-full-test": "deletes everything, starts again and runs the full test itself (D1013)",
     "upgrade": "updates the installation to the next release (eax test upgrade tests it on a copy, D982)",
