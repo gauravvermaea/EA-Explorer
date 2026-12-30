@@ -1234,6 +1234,9 @@ def main(argv: list[str]) -> int:
         if command == "cleanup":
             cleanup(rest)
             return 0
+        if command == "publish-results":        # a full test run on a test server, published from here (D1363)
+            from . import publish_results
+            return publish_results.main(rest)
         if command == "kill":                   # everything of this folder stopped, data kept (D1361)
             from . import kill as _kill
             return _kill.run(rest)

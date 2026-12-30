@@ -1269,6 +1269,15 @@ $ {eax} site pdfs --only 14-emergency
 $ {eax} site pdfs --all
 $ {eax} site pdfs --tutorials
 
+### publish-results <folder> [--no-push]
+> Publishes a full test run on another computer (a test server) to the website, from here.
+Run the full test there with EAX_FULL_PUBLISH=0 (it pushes nothing). Then here, the folder is where its results can
+be read: its EA Explorer folder (a mapped drive), its work/tests, one full-<time> folder, or a copy (scp). Each run's
+summary, summary page and failures are copied into work/tests here, its public copy made in releases/tests, and the
+newest published as the full test publishes its own: site build, commits, push. --no-push: copied and recorded only.
+$ {eax} publish-results Z:\EA-Explorer
+$ {eax} publish-results ~/server-results --no-push
+
 ### document [--console|--web]
 > Every command in full, with examples: in the console (page by page) or as a web page in your browser.
 Asks which unless --console or --web is given. The web page is made from the same help, as one file with nothing to

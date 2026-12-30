@@ -26,9 +26,11 @@ PREFIXES = ("eax", "./eax", ".\\eax", "eax.sh", "./eax.sh", "eax.cmd", ".\\eax.c
 TOKEN = re.compile(r"^[A-Za-z0-9_.:/@+,=%-]{1,300}$")
 NOT_ALLOWED = set(";|&$`<>()\\\"'\n\r\t*?![]{}~#")
 
-OFFLINE = {"stop", "restart", "up", "update", "rollback", "restore", "restore-app", "maintenance", "standby"}
+OFFLINE = {"stop", "restart", "up", "update", "rollback", "restore", "restore-app", "maintenance", "standby",
+           "kill"}   # kill: everything of this folder stopped (D1361, D1363)
 WIPE = {"cleanup", "clean-run", "clean-restart", "clean-debug", "clean-restart-full-test"}
-HOST = {"init", "check", "trust", "deploy", "document", "schedule", "persist", "drill", "dr-pack", "release-pack", "update-here"}   # secrets, certs: from the web too (R6-S1)
+HOST = {"init", "check", "trust", "deploy", "document", "schedule", "persist", "drill", "dr-pack", "release-pack", "update-here",
+        "publish-results"}   # secrets, certs: from the web too (R6-S1)
 INTERACTIVE = {"console", "restore-model", "restore-project"}     # ask as they go: in the Console only
 FOLLOWS = {"logs", "debug"}                       # keep going until stopped: the page offers Stop
 STOPPABLE = FOLLOWS | {"status", "diag", "test", "backups", "restores", "databases", "footprint", "url", "logins", "services", "help", "import",
@@ -46,6 +48,7 @@ HOST_WHY = {
     "drill": "The restore drill shuts this installation down and builds a copy from GitHub: run dr/eax-drill on the machine itself.",
     "release-pack": "A release pack is several GB of files and images in a folder on the machine itself (D1196): run it there.",
     "update-here": "It runs the updater on the Windows machine itself, in its PowerShell window (D1197): run eax update there.",
+    "publish-results": "It reads another computer's test results and pushes to GitHub with this machine's own sign-in (D1363).",
 }
 
 
