@@ -43,16 +43,19 @@ if [ -f "$TARGET/databases/HOSTS" ]; then
   done < "$TARGET/databases/HOSTS"
 fi
 
-if [ -d "${EAX_BACKUP_DOCS:-/mayan}" ] && [ "$(ls -A "${EAX_BACKUP_DOCS:-/mayan}" 2>/dev/null)" ]; then
+# a folder is backed up even when it is empty (D1353): a restore then empties it again. Before, an empty folder was left
+# out, and a restore left whatever was made in it after the backup (the server's full test of 29 Dec 2026: its import
+# folder was empty at B1, and the file made after B1 was still there after B1 was restored)
+if [ -d "${EAX_BACKUP_DOCS:-/mayan}" ]; then
   echo "backup: document files"
   tarset documents "${EAX_BACKUP_DOCS:-/mayan}" "$TARGET/files/documents.tar.gz" --exclude=./.eax-restoring --exclude=./.eax-before
 fi
-# the other file sets: name and folder (each only when this container has it and it is not empty)
+# the other file sets: name and folder (each when this container has it, empty or not: D1353)
 for SET in "tls ${EAX_BACKUP_TLS:-/tls}" "reports ${EAX_BACKUP_REPORTS:-/superset-home}" \
            "imports ${EAX_BACKUP_IMPORTS:-/imports}" "exports ${EAX_BACKUP_EXPORTS:-/exports}" \
            "persist ${EAX_BACKUP_PERSIST:-/persist}"; do
   NAME=${SET%% *} DIR=${SET#* }
-  if [ -d "$DIR" ] && [ "$(ls -A "$DIR" 2>/dev/null)" ]; then
+  if [ -d "$DIR" ]; then
     echo "backup: files $NAME"
     # persist/'s safety-backups/ are backups themselves: left out (D558)
     tarset "$NAME" "$DIR" "$TARGET/files/$NAME.tar.gz" --exclude=./.eax-restoring --exclude=./.eax-before --exclude=./safety-backups

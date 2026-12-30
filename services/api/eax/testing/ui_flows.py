@@ -2948,7 +2948,9 @@ NEW_FEATURE_JOURNEYS: list[dict] = [
          {"expect": "Sprints before"},
          {"expect": "1 sprint(s) · 1 in the backlog · 1 accepted"},
          {"expect": "Plan the next sprint"},
-         {"click": "Take out", "exact": True, "row": _FLOWS},
+         # the backlog's row by its title cell (Sprints.jsx: <td>{b.title}</td> ... Take out): the title shows in the
+         # next sprint's choices as well, and "row" found that first (the server's full test, 29 Dec 2026, D1353)
+         {"click": "Take out", "exact": True, "within": 'tr:has(td:text-is("' + _FLOWS + '"))'},
          {"expect": "1 sprint(s) · 0 in the backlog · 1 accepted", "timeout": 30000},
      ]},
     # ScenarioPlanning.jsx (read only): the run's own finished study (sp_study.py, made with the fixtures): its
@@ -2970,8 +2972,8 @@ NEW_FEATURE_JOURNEYS: list[dict] = [
          {"expect": "The players"}, {"expect": "Price war"},
          {"expect": "Us does best with Cut whatever the others do (a dominant option)."},
      ]},
-    # DiscoveryProjects.jsx (the list: Set up a discovery project; ProjectDialog: Name, Purpose, Target model, Save; the
-    # project's page: Add a source; SourceDialog: Name, Where it is, Save, Remove; Delete), each delete confirmed
+    # DiscoveryProjects.jsx (the list: Set up a discovery project; ProjectDialog: Name, Purpose, Target model with its
+    # ＋ New model, Save; the project's page: Add a source; SourceDialog: Name, Where it is, Save, Remove; Delete), each delete confirmed
     {"name": "enterprise discovery: a discovery project set up, a source added and removed, the project deleted",
      "smoke": False, "roles": ["super-admin"],
      "refused": {"role": "architect", "open": "#/discovery-projects", "disabled_or_absent": "＋ Set up a discovery project"},
@@ -2980,7 +2982,16 @@ NEW_FEATURE_JOURNEYS: list[dict] = [
          {"click": "＋ Set up a discovery project", "exact": True, "opens": DIALOG},
          {"fill": "Name", "value": _DISCOVERY, "within": DIALOG},
          {"fill": "Purpose", "value": "self_test_{sid} what the intranet holds", "within": DIALOG},
-         {"select": "Target model", "option": "{model_name}", "within": DIALOG},
+         # its own working model, made from the dialog (DiscoveryProjects.jsx: ＋ New model opens ModelOps.jsx
+         # NewModelDialog: Name, Start from, Create; the model made is picked as the target): the list leaves the
+         # self-test's models out (ModelMarks.jsx liveModels), so the run's models are never offered there (the server's
+         # full test, 29 Dec 2026: "Target model" has no option "self_test_..._1"; D1353)
+         {"click": "＋ New model", "exact": True, "within": DIALOG, "opens": DIALOG},
+         {"fill": "Name", "value": "self_test_{sid} discovery target {role}", "within": DIALOG},
+         {"select": "Start from", "option": "ArchiMate 4", "within": DIALOG},
+         {"click": "Create", "exact": True, "within": DIALOG, "wait": 2000},
+         {"select": "Target model", "option": "self_test_{sid} discovery target {role}", "within": DIALOG,
+          "timeout": 60000},
          {"click": "Save", "exact": True, "within": DIALOG},
          {"expect": _DISCOVERY, "timeout": 30000},
          {"click": _DISCOVERY, "exact": True},

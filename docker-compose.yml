@@ -164,6 +164,11 @@ services:
       - ./deploy:/deploy:ro
       - ./work/proxy:/eax-proxy        # the IP allow lists' files, made empty if missing (R5.2)
       - ${EAX_LOGS_DIR:-./logs}:/eax-logs   # logs/web made, writable by the front door, for the web log (R5.6)
+      # the folders the API writes in, writable by its user (10001) on Linux, where a folder made on the host is the
+      # host user's (the server's full test, 29 Dec 2026: "Permission denied: '/data/backups/application'", D1353)
+      - ${EAX_BACKUP_DIR:-./work/backups}:/eax-writable/backups
+      - ${EAX_IMPORT_DIR:-eax-imports}:/eax-writable/imports
+      - ${EAX_EXPORT_DIR:-eax-exports}:/eax-writable/exports
     network_mode: none
     <<: *logging
 

@@ -23,6 +23,7 @@ from __future__ import annotations
 
 import importlib.util
 import json
+import os
 import re
 import shutil
 import subprocess
@@ -124,12 +125,28 @@ COPY_THEN_RUN = (
     'echo "the code copied into the test runner: the tests run on the copy"; cd /tmp/repo/services/api; exec "$@"')
 
 
+def as_host_user(uid=None, gid=None) -> list[str]:
+    """On Linux, the test runner as this folder's user (D1353): its own user (10001) could not write into the folder
+    mounted at /repo, which is the host user's (the server's full test of 29 Dec 2026: the estate diagrams stopped at
+    "Permission denied: '/repo/docs/estate.md'", the tests at writing work/tests/unit-coverage.json). Its home is /tmp
+    then, as that user has none in the image. Nothing on Windows and macOS, where Docker Desktop maps the owners, and
+    nothing for root."""
+    if uid is None:
+        if not sys.platform.startswith("linux"):
+            return []
+        uid, gid = os.getuid(), os.getgid()
+    if not uid:
+        return []
+    return ["-u", f"{uid}:{gid}", "-e", "HOME=/tmp"]
+
+
 def in_runner(args: list[str], root: Path = ROOT, copy: bool = False) -> list[str]:
     """docker compose arguments that run python <args> in the test runner, in services/api of this folder (mounted at
     /repo, so the code checked is the code here, not the image's copy); copy: on a copy of it made in the container
     first (R14.27)."""
     repo = Path(root).resolve().as_posix()
-    run = ["--profile", "test", "run", "--rm", "--no-deps", "-v", f"{repo}:/repo", "-w", "/repo/services/api"]
+    run = ["--profile", "test", "run", "--rm", "--no-deps", "-v", f"{repo}:/repo", "-w", "/repo/services/api",
+           *as_host_user()]
     if copy:
         return [*run, "--entrypoint", "sh", "testrunner", "-c", COPY_THEN_RUN, "eax-copy", "python", *args]
     return [*run, "--entrypoint", "python", "testrunner", *args]

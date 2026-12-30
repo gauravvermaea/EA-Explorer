@@ -75,7 +75,7 @@ in draw.io); System Admin › Estate draws them for the running installation.
 
 | Container | Image | Networks | Published | Mounted |
 |---|---|---|---|---|
-| setup (runs once at start) | `eaexplorer/api:dev` | none | - | eax-tls → /tls, eax-rendered → /rendered, eax-kc-import → /kc-import, ./deploy → /deploy, ./work/proxy → /eax-proxy, ./logs → /eax-logs |
+| setup (runs once at start) | `eaexplorer/api:dev` | none | - | eax-tls → /tls, eax-rendered → /rendered, eax-kc-import → /kc-import, ./deploy → /deploy, ./work/proxy → /eax-proxy, ./logs → /eax-logs, ./work/backups → /eax-writable/backups, eax-imports → /eax-writable/imports, eax-exports → /eax-writable/exports |
 | proxy | `nginx:1.30-alpine` | frontend, terminal | 443:443, 80:80, 9443:9443 | ./deploy/proxy/templates → /etc/nginx/templates, ./deploy/proxy/static → /etc/nginx/eax, ./work/proxy → /eax-proxy, ./logs/web → /var/log/eax-web, eax-tls → /etc/nginx/tls |
 | web | `eaexplorer/web:dev` | frontend | - | - |
 | api | `eaexplorer/api:dev` | frontend, backend | - | eax-imports → /data/imports, eax-exports → /data/exports, ./logs/web → /eax-web, ./work/backups → /data/backups, ./work → /eax-work, ./library → /data/library, ./library/templates/ea-explorer → /data/ea-explorer-templates, ./library/industry-packs → /data/industry-packs, ./work/packs → /data/packs-extra, ./docs → /data/docs/docs, ./README.md → /data/docs/README.md, ./eaxcli/help.txt → /data/docs/eaxcli/help.txt, ./releases → /data/docs/releases, ./documents → /data/docs/documents, ./services/web/src/help/catalogue.json → /data/docs/help/catalogue.json, ./manual-tests → /data/manual-tests |

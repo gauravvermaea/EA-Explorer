@@ -369,11 +369,24 @@ def set_config_value(key: str, value: str, by: str, why: str) -> str:
     return name
 
 
+def owned_like(path: str, like: str = "") -> None:
+    """path given the owner of like (the config file by default) (D1353). This helper runs as root, and on Linux what
+    it makes in work/ was root's: the copies of the config file are kept private (0600, as the file), so the host's
+    user could not read them (the server's full test of 29 Dec 2026: the site mirror test stopped at "Permission
+    denied: .../work/config-history/eaexplorer.env..."). On Windows and macOS (Docker Desktop) this changes nothing."""
+    with contextlib.suppress(OSError):
+        st = os.stat(like or CONFIG)
+        os.chown(path, st.st_uid, st.st_gid)
+
+
 def copy_config(by: str, why: str) -> str:
-    """A dated copy of the config file before it changes: config-history/eaexplorer.env.<UTC time>.<who>.<why>."""
+    """A dated copy of the config file before it changes: config-history/eaexplorer.env.<UTC time>.<who>.<why>, the
+    copy and its folder the config file's owner's (D1353)."""
     os.makedirs(HISTORY, exist_ok=True)
+    owned_like(HISTORY)
     name = f"eaexplorer.env.{time.strftime('%Y%m%d-%H%M%S', time.gmtime())}.{_who(by)}.{_who(why)}"
     shutil.copy2(CONFIG, os.path.join(HISTORY, name))
+    owned_like(os.path.join(HISTORY, name))
     return name
 
 

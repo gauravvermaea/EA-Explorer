@@ -187,6 +187,29 @@ def ensure_web_log_folder(folder: Path) -> None:
         print(f"EA Explorer setup WARNING: the web log's folder {folder} could not be made ({exc})", file=sys.stderr)
 
 
+def ensure_writable(root: Path) -> int:
+    """The folders the API writes in (backups, imports, exports, mounted under root, D1353): each and every directory
+    in it writable by every user, as logs/web (R5.6). On Linux a folder made on the host (eax init, a cleanup) belongs
+    to the host's user and the API, which does not run as root (uid 10001), could not write in it: the server's full
+    test of 29 Dec 2026 failed every model backup, and every model delete (it backs the model up first), with
+    "Permission denied: '/data/backups/application'". Files are left as they are: the API makes its own, and the host's
+    user can still tidy them, as it owns the folders' parent. On Windows and macOS (Docker Desktop) this changes
+    nothing. The number of directories changed."""
+    changed = 0
+    if not root.is_dir():
+        return 0
+    for top in sorted(p for p in root.iterdir() if p.is_dir()):
+        for d, subs, _files in os.walk(top):
+            subs[:] = [x for x in subs if not os.path.islink(os.path.join(d, x))]
+            try:
+                if os.stat(d).st_mode & 0o777 != 0o777:
+                    os.chmod(d, 0o777)
+                    changed += 1
+            except OSError as exc:
+                print(f"EA Explorer setup WARNING: {d} could not be made writable ({exc})", file=sys.stderr)
+    return changed
+
+
 def ensure_allow_files(folder: Path) -> bool:
     """The files the proxy reads for the IP allow lists (R5.2): one per place and the trusted load balancers. Missing
     ones are made empty (everyone may come in), so nginx always starts; System Admin › Security writes them."""
@@ -229,6 +252,9 @@ def main() -> int:
               "(certificate mode)")
 
     ensure_web_log_folder(Path(env("EAX_LOGS_MOUNT", "/eax-logs")) / "web")
+    n = ensure_writable(Path(env("EAX_WRITABLE_MOUNT", "/eax-writable")))
+    if n:
+        print(f"EA Explorer setup: {n} folder(s) for backups, imports and exports made writable for the API")
     made = ensure_allow_files(Path(env("EAX_PROXY_DIR", "/eax-proxy")) / "allow")
     print(f"EA Explorer setup: IP allow lists {'made (everyone may come in)' if made else 'present'}")
 

@@ -784,6 +784,21 @@
           "path": "logs",
           "ro": false,
           "target": "/eax-logs"
+        },
+        {
+          "path": "backups",
+          "ro": false,
+          "target": "/eax-writable/backups"
+        },
+        {
+          "path": "imports",
+          "ro": false,
+          "target": "/eax-writable/imports"
+        },
+        {
+          "path": "exports",
+          "ro": false,
+          "target": "/eax-writable/exports"
         }
       ],
       "ours": "api",
