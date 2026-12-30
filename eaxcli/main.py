@@ -1262,6 +1262,9 @@ def main(argv: list[str]) -> int:
         if command == "stuck":                  # what a service that is not getting ready is stuck on (24 Dec 2026),
             from . import stuck  # called by .\\eax and ./eax.sh while they wait, not typed
             return stuck.main(rest)
+        if command == "permissions":            # who may write where, on Linux (D1354, D1355): eax.sh up runs it
+            from . import permissions_check
+            return permissions_check.main(rest)
         if command == "folders":                # where the data lives (R5.4, D687): every form
             from . import datafolders
             return datafolders.main(rest)

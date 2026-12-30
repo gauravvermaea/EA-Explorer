@@ -891,7 +891,7 @@ case "$CMD" in
   menu) EAX_FORM=sh exec "$BASH" ./eaxpy.sh menu ;;   # the numbered menu (R2.29), one Python program for every form
   screen) EAX_FORM=sh exec "$BASH" ./eaxpy.sh screen ;;   # the full screen (R3.1), Python with Textual
   measure) EAX_FORM=sh exec "$BASH" ./eaxpy.sh "$@" ;;   # memory measured in one go (R3.5-M1); eax commands run back here
-  certs|deploy|secrets|packs|schedule|persist|folders|allow|drill|dr-pack|sign|verify|db|ticket|jobs|optimise|estimate|dev|jenkins|setup|access|hostname|settings|site|errors|sonar|images|diag)   # diag: the one Python report (R14.23); images (R9.12); packs (D546); schedule (D559); persist (R2.26); folders (R5.4); allow (R5.2); drill (R5.6-B2)
+  certs|deploy|secrets|packs|schedule|persist|folders|permissions|allow|drill|dr-pack|sign|verify|db|ticket|jobs|optimise|estimate|dev|jenkins|setup|access|hostname|settings|site|errors|sonar|images|diag)   # diag: the one Python report (R14.23); images (R9.12); packs (D546); schedule (D559); persist (R2.26); folders (R5.4); allow (R5.2); drill (R5.6-B2)
     # phase 36 (D498, D504): one Python program for every form (D500): eaxpy.sh fetches uv and Python into work/tools
     EAX_TYPED=./eax.sh exec "$BASH" ./eaxpy.sh "$@" ;;   # messages then say ./eax.sh, as typed (R14)
   restart)
@@ -932,6 +932,8 @@ case "$CMD" in
       EAX_TYPED=./eax.sh "$BASH" ./eaxpy.sh docker-abilities || { err "Docker cannot be used here as above; $CMD did not start (nothing was touched)."; exit 1; }
     fi
     export EAX_BUILD_PULL=1   # the last step builds on fresh base images (R3.12, D673)
+    # and may this user write (and so clean) its folders? A root-owned folder in work/ stops the cleanup half-way (D1355)
+    "$BASH" ./eaxpy.sh permissions --mine || { err "$CMD did not start: this user may not write where it must (above); nothing was touched."; exit 1; }
     for step in "${steps[@]}"; do
       if [ "$CMD" = clean-restart-full-test ] && [ "${step%% *}" = up ]; then
         # code coverage set and SonarQube scanned before EA Explorer starts (D1232, D1238); test full does not scan again
@@ -980,6 +982,9 @@ case "$CMD" in
     ;;
   up)
     shift
+    # who may write where, on Linux (D1355): this user's folders and files before anything starts; nothing on Windows
+    # or macOS. A place that fails stops the start, with the command that sets it right
+    "$BASH" ./eaxpy.sh permissions --mine || { err "EA Explorer was not started: this user may not write where it must (above)."; exit 1; }
     "$BASH" ./eaxpy.sh secrets fill || true      # a newer release's new settings first, their passwords made here (R6)
     # the industry packs first (D584): new or changed files from the pack sources; quick when nothing changed; never fatal
     if [ "$#" -eq 0 ]; then "$BASH" ./eaxpy.sh packs auto || true; fi
@@ -995,6 +1000,10 @@ case "$CMD" in
       err "docker compose failed. Full log with diagnostics: $LOG"; exit 1
     fi
     if [ -n "$PAGE" ]; then rm -f work/proxy/maintenance; fi
+    # and the API's folders, which the setup step has just made writable for it (D1353, D1355)
+    if ! "$BASH" ./eaxpy.sh permissions --api; then
+      err "EA Explorer started, but its API may not write its backups, imports or exports (above): fix it, then ./eax.sh up"; exit 1
+    fi
     if [ "$#" -gt 0 ]; then show_part_urls "$@"; else show_urls; show_logins; fi
     ;;
   start-later) start_later ;;

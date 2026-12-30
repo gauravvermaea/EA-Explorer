@@ -53,6 +53,7 @@ CASES: list[tuple[list[str], list[str], int, bool]] = [
     (["allow", "show"], [], 120, False),
     (["hostname", "show"], [], 60, False),
     (["folders", "show"], [], 120, False),
+    (["permissions"], [], 120, False),        # only reads owners and modes (D1355)
     (["site", "check"], [], 300, False),
     (["jobs", "list"], [], 120, False),
     (["jobs", "history", "5"], [], 120, False),

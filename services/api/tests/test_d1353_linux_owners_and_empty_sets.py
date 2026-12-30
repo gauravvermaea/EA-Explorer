@@ -55,7 +55,10 @@ def test_the_setup_service_has_them_and_does_it():
 # ---------------------------------------------------------------- the dev check's runner as the folder's user
 def test_on_linux_the_runner_is_the_hosts_user():
     from eaxcli import dev_cli as D
-    assert D.as_host_user(1000, 1000) == ["-u", "1000:1000", "-e", "HOME=/tmp"]
+    got = D.as_host_user(1000, 1000)
+    assert got[:4] == ["-u", "1000:1000", "-e", "HOME=/tmp"]
+    assert got[4] == "-e" and got[5].startswith("USER=") and got[6:8] == ["-e", got[5].replace("USER=", "LOGNAME=")]
+    assert len(got[5]) > len("USER=")                                       # getpass.getuser() then has a name
     assert D.as_host_user(0, 0) == []                                       # root: as it was
     args = D.in_runner(["-m", "pytest"])
     assert args[:3] == ["--profile", "test", "run"] and "testrunner" in args

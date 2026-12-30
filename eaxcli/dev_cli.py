@@ -129,7 +129,7 @@ def as_host_user(uid=None, gid=None) -> list[str]:
     """On Linux, the test runner as this folder's user (D1353): its own user (10001) could not write into the folder
     mounted at /repo, which is the host user's (the server's full test of 29 Dec 2026: the estate diagrams stopped at
     "Permission denied: '/repo/docs/estate.md'", the tests at writing work/tests/unit-coverage.json). Its home is /tmp
-    then, as that user has none in the image. Nothing on Windows and macOS, where Docker Desktop maps the owners, and
+    then, and its name this user's, as the image has neither for that uid. Nothing on Windows and macOS, where Docker Desktop maps the owners, and
     nothing for root."""
     if uid is None:
         if not sys.platform.startswith("linux"):
@@ -137,7 +137,10 @@ def as_host_user(uid=None, gid=None) -> list[str]:
         uid, gid = os.getuid(), os.getgid()
     if not uid:
         return []
-    return ["-u", f"{uid}:{gid}", "-e", "HOME=/tmp"]
+    # and its name: the image has no entry for this uid, so getpass.getuser() would fail (the server's dev check, 30 Dec
+    # 2026: "getpwuid(): uid not found: 1000", in eax test stop's audit)
+    name = os.environ.get("USER") or os.environ.get("LOGNAME") or f"uid{uid}"
+    return ["-u", f"{uid}:{gid}", "-e", "HOME=/tmp", "-e", f"USER={name}", "-e", f"LOGNAME={name}"]
 
 
 def in_runner(args: list[str], root: Path = ROOT, copy: bool = False) -> list[str]:

@@ -120,7 +120,7 @@ def test_it_says_ok_or_lists_each(tmp_path):
     said.clear()
     bad = dict(FINE, **{"/i/logs": (0, 0, 0o755)})
     found = P.check(R, setting, said.append, platform="linux", ids=(ME, MY_GROUP), **tree(bad, FILES))
-    assert len(found) == 1 and said[0] == "Permissions (D1354): 1 place(s) the run could not write in:"
+    assert len(found) == 1 and said[0] == "Permissions (D1354): 1 place(s) EA Explorer could not write in:"
     assert said[1].startswith("  FAIL logs/:")
 
 

@@ -77,8 +77,8 @@ def sid_of(rows: list[dict[str, str]]) -> str:
 def into_db(conn, results_dir: Path, folder: str) -> int | None:
     """The run of work/tests/<folder> in the results database: the one already there, else brought back from its
     report (a new run, closed as it ended, its checks as they ended). None when there is nothing to bring back."""
-    got = conn.execute(text(f"SELECT id FROM tests.test_runs WHERE folder = :f AND state IN {CLOSED} "
-                            "ORDER BY id DESC LIMIT 1"), {"f": folder}).scalar()
+    got = conn.execute(text("SELECT id FROM tests.test_runs WHERE folder = :f AND state = ANY(:closed) "
+                            "ORDER BY id DESC LIMIT 1"), {"f": folder, "closed": list(CLOSED)}).scalar()
     if got:
         return int(got)
     rep = read(Path(results_dir) / folder)

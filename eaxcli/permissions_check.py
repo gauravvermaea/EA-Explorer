@@ -61,9 +61,13 @@ def _who(uid: int) -> str:
     return "this user" if uid == getattr(os, "getuid", lambda: -1)() else f"uid {uid}"
 
 
+PARTS = ("api", "mine")              # whose: the API's folders, this user's folders and files
+
+
 def problems(root: Path, setting: Callable[[str, str], str], uid: int, gid: int,
-             stat: Callable = os.stat, walk: Callable = os.walk) -> list[str]:
-    """Every place a writer may not write (or this user may not read back), each with what sets it right."""
+             stat: Callable = os.stat, walk: Callable = os.walk, parts: tuple[str, ...] = PARTS) -> list[str]:
+    """Every place a writer may not write (or this user may not read back), each with what sets it right; parts: whose
+    to look at ("api", "mine")."""
     out: list[str] = []
 
     def look(path: Path) -> os.stat_result | None:
@@ -78,8 +82,9 @@ def problems(root: Path, setting: Callable[[str, str], str], uid: int, gid: int,
 
     # the API's folders: every directory it writes in (in the backups folder: the folder itself, to make its own, and
     # application, restores and sync, eax/backups.py and pairing.py; infrastructure/ is ops', which runs as root)
-    for key, default, parts in (("EAX_BACKUP_DIR", "./work/backups", API_BACKUP_PARTS), ("EAX_IMPORT_DIR", "", None),
-                                ("EAX_EXPORT_DIR", "", None)):
+    api = (("EAX_BACKUP_DIR", "./work/backups", API_BACKUP_PARTS), ("EAX_IMPORT_DIR", "", None),
+           ("EAX_EXPORT_DIR", "", None))
+    for key, default, inside in api if "api" in parts else ():
         top = folder(setting(key, default), root)
         if top is None or look(top) is None:
             continue
@@ -87,7 +92,7 @@ def problems(root: Path, setting: Callable[[str, str], str], uid: int, gid: int,
         s = look(top)
         if s is not None and not may(s, API_UID, API_GID, 3):
             bad.append(str(top))
-        for start in ([top / x for x in parts] if parts is not None else [top]):
+        for start in ([top / x for x in inside] if inside is not None else [top]):
             if look(start) is None:
                 continue
             for d, subs, _files in walk(start):
@@ -98,6 +103,8 @@ def problems(root: Path, setting: Callable[[str, str], str], uid: int, gid: int,
         if bad:
             out.append(f"{key} ({top}): the API (uid {API_UID}) may not write in {len(bad)} folder(s), e.g. {bad[0]}: "
                        f"./eax.sh up makes them writable (its setup step, D1353), or: sudo chmod -R a+rwX {top}")
+    if "mine" not in parts:
+        return out
     # this user's folders and files
     for rel in MINE_DIRS:
         p = root / rel
@@ -132,17 +139,47 @@ def wanted(platform: str = sys.platform) -> bool:
     return platform.startswith("linux")
 
 
+OK_SAID = {"api": "the API may write its backups, imports and exports",
+           "mine": "this user may write its folders and files"}
+
+
 def check(root: Path, setting: Callable[[str, str], str], say: Callable[[str], None] = print,
-          platform: str = sys.platform, ids: tuple[int, int] | None = None, **kw) -> list[str]:
-    """The check at a full test's start: its findings ([] when all is well, or not on Linux); the caller stops on any."""
+          platform: str = sys.platform, ids: tuple[int, int] | None = None, parts: tuple[str, ...] = PARTS,
+          **kw) -> list[str]:
+    """The check at a full test's start, and at eax up's (D1355): its findings ([] when all is well, or not on Linux);
+    the caller stops on any."""
     if not wanted(platform):
         return []
     uid, gid = ids or (os.getuid(), os.getgid())
-    found = problems(Path(root), setting, uid, gid, **kw)
+    found = problems(Path(root), setting, uid, gid, parts=parts, **kw)
     if found:
-        say(f"Permissions (D1354): {len(found)} place(s) the run could not write in:")
+        say(f"Permissions (D1354): {len(found)} place(s) EA Explorer could not write in:")
         for f in found:
             say(f"  FAIL {f}")
     else:
-        say("Permissions (D1354): ok, the API may write its backups, imports and exports, and this user its folders.")
+        say("Permissions (D1354): ok, " + " and ".join(OK_SAID[p] for p in parts) + ".")
     return found
+
+
+USAGE = "Usage: eax permissions [--api | --mine]   (Linux: who may write where; exit 1 when any may not)"
+
+
+def main(rest: list[str], root: Path | None = None, setting: Callable | None = None, say: Callable = print,
+         platform: str = sys.platform) -> int:
+    """eax permissions [--api | --mine] (D1355; owner, 30 Dec 2026, 08:03: "can the eax up, clean restart etc that start
+    the application also check they have right permissions, this should be part of eax command"): the check on its
+    own, exit 1 when any place fails. eax.sh up runs --mine before it starts anything and --api once the setup step
+    has made the API's folders writable; restart and clean-restart start through up."""
+    bad = [a for a in rest if a not in ("--api", "--mine")]
+    if bad or len(rest) > 1:
+        say(USAGE)
+        return 2
+    parts = ("api",) if rest == ["--api"] else ("mine",) if rest == ["--mine"] else PARTS
+    if root is None or setting is None:
+        from .core import ROOT
+        from .core import setting as _setting
+        root, setting = root or ROOT, setting or _setting
+    if not wanted(platform):
+        say("Permissions (D1354): not checked here (Docker Desktop maps the owners on Windows and macOS).")
+        return 0
+    return 1 if check(root, setting, say, platform=platform, parts=parts) else 0

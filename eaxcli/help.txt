@@ -1096,6 +1096,18 @@ a server's init asks for it.
 $ {eax} hostname
 $ {eax} hostname set ea.example.org
 
+### permissions [--api | --mine]
+> On Linux: who may write where; checked by up, restart and clean-restart, and before a full test.
+The API (uid 10001) must write in the backups folder (its application, restores and sync folders) and in the import
+and export folders when they are folders of this computer; this user in work/, its tests, logs and config-history,
+logs/ and docs/, and read every copy of the config file in work/config-history. Each place that fails is listed with
+the command that sets it right, and nothing is changed: up stops before it starts anything when this user may not
+write (--mine), and once its setup step has made the API's folders writable it checks them (--api); the clean
+commands check --mine before their cleanup. Exit 1 when any place fails. Nothing is checked on Windows or macOS,
+where Docker Desktop maps the owners (D1354, D1355).
+$ {eax} permissions
+$ {eax} permissions --mine
+
 ### folders [show]
 > Where the data lives: the base folder and a folder for each kind, where each is and the space free.
 One base folder for all the data (EAX_DATA_ROOT in work/eaexplorer.env, R5.4): under it databases, documents, logs,
