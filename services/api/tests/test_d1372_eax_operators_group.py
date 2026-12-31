@@ -100,6 +100,11 @@ def test_other_commands_check_nothing():
     assert rc == 0 and "SAID" not in out and "ERR" not in out and "SUDO" not in out and gid == "1000"
 
 
+def test_inside_eaxs_own_container_checks_nothing():          # the deploy repository's ./eax (D1375)
+    gid, out, rc = run("init", False, member=False, active=False, sudo_ok=False, extra="EAX_HOST_USER=gaurav")
+    assert rc == 0 and "ERR" not in out and "SUDO" not in out
+
+
 def test_turned_off_checks_nothing():
     gid, out, rc = run("up", False, member=False, active=False, sudo_ok=False, extra="EAX_OPERATORS_GROUP=off")
     assert rc == 0 and "ERR" not in out and "SUDO" not in out
@@ -136,7 +141,7 @@ def test_python_eax_gives_the_same_group():
 
 def test_the_server_guide_and_the_operations_page_say_so():
     guide = (REPO / "docs" / "guides" / "server.md").read_text(encoding="utf-8")
-    assert "### 6. Who may reach the backups" in guide and "sudo usermod -aG eax-operators <their user>" in guide
+    assert "### 4. The operators' group" in guide and "sudo usermod -aG eax-operators <their user>" in guide
     ops = (REPO / "docs" / "operations.md").read_text(encoding="utf-8")
     assert "### Who may reach the backups (D1371, D1372, D1373)" in ops and "./eax.sh setup-groups" in ops
     assert "./eax.sh setup-groups" in guide and "sudo groupadd eax-operators" not in guide

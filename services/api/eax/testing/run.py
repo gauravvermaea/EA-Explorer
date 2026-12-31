@@ -1440,6 +1440,11 @@ def cmd_run(args) -> int:
         print(f"ERROR: {exc}", flush=True)
         with open(r.dir / "run.log", "a", encoding="utf-8") as f:
             f.write(traceback.format_exc())
+        got = locals().get("tokens") or {}
+        if got.get("super-admin"):        # the coverage of what did run still kept and published (D1375)
+            with contextlib.suppress(Exception):  # noqa: BLE001 - the API is gone too: no coverage
+                coverage_result(r, got["super-admin"],
+                                scope=f"{level} {','.join(suites)} {area or ''} {role or ''}".strip())
     finally:
         dog_stop.set()                               # closing the run is not watched: it ends on its own
     if keep_open and not (error or stopped):

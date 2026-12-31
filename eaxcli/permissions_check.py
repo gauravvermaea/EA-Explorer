@@ -250,8 +250,18 @@ def main(rest: list[str], root: Path | None = None, setting: Callable | None = N
     return 1 if check(root, setting, say, platform=platform, parts=parts) else 0
 
 
+def bash_path() -> str:
+    """The bash to run eax.sh with."""
+    import shutil
+    return shutil.which("bash") or "/bin/bash"
+
+
+def run_shell(cmd: list[str]) -> int:
+    return subprocess.run(cmd, check=False).returncode
+
+
 def setup_groups(rest: list[str], root: Path | None = None, setting: Callable | None = None, say: Callable = print,
-                 platform: str = sys.platform, fix=fix_all, environ=os.environ) -> int:
+                 platform: str = sys.platform, fix=fix_all, environ=os.environ, run_shell=run_shell) -> int:
     """eax setup-groups (D1373; owner, 31 Dec 2026, 09:03: "have eax setup-groups as a command that we need to run and
     create groups before we do this. If this has not been done it will stop this way clean restart can run in
     background"). eax.sh makes the group and puts this user in it (sudo, at the terminal), then runs this with the
@@ -263,6 +273,13 @@ def setup_groups(rest: list[str], root: Path | None = None, setting: Callable | 
     if not wanted(platform):
         say("Nothing to set up here: Docker Desktop maps the owners on Windows and macOS (D1373).")
         return 0
+    if environ.get("EAX_HOST_USER"):
+        say("Nothing to set up here: inside eax's container the computer's groups are not seen; its folders stay "
+            "your own group's (D1375).")
+        return 0
+    if not environ.get("EAX_SETUP_GROUPS_SHELL"):     # eaxpy or eax setup server: the group is made by eax.sh (D1375)
+        from .core import ROOT as _root
+        return run_shell([bash_path(), str(Path(root or _root) / "eax.sh"), "setup-groups"])
     if root is None or setting is None:
         from .core import ROOT
         from .core import setting as _setting

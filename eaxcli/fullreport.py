@@ -921,6 +921,18 @@ def failures_md(s: dict, tests: Path) -> str:
         lines += [f"- {x}" for x in st.get("failed_lines") or []] or ["- (see the report)"]
         n += len(st.get("failed_lines") or []) or int((st.get("tally") or {}).get("failed") or 0)
         lines.append("")
+    broke = next((x for x in s.get("steps") or [] if x.get("kind") == "selftest" and not x.get("passed")), None)
+    if broke and not (st.get("failed_lines") or (st.get("tally") or {}).get("failed")):
+        # no failed check, but the run did not end well: it broke, and the suites after it never ran (D1375)
+        f = st.get("folder") or ""
+        said = broke.get("why") or st.get("state") or "failed"
+        if st.get("reason"):
+            said += f", {st['reason']}"
+        lines += ["## Self-test", "",
+                  f"Its log: {where(f)}/run.log (its end says where it broke); its output: {where(f)}/runner-output.log", "",
+                  (f"- the self-test did not end well ({said}): the suites after where it stopped, and the code coverage, "
+                   "may not have run"), ""]
+        n += 1
     b = s.get("backup") or {}
     if b and (b.get("failed") or not b.get("passed")):
         lines += ["## Backup and restore test", "", f"Report: {where(b['folder'])}/report.md; the restores' logs: .\\eax restores; "

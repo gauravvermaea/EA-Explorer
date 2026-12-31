@@ -435,4 +435,7 @@ def test_the_tutorials_suite_runs_them_on_a_model_of_its_own_that_the_run_remove
     # the browser stays open for the lessons and is closed after them, whatever happens (D1340)
     body = src[src.index("def run("):src.index("def _lessons(")]
     assert "_lessons(base, token, sid, root, cat, files, rec, register, doer)" in body
-    assert body.index("_lessons(base, token") < body.index("doer.close()") and "finally:" in body
+    # the browser closed after everything, however the suite ends: run's finally, around _run (D1375)
+    outer = src[src.index("def run("):src.index("def _run(")]
+    assert "return _run(" in outer and "finally:" in outer and "doer.close()" in outer
+    assert "doer.close()" not in src[src.index("def _run("):src.index("def _lessons(")]

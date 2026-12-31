@@ -49,6 +49,7 @@ GUIDES: list[dict] = [
      "steps": [("Docker runs", "Docker Engine and the compose plugin on the server.", "check", "docker"),
                ("The config file", "Server mode: strong passwords made; certificates chosen by default; the name people open (<HOSTNAME>), with DNS records for it, reports.<HOSTNAME> and docs.<HOSTNAME>.", "init server --certificate --hostname <HOSTNAME>", "config"),
                ("The organisation's certificate", "Covering <HOSTNAME>, reports.<HOSTNAME> and docs.<HOSTNAME>, from files on this machine: checked, then used at once (or upload it on System Admin > Secrets after the start; guide: certificates).", "certs front install --cert <CERT_FILE> --key <KEY_FILE>", ""),
+               ("The operators' group", "Linux, once, at the server's terminal (D1373): sudo asks for your password. It makes the group eax-operators (the people who may read, copy and replace the backups, imports and exports by hand; nobody else may), puts you in it and sets EA Explorer's folders right; no new log-in is needed. From then on up, restart and the clean restarts never ask for a password, so they run in the background (nohup too); until it has been run they stop and say so. To add someone: sudo usermod -aG eax-operators <their user>, then they log in again. Browser users use System Admin > Backups. Nothing to do on Windows or macOS.", "setup-groups", ""),
                ("Start", "The core, then the rest.", "up --wait-all", "running"),
                ("Backups", "The nightly backup and where it goes (guide: backups).", "backups", ""),
                ("Check it", "The full test, once.", "test full", "")]},
@@ -432,7 +433,7 @@ def main(argv: list[str]) -> int:
             say(f"  {g['id']:<14} {g['title']}: {g['for']}")
         return 0
     gid, rest = argv[0], argv[1:]
-    opt = lambda k, d="": rest[rest.index(k) + 1] if k in rest and rest.index(k) + 1 < len(rest) else d  # noqa: E731
+    opt = lambda k, d="": rest[rest.index(k) + 1] if k in rest and rest.index(k) + 1 < len(rest) else d
     if gid == "external-db" and "--dba" in rest:
         say(f"Your DBA runs, on a machine that reaches the server:\n  {dba_command()}")
         return 0

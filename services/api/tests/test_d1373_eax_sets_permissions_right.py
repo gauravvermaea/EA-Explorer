@@ -108,14 +108,14 @@ def test_setup_groups_fixes_with_the_groups_id_asking_for_the_password():
         return []
     said = []
     rc = P.setup_groups([], root=ROOT, setting=lambda k, d: d, say=said.append, platform="linux", fix=fix,
-                        environ={"EAX_HOST_GID": "2001"})
+                        environ={"EAX_HOST_GID": "2001", "EAX_SETUP_GROUPS_SHELL": "1"})
     assert rc == 0 and seen["interactive"] is True and seen["ids"][1] == 2001 and seen["parts"] == P.PARTS
     assert any("now run without asking anything" in s for s in said)
 
 
 def test_setup_groups_says_what_is_left_and_fails():
     rc = P.setup_groups([], root=ROOT, setting=lambda k, d: d, say=lambda s: None, platform="linux",
-                        fix=lambda *a, **k: ["x"], environ={})
+                        fix=lambda *a, **k: ["x"], environ={"EAX_SETUP_GROUPS_SHELL": "1"})
     assert rc == 1
 
 
@@ -153,3 +153,26 @@ def test_the_servers_open_backups_end_the_apis_and_the_groups():
     left = P.fix_all(ROOT, lambda k, d: d, lambda s: None, ("api",), interactive=True, ids=(ME, 1001), run_root=root,
                      stat=lambda p: fs()["stat"](p), walk=lambda p: fs()["walk"](p))
     assert left == [] and state["/i/work/backups"] == (10001, 1001, 0o2770)
+
+
+def test_eaxpy_and_the_setup_guide_hand_setup_groups_to_eax_sh_which_makes_the_group():     # D1375
+    ran = []
+    rc = P.setup_groups([], root=ROOT, setting=lambda k, d: d, say=lambda s: None, platform="linux",
+                        fix=lambda *a, **k: ran.append("fixed") or [], environ={},
+                        run_shell=lambda cmd: ran.append(cmd) or 0)
+    assert rc == 0 and ran[0][1:] == [str(ROOT / "eax.sh"), "setup-groups"] and "fixed" not in ran
+    sh = (REPO / "eax.sh").read_text(encoding="utf-8")
+    assert sh.count("EAX_SETUP_GROUPS_SHELL=1 EAX_HOST_GID=") == 2
+
+
+def test_inside_eaxs_container_there_is_nothing_to_set_up():                                 # D1375
+    said = []
+    assert P.setup_groups([], say=said.append, platform="linux", environ={"EAX_HOST_USER": "gaurav"}) == 0
+    assert "inside eax's container" in said[0]
+
+
+def test_the_server_guide_has_the_step_before_the_start():
+    from eaxcli import setup as S
+    titles = [t for t, *_ in S.BY_ID["server"]["steps"]]
+    assert titles.index("The operators' group") < titles.index("Start")
+    assert dict((t, c) for t, _s, c, _k in S.BY_ID["server"]["steps"])["The operators' group"] == "setup-groups"

@@ -78,8 +78,11 @@ operators_starting() {   # the commands that set EA Explorer up or start it
   case "$CMD" in init|up|clean-restart|clean-restart-full-test|clean-full-test|clean-up|restart) return 0 ;; esac
   return 1
 }
-operators_here() {       # whether this computer has operators' groups at all: Linux, not root, not turned off
-  [ "$EAX_OPERATORS_GROUP" != off ] && [ "$(uname -s)" = Linux ] && command -v getent >/dev/null 2>&1 && [ "$(id -u)" -ne 0 ]
+operators_here() {       # whether this computer has operators' groups at all: Linux, not root, not turned off, and
+  # not inside eax's own container (the deploy repository's ./eax, EAX_HOST_USER): the host's groups are not seen there
+  # and the folders stay the host user's own group's, as before (D1375; the release test, 31 Dec 2026)
+  [ "$EAX_OPERATORS_GROUP" != off ] && [ -z "${EAX_HOST_USER:-}" ] && [ "$(uname -s)" = Linux ] \
+    && command -v getent >/dev/null 2>&1 && [ "$(id -u)" -ne 0 ]
 }
 operators_member() {     # this user is in the group (in /etc/group, whether or not this session has it yet)
   getent group "$EAX_OPERATORS_GROUP" | cut -d: -f4 | tr ',' '\n' | grep -qx "$(id -un)" \
@@ -127,9 +130,9 @@ setup_groups() {         # ./eax.sh setup-groups (D1373): once, at a terminal
   gid=$(getent group "$g" | cut -d: -f3)
   # the folders set right as root, with the group active (sg: a new member has it without logging in again)
   if id -G | tr ' ' '\n' | grep -qx "$gid" || ! command -v sg >/dev/null 2>&1; then
-    EAX_HOST_GID="$gid" "$BASH" ./eaxpy.sh setup-groups
+    EAX_SETUP_GROUPS_SHELL=1 EAX_HOST_GID="$gid" "$BASH" ./eaxpy.sh setup-groups
   else
-    EAX_HOST_GID="$gid" sg "$g" -c "$(printf '%q ' "$BASH" ./eaxpy.sh setup-groups)"
+    EAX_SETUP_GROUPS_SHELL=1 EAX_HOST_GID="$gid" sg "$g" -c "$(printf '%q ' "$BASH" ./eaxpy.sh setup-groups)"
   fi
 }
 if [ "$CMD" = setup-groups ]; then setup_groups; exit $?; fi

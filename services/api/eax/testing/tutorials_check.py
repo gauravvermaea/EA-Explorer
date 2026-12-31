@@ -302,6 +302,18 @@ def run(base: str, token: str, ids: dict[str, str], record: Record, register: Re
     """Every tutorial's files downloaded, its loads run as its lesson says, its answers read. doer: how the loads are
     done (the suite always passes tutorials_film.ScreenDoer, filmed or not, D1138; ApiDoer only when none is given)."""
     doer = doer or ApiDoer(base, token)
+    try:
+        return _run(base, token, ids, record, register, log, get, doer, version)
+    finally:
+        # the browser and Playwright closed however the suite ends: one left started (an early return, the catalogue
+        # not reached) made the journeys' Playwright refuse to start ("inside the asyncio loop") and ended the whole
+        # self-test there, its coverage and the suites after it never run (D1375; the server, 31 Dec 2026, 09:34)
+        doer.close()
+
+
+def _run(base: str, token: str, ids: dict[str, str], record: Record, register: Register, log, get, doer,
+         version: str) -> dict[str, int]:
+    """run's body: the doer is closed by run."""
     counts = {"passed": 0, "failed": 0, "skipped": 0}
 
     def rec(name: str, outcome: str, detail: str = "", t0: float | None = None, video: str = "") -> None:
@@ -362,10 +374,7 @@ def run(base: str, token: str, ids: dict[str, str], record: Record, register: Re
             log(f"tutorials: {chain}: no video ({exc})")
         if doer.filmed:
             rec(f"{chain}: filmed", "passed" if video else "failed", video or "no video was kept", t1, video)
-    try:
-        _lessons(base, token, sid, root, cat, files, rec, register, doer)   # M-07 and M-08 on the screens too (D1340)
-    finally:
-        doer.close()
+    _lessons(base, token, sid, root, cat, files, rec, register, doer)   # M-07 and M-08 on the screens too (D1340)
     log(f"tutorials: {counts['passed']} passed, {counts['failed']} failed, {counts['skipped']} skipped (files from {ref})"
         + (", filmed" if doer.filmed else ""))
     return counts
