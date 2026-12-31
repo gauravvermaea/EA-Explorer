@@ -33,16 +33,16 @@
    ]
   },
   "03-install": {
-   "version": 13,
+   "version": 14,
    "date": "31 Dec 2026",
    "for": "19.6.0",
-   "fingerprint": "29ed98b04bfd926724c62a4011aa16b0ee4fb9ce581c531e18b67e5a02e42151",
+   "fingerprint": "8fb8810cd49598dacc04180117492bf84412b437b94877da8eb99765205db08c",
    "chapters": {
     "Choosing where it runs": "43b334e15e4ac987e1971c5b697973858d52185b38ad11baea8b7e1a4a9f0310",
     "Preparing the machine": "afd6039c3192f3c63cea2dc81b39e3b36faa48e61445c54c2907b0a1be3f45a1",
     "Deploying from the deploy project": "2d812786cf201b9616dedb55b8c531db2e8863d97c3bdb66c9a14c6029fb6d8d",
     "In the cloud: AWS and Azure": "4037d0b5bb137ab4bc3f3c3ca81d9c9a6eef0ea08d4901672670084a33063e14",
-    "Installing": "e0a5d9863c8c7dfb02f7b481b3f794f2280574ac47f0c004f662dfeee1bc55ab",
+    "Installing": "25b05b59c8644724e9a46dedf20f1b7cbdf8fc8e309fa3a170932367d9b32853",
     "Your own database server": "36bfa0c91b3c871d72885da3b6e8b585bd29af121dbc30a48569ecdca768359f",
     "Certificates": "be69b6e24df7d4ef750c8884b44c0f87b3a1e1e996a656deb34bcc5c16006dbd",
     "Host names, DNS and DR": "24dd2b03410dea5dda9a7d90dfc1dbce5602a3310314d43a975a743ea399590c",
@@ -932,10 +932,10 @@
    "changed": []
   },
   "Tutorials-system-admin": {
-   "version": 4,
-   "date": "23 Dec 2026",
+   "version": 5,
+   "date": "31 Dec 2026",
    "for": "19.6.0",
-   "fingerprint": "7341ce75896e56024e18b313efc09befc1952826d46ee19ef993eeed43136500",
+   "fingerprint": "87c9ac6d5351d41de4a33d70a9f15d395c8c21b8e98cb7cc058fe93cb23d23d5",
    "chapters": {
     "Finding your way": "f3ed605a161f409756c67899a322036a58949e4361113f7e77f1b5e538978faa",
     "S-01 Install the full EA Explorer": "d08a3a3116b0334774d01ea6d836155961460eb63a4f9c8c4e7f90ea4d91259d",
@@ -945,11 +945,13 @@
     "S-05 Upgrade and roll back": "dbf7811f31448c7fa34380e644d716ff4cd5e98e8575aaff47d8c5cbc5e07c5c",
     "S-06 Diagnose and self-test": "d638a98d34d920dbb9caa61be24e3506b94d9bce0e52dce3a0e5a5d2417c0ddc",
     "S-07 Lite: backups to OneDrive or GitHub": "379cdf1d133f10e911f4ed279a03d41948d1c637f41ff6c865fedfe8760d4cc4",
-    "S-08 Keep the standards and reference material in the library": "3de3300f72c4b31ee6dffb042361963ed756055baa9be41f8cc4a48e4f9617b8"
+    "S-08 Keep the standards and reference material in the library": "3de3300f72c4b31ee6dffb042361963ed756055baa9be41f8cc4a48e4f9617b8",
+    "S-09 Day-to-day operations from the command line": "621c18b42baa74a949de00367f4bf31a9b12b7ba4f84ba3ad8bee84bda08b525",
+    "S-10 Day-to-day operations with Jenkins": "a38efeab19c94e201ba72725a763d4b816677d6ea42a4c2a632c7de705f095e4"
    },
    "changed": [
-    "S-07 Lite: backups to OneDrive or GitHub",
-    "S-08 Keep the standards and reference material in the library"
+    "S-09 Day-to-day operations from the command line",
+    "S-10 Day-to-day operations with Jenkins"
    ]
   },
   "Tutorials-technology": {

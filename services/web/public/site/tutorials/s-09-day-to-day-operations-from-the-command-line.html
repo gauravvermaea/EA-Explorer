@@ -1,0 +1,90 @@
+<!doctype html>
+<html lang="en-GB">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>S-09  Day-to-day operations from the command line · EA Explorer</title>
+<meta name="description" content="The eax commands a system administrator uses every day: is it well, what went wrong, back it up, get someone back in, tidy up, stop and start.">
+<link rel="canonical" href="https://gauravvermaea.github.io/EA-Explorer/tutorials/s-09-day-to-day-operations-from-the-command-line.html">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="EA Explorer">
+<meta property="og:title" content="S-09  Day-to-day operations from the command line · EA Explorer">
+<meta property="og:description" content="The eax commands a system administrator uses every day: is it well, what went wrong, back it up, get someone back in, tidy up, stop and start.">
+<meta property="og:url" content="https://gauravvermaea.github.io/EA-Explorer/tutorials/s-09-day-to-day-operations-from-the-command-line.html">
+<meta property="og:image" content="https://raw.githubusercontent.com/gauravvermaea/EA-Explorer/main/docs/images/github-banner.png">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="S-09  Day-to-day operations from the command line · EA Explorer">
+<meta name="twitter:description" content="The eax commands a system administrator uses every day: is it well, what went wrong, back it up, get someone back in, tidy up, stop and start.">
+<meta name="twitter:image" content="https://raw.githubusercontent.com/gauravvermaea/EA-Explorer/main/docs/images/github-banner.png">
+<script type="application/ld+json">{"@context": "https://schema.org", "@type": "BreadcrumbList", "itemListElement": [{"@type": "ListItem", "position": 1, "name": "EA Explorer", "item": "https://gauravvermaea.github.io/EA-Explorer/"}, {"@type": "ListItem", "position": 2, "name": "Tutorials", "item": "https://gauravvermaea.github.io/EA-Explorer/tutorials/index.html"}, {"@type": "ListItem", "position": 3, "name": "S-09  Day-to-day operations from the command line", "item": "https://gauravvermaea.github.io/EA-Explorer/tutorials/s-09-day-to-day-operations-from-the-command-line.html"}]}</script>
+<link rel="stylesheet" href="../assets/site.css">
+<link rel="stylesheet" href="../assets/themes.css">
+<script src="../assets/theme.js"></script>
+<script src="../assets/analytics.js" defer></script>
+<link rel="icon" href="../assets/favicon.svg" type="image/svg+xml">
+<link rel="icon" href="../assets/favicon-32.png" type="image/png" sizes="32x32">
+<link rel="alternate icon" href="../assets/favicon.ico" sizes="any">
+<link rel="apple-touch-icon" href="../assets/apple-touch-icon.png">
+</head>
+<body data-root="../">
+<a class="skip" href="#main">Skip to the page</a>
+<header class="top">
+  <a class="brand" href="../index.html"><img src="../assets/favicon.svg" alt="">EA Explorer</a>
+  <nav class="sections" aria-label="The site"><a href="../index.html">Home</a><a href="../features.html">Features</a><a href="../roles/index.html">Your role</a><a href="../concepts/index.html">Concepts</a><a href="../how-do-i/index.html">How do I</a><a href="../faq.html">Questions</a><a href="../guides/index.html">Walkthroughs</a><a href="../tutorials/index.html" class="here">Tutorials</a><a href="../printed-guides/index.html">Printed guides</a><a href="../reports/index.html">Reports</a><a href="../integrate/index.html">Integrate</a><a href="../platform/index.html">Platform</a><a href="../install/index.html">Install and run</a><a href="../releases/index.html">Releases</a><a href="../videos.html">Videos</a><a href="../further-reading.html">Further reading</a></nav>
+  <div class="top-right"><form class="search" role="search" action="../search.html">
+    <input type="search" name="q" placeholder="Search the site" aria-label="Search the site">
+  </form><label class="theme-pick"><span>Theme</span><select aria-label="The website's theme"><option value="">Your computer's</option><option value="standard">Standard (light)</option><option value="dark">Dark</option><option value="high-contrast">High contrast</option><option value="corporate">Corporate (muted)</option><option value="blue">Blue</option><option value="red">Red</option><option value="green">Green</option><option value="teal">Teal</option><option value="purple">Purple</option><option value="orange">Orange</option><option value="rose">Rose</option><option value="indigo">Indigo</option><option value="gold">Gold</option><option value="graphite">Graphite</option><option value="navy">Navy</option><option value="sand">Sand</option></select></label><div class="top-buttons"><a class="launch-lab" href="../lab.html">Launch the Lab</a><a class="launch-deploy" href="https://gauravvermaea.github.io/EA-Explorer-Deploy/" target="_blank" rel="noopener">Deploy in your own environment</a><a class="launch-managed" href="https://www.linkedin.com/in/gaurav-verma-2b8b141b/" target="_blank" rel="noopener">Managed service and hosting</a></div></div>
+</header>
+<main id="main" class="page">
+  <article>
+    <h1>S-09  Day-to-day operations from the command line</h1>
+    <p class="page-tools"><button type="button" class="print">Print or save as PDF</button></p>
+    <p class="summary">The eax commands a system administrator uses every day: is it well, what went wrong, back it up, get someone back in, tidy up, stop and start.</p>
+    
+    
+    <nav class="toc" aria-label="On this page"><strong>On this page</strong><ul><li><a href="#finding-your-way">Finding your way</a></li><li><a href="#what-you-will-do">What you will do</a></li><li><a href="#before-you-start">Before you start</a></li><li><a href="#steps">Steps</a></li><li><a href="#check-your-work">Check your work</a></li><li><a href="#if-something-goes-wrong">If something goes wrong</a></li><li><a href="#what-next">What next</a></li></ul></nav>
+    
+    <h2 id="finding-your-way">Finding your way</h2>
+<p>Every tutorial starts here. Read it once; come back when you are stuck.</p>
+<ul><li><strong>Find anything.</strong> Press <strong>/</strong> or <strong>Ctrl+K</strong> on any screen and type part of a name: a screen, a menu item, a model, a project or an entity. It lists what matches as you type, with where each one is; near spellings work. Choose one to go there.</li><li><strong>Get to a screen.</strong> The steps name the way in, from the top of EA Explorer: <strong>Model Admin › Wizards</strong> means open Model Admin, then Wizards. If you cannot see it, search for its last word with <strong>/</strong>. Most work happens inside a model or a project: check the one you opened is the one the tutorial names.</li><li><strong>A tab or a button is missing.</strong> What you see depends on your roles. In EA Explorer Lite you hold every role. On a shared installation, ask your System Admin for the role the tutorial's "Before you start" names.</li><li><strong>Search across every model.</strong> Search everything (search for it with <strong>/</strong>) finds entities in every model you can read, by name, ID, description, tag or value, with filters for model and type.</li><li><strong>Open what you found.</strong> Right-click an entity (a row, a card, a link) to open it, change it, see its relationships or its history.</li><li><strong>Read about a screen.</strong> <strong>Documentation</strong>, beside your name at the top, opens EA Explorer's help: How do I pages for every task, guides and concepts. The same pages are on the website.</li><li><strong>Nothing is lost by trying.</strong> Changes are yours until you commit them, a load from Excel can be undone as a whole, and the tutorials use the Protea sample data, not your own.</li></ul>
+<h2 id="what-you-will-do">What you will do</h2>
+<p>Look after a running EA Explorer from the command line for a day: check it is well, read what went wrong, take and check a backup, get an administrator back in, tidy up, and stop and start it without losing anything.</p>
+<h2 id="before-you-start">Before you start</h2>
+<ul><li>The full EA Explorer (S-01) running, and a command window on its machine, in its folder.</li><li>Where you type a command, and how it starts:<ul><li>Windows, in PowerShell in the EA Explorer folder: <code>.\eax &lt;command&gt;</code>.</li><li>Linux, in a copy of the code: <code>./eax.sh &lt;command&gt;</code>.</li><li>Linux, installed from the deploy repository: <code>./eax &lt;command&gt;</code>, or <code>./eax shell</code> and then <code>eax &lt;command&gt;</code> (the prompt says <code>eax:</code>; <code>exit</code> leaves).</li></ul></li><li>Below, every command is written as <code>eax &lt;command&gt;</code>: put your own start in front of it.</li><li>No starting file.</li></ul>
+<h2 id="steps">Steps</h2>
+<h3 id="is-it-well">Is it well?</h3>
+<ol><li><code>eax help</code> lists every command by group; <code>eax help backup</code> shows one command in full, with examples. Nothing changes.</li><li><code>eax status</code>. The first line is the release and its build, as at the top left of the screens. Then every container, the disks (Docker's disk, the work and backups folders, this computer's drive), then every problem with its error code and what to do.</li><li><code>eax status problems</code> shows only the problems. When a problem has a code, <code>eax errors &lt;the code&gt;</code> says what it means, its usual cause and what to do. <code>eax errors BAK</code> lists every backup code.</li><li><code>eax url</code> prints the addresses to open. Open EA Explorer and look at the dot in the top bar. <strong>System Admin &gt; Running &gt; Health</strong> shows the same parts as <code>eax status</code>.</li></ol>
+<h3 id="something-went-wrong">Something went wrong</h3>
+<ol><li><code>eax logs api</code> follows the API's log as it is written. Press Ctrl+C to stop following: nothing is stopped. `eax logs` follows every container.</li><li>When something is stuck: <code>eax restart</code>. It stops EA Explorer and starts it again and keeps all the data. Each step writes its own log in work/logs.</li><li>When you need help: <code>eax diag</code>. It saves one report (versions, memory and disk, every container's state, the last 300 log lines of each, passwords masked) into this run's log: send that file.</li></ol>
+<h3 id="backups-day-to-day">Backups, day to day</h3>
+<ol><li>Before you change anything: <code>eax backup before-change</code>. The word after backup is its tag. The maintenance page is on while it runs.</li><li><code>eax backups before-change</code> lists it. <code>eax check-backup before-change</code> opens it, checks every file's fingerprint and ends with 0 when all is right. It only reads.</li><li><code>eax app-backup month-end</code> backs up every model and project, with their documents. Its last lines say the run's name.</li><li><code>eax schedule list</code> shows what runs by itself. To add a nightly backup: `eax schedule add "Nightly backup" --at 01:30 -- backup nightly`. The same schedules are on <strong>System Admin &gt; Tools &gt; Command centre</strong>.</li></ol>
+<h3 id="get-an-administrator-back-in">Get an administrator back in</h3>
+<ol><li><code>eax access admins</code> lists the administrators and whether each is enabled.</li><li>An administrator locked out after wrong passwords: <code>eax access unlock &lt;their user name&gt;</code>.</li><li>A forgotten password: <code>eax access reset-password &lt;their user name&gt;</code>. A temporary password is shown once, on the screen; they change it at the next sign-in.</li><li><code>eax logins --admins</code> shows the admin accounts and their passwords, on the screen only. On a server it asks you to type YES first. Keep them in your password manager.</li></ol>
+<h3 id="tidy-up">Tidy up</h3>
+<ol><li><code>eax db check</code> says what needs doing in every database, in plain words. The nightly tidy does it by itself.</li><li><code>eax jobs</code> lists the background jobs: what runs, what waits, what is stuck.</li><li><code>eax logs clean --older-than 30</code> deletes the kept logs older than 30 days, after asking.</li><li><code>eax update --status</code> shows the installed release, any update running and the history. <code>eax images</code> says whether newer images are published. Neither changes anything.</li></ol>
+<h3 id="stop-and-start">Stop and start</h3>
+<ol><li>Before you shut the machine down: <code>eax stop</code>. Every database, document, setting and backup is kept.</li><li><code>eax up</code> starts it again and carries on where it left off. <code>eax up --wait-all</code> waits until every part is up.</li><li>After any change, <code>eax test smoke</code>: every role signs in and every area answers, in a few minutes. It makes its own test data and removes it.</li></ol>
+<h2 id="check-your-work">Check your work</h2>
+<ul><li><code>eax status problems</code> lists no problem, or each one with a code you have looked up with <code>eax errors</code>.</li><li><code>eax check-backup before-change</code> ended with 0.</li><li><code>eax schedule list</code> shows the nightly backup.</li><li>After <code>eax stop</code> and <code>eax up</code>, everything you made before is still there, and <code>eax test smoke</code> passed.</li></ul>
+<h2 id="if-something-goes-wrong">If something goes wrong</h2>
+<ul><li><strong>The command is not recognised.</strong> You are not in the EA Explorer folder, or you used another system's start: see Before you start.</li><li><strong>It says Docker is not running.</strong> Start Docker (Docker Desktop on Windows), wait a minute, then the command again.</li><li><strong>It asks you to type YES, RESTORE or the installation's name.</strong> Type it exactly as asked. Nothing happens until you do.</li><li><strong>Never use cleanup, clean-run or clean-restart</strong> to put a problem right on a real installation: they delete the data. <code>eax help cleanup</code> says so in its first line.</li></ul>
+<h2 id="what-next">What next</h2>
+<p>S-10 does the same from Jenkins, with a click. To read more: <a href="../how-do-i/see-the-health-of-every-part.html">See the health of every part</a>, <a href="../how-do-i/read-the-logs.html">Read the logs</a>, <a href="../how-do-i/back-up-now.html">Take a backup now</a>, <a href="../how-do-i/run-the-self-test.html">Run the self-test</a>.</p>
+    <p class="lab-fit no"><strong>Needs the full EA Explorer:</strong> the Lab has no command window on the machine: eax runs on your own installation. Install it from <a href="https://gauravvermaea.github.io/EA-Explorer-Deploy/">the deploy page</a>.</p><aside class="tutorial-files"><strong>Files for this tutorial</strong><p>None: it starts from what you already have.</p></aside><nav class="tutorial-nav"><a href="s-08-keep-the-standards-and-reference-material.html">Before: S-08 Keep the standards and reference material in the library</a><a href="system-admin.html">All of System administrator</a><a href="s-10-day-to-day-operations-with-jenkins.html">Next: S-10 Day-to-day operations with Jenkins</a></nav>
+    
+  </article>
+</main>
+<footer class="foot">
+  <span>EA Explorer: free and open source (AGPL-3.0).</span>
+  <span class="site-build" data-version="19.6.0">Version 19.6.0</span>
+  <a href="https://www.youtube.com/@ea-explorer-os" target="_blank" rel="noopener">Videos on YouTube ↗</a>
+  <a href="https://gauravvermaea.github.io/EA-Explorer-Videos/" target="_blank" rel="noopener">Videos without YouTube ↗</a>
+  <a href="https://gauravvermaea.github.io/EA-Explorer-Deploy/" target="_blank" rel="noopener">Install it: the deploy page ↗</a>
+  <a href="https://github.com/gauravvermaea/EA-Explorer/blob/main/COMMON-COMMANDS.pdf" target="_blank" rel="noopener">Common commands (PDF) ↗</a>
+  <a href="https://github.com/gauravvermaea/EA-Explorer" target="_blank" rel="noopener">The code on GitHub ↗</a>
+  <span class="printed-from">Printed from the EA Explorer website: tutorials/s-09-day-to-day-operations-from-the-command-line.html</span>
+</footer>
+<script src="../assets/search-index.js"></script>
+<script src="../assets/site.js"></script>
+</body>
+</html>

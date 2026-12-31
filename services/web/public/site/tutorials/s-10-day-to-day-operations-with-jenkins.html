@@ -1,0 +1,90 @@
+<!doctype html>
+<html lang="en-GB">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>S-10  Day-to-day operations with Jenkins · EA Explorer</title>
+<meta name="description" content="Run the everyday eax work from a browser: Jenkins&#x27; pipelines for the status, a backup, a restart, getting an administrator back in and the smoke test.">
+<link rel="canonical" href="https://gauravvermaea.github.io/EA-Explorer/tutorials/s-10-day-to-day-operations-with-jenkins.html">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="EA Explorer">
+<meta property="og:title" content="S-10  Day-to-day operations with Jenkins · EA Explorer">
+<meta property="og:description" content="Run the everyday eax work from a browser: Jenkins&#x27; pipelines for the status, a backup, a restart, getting an administrator back in and the smoke test.">
+<meta property="og:url" content="https://gauravvermaea.github.io/EA-Explorer/tutorials/s-10-day-to-day-operations-with-jenkins.html">
+<meta property="og:image" content="https://raw.githubusercontent.com/gauravvermaea/EA-Explorer/main/docs/images/github-banner.png">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="S-10  Day-to-day operations with Jenkins · EA Explorer">
+<meta name="twitter:description" content="Run the everyday eax work from a browser: Jenkins&#x27; pipelines for the status, a backup, a restart, getting an administrator back in and the smoke test.">
+<meta name="twitter:image" content="https://raw.githubusercontent.com/gauravvermaea/EA-Explorer/main/docs/images/github-banner.png">
+<script type="application/ld+json">{"@context": "https://schema.org", "@type": "BreadcrumbList", "itemListElement": [{"@type": "ListItem", "position": 1, "name": "EA Explorer", "item": "https://gauravvermaea.github.io/EA-Explorer/"}, {"@type": "ListItem", "position": 2, "name": "Tutorials", "item": "https://gauravvermaea.github.io/EA-Explorer/tutorials/index.html"}, {"@type": "ListItem", "position": 3, "name": "S-10  Day-to-day operations with Jenkins", "item": "https://gauravvermaea.github.io/EA-Explorer/tutorials/s-10-day-to-day-operations-with-jenkins.html"}]}</script>
+<link rel="stylesheet" href="../assets/site.css">
+<link rel="stylesheet" href="../assets/themes.css">
+<script src="../assets/theme.js"></script>
+<script src="../assets/analytics.js" defer></script>
+<link rel="icon" href="../assets/favicon.svg" type="image/svg+xml">
+<link rel="icon" href="../assets/favicon-32.png" type="image/png" sizes="32x32">
+<link rel="alternate icon" href="../assets/favicon.ico" sizes="any">
+<link rel="apple-touch-icon" href="../assets/apple-touch-icon.png">
+</head>
+<body data-root="../">
+<a class="skip" href="#main">Skip to the page</a>
+<header class="top">
+  <a class="brand" href="../index.html"><img src="../assets/favicon.svg" alt="">EA Explorer</a>
+  <nav class="sections" aria-label="The site"><a href="../index.html">Home</a><a href="../features.html">Features</a><a href="../roles/index.html">Your role</a><a href="../concepts/index.html">Concepts</a><a href="../how-do-i/index.html">How do I</a><a href="../faq.html">Questions</a><a href="../guides/index.html">Walkthroughs</a><a href="../tutorials/index.html" class="here">Tutorials</a><a href="../printed-guides/index.html">Printed guides</a><a href="../reports/index.html">Reports</a><a href="../integrate/index.html">Integrate</a><a href="../platform/index.html">Platform</a><a href="../install/index.html">Install and run</a><a href="../releases/index.html">Releases</a><a href="../videos.html">Videos</a><a href="../further-reading.html">Further reading</a></nav>
+  <div class="top-right"><form class="search" role="search" action="../search.html">
+    <input type="search" name="q" placeholder="Search the site" aria-label="Search the site">
+  </form><label class="theme-pick"><span>Theme</span><select aria-label="The website's theme"><option value="">Your computer's</option><option value="standard">Standard (light)</option><option value="dark">Dark</option><option value="high-contrast">High contrast</option><option value="corporate">Corporate (muted)</option><option value="blue">Blue</option><option value="red">Red</option><option value="green">Green</option><option value="teal">Teal</option><option value="purple">Purple</option><option value="orange">Orange</option><option value="rose">Rose</option><option value="indigo">Indigo</option><option value="gold">Gold</option><option value="graphite">Graphite</option><option value="navy">Navy</option><option value="sand">Sand</option></select></label><div class="top-buttons"><a class="launch-lab" href="../lab.html">Launch the Lab</a><a class="launch-deploy" href="https://gauravvermaea.github.io/EA-Explorer-Deploy/" target="_blank" rel="noopener">Deploy in your own environment</a><a class="launch-managed" href="https://www.linkedin.com/in/gaurav-verma-2b8b141b/" target="_blank" rel="noopener">Managed service and hosting</a></div></div>
+</header>
+<main id="main" class="page">
+  <article>
+    <h1>S-10  Day-to-day operations with Jenkins</h1>
+    <p class="page-tools"><button type="button" class="print">Print or save as PDF</button></p>
+    <p class="summary">Run the everyday eax work from a browser: Jenkins&#x27; pipelines for the status, a backup, a restart, getting an administrator back in and the smoke test.</p>
+    
+    
+    <nav class="toc" aria-label="On this page"><strong>On this page</strong><ul><li><a href="#finding-your-way">Finding your way</a></li><li><a href="#what-you-will-do">What you will do</a></li><li><a href="#before-you-start">Before you start</a></li><li><a href="#steps">Steps</a></li><li><a href="#check-your-work">Check your work</a></li><li><a href="#if-something-goes-wrong">If something goes wrong</a></li><li><a href="#what-next">What next</a></li></ul></nav>
+    
+    <h2 id="finding-your-way">Finding your way</h2>
+<p>Every tutorial starts here. Read it once; come back when you are stuck.</p>
+<ul><li><strong>Find anything.</strong> Press <strong>/</strong> or <strong>Ctrl+K</strong> on any screen and type part of a name: a screen, a menu item, a model, a project or an entity. It lists what matches as you type, with where each one is; near spellings work. Choose one to go there.</li><li><strong>Get to a screen.</strong> The steps name the way in, from the top of EA Explorer: <strong>Model Admin › Wizards</strong> means open Model Admin, then Wizards. If you cannot see it, search for its last word with <strong>/</strong>. Most work happens inside a model or a project: check the one you opened is the one the tutorial names.</li><li><strong>A tab or a button is missing.</strong> What you see depends on your roles. In EA Explorer Lite you hold every role. On a shared installation, ask your System Admin for the role the tutorial's "Before you start" names.</li><li><strong>Search across every model.</strong> Search everything (search for it with <strong>/</strong>) finds entities in every model you can read, by name, ID, description, tag or value, with filters for model and type.</li><li><strong>Open what you found.</strong> Right-click an entity (a row, a card, a link) to open it, change it, see its relationships or its history.</li><li><strong>Read about a screen.</strong> <strong>Documentation</strong>, beside your name at the top, opens EA Explorer's help: How do I pages for every task, guides and concepts. The same pages are on the website.</li><li><strong>Nothing is lost by trying.</strong> Changes are yours until you commit them, a load from Excel can be undone as a whole, and the tutorials use the Protea sample data, not your own.</li></ul>
+<h2 id="what-you-will-do">What you will do</h2>
+<p>Start Jenkins beside EA Explorer, sign in, and do a day's looking after from the browser: the status, a backup, the smoke test, a restart, and getting an administrator back in. Each pipeline runs one eax command, exactly as S-09 types it, and keeps its output.</p>
+<h2 id="before-you-start">Before you start</h2>
+<ul><li>The full EA Explorer (S-01) running, and S-09 done: Jenkins runs the same commands.</li><li>A command window on its machine, in its folder, once, to start Jenkins (S-09 says how a command starts on your system).</li><li>The installation's name: the pipelines that stop or replace things ask you to type it.</li><li>No starting file.</li></ul>
+<h2 id="steps">Steps</h2>
+<h3 id="start-jenkins-and-sign-in">Start Jenkins and sign in</h3>
+<ol><li>On the machine: <code>eax jenkins up</code>. Jenkins starts in its own stack, beside EA Explorer, with a small agent on the machine that runs each command. The first start installs its plugins and takes a few minutes. At the end it prints Jenkins' address and its own account (jenkins-admin) with its password, on the screen only.</li><li>Open the address in a browser (http://127.0.0.1:8088 on the machine itself) and sign in with that account. Keep the password in your password manager.</li><li>Two folders are listed. <strong>EA Explorer: &lt;your installation&gt;, admin tasks</strong> holds the everyday tasks, in folders of their own: Start and stop, Status and error codes, Get back in, Certificates, Backup and DR, Settings and Upkeep. <strong>EA Explorer: &lt;your installation&gt;, every command</strong> holds one pipeline for every eax command.</li></ol>
+<h3 id="run-a-pipeline">Run a pipeline</h3>
+<ol><li>Open the admin tasks, then Status and error codes, then <strong>status</strong>. Press Build with Parameters, leave EAX_PROBE empty, and press Build.</li><li>The run appears under Build History. Open it, then Console Output: the same lines <code>eax status</code> prints in S-09. It ends with a test report: passed when the command ended with 0.</li><li><strong>problems</strong> lists only the problems. <strong>error-code</strong> takes a code (EAX-AUTH-001), an area (BAK) or a word in CODE and says what it means and what to do.</li></ol>
+<h3 id="a-backup-and-its-check">A backup and its check</h3>
+<ol><li>Backup and DR, <strong>backup-now</strong>: TAG <code>before-change</code>, then Build. When it is done, <strong>backups</strong> lists it.</li><li>In every command, <strong>check-backup</strong>: type <code>before-change</code> in arg0 (the field takes what follows <code>eax check-backup</code>), then Build. The run passes when every file of the backup checks out.</li></ol>
+<h3 id="the-smoke-test-and-a-restart">The smoke test and a restart</h3>
+<ol><li>Upkeep, <strong>smoke-test</strong>: Build. In a few minutes every role has signed in and every area has answered; the run passes.</li><li>Start and stop, <strong>restart</strong>. It stops EA Explorer and starts it again, so it asks for the installation's name in CONFIRM. Type it exactly, then Build. A wrong or empty name is refused and nothing happens.</li><li><strong>diagnostics</strong> (in Upkeep) makes the report to send when asking for help, as <code>eax diag</code> does.</li></ol>
+<h3 id="get-an-administrator-back-in">Get an administrator back in</h3>
+<ol><li>Get back in, <strong>admins</strong>: the administrators and whether each is enabled.</li><li><strong>admin-unlock</strong> with USER the administrator's user name: their account enabled again after wrong passwords.</li><li><strong>admin-reset-password</strong> with USER: a temporary password, shown once in that run's Console Output. It asks for the installation's name first. They change the password at the next sign-in.</li></ol>
+<h3 id="keep-jenkins-in-step">Keep Jenkins in step</h3>
+<ol><li>After every EA Explorer update, on the machine: <code>eax jenkins pipelines</code>. New commands get their pipelines.</li><li><code>eax jenkins status</code> says whether Jenkins and the agent run, and the address. <code>eax jenkins down</code> stops both and keeps every run's history.</li></ol>
+<h2 id="check-your-work">Check your work</h2>
+<ul><li>The runs of status, backup-now, check-backup and smoke-test are listed and passed, each with its Console Output.</li><li>The restart ran only after the installation's name was typed in CONFIRM.</li><li>After <code>eax jenkins down</code> and <code>eax jenkins up</code>, the earlier runs are still listed.</li></ul>
+<h2 id="if-something-goes-wrong">If something goes wrong</h2>
+<ul><li><strong>Jenkins does not answer after eax jenkins up.</strong> It says why in its own words; all of its start is in work/jenkins/start.log on the machine.</li><li><strong>A run fails at once and says the agent cannot be reached.</strong> On the machine: <code>eax jenkins status</code>, then `eax jenkins up` again.</li><li><strong>A pipeline is missing.</strong> EA Explorer was updated since Jenkins was started: <code>eax jenkins pipelines</code>.</li><li><strong>The restart says the name is wrong.</strong> CONFIRM must be the installation's name exactly, as the pipeline's description shows it.</li></ul>
+<h2 id="what-next">What next</h2>
+<p>S-04 and S-05: backups, restores, the DR drill and upgrades, each of which has its pipeline too. To read more: <a href="../how-do-i/run-the-self-test.html">Run the self-test</a>, <a href="../how-do-i/back-up-now.html">Take a backup now</a>.</p>
+    <p class="lab-fit no"><strong>Needs the full EA Explorer:</strong> Jenkins is not in the Lab. Install it from <a href="https://gauravvermaea.github.io/EA-Explorer-Deploy/">the deploy page</a>.</p><aside class="tutorial-files"><strong>Files for this tutorial</strong><p>None: it starts from what you already have.</p></aside><nav class="tutorial-nav"><a href="s-09-day-to-day-operations-from-the-command-line.html">Before: S-09 Day-to-day operations from the command line</a><a href="system-admin.html">All of System administrator</a></nav>
+    
+  </article>
+</main>
+<footer class="foot">
+  <span>EA Explorer: free and open source (AGPL-3.0).</span>
+  <span class="site-build" data-version="19.6.0">Version 19.6.0</span>
+  <a href="https://www.youtube.com/@ea-explorer-os" target="_blank" rel="noopener">Videos on YouTube ↗</a>
+  <a href="https://gauravvermaea.github.io/EA-Explorer-Videos/" target="_blank" rel="noopener">Videos without YouTube ↗</a>
+  <a href="https://gauravvermaea.github.io/EA-Explorer-Deploy/" target="_blank" rel="noopener">Install it: the deploy page ↗</a>
+  <a href="https://github.com/gauravvermaea/EA-Explorer/blob/main/COMMON-COMMANDS.pdf" target="_blank" rel="noopener">Common commands (PDF) ↗</a>
+  <a href="https://github.com/gauravvermaea/EA-Explorer" target="_blank" rel="noopener">The code on GitHub ↗</a>
+  <span class="printed-from">Printed from the EA Explorer website: tutorials/s-10-day-to-day-operations-with-jenkins.html</span>
+</footer>
+<script src="../assets/search-index.js"></script>
+<script src="../assets/site.js"></script>
+</body>
+</html>
