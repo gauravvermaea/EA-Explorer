@@ -185,17 +185,20 @@ application/uploaded/...                          files brought from another ins
   after each backup. **Pinned** backups are never removed (the backup taken before a restore or an upgrade is pinned).
 * `.\eax backups` lists the infrastructure backups.
 
-### Who may reach the backups (D1371, D1372)
+### Who may reach the backups (D1371, D1372, D1373)
 
 On Linux, `work/backups` (or EAX_BACKUP_DIR) and the import and export folders are the API's (uid 10001) and one group's,
 mode 2770: the API and the group read, write and go in; nobody else; what the API makes there keeps the group. The
 setup step sets them at every `up`; `./eax.sh permissions` checks them (and says a folder every user may write in).
 
 The group is **eax-operators** (EAX_OPERATORS_GROUP for another name) once your session has it, else your own group;
-EAX_SHARED_GID in work/eaexplorer.env names any other (a share's, an SFTP account's). Every run of ./eax.sh makes the
-group and puts you in it when sudo needs no password (sudo -n: it never asks and never stops), and otherwise says, when
-EA Explorer starts, what to run. The end of `./eax.sh init` and `./eax.sh up` says who is in the group and how to add
-someone: `sudo usermod -aG eax-operators <user>`, then they log in again.
+EAX_SHARED_GID in work/eaexplorer.env names any other (a share's, an SFTP account's); EAX_OPERATORS_GROUP=off, none.
+`./eax.sh setup-groups`, once, at a terminal, makes the group, puts you in it and sets every folder and file right as
+root: it is the only command that asks for a sudo password. The commands that start EA Explorer (init, up, restart,
+the clean restarts) never ask: they stop until setup-groups has been run (unless sudo needs no password, as in a
+Codespace, where they do it themselves), and a member whose session does not have the group yet runs again with it at
+once (sg), so nothing waits for a log-in and a `nohup` run works. The end of `./eax.sh init` and `./eax.sh up` says who
+is in the group and how to add someone: `sudo usermod -aG eax-operators <user>`, then they log in again.
 
 The browser's System Admin > Backups and every eax backup command (backup, backups, restore, the DR drill) work as
 before: the API and the root containers do the work. The group is for the people who handle the files themselves.

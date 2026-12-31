@@ -101,16 +101,17 @@ else (mode 2770; D1371, D1372). The people in that group may read, copy and repl
 account on the computer may not. People signed in to EA Explorer in the browser never reach these folders: they use
 System Admin > Backups, and the API does the work.
 
-Each run of ./eax.sh makes the group and puts you in it, when sudo asks you for no password. Otherwise it says what to
-run, once, when EA Explorer starts:
+Set it up once, at the server's terminal, before the first `./eax.sh init` or `up` (D1373):
 
 ```
-sudo groupadd eax-operators
-sudo usermod -aG eax-operators $USER
+cd ~/EA-Explorer
+./eax.sh setup-groups
 ```
 
-Log in again (or run `newgrp eax-operators` in that window), then `./eax.sh up` shares the folders with the group. Until
-then they stay your own group's, so you never lose them.
+It asks for your sudo password, makes the group, puts you in it and sets EA Explorer's folders right. You do not need
+to log in again. From then on `./eax.sh up`, `restart` and the clean restarts never ask for a password, so they run in
+the background (`nohup` too). Until setup-groups has been run they stop at once and say to run it. Run it again if a
+start ever says a folder is not yours.
 
 To let someone else operate EA Explorer here (an IT administrator, a colleague who takes the backups off the computer):
 

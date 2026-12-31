@@ -5,6 +5,7 @@
 # (work/eaexplorer.env), the logs (work/logs) and laptop data (work/data: backups, imports, exports, tls).
 set -euo pipefail
 cd "$(dirname "$0")"
+EAX_ARGS=("$@")      # as typed: run again with the operators' group, when it is new to this session (D1373)
 # the host user's group: the setup step shares the backups, imports and exports with it and the API only (D1371)
 export EAX_HOST_GID="${EAX_HOST_GID:-$(id -g)}"
 WORK_DIR=work
@@ -63,41 +64,75 @@ for _a in "$@"; do if [ "$_a" = --wait-all ]; then WAIT_ALL=1; else _args+=("$_a
 set -- "${_args[@]}"
 
 # ------------------------------------------------------------------ the operators' group (D1372)
-# Owner, 31 Dec 2026: "add to scripts everytime we run them in .sh to add current user to eax-operators and also in
-# the end of setup call out to add other users to this". The backups, imports and exports are the API's and one group's
-# (2770, D1371); on Linux that group is eax-operators (EAX_OPERATORS_GROUP), so everyone who operates EA Explorer here
-# may read and replace the backups and nobody else may. Each run: the group made and this user put in it, with sudo only
-# when it asks for no password (sudo -n: never a prompt, never a stop; nohup runs too); otherwise said once, on the
-# commands that start EA Explorer, with what to run. The group shares the folders only once this session has it (a new
-# member has it at the next log-in): until then, this user's own group, so the backups are never out of this user's reach.
+# The backups, imports and exports are the API's and one group's (2770, D1371); on Linux that group is eax-operators
+# (EAX_OPERATORS_GROUP), so everyone who operates EA Explorer here may read and replace the backups and nobody else may.
+# D1373 (owner, 31 Dec 2026, 09:03: "have eax setup-groups as a command that we need to run and create groups before we
+# do this. If this has not been done it will stop this way clean restart can run in background"): ./eax.sh setup-groups,
+# once, at a terminal, makes the group, puts this user in it and sets the folders right (sudo, its password asked there).
+# The commands that start EA Explorer only check, never ask anything, and stop when it has not been done (where sudo asks
+# no password, as in a Codespace, they do it themselves). A member whose session does not have the group yet (just
+# added) runs the same command again with it at once (sg: no password, no log-out), so nohup runs work too.
+# EAX_OPERATORS_GROUP=off: no group (the backups stay this user's own group's).
 EAX_OPERATORS_GROUP="${EAX_OPERATORS_GROUP:-eax-operators}"
-OPS_TOLD=""
-operators_say() {   # said only on the commands that start EA Explorer, once
-  case "$CMD" in init|up|clean-restart|clean-restart-full-test|clean-full-test|clean-up|restart) ;; *) return 0 ;; esac
-  [ -n "$OPS_TOLD" ] && return 0; OPS_TOLD=1; warn "$*"
+operators_starting() {   # the commands that set EA Explorer up or start it
+  case "$CMD" in init|up|clean-restart|clean-restart-full-test|clean-full-test|clean-up|restart) return 0 ;; esac
+  return 1
 }
-operators_group() {
-  [ "$(uname -s)" = Linux ] && command -v getent >/dev/null 2>&1 || return 0
-  [ "$(id -u)" -ne 0 ] || return 0
-  local me g gid; me=$(id -un); g="$EAX_OPERATORS_GROUP"
-  if ! getent group "$g" >/dev/null 2>&1; then
-    sudo -n groupadd "$g" >/dev/null 2>&1 || {
-      operators_say "The group $g (who may operate EA Explorer here, D1372) is not there yet: sudo groupadd $g && sudo usermod -aG $g $me, then log in again."
-      return 0; }
-  fi
-  if ! getent group "$g" | cut -d: -f4 | tr ',' '\n' | grep -qx "$me" && ! id -nG "$me" | tr ' ' '\n' | grep -qx "$g"; then
-    sudo -n usermod -aG "$g" "$me" >/dev/null 2>&1 || {
-      operators_say "$me is not in $g (who may operate EA Explorer here, D1372): sudo usermod -aG $g $me, then log in again."
-      return 0; }
+operators_here() {       # whether this computer has operators' groups at all: Linux, not root, not turned off
+  [ "$EAX_OPERATORS_GROUP" != off ] && [ "$(uname -s)" = Linux ] && command -v getent >/dev/null 2>&1 && [ "$(id -u)" -ne 0 ]
+}
+operators_member() {     # this user is in the group (in /etc/group, whether or not this session has it yet)
+  getent group "$EAX_OPERATORS_GROUP" | cut -d: -f4 | tr ',' '\n' | grep -qx "$(id -un)" \
+    || id -nG "$(id -un)" | tr ' ' '\n' | grep -qx "$EAX_OPERATORS_GROUP"
+}
+operators_make() {       # the group made and this user put in it; $1: sudo or "sudo -n"; whether it worked
+  local s=$1 g=$EAX_OPERATORS_GROUP
+  getent group "$g" >/dev/null 2>&1 || $s groupadd "$g" >/dev/null 2>&1 || return 1
+  operators_member || $s usermod -aG "$g" "$(id -un)" >/dev/null 2>&1 || return 1
+  getent group "$g" >/dev/null 2>&1 && operators_member
+}
+operators_group() {      # the check on the commands that start EA Explorer (and the share with the group, D1372)
+  operators_here || return 0
+  operators_starting || return 0
+  local g=$EAX_OPERATORS_GROUP gid
+  if ! getent group "$g" >/dev/null 2>&1 || ! operators_member; then
+    operators_make "sudo -n" || {      # only where sudo asks no password (a Codespace): never a prompt here
+      err "$CMD did not start: this computer is not set up for EA Explorer's operators yet (the group $g, D1373)."
+      echo "  Run once, at a terminal (sudo asks for your password): ./eax.sh setup-groups"
+      echo "  then this again (it may then run in the background, nohup too)."
+      exit 1; }
   fi
   gid=$(getent group "$g" 2>/dev/null | cut -d: -f3)
-  [ -n "$gid" ] || return 0                 # not readable: this user's own group, as before
+  [ -n "$gid" ] || return 0
   if id -G | tr ' ' '\n' | grep -qx "$gid"; then
     export EAX_HOST_GID="$gid"      # the folders shared with the operators (unless EAX_SHARED_GID says otherwise)
+  elif [ -z "${EAX_OPERATORS_SG:-}" ] && command -v sg >/dev/null 2>&1; then
+    # in the group, but not this session yet: the same command again with the group, at once (once: EAX_OPERATORS_SG)
+    export EAX_OPERATORS_SG=1
+    exec sg "$g" -c "$(printf '%q ' "$BASH" "$0" ${EAX_ARGS[@]+"${EAX_ARGS[@]}"})"
   else
-    operators_say "$me is in $g from the next log-in (or now, in this window: newgrp $g); until then the backups stay $me's own group's."
+    warn "$(id -un) is in $g from the next log-in (or now, in this window: newgrp $g); until then the backups stay $(id -un)'s own group's."
   fi
 }
+setup_groups() {         # ./eax.sh setup-groups (D1373): once, at a terminal
+  if ! operators_here; then
+    echo "Nothing to set up here: operators' groups are for Linux, as a user other than root (EAX_OPERATORS_GROUP=$EAX_OPERATORS_GROUP)."
+    return 0
+  fi
+  local g=$EAX_OPERATORS_GROUP gid
+  echo "EA Explorer's operators here are the group $g: it is made, you ($(id -un)) are put in it and the folders are set right."
+  echo "sudo may ask for your password."
+  operators_make sudo || { err "The group $g could not be made, or $(id -un) put in it (sudo above)."; return 1; }
+  echo "The group $g: ok, $(id -un) is in it."
+  gid=$(getent group "$g" | cut -d: -f3)
+  # the folders set right as root, with the group active (sg: a new member has it without logging in again)
+  if id -G | tr ' ' '\n' | grep -qx "$gid" || ! command -v sg >/dev/null 2>&1; then
+    EAX_HOST_GID="$gid" "$BASH" ./eaxpy.sh setup-groups
+  else
+    EAX_HOST_GID="$gid" sg "$g" -c "$(printf '%q ' "$BASH" ./eaxpy.sh setup-groups)"
+  fi
+}
+if [ "$CMD" = setup-groups ]; then setup_groups; exit $?; fi
 operators_group
 operators_others() {   # the end of a start: who else may operate it, and how to add them
   [ "$(uname -s)" = Linux ] && getent group "$EAX_OPERATORS_GROUP" >/dev/null 2>&1 || return 0
@@ -937,7 +972,7 @@ case "$CMD" in
   menu) EAX_FORM=sh exec "$BASH" ./eaxpy.sh menu ;;   # the numbered menu (R2.29), one Python program for every form
   screen) EAX_FORM=sh exec "$BASH" ./eaxpy.sh screen ;;   # the full screen (R3.1), Python with Textual
   measure) EAX_FORM=sh exec "$BASH" ./eaxpy.sh "$@" ;;   # memory measured in one go (R3.5-M1); eax commands run back here
-  certs|deploy|secrets|packs|schedule|persist|folders|allow|drill|dr-pack|sign|verify|db|ticket|jobs|optimise|estimate|dev|permissions|jenkins|publish-results|setup|access|kill|hostname|settings|site|errors|sonar|images|diag)   # diag: the one Python report (R14.23); images (R9.12); packs (D546); schedule (D559); persist (R2.26); folders (R5.4); allow (R5.2); drill (R5.6-B2)
+  certs|deploy|secrets|packs|schedule|persist|folders|allow|drill|dr-pack|sign|verify|db|ticket|jobs|optimise|estimate|dev|permissions|jenkins|publish-results|setup|setup-groups|access|kill|hostname|settings|site|errors|sonar|images|diag)   # diag: the one Python report (R14.23); images (R9.12); packs (D546); schedule (D559); persist (R2.26); folders (R5.4); allow (R5.2); drill (R5.6-B2)
     # phase 36 (D498, D504): one Python program for every form (D500): eaxpy.sh fetches uv and Python into work/tools
     EAX_TYPED=./eax.sh exec "$BASH" ./eaxpy.sh "$@" ;;   # messages then say ./eax.sh, as typed (R14)
   restart)
@@ -981,7 +1016,7 @@ case "$CMD" in
     # no full test running here: a clean command would wipe what it uses (D1357; the server, 30 Dec 2026: three at once)
     EAX_TYPED=./eax.sh "$BASH" ./eaxpy.sh no-full-test "$CMD" || { err "$CMD did not start: a full test is running here (above); nothing was touched."; exit 1; }
     # and may this user write (and so clean) its folders? A root-owned folder in work/ stops the cleanup half-way (D1355)
-    "$BASH" ./eaxpy.sh permissions --mine || { err "$CMD did not start: this user may not write where it must (above); nothing was touched."; exit 1; }
+    "$BASH" ./eaxpy.sh permissions --mine || { err "$CMD did not start: this user may not write where it must (above); nothing was touched. ./eax.sh setup-groups sets it right (D1373)."; exit 1; }
     for step in "${steps[@]}"; do
       if [ "$CMD" = clean-restart-full-test ] && [ "${step%% *}" = up ]; then
         # code coverage set and SonarQube scanned before EA Explorer starts (D1232, D1238); test full does not scan again
@@ -1034,7 +1069,7 @@ case "$CMD" in
     shift
     # who may write where, on Linux (D1355): this user's folders and files before anything starts; nothing on Windows
     # or macOS. A place that fails stops the start, with the command that sets it right
-    "$BASH" ./eaxpy.sh permissions --mine || { err "EA Explorer was not started: this user may not write where it must (above)."; exit 1; }
+    "$BASH" ./eaxpy.sh permissions --mine || { err "EA Explorer was not started: this user may not write where it must (above). ./eax.sh setup-groups sets it right (D1373)."; exit 1; }
     "$BASH" ./eaxpy.sh secrets fill || true      # a newer release's new settings first, their passwords made here (R6)
     # the industry packs first (D584): new or changed files from the pack sources; quick when nothing changed; never fatal
     if [ "$#" -eq 0 ]; then "$BASH" ./eaxpy.sh packs auto || true; fi
@@ -1052,7 +1087,7 @@ case "$CMD" in
     if [ -n "$PAGE" ]; then rm -f work/proxy/maintenance; fi
     # and the API's folders, which the setup step has just made writable for it (D1353, D1355)
     if ! "$BASH" ./eaxpy.sh permissions --api; then
-      err "EA Explorer started, but its API may not write its backups, imports or exports (above): fix it, then ./eax.sh up"; exit 1
+      err "EA Explorer started, but its API may not write its backups, imports or exports (above): ./eax.sh setup-groups sets it right (D1373), then ./eax.sh up"; exit 1
     fi
     operators_others      # who else may operate it, and how to add them (D1372)
     if [ "$#" -gt 0 ]; then show_part_urls "$@"; else show_urls; show_logins; fi

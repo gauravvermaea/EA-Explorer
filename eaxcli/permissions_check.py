@@ -18,6 +18,7 @@ from __future__ import annotations
 
 import os
 import stat as st_
+import subprocess
 import sys
 from collections.abc import Callable
 from pathlib import Path
@@ -68,10 +69,12 @@ PARTS = ("api", "mine")              # whose: the API's folders, this user's fol
 
 
 def problems(root: Path, setting: Callable[[str, str], str], uid: int, gid: int,
-             stat: Callable = os.stat, walk: Callable = os.walk, parts: tuple[str, ...] = PARTS) -> list[str]:
+             stat: Callable = os.stat, walk: Callable = os.walk, parts: tuple[str, ...] = PARTS,
+             fixes: list[list[str]] | None = None) -> list[str]:
     """Every place a writer may not write (or this user may not read back), each with what sets it right; parts: whose
-    to look at ("api", "mine")."""
+    to look at ("api", "mine"). fixes, when given, gets each fix as a command (run as root by --fix, D1373)."""
     out: list[str] = []
+    fix = fixes.append if fixes is not None else (lambda _cmd: None)
 
     def look(path: Path) -> os.stat_result | None:
         try:
@@ -81,6 +84,7 @@ def problems(root: Path, setting: Callable[[str, str], str], uid: int, gid: int,
         except OSError as exc:
             out.append(f"{path}: cannot be looked at ({exc.strerror or exc}): "
                        f"sudo chown -R {uid}:{gid} {path}")
+            fix(["chown", "-R", f"{uid}:{gid}", str(path)])
             return None
 
     # the API's folders: every directory it writes in (in the backups folder: the folder itself, to make its own, and
@@ -111,10 +115,13 @@ def problems(root: Path, setting: Callable[[str, str], str], uid: int, gid: int,
             out.append(f"{key} ({top}): the API (uid {API_UID}) may not write in {len(bad)} folder(s), e.g. {bad[0]}: "
                        f"./eax.sh up shares them with it (its setup step, D1371), or: sudo chown -R {API_UID}:{gid} {top} "
                        f"&& sudo chmod -R u=rwX,g=rwXs,o= {top}")
+            fix(["chown", "-R", f"{API_UID}:{gid}", str(top)])
+            fix(["chmod", "-R", "u=rwX,g=rwXs,o=", str(top)])
         if open_:
             out.append(f"{key} ({top}): {len(open_)} folder(s) every user of this computer may write in, e.g. {open_[0]} "
                        "(a backup could be read or replaced): ./eax.sh up shares them with the API and your group only "
                        f"(2770, D1371), or: sudo chmod -R o= {top}")
+            fix(["chmod", "-R", "o=", str(top)])
     if "mine" not in parts:
         return out
     # this user's folders and files
@@ -124,12 +131,14 @@ def problems(root: Path, setting: Callable[[str, str], str], uid: int, gid: int,
         if s is not None and not may(s, uid, gid, 7):
             out.append(f"{rel}/: {_who(uid)} may not write in it (it is uid {s.st_uid}'s): "
                        f"sudo chown -R {uid}:{gid} {p}")
+            fix(["chown", "-R", f"{uid}:{gid}", str(p)])
     for rel in MINE_FILES:
         p = root / rel
         s = look(p)
         if s is not None and not may(s, uid, gid, 6):
             out.append(f"{rel}: {_who(uid)} may not read and write it (it is uid {s.st_uid}'s): "
                        f"sudo chown {uid}:{gid} {p}")
+            fix(["chown", f"{uid}:{gid}", str(p)])
     for rel in READ_BACK:
         p = root / rel
         if look(p) is None:
@@ -143,6 +152,7 @@ def problems(root: Path, setting: Callable[[str, str], str], uid: int, gid: int,
         if unread:
             out.append(f"{rel}/: {_who(uid)} may not read {len(unread)} file(s), e.g. {unread[0]}: "
                        f"sudo chown -R {uid}:{gid} {p}")
+            fix(["chown", "-R", f"{uid}:{gid}", str(p)])
     return out
 
 
@@ -173,7 +183,38 @@ def check(root: Path, setting: Callable[[str, str], str], say: Callable[[str], N
     return found
 
 
-USAGE = "Usage: eax permissions [--api | --mine]   (Linux: who may write where; exit 1 when any may not)"
+USAGE = "Usage: eax permissions [--api | --mine] [--fix]   (Linux: who may write where; exit 1 when any may not)"
+
+
+def as_root(cmd: list[str], interactive: bool, run=subprocess.run) -> bool:
+    """One fix run as root with sudo (D1373): asking for the password only on a terminal (sudo -n otherwise: never a
+    prompt in a run left alone, nohup); whether it worked. Each command is an argument list, never a shell line."""
+    sudo = ["sudo"] if interactive else ["sudo", "-n"]
+    try:
+        return run([*sudo, "--", *cmd], check=False).returncode == 0
+    except OSError:
+        return False
+
+
+def fix_all(root: Path, setting: Callable[[str, str], str], say: Callable[[str], None], parts: tuple[str, ...],
+            interactive: bool | None = None, ids: tuple[int, int] | None = None, run_root=as_root, **kw) -> list[str]:
+    """--fix (D1373; owner, 31 Dec 2026, 09:00: "Please do all the permission and other things in script"): what the
+    check finds, set right as root, then checked again; the findings left ([] when all is well)."""
+    uid, gid = ids or (os.getuid(), os.getgid())
+    cmds: list[list[str]] = []
+    if not problems(Path(root), setting, uid, gid, parts=parts, fixes=cmds, **kw):
+        return check(root, setting, say, ids=(uid, gid), parts=parts, **kw)
+    tty = sys.stdin.isatty() if interactive is None else interactive
+    seen: list[list[str]] = []
+    for c in cmds:
+        if c in seen:
+            continue
+        seen.append(c)
+        ok = run_root(c, tty)
+        say(f"Permissions (D1373): {'set right' if ok else 'NOT set right'}: sudo {' '.join(c)}")
+        if not ok and not tty:
+            say("  (sudo would ask for a password, and nobody is here to type it: run it yourself, then this again)")
+    return check(root, setting, say, ids=(uid, gid), parts=parts, **kw)
 
 
 def main(rest: list[str], root: Path | None = None, setting: Callable | None = None, say: Callable = print,
@@ -182,6 +223,8 @@ def main(rest: list[str], root: Path | None = None, setting: Callable | None = N
     the application also check they have right permissions, this should be part of eax command"): the check on its
     own, exit 1 when any place fails. eax.sh up runs --mine before it starts anything and --api once the setup step
     has made the API's folders writable; restart and clean-restart start through up."""
+    do_fix = "--fix" in rest
+    rest = [a for a in rest if a != "--fix"]
     bad = [a for a in rest if a not in ("--api", "--mine")]
     if bad or len(rest) > 1:
         say(USAGE)
@@ -194,4 +237,34 @@ def main(rest: list[str], root: Path | None = None, setting: Callable | None = N
     if not wanted(platform):
         say("Permissions (D1354): not checked here (Docker Desktop maps the owners on Windows and macOS).")
         return 0
+    if do_fix:
+        return 1 if fix_all(root, setting, say, parts) else 0
     return 1 if check(root, setting, say, platform=platform, parts=parts) else 0
+
+
+def setup_groups(rest: list[str], root: Path | None = None, setting: Callable | None = None, say: Callable = print,
+                 platform: str = sys.platform, fix=fix_all, environ=os.environ) -> int:
+    """eax setup-groups (D1373; owner, 31 Dec 2026, 09:03: "have eax setup-groups as a command that we need to run and
+    create groups before we do this. If this has not been done it will stop this way clean restart can run in
+    background"). eax.sh makes the group and puts this user in it (sudo, at the terminal), then runs this with the
+    group active: every folder and file set right as root (sudo asks for the password once, here), then checked. The
+    commands that start EA Explorer never run sudo: they only check, and stop until this has been done."""
+    if rest:
+        say("Usage: eax setup-groups   (Linux, once, at a terminal: sudo asks for your password)")
+        return 2
+    if not wanted(platform):
+        say("Nothing to set up here: Docker Desktop maps the owners on Windows and macOS (D1373).")
+        return 0
+    if root is None or setting is None:
+        from .core import ROOT
+        from .core import setting as _setting
+        root, setting = root or ROOT, setting or _setting
+    gid = environ.get("EAX_HOST_GID", "")
+    ids = (os.getuid(), int(gid) if gid.isdigit() else os.getgid())
+    left = fix(root, setting, say, PARTS, interactive=True, ids=ids)
+    if left:
+        say("setup-groups (D1373): not everything could be set right (above).")
+        return 1
+    say("setup-groups (D1373): done. ./eax.sh up, restart and the clean restarts now run without asking anything "
+        "(nohup too).")
+    return 0

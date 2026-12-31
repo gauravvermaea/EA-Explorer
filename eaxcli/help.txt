@@ -1278,6 +1278,13 @@ newest published as the full test publishes its own: site build, commits, push. 
 $ {eax} publish-results Z:\EA-Explorer
 $ {eax} publish-results ~/server-results --no-push
 
+### setup-groups
+> Linux, once, at a terminal: sets this computer up for EA Explorer's operators (asks for sudo).
+Makes the group eax-operators (who may read and replace the backups, imports and exports), puts you in it and sets
+the folders right as root. Run it once, before init, up or a clean restart: those never ask for a password (so they
+run in the background, nohup too) and stop until this has been done. Nothing to do on Windows or macOS.
+$ {eax} setup-groups
+
 ### document [--console|--web]
 > Every command in full, with examples: in the console (page by page) or as a web page in your browser.
 Asks which unless --console or --web is given. The web page is made from the same help, as one file with nothing to

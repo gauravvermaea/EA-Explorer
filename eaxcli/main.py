@@ -1237,6 +1237,9 @@ def main(argv: list[str]) -> int:
         if command == "publish-results":        # a full test run on a test server, published from here (D1363)
             from . import publish_results
             return publish_results.main(rest)
+        if command == "setup-groups":           # once, at a terminal: the folders set right as root (D1373)
+            from . import permissions_check as _perm
+            return _perm.setup_groups(rest)
         if command == "kill":                   # everything of this folder stopped, data kept (D1361)
             from . import kill as _kill
             return _kill.run(rest)

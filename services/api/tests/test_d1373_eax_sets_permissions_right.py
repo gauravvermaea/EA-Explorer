@@ -1,0 +1,130 @@
+"""D1373: eax setup-groups, once, at a terminal, sets every folder and file right as root (sudo asks for the password
+there), then checks; the commands that start EA Explorer only check and never run sudo, so they run in the background
+(owner, 31 Dec 2026, 09:03 and 09:05: "If we ask password to be entered when running each clean retsrat it will not
+work because no one will be there to add the password")."""
+
+from __future__ import annotations
+
+import stat
+from pathlib import Path
+
+from eaxcli import permissions_check as P
+
+REPO = Path(__file__).resolve().parents[3]
+ME, MINE = 1000, 1000
+
+
+class St:
+    def __init__(self, uid, gid, mode, kind=stat.S_IFDIR):
+        self.st_uid, self.st_gid, self.st_mode = uid, gid, kind | mode
+
+
+def tree(dirs, files):
+    def st(p):
+        k = Path(p).as_posix()
+        if k in dirs:
+            return St(*dirs[k])
+        if k in files:
+            return St(*files[k], kind=stat.S_IFREG)
+        raise FileNotFoundError(k)
+
+    def walk(top):
+        top = Path(top).as_posix()
+        for d in sorted(k for k in dirs if k == top or k.startswith(top + "/")):
+            yield (d, [Path(k).name for k in dirs if Path(k).parent.as_posix() == d],
+                   [Path(k).name for k in files if Path(k).parent.as_posix() == d])
+    return {"stat": st, "walk": walk}
+
+
+ROOT = Path("/i")
+FINE = {"/i/work": (ME, MINE, 0o755), "/i/work/dms": (ME, MINE, 0o755)}
+
+
+def test_every_finding_comes_with_its_fix_as_a_command_never_a_shell_line():
+    dirs = dict(FINE, **{"/i/work/dms": (0, 0, 0o755), "/i/work/backups": (ME, MINE, 0o777)})
+    files = {"/i/work/dms/workers.env": (0, 0, 0o644)}
+    cmds = []
+    found = P.problems(ROOT, lambda k, d: d, ME, MINE, fixes=cmds, **tree(dirs, files))
+    assert len(found) == 3
+    assert ["chown", "-R", "1000:1000", "/i/work/dms"] in cmds
+    assert ["chown", "1000:1000", "/i/work/dms/workers.env"] in cmds
+    assert ["chmod", "-R", "o=", "/i/work/backups"] in cmds
+    assert all(isinstance(c, list) and c[0] in ("chown", "chmod") for c in cmds)
+
+
+def test_fix_runs_each_once_as_root_then_checks_again():
+    state = {"/i/work/dms": (0, 0, 0o755)}
+    ran = []
+
+    def root(cmd, interactive):
+        ran.append((cmd, interactive))
+        state["/i/work/dms"] = (ME, MINE, 0o755)                            # as chown would
+        return True
+    said = []
+    left = P.fix_all(ROOT, lambda k, d: d, said.append, ("mine",), interactive=True, ids=(ME, MINE), run_root=root,
+                     stat=lambda p: tree(dict(FINE, **state), {})["stat"](p),
+                     walk=lambda p: tree(dict(FINE, **state), {})["walk"](p))
+    assert left == [] and ran == [(["chown", "-R", "1000:1000", "/i/work/dms"], True)]
+    assert any("set right: sudo chown -R 1000:1000 /i/work/dms" in s for s in said)
+    assert any(s.startswith("Permissions (D1354): ok") for s in said)
+
+
+def test_in_a_run_left_alone_sudo_never_asks_and_it_says_what_to_run():
+    said = []
+    left = P.fix_all(ROOT, lambda k, d: d, said.append, ("mine",), interactive=False, ids=(ME, MINE),
+                     run_root=lambda cmd, interactive: False, **tree(dict(FINE, **{"/i/work/dms": (0, 0, 0o755)}), {}))
+    assert left and any("nobody is here to type it" in s for s in said)
+
+
+def test_as_root_asks_on_a_terminal_only_and_passes_arguments_not_a_line():
+    seen = []
+
+    class R:
+        returncode = 0
+    P.as_root(["chown", "1000:1000", "/i/a b; rm -rf /"], True, run=lambda c, check: seen.append(c) or R())
+    P.as_root(["chmod", "-R", "o=", "/i/x"], False, run=lambda c, check: seen.append(c) or R())
+    assert seen[0] == ["sudo", "--", "chown", "1000:1000", "/i/a b; rm -rf /"]
+    assert seen[1] == ["sudo", "-n", "--", "chmod", "-R", "o=", "/i/x"]
+
+
+def test_the_start_commands_only_check_and_never_run_sudo():
+    sh = (REPO / "eax.sh").read_text(encoding="utf-8")
+    assert "permissions --mine --fix" not in sh and "permissions --api --fix" not in sh
+    assert sh.count("./eaxpy.sh permissions --mine ||") == 2 and sh.count("./eax.sh setup-groups sets it right") >= 3
+    assert 'if [ "$CMD" = setup-groups ]; then setup_groups; exit $?; fi' in sh
+    assert 'operators_make "sudo -n"' in sh and "operators_make sudo ||" in sh     # asks only in setup-groups
+    assert "|setup-groups|" in sh and '"setup-groups"' in (REPO / "eax.ps1").read_text(encoding="utf-8")
+    assert P.main(["--fix", "--x"]) == 2
+
+
+def test_setup_groups_fixes_with_the_groups_id_asking_for_the_password():
+    seen = {}
+
+    def fix(root, setting, say, parts, interactive, ids):
+        seen.update(parts=parts, interactive=interactive, ids=ids)
+        return []
+    said = []
+    rc = P.setup_groups([], root=ROOT, setting=lambda k, d: d, say=said.append, platform="linux", fix=fix,
+                        environ={"EAX_HOST_GID": "2001"})
+    assert rc == 0 and seen["interactive"] is True and seen["ids"][1] == 2001 and seen["parts"] == P.PARTS
+    assert any("now run without asking anything" in s for s in said)
+
+
+def test_setup_groups_says_what_is_left_and_fails():
+    rc = P.setup_groups([], root=ROOT, setting=lambda k, d: d, say=lambda s: None, platform="linux",
+                        fix=lambda *a, **k: ["x"], environ={})
+    assert rc == 1
+
+
+def test_setup_groups_has_nothing_to_do_on_windows_and_takes_no_options():
+    said = []
+    assert P.setup_groups([], say=said.append, platform="win32") == 0 and "Nothing to set up" in said[0]
+    assert P.setup_groups(["--x"], say=lambda s: None, platform="linux") == 2
+
+
+def test_it_is_a_command_of_the_machine_itself_and_documented():
+    from eaxcli import command_tests, commands
+    assert "setup-groups" in commands.HOST and "setup-groups" in commands.HOST_WHY
+    assert "setup-groups" in command_tests.NOT_RUN
+    assert "### setup-groups" in (REPO / "eaxcli" / "help.txt").read_text(encoding="utf-8")
+    assert 'command == "setup-groups"' in (REPO / "eaxcli" / "main.py").read_text(encoding="utf-8")
