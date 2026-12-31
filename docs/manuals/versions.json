@@ -33,16 +33,16 @@
    ]
   },
   "03-install": {
-   "version": 12,
+   "version": 13,
    "date": "31 Dec 2026",
    "for": "19.6.0",
-   "fingerprint": "8ad2bc88355a2cf6c224be597341781ea59920f3c13440729cc402c8835569f7",
+   "fingerprint": "29ed98b04bfd926724c62a4011aa16b0ee4fb9ce581c531e18b67e5a02e42151",
    "chapters": {
     "Choosing where it runs": "43b334e15e4ac987e1971c5b697973858d52185b38ad11baea8b7e1a4a9f0310",
     "Preparing the machine": "afd6039c3192f3c63cea2dc81b39e3b36faa48e61445c54c2907b0a1be3f45a1",
     "Deploying from the deploy project": "2d812786cf201b9616dedb55b8c531db2e8863d97c3bdb66c9a14c6029fb6d8d",
     "In the cloud: AWS and Azure": "4037d0b5bb137ab4bc3f3c3ca81d9c9a6eef0ea08d4901672670084a33063e14",
-    "Installing": "745a2c3d13b615598e499bf2b9352182930a442aa964e260358b5abfcc3c820c",
+    "Installing": "e0a5d9863c8c7dfb02f7b481b3f794f2280574ac47f0c004f662dfeee1bc55ab",
     "Your own database server": "36bfa0c91b3c871d72885da3b6e8b585bd29af121dbc30a48569ecdca768359f",
     "Certificates": "be69b6e24df7d4ef750c8884b44c0f87b3a1e1e996a656deb34bcc5c16006dbd",
     "Host names, DNS and DR": "24dd2b03410dea5dda9a7d90dfc1dbce5602a3310314d43a975a743ea399590c",
@@ -242,13 +242,13 @@
    ]
   },
   "15-eax-commands": {
-   "version": 11,
-   "date": "30 Dec 2026",
+   "version": 12,
+   "date": "31 Dec 2026",
    "for": "19.6.0",
-   "fingerprint": "c3262c973a7e38db1551c089dcb099fe04a93429529fd4f4da0de8af321c0991",
+   "fingerprint": "7fec678b9dc59f41d231ab9576a1be3146d7a131e08b6f9e6f2542b96de36a9b",
    "chapters": {
     "The command line and the console": "28bda8eeb2b3defa5f748ae3249101eb6551fcb13c05e8fe35ffe31a681bb8a8",
-    "Every command": "b204b57d64e015972711d582f2b0ae931ed4c324675f50c293e18da813bf4ca6"
+    "Every command": "979785abceed31004e88e98b3534ce1cbf54ec15c5753c637010aece42f7a376"
    },
    "changed": [
     "Every command"

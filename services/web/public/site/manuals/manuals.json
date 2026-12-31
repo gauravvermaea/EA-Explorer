@@ -26,9 +26,9 @@
    "title": "Install guide",
    "audience": "System administrators installing EA Explorer on a laptop or a server",
    "purpose": "Everything needed to put EA Explorer on a machine and have it running: the choices (laptop, server, the cloud, your own database), deploying from the deploy project, the machine to prepare, the installation itself, your certificate on the front door, and the first-run setup.",
-   "file": "EA-Explorer-03-install-v12.pdf",
-   "bytes": 1238317,
-   "version": 12,
+   "file": "EA-Explorer-03-install-v13.pdf",
+   "bytes": 1240403,
+   "version": 13,
    "date": "31 Dec 2026"
   },
   {
@@ -146,10 +146,10 @@
    "title": "EAX command guide",
    "audience": "Anyone who runs EA Explorer from the machine",
    "purpose": "The eax command, in full: how it is used, what each group of commands does, and every command with its options and examples, as `eax help` gives them.",
-   "file": "EA-Explorer-15-eax-commands-v11.pdf",
-   "bytes": 667092,
-   "version": 11,
-   "date": "30 Dec 2026"
+   "file": "EA-Explorer-15-eax-commands-v12.pdf",
+   "bytes": 669267,
+   "version": 12,
+   "date": "31 Dec 2026"
   },
   {
    "id": "16-jenkins",
