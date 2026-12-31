@@ -807,6 +807,11 @@ def test_rows(s: dict) -> tuple[list[list], list]:
         if isinstance(c, dict):
             p, f, k = int(c.get("passed") or 0) + int(c.get("warning") or 0), int(c.get("failed") or 0), int(c.get("skipped") or 0)
             rows.append([f"Self-test: {suite}", p + f + k, p, f, k])
+    st = s.get("selftest") or {}
+    if st.get("state") == "error" and not int((st.get("tally") or {}).get("failed") or 0):
+        # it broke with nothing failed: its later suites and the coverage never ran, so it is never shown as all passed
+        # (D1375; the server, 31 Dec 2026: 3,591 checks passed, the browser, reports and backup suites not run)
+        rows.append(["Self-test: stopped before its end (its later suites not run)", 1, 0, 1, 0])
     b = s.get("backup")
     if b:
         f, k = int(b.get("failed") or 0), int(b.get("skipped") or 0)

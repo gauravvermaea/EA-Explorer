@@ -74,3 +74,23 @@ def test_a_self_test_that_passed_says_nothing():
     s = {"finished_at": "x", "folder": "full-1", "steps": [{"title": "self-test", "passed": True, "kind": "selftest"}],
          "selftest": {"folder": "f", "state": "done", "tally": {"failed": 0}}}
     assert "## Self-test" not in fullreport.failures_md(s, Path("/w"))
+
+
+def test_set_1_never_shows_a_broken_self_test_as_all_passed():
+    s = {"selftest": {"state": "error", "tally": {"failed": 0}, "by_suite": {"api": {"passed": 10}}}}
+    rows, total = fullreport.test_rows(s)
+    assert ["Self-test: stopped before its end (its later suites not run)", 1, 0, 1, 0] in rows and total[3] == 1
+    ok = {"selftest": {"state": "done", "tally": {"failed": 0}, "by_suite": {"api": {"passed": 10}}}}
+    assert not any("stopped" in r[0] for r in fullreport.test_rows(ok)[0])
+
+
+def test_the_published_releases_are_cloned_when_the_deploy_folder_is_gone(tmp_path):
+    from eaxcli import releases as R
+    ran = []
+    R.deploy_here(tmp_path / "EA-Explorer-Deploy", run=lambda *a, **k: ran.append(a))
+    assert ran == [("clone", "--quiet", "https://github.com/gauravvermaea/EA-Explorer-Deploy.git",
+                    str(tmp_path / "EA-Explorer-Deploy"))]
+    ran.clear()
+    (tmp_path / "there").mkdir()
+    R.deploy_here(tmp_path / "there", run=lambda *a, **k: ran.append(a))
+    assert ran == []                                                     # a folder that is there is never touched

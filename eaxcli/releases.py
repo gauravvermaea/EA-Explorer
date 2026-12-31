@@ -332,6 +332,9 @@ def serve_mirror() -> str:
     return _MIRROR["url"]
 
 
+DEPLOY_CLONE = DEFAULT_REPO + "-Deploy.git"     # the published deploy repository, cloned when it is not here (D1375)
+
+
 def local_folders() -> tuple[Path, Path] | None:
     """(the code repository, the deploy repository) when the tests read the releases locally, else None."""
     code = os.environ.get(LOCAL, "")
@@ -341,8 +344,18 @@ def local_folders() -> tuple[Path, Path] | None:
     return Path(code), Path(deploy)
 
 
+def deploy_here(folder: Path, run=git) -> None:
+    """The deploy repository cloned from GitHub when its folder is not there at all (a test server, or a folder removed
+    by hand: the server's full test, 31 Dec 2026, D1375); a folder that is there is never touched."""
+    if folder.exists():
+        return
+    run("clone", "--quiet", DEPLOY_CLONE, str(folder), timeout=600)
+
+
 def _local_tags(folder: Path) -> dict[str, str]:
     """{tag: its date} of a local repository's version tags."""
+    if not folder.exists() and folder.name == "EA-Explorer-Deploy":
+        deploy_here(folder)
     if not (folder / ".git").exists():
         raise ReleaseError(f"{folder} is not a git repository here: the tests read the published releases from it.")
     out = git("for-each-ref", "--format=%(refname:short)|%(creatordate:iso-strict)", "refs/tags", cwd=folder, timeout=60)
