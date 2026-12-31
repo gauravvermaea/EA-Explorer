@@ -62,7 +62,8 @@ class _Page:
 
     def evaluate(self, js):
         if self.boom:
-            raise RuntimeError("Target closed")
+            # a page that cannot be read; a browser closed under it ("Target closed") fails since D1367
+            raise RuntimeError("Execution context was destroyed, most likely because of a navigation")
         assert js == R.DRAWN_JS
         return self.found
 

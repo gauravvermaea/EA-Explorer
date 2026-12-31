@@ -240,20 +240,35 @@ def table_chart(key: str, title: str, view: str, columns: list[str], order: str 
         cols.append("open")
     return _chart(key, title, view, "table", {
         "query_mode": "raw", "all_columns": cols, "order_by_cols": [f'["{order}", {"false" if desc else "true"}]'] if order else [],
-        "row_limit": 10000, "server_page_length": 50, "adhoc_filters": filters or [], "include_search": True,
-        "allow_render_html": True, "table_timestamp_format": "smart_date", "show_cell_bars": False}, about)
+        # paged by Superset, not in the browser: without server_pagination every row (up to row_limit) came to the browser
+        # and only the drawing was paged (the server's full test, 30 Dec 2026: VP-16 held the runner at 4 GB; D1368)
+        "row_limit": 10000, "server_pagination": True, "server_page_length": 50, "adhoc_filters": filters or [],
+        "include_search": True, "allow_render_html": True, "table_timestamp_format": "smart_date", "show_cell_bars": False},
+        about)
+
+
+# an entity against an entity (a matrix of names) is drawn cell by cell, all at once: at most this many of its rows
+# (D1368; a type against a type stays at 10,000: its groups are few)
+PIVOT_NAMES_LIMIT = 2000
+
+
+def named(column: str) -> bool:
+    """Whether a pivot's column holds entities' names (one group per entity), not types or models (D1368)."""
+    return column != "model_name" and (column == "name" or column.endswith("_name"))
 
 
 def pivot_chart(key: str, title: str, view: str, rows: list[str], columns: list[str], metric: str = "count",
-                filters: list[dict] | None = None, about: str = "", width: int = 12) -> dict:
+                filters: list[dict] | None = None, about: str = "", width: int = 12, limit: int = 10000) -> dict:
     # several models can be chosen at once: each model gets its own block of rows (unless models are the columns)
     """A Reports pivot table chart."""
     if "model_name" not in rows + columns:
         rows = ["model_name", *rows]
+    if any(named(c) for c in rows + columns):  # names down or across: drawn cell by cell (D1368: the Application
+        limit = min(limit, PIVOT_NAMES_LIMIT)  # architect dashboard's SR-09, SR-12 and TM-04 froze the browser too)
     return _chart(key, title, view, "pivot_table_v2", {
         "groupbyRows": rows, "groupbyColumns": columns, "metrics": [metric], "metricsLayout": "COLUMNS",
         "aggregateFunction": "Sum", "rowTotals": True, "colTotals": True, "transposePivot": False,
-        "combineMetric": False, "valueFormat": "SMART_NUMBER", "row_limit": 10000,
+        "combineMetric": False, "valueFormat": "SMART_NUMBER", "row_limit": limit,
         "adhoc_filters": filters or [], "rowOrder": "key_a_to_z", "colOrder": "key_a_to_z",
         "conditional_formatting": [{"colorScheme": "#2F7D9B", "column": metric, "operator": ">", "targetValue": 0}]},
         about, width)
@@ -680,12 +695,13 @@ def _view_charts(report: dict) -> list[dict]:
         pivot_chart(f"{code}/types", "Elements by domain and type", "vp_elements", ["domain", "entity_type"], ["lifecycle"],
                     filters=flt, width=6, about="How many elements of each type the view shows, by lifecycle"),
         pivot_chart(f"{code}/heat", "Heat map: elements coloured by an attribute", "vp_element_values", ["entity_type", "name"],
-                    ["value"], filters=flt, width=6,
+                    ["value"], filters=flt, width=6, limit=PIVOT_NAMES_LIMIT,
                     about=f"Choose the attribute in the Colour by filter (default {heat}); darker cells hold more"),
         graph_chart(f"{code}/network", "Network", "vp_relationships", "source_name", "target_name", "source_type", "target_type",
                     filters=flt, about="The elements and the relationships between them; drag to rearrange, scroll to zoom"),
         pivot_chart(f"{code}/matrix", "Matrix: source against target", "vp_relationships", ["source_type", "source_name"],
-                    ["target_name"], metric="count", filters=flt, about="Each cell counts the relationships between the two"),
+                    ["target_name"], metric="count", filters=flt, limit=PIVOT_NAMES_LIMIT,
+                    about="Each cell counts the relationships between the two"),
         table_chart(f"{code}/catalog", "Catalog", "vp_elements",
                     ["model_name", "domain", "entity_type", "display_id", "name", "description", "owner", "lifecycle",
                      "criticality", "maturity", "data_classification", "priority", "architecture_state", "parent"],
@@ -765,7 +781,7 @@ def _dependency_charts(report: dict) -> list[dict]:
                             order="depth")]
     if code == "DR-02":
         return [pivot_chart("DR-02/matrix", "Row type against column type", view, ["a_name"], ["b_name"],
-                            about="Choose the row type and the column type in the filters on the left"),
+                            limit=PIVOT_NAMES_LIMIT, about="Choose the row type and the column type in the filters on the left"),
                 table_chart("DR-02/pairs", "The relationships", view, ["model_name", "a_type", "a_name", "verb", "b_type",
                                                                        "b_name", "relationship_type", "direction"], order="a_name")]
     if code == "DR-03":
@@ -945,8 +961,13 @@ def dashboard_filters(report: dict, charts: list[dict]) -> list[dict]:
     if family == "Standard":
         return _standard_filters(report, charts)
     first = dataset_for(charts[0])
+    # the viewpoints and DR-02 draw elements against elements: they open on one model, the first, as every model at once
+    # (the Super Admin's: every test model too) held the browser at 4 GB and froze it (the server's full test, 30 Dec
+    # 2026: VP-16, DR-02; D1368); more can be added
+    one = family in ("View", "Audience") or report["code"] == "DR-02"
     out = [_native(slug, "Model", "filter_select", first, "model_name", n,
-                   "The models to show: the models you have in EA Explorer (several at a time)")]
+                   "The models to show: the first is chosen when it opens; add more (several at a time)" if one else
+                   "The models to show: the models you have in EA Explorer (several at a time)", required=one)]
     if family == "View":
         vp = next(v for v in VIEW_DEFS if v["code"] == report["view_code"])
         heat = ATTRIBUTE_NAMES.get(vp["heat_attribute"], vp["heat_attribute"])

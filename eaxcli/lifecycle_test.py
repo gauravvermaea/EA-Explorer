@@ -29,8 +29,8 @@ its own Docker project eaexplorer-lifecycle), this installation stopped for the 
       in to, compared and smoke-tested, the installation started again), with the time to recover
   L9  updates that cannot happen change nothing: eax update --to a version that is not published is refused, and no
       update is left failed or running (eax update --status); the content the same after it
-  L10 everything it made removed (containers and volumes, the DR copies; the folders kept for reading, emptied next
-      time); this installation started again, whatever happened
+  L10 everything it made removed (containers and volumes, the DR copies; the folders removed at the end, their
+      logs kept in the report's folder, D1370); this installation started again, whatever happened
 
 Each scenario is a result of its own: one that fails does not hide the others (a scenario that needs one before it is
 skipped, saying so). The report: work/tests/lifecycle-<time>/report.md. Hours. Nothing it prints holds a password.
@@ -392,6 +392,9 @@ def main(args: list[str], published=None) -> int:
         f"this code ({version()}), rolled back from the DR pack, the old backup on the new code, a full backup and "
         "restore, the backup cases, the DR drill and an update that cannot happen; eax commands only. Hours.", "cyan")
     life = run(t, n)
+    # its folders removed, their logs kept in the report's (D1370): its own, the DR pack's, the drill's and the copy's
+    from . import test_folders
+    test_folders.tidy(t.folder, MARK, rdir, dr=[beside(t.folder, w) for w in ("drpack", "dr", "dr-temp", "back")])
     passed = write_report(t, n, life)
     for k, v in life.ok.items():
         say(f"  {'passed' if v else 'FAILED'}  {k}", "green" if v else "red")

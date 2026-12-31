@@ -17,7 +17,8 @@ silent mode?"; D980).
   4. The basic install run there, silently, as a person's machine runs it: ea-explorer-basic.cmd /silent on Windows,
      ea-explorer-basic.sh --silent elsewhere: the settings, the images (found here, or pulled), the start and the
      smoke test with the release's own test runner. Then eax logins --admins there shows the admin accounts.
-  5. Everything it made removed (its containers and volumes, its folder kept for reading, emptied next time); the
+  5. Everything it made removed (its containers and volumes, its folder removed at the end, its logs kept
+     in the report's folder, D1370); the
      image names this installation had before put back; this installation started again.
 
 The report: work/tests/release-<time>/report.md. Nothing it prints holds a password."""
@@ -318,6 +319,8 @@ def main(args: list[str]) -> int:
         "then everything it made removed and this installation started again. About 30 to 60 minutes.", "cyan")
     t = Test(folder, rdir, published)
     run(t, version())
+    from . import test_folders
+    test_folders.tidy(t.folder, MARK, rdir)    # its folder removed, its logs kept in the report's (D1370)
     rep = report(t)
     say(f"The release test {'PASSED' if rep['passed'] else 'FAILED'} in {rep['minutes']} minutes. Report: "
         f"{(rdir / 'report.md').relative_to(ROOT)}", "green" if rep["passed"] else "red")

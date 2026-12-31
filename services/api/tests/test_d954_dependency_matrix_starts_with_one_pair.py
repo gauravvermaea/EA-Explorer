@@ -32,6 +32,8 @@ def test_other_filters_stay_optional():
         for f in sr.dashboard_filters(r, sr.charts_for(r)):
             if f["name"] in NEEDED.get(r["code"], set()):
                 continue
+            if f["name"] == "Model" and r.get("family") in ("View", "Audience"):   # one model at the start (D1368)
+                continue
             assert f["controlValues"]["enableEmptyFilter"] is False, (r["code"], f["name"])
 
 

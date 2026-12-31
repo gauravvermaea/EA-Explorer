@@ -433,6 +433,10 @@ def write_dms_workers_file(lines: list[str] | None = None) -> None:
     with open(DMS_FILE, "w", encoding="utf-8", newline="\n") as f:
         f.write(body)
     os.chmod(DMS_FILE, 0o644)
+    # the config file's owner's, as eax up writes it again as that user (the server's full test, 30 Dec 2026: "Permission
+    # denied: .../work/dms/workers.env" once the self-test had set Documents' processes; D1369)
+    owned_like(os.path.dirname(DMS_FILE))
+    owned_like(DMS_FILE)
 
 
 def set_dms_workers(lines: list[str], web: int, workers: int) -> list[str]:
@@ -511,6 +515,8 @@ def write_db_memory_file(lines: list[str] | None = None) -> None:
     with open(DB_FILE, "w", encoding="utf-8", newline="\n") as f:
         f.write(body)
     os.chmod(DB_FILE, 0o644)
+    owned_like(os.path.dirname(DB_FILE))   # eax up writes it again as the config file's owner (D1369)
+    owned_like(DB_FILE)
 
 
 def set_db_memory(lines: list[str], shared: int, effective: int) -> list[str]:

@@ -26,9 +26,12 @@ API_UID = API_GID = 10001         # services/api/Dockerfile: useradd --uid 10001
 
 API_BACKUP_PARTS = ("application", "restores", "sync")   # what the API writes in the backups folder
 # this user's: the folders it writes in, and the files it writes (relative to the installation's folder)
-MINE_DIRS = ("work", "work/tests", "work/logs", "work/config-history", "logs", "docs", "docs/estate")
+MINE_DIRS = ("work", "work/tests", "work/logs", "work/config-history", "logs", "docs", "docs/estate",
+             "work/dms", "work/db")
+# work/dms/workers.env and work/db/memory.env: eax up writes them, and the ops helper (root) when they are changed on the
+# screens (D1369: the server's full test, 30 Dec 2026: the second made the first fail at the end of the run)
 MINE_FILES = ("work/eaexplorer.env", "work/config.env", "docs/estate.md", "docs/estate/logical.drawio",
-              "docs/estate/physical.drawio")
+              "docs/estate/physical.drawio", "work/dms/workers.env", "work/db/memory.env")
 READ_BACK = ("work/config-history",)  # every file in it: eax secrets and the site mirror read the newest copy
 
 
@@ -88,10 +91,12 @@ def problems(root: Path, setting: Callable[[str, str], str], uid: int, gid: int,
         top = folder(setting(key, default), root)
         if top is None or look(top) is None:
             continue
-        bad = []
+        bad, open_ = [], []
         s = look(top)
         if s is not None and not may(s, API_UID, API_GID, 3):
             bad.append(str(top))
+        if s is not None and s.st_mode & 0o002:
+            open_.append(str(top))
         for start in ([top / x for x in inside] if inside is not None else [top]):
             if look(start) is None:
                 continue
@@ -100,9 +105,16 @@ def problems(root: Path, setting: Callable[[str, str], str], uid: int, gid: int,
                 s = look(Path(d))
                 if s is not None and not may(s, API_UID, API_GID, 3) and d not in bad:
                     bad.append(d)
+                if s is not None and s.st_mode & 0o002 and d not in open_:    # every user may write: D1353's 777
+                    open_.append(d)
         if bad:
             out.append(f"{key} ({top}): the API (uid {API_UID}) may not write in {len(bad)} folder(s), e.g. {bad[0]}: "
-                       f"./eax.sh up makes them writable (its setup step, D1353), or: sudo chmod -R a+rwX {top}")
+                       f"./eax.sh up shares them with it (its setup step, D1371), or: sudo chown -R {API_UID}:{gid} {top} "
+                       f"&& sudo chmod -R u=rwX,g=rwXs,o= {top}")
+        if open_:
+            out.append(f"{key} ({top}): {len(open_)} folder(s) every user of this computer may write in, e.g. {open_[0]} "
+                       "(a backup could be read or replaced): ./eax.sh up shares them with the API and your group only "
+                       f"(2770, D1371), or: sudo chmod -R o= {top}")
     if "mine" not in parts:
         return out
     # this user's folders and files

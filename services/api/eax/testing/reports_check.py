@@ -494,11 +494,16 @@ class Session:
     def drawn(self) -> list[str]:
         """What the browser could not draw on the dashboard open now (D1308): read once its charts have answered, after a
         moment for the last of them to be drawn."""
+        t0 = time.time()
         try:
             self.page.wait_for_timeout(DRAWN_WAIT_MS)
-            return drawing_errors(self.page.evaluate(DRAWN_JS))
-        except Exception:  # noqa: BLE001 - a page that cannot be read is not a chart that failed
-            return []
+            found = drawing_errors(self.page.evaluate(DRAWN_JS))
+        except Exception as exc:  # noqa: BLE001 - a page that cannot be read is not a chart that failed, unless it froze
+            # the browser froze drawing the charts, and was closed under it (the stall watch, D942, or the guard): the
+            # server's full test, 30 Dec 2026: DR-02's matrix as the Super Admin hung here 15 minutes, and passed (D1367)
+            return [frozen(int(time.time() - t0), str(exc))] if browser_gone(str(exc)) else []
+        took = int(time.time() - t0)
+        return found + ([frozen(took, "")] if took * 1000 >= FAIL_MS else [])
 
     def shot(self) -> bytes | None:
         """A screenshot of the page now (None when it cannot be taken)."""
@@ -850,6 +855,13 @@ def _open_watched(s, d: dict, log: Callable[[str], None], wait) -> tuple[int, li
         (wait or s.page.wait_for_timeout)(MAINT_EVERY_MS)
         ms, answers = s.open(d)
     return ms, answers
+
+
+def frozen(seconds: int, said: str) -> str:
+    """A dashboard whose page stopped answering while its charts were drawn, said as a failure (D1367)."""
+    first = (said or "").splitlines()[0][:160] if said else ""
+    return (f"the page stopped answering while its charts were drawn ({seconds} s"
+            + (f", then closed: {first})" if first else ")"))
 
 
 def browser_gone(said: str) -> bool:

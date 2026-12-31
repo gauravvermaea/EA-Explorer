@@ -16,8 +16,8 @@ please make test cases for them too").
      there, eax upgrade --pack with the DR check and the smoke test, the version there V, the content read back the
      same and the counts compared. Before a release with packs is published this step is skipped, saying so. On Windows
      eax update runs the updater in its own window (D1197), so this step runs there too.
-  6. Everything it made removed (its containers and volumes; the packs and the folder kept for reading, emptied next
-     time); this installation started again, whatever happened.
+  6. Everything it made removed (its containers and volumes; the folder removed at the end, its logs
+     kept in the report's folder, D1370; the packs kept only when it failed); this installation started again, whatever happened.
 
 The report: work/tests/release-pack-test-<time>/report.md. Hours (a pack is several GB). Nothing it prints holds a
 password.
@@ -255,6 +255,9 @@ def main(args: list[str], published=None) -> int:
         f"an upgrade from a pack to {version()}, in {t.folder}; this installation stopped and started again. Hours.", "cyan")
     packs = rdir / "packs"
     run(t, n, finals, packs)
+    # its folder removed, its logs kept in the report's (D1370)
+    from . import test_folders
+    test_folders.tidy(t.folder, MARK, rdir)
     passed = write_report(t, n)
     if passed:
         shutil.rmtree(packs, ignore_errors=True)        # several GB: kept only when it failed, to look at

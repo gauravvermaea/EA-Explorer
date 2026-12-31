@@ -26,6 +26,7 @@ than hours later."""
 from __future__ import annotations
 
 import os
+import re
 import subprocess
 import time
 
@@ -117,6 +118,26 @@ def require(say=print, run=_run) -> None:
         raise RuntimeError(f"This user cannot use Docker as EA Explorer needs, so nothing was started: {missing}")
 
 
+# disk room too (D1369; the server's full test, 30 Dec 2026: the release, upgrade and lifecycle tests each stopped at
+# "only 25 GB free" (then 23, then 19): EA Explorer needs about 30 GB": each builds or pulls a whole set of images, and
+# the build cache and the images no tag names any more were never given back). Only those: never a tagged image, a
+# container or a volume.
+PRUNE = (("the build cache", ["docker", "builder", "prune", "--force"]),
+         ("images no tag names", ["docker", "image", "prune", "--force"]))
+_RECLAIMED = re.compile(r"Total(?: reclaimed space)?:?\s*([0-9.]+\s*[kKMGT]?B)")
+
+
+def disk_room(run=_run) -> str:
+    """Docker's build cache and its untagged images removed; what each gave back, said."""
+    parts = []
+    for what, cmd in PRUNE:
+        code, out = run(cmd, 600)
+        found = _RECLAIMED.search(out or "")
+        parts.append(f"{what}: {found.group(1).replace(' ', '') if found else '0B'} given back" if code == 0
+                     else f"{what}: not removed ({(out or '').strip().splitlines()[-1][:120] if out else code})")
+    return "disk: " + ", ".join(parts)
+
+
 def make_room(say=print, shutdown=None, run=_run) -> tuple[bool, str]:
     """Steps 1 and 2 above; (Docker answers afterwards, what was done)."""
     if shutdown is None:
@@ -129,6 +150,9 @@ def make_room(say=print, shutdown=None, run=_run) -> tuple[bool, str]:
     except Exception as exc:  # noqa: BLE001 - said; the restart below frees what it can
         gone = f"this installation's containers not all removed: {type(exc).__name__}: {exc}"
     say(gone)
+    freed = disk_room(run)
+    say(freed)
+    gone = f"{gone}; {freed}"
     if os.environ.get(RESTART, "").strip().lower() in ("off", "0", "no", "false"):
         return answers(run), gone + f"; Docker not restarted ({RESTART}=off)"
     say("Docker Desktop restarted, to give back the memory a long run takes (up to 10 minutes)")

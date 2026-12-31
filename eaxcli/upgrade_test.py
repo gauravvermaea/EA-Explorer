@@ -23,8 +23,8 @@ the deploy repository tagged the same). Nothing is built here.
   6. (No longer here, D1260; owner, 21 Dec 2026, 08:28: "When we test upgrade why do we also test back is that needed? We
      test DR seperately".) The way back, a DR pack made before the upgrade and restored after (D1200: there is no other
      rollback; eax rollback is never used), is proved by eax test lifecycle (L2, L4) and the DR drill (L8).
-  7. Everything it made removed (its containers and volumes, the DR check's copy's; the folder kept for reading, emptied
-     next time); this installation started again.
+  7. Everything it made removed (its containers and volumes, the DR check's copy's; its folder and the DR check's removed
+     at the end, their logs kept in the report's folder, D1370); this installation started again.
 
 It runs whatever release this installation is on (owner, 6 Dec 2026, 10:18: "Even when any other release is running
 this upgrade can be tested"): the upgrade is between published releases in a folder and Docker project of its own;
@@ -924,6 +924,13 @@ def write_report(t: Test, frm: str, to: str, skipped: str) -> bool:
     return passed
 
 
+def tidy(t: Test) -> str:
+    """Its folder and the DR check's removed when it ends, their logs kept in the report's (D1370)."""
+    from . import test_folders
+    f = t.folder
+    return test_folders.tidy(f, MARK, t.dir, dr=[beside(f, "upgrade-dr"), beside(f, "upgrade-temp")])
+
+
 def main(args: list[str], published=None) -> int:
     """eax test upgrade [--from <version>] [--to <version>] [--starts N]: it asks nothing. --from without --to: from that
     published release all the way up to this code, main (D1195)."""
@@ -965,6 +972,7 @@ def main(args: list[str], published=None) -> int:
             + "".join(f"; {a} straight to it ({' -> '.join(path_from(rel, a, CODE)[:-1])})" for a in also)
             + f". Each from a fresh install in {t.folder}; then removed and this installation started again. Hours.", "cyan")
         run_all_to_code(t, starts, rel, *([also] if also else []))
+        tidy(t)
         passed = write_report(t, ", ".join(starts + also), here, "")
         say_upgrades(t, here)
         say(f"The upgrade test {'PASSED' if passed else 'FAILED'}. Report: {(rdir / 'report.md').relative_to(ROOT)}",
@@ -985,6 +993,7 @@ def main(args: list[str], published=None) -> int:
         + f". Each from a fresh install in {t.folder}, with content made and checked; then removed and this installation "
         "started again. Hours.", "cyan")
     run_all(t, starts, to, rel, *([also] if also else []))
+    tidy(t)
     frm = ", ".join(starts + also)
     passed = write_report(t, frm, to, "")
     say_upgrades(t, to)
