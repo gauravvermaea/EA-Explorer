@@ -79,7 +79,16 @@
 <pre class="code"><code>.\eax backups</code></pre>
 <p>Linux or macOS:</p>
 <pre class="code"><code>./eax.sh backups</code></pre>
-<h3 id="6-check-it">6. Check it</h3>
+<h3 id="6-who-may-reach-the-backups">6. Who may reach the backups</h3>
+<p>On Linux the backup, import and export folders belong to EA Explorer's API and one group, <strong>eax-operators</strong>, and nobody else (mode 2770; D1371, D1372). The people in that group may read, copy and replace the backups by hand; every other account on the computer may not. People signed in to EA Explorer in the browser never reach these folders: they use System Admin &gt; Backups, and the API does the work.</p>
+<p>Each run of ./eax.sh makes the group and puts you in it, when sudo asks you for no password. Otherwise it says what to run, once, when EA Explorer starts:</p>
+<pre class="code"><code>sudo groupadd eax-operators
+sudo usermod -aG eax-operators $USER</code></pre>
+<p>Log in again (or run <code>newgrp eax-operators</code> in that window), then <code>./eax.sh up</code> shares the folders with the group. Until then they stay your own group's, so you never lose them.</p>
+<p>To let someone else operate EA Explorer here (an IT administrator, a colleague who takes the backups off the computer):</p>
+<pre class="code"><code>sudo usermod -aG eax-operators &lt;their user&gt;</code></pre>
+<p>They log in again. <code>./eax.sh up</code> says at its end who is in the group. Another group (a share's, or an SFTP account's for the imports): EAX_SHARED_GID=&lt;its number&gt; in work/eaexplorer.env, then <code>./eax.sh up</code>. EAX_OPERATORS_GROUP names a group of another name. On Windows and macOS, Docker Desktop does not keep these owners: nothing to do.</p>
+<h3 id="7-check-it">7. Check it</h3>
 <p>The full test, once.</p>
 <p>Windows (PowerShell):</p>
 <pre class="code"><code>.\eax test full</code></pre>
