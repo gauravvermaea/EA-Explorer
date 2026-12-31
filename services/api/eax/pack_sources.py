@@ -57,6 +57,7 @@ MAX_FILES = 200                            # in one pack
 MAX_FILE = 60 * 1024 * 1024                # one file
 MAX_PACK = 500 * 1024 * 1024               # every file of a pack together
 MAX_JSON = 1024 * 1024                     # index.json and pack.json
+READERS = 8                                # pack.json files read at the same time (D1379)
 # the kinds a pack file may be: the tiles of the library (core.industry_pack_files' kinds)
 KINDS = ("readme", "book", "workbook", "metamodel", "metamodel_template", "template", "powerpoint", "example_views")
 MODEL = "model"                            # a model package, imported into the library as a reference model (D1119)
@@ -276,18 +277,22 @@ def read_source(s: dict, opener=None) -> list[dict]:
     packs = idx.get("packs") if isinstance(idx, dict) else None
     if not isinstance(packs, list):
         raise EditError(f"{s['name']}'s index.json has no list of packs.", 422)
-    out = []
-    for p in packs[:MAX_FILES]:
-        folder = str((p or {}).get("folder") or (p or {}).get("id") or "")
-        if not PACK_ID.match(folder):
-            continue
+    wanted = [(p or {}, folder) for p in packs[:MAX_FILES]
+              if PACK_ID.match(folder := str((p or {}).get("folder") or (p or {}).get("id") or ""))]
+
+    def one(item: tuple[dict, str]) -> dict:
+        p, folder = item
         try:
             m = check_manifest(_json(_fetch(raw_url(s, f"{folder}/pack.json"), MAX_JSON, opener), f"{folder}/pack.json"), folder)
-            out.append({**m, "folder": folder})
+            return {**m, "folder": folder}
         except EditError as exc:
-            out.append({"id": folder, "folder": folder, "name": folder, "version": str((p or {}).get("version") or ""),
-                        "error": str(exc)})
-    return out
+            return {"id": folder, "folder": folder, "name": folder, "version": str(p.get("version") or ""), "error": str(exc)}
+    # every pack's pack.json read at the same time, in the index's order: Check for packs waits for the slowest file, not
+    # for all of them one after the other (D1379; the server's full test, 31 Dec 2026: on a slow line to GitHub the
+    # check took longer than a minute)
+    from concurrent.futures import ThreadPoolExecutor
+    with ThreadPoolExecutor(max_workers=max(1, min(READERS, len(wanted)))) as pool:
+        return list(pool.map(one, wanted))
 
 
 def installed(conn) -> dict:

@@ -1667,7 +1667,7 @@ def catalogue(ids: dict[str, str]) -> list[dict]:
        "dummy pack; Install puts its files in the library's tiles and its model package in the library as a reference "
        "model; then the pack is removed (its model withdrawn, never deleted). Needs this server to reach GitHub.",
        [st("check EA Explorer's own repository for packs", "post", "/api/v1/industry-packs/check", SU, {},
-           shows=[sample, "Sample dummy industry pack"]),
+           shows=[sample, "Sample dummy industry pack"], timeout=300),   # it reads every pack's file from GitHub (D1379)
         st("install the sample pack (or again over itself)", "post", "/api/v1/industry-packs/install", SU,
            {"source": "ea-explorer", "pack": sample}, ok={200}, shows=["Sample dummy industry pack"], timeout=600),
         st("the library's packs hold it, from GitHub", "get", "/api/v1/industry-packs", AR, shows=["Sample dummy industry pack"]),
