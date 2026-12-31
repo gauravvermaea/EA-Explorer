@@ -302,6 +302,13 @@ def preview_text(p: dict[str, Any]) -> str:
     return "\n".join(lines)
 
 
+# the end of a run (D1380): at most so long deleting its projects' folders in Documents, which answers each call one at
+# a time and may ask to wait (D1360); a folder left then is deleted by the next run's sweep. A delete in the database
+# that takes longer than SLOW_DELETE is named in the run's output.
+END_DOCUMENTS_SECONDS = 300.0
+SLOW_DELETE = 5.0
+
+
 def remove_at_end(repo, run_id: int, log=print) -> dict[str, Any] | None:
     """The end of every run, passed, failed or stopped (R2.11; owner: the harness cleans up after itself): the run's test
     data removed for good, as purge() does. EAX_TEST_KEEP_DATA=1 keeps it (to look into a failure); the next run removes
@@ -316,9 +323,13 @@ def remove_at_end(repo, run_id: int, log=print) -> dict[str, Any] | None:
         log(f"models and projects made through the screens not looked for: {exc}")
     try:
         with repo.begin() as conn:
-            out = purge(conn, run_id, "self-test (end of run)")
+            out = purge(conn, run_id, "self-test (end of run)", documents_seconds=END_DOCUMENTS_SECONDS)
         log(f"test data removed: {out['models']} model(s), {out['projects']} project(s), {out['service_accounts']} account(s), "
-            f"{out['credentials']} credential(s)")
+            f"{out['credentials']} credential(s); seconds: "
+            + ", ".join(f"{k} {v:.0f}" for k, v in (out.get("timings") or {}).items()))
+        for note in out.get("notes") or []:
+            if note.startswith(("slow: ", "Documents: ")):
+                log(f"  {note}")
         return out
     except Exception as exc:  # noqa: BLE001 - the next run removes what is left (clean_leftovers)
         log(f"test data not removed now ({exc}); the next run removes it")
@@ -442,9 +453,13 @@ def sweep_documents(log, seconds: float = 120.0, project_names: set[str] | None 
     return done
 
 
-def _purge_models(conn, model_ids: list[int], by: str) -> int:
+def _purge_models(conn, model_ids: list[int], by: str, slow: list | None = None) -> int:
     """Deletes the models and everything that refers to them, children first; then their history versions with the
-    guard lifted inside this transaction only. Returns the history versions removed."""
+    guard lifted inside this transaction only. Returns the history versions removed. slow, when given, gets every
+    delete that took more than SLOW_DELETE seconds, as (what, seconds) (D1380)."""
+    def timed(what: str, t0: float) -> None:
+        if slow is not None and time.time() - t0 > SLOW_DELETE:
+            slow.append((what, time.time() - t0))
     if not model_ids:
         return 0
     conn.execute(text("SELECT set_config('eax.actor', :a, true), set_config('eax.user_roles', 'super-admin', true)"),
@@ -455,9 +470,11 @@ def _purge_models(conn, model_ids: list[int], by: str) -> int:
         still = []
         for t, cond in left:
             sp = conn.begin_nested()
+            t0 = time.time()
             try:
                 conn.execute(text(f"DELETE FROM {t} WHERE {cond}"), {"ids": model_ids})
                 sp.commit()
+                timed(t, t0)
             except Exception as exc:  # noqa: BLE001 - something still refers to these rows: next round
                 sp.rollback()
                 still.append((t, cond))
@@ -477,9 +494,11 @@ def _purge_models(conn, model_ids: list[int], by: str) -> int:
     from .. import personal
     personal.forget_models(conn, model_ids)       # notifications, favourites, views about them (no FK crosses, D632)
     sp = conn.begin_nested()
+    t0 = time.time()
     try:
         conn.execute(text("DELETE FROM core.models WHERE id = ANY(:ids)"), {"ids": model_ids})
         sp.commit()
+        timed("core.models", t0)
     except Exception as exc:
         sp.rollback()
         # what still holds the models, said plainly with the database's own reason for each, rather than only its
@@ -490,7 +509,9 @@ def _purge_models(conn, model_ids: list[int], by: str) -> int:
                         f"Still referring to them: {held}", 409) from exc
     from .. import db_owner
     db_owner.history_deletes(conn, True)     # the guard lets this transaction's DELETE through (D1274)
+    t0 = time.time()
     n = conn.execute(text("DELETE FROM history.row_versions WHERE model_id = ANY(:ids)"), {"ids": model_ids})
+    timed("history.row_versions", t0)
     db_owner.history_deletes(conn, False)
     on = conn.execute(text("SELECT tgenabled FROM pg_trigger WHERE tgname = 'row_versions_no_change' "
                            "AND tgrelid = 'history.row_versions'::regclass")).scalar()
@@ -548,10 +569,14 @@ def _remove_project_tree(pc, project_id: int, sid: str, notes: list) -> int:
 
 
 def purge(conn, run_id: int, by: str, kinds: list[str] | None = None, fixture_ids: list[int] | None = None,
-          progress=None) -> dict[str, Any]:
+          progress=None, documents_seconds: float | None = None) -> dict[str, Any]:
     """Hard-deletes a run's fixtures (all, or the kinds or fixture ids chosen): only what tests.test_fixtures lists for
-    the run. Idempotent. Returns the counts; the change log keeps them."""
+    the run. Idempotent. Returns the counts; the change log keeps them. documents_seconds: at most so long spent deleting
+    the projects' folders in Documents (the end of a run, D1380); a folder left is swept by the next run
+    (sweep_documents: a self_test_ folder whose project is gone). counts["timings"]: seconds per part."""
     say = progress or (lambda _p, _n: None)
+    timings: dict[str, float] = {}
+    t_part = time.time()
     with store.tests(conn) as tc:                  # what to remove: the tests database's record of the run (R2.28)
         run = tc.execute(text("SELECT id, run_guid::text AS g, state FROM tests.test_runs WHERE id = :id"), {"id": run_id}).mappings().first()
         rows = [dict(r) for r in tc.execute(text("""SELECT id, kind, ident, name FROM tests.test_fixtures
@@ -580,7 +605,9 @@ def purge(conn, run_id: int, by: str, kinds: list[str] | None = None, fixture_id
         n = conn.execute(text("DELETE FROM core.service_accounts WHERE username = :u"), {"u": r["ident"]})
         counts["service_accounts"] += max(0, n.rowcount or 0)
     say(30, "accounts and credentials removed")
+    timings["accounts"], t_part = time.time() - t_part, time.time()
     projects = [x for x in rows if x["kind"] == "project"]
+    t_docs, docs_left = 0.0, 0
     if projects:
         from .. import projects as pj
         with pj.connections() as pc:
@@ -592,13 +619,22 @@ def purge(conn, run_id: int, by: str, kinds: list[str] | None = None, fixture_id
                 if not ours(p["name"], sid):
                     counts["notes"].append(f"refused project {p['name']}: not this run's")
                     continue
-                if p["mayan_cabinet_id"]:
+                if p["mayan_cabinet_id"] and documents_seconds is not None and t_docs >= documents_seconds:
+                    docs_left += 1                 # past the time for Documents: the next run's sweep deletes it (D1380)
+                elif p["mayan_cabinet_id"]:
+                    t1 = time.time()
                     try:
                         from .. import mayan
                         mayan.delete_cabinet(p["mayan_cabinet_id"])     # its folders and template copies (D1020)
                     except Exception as exc:  # noqa: BLE001 - Documents may be off: noted, the project still goes
                         counts["notes"].append(f"Documents kept {p['name']}'s folder: {exc}")
+                    t_docs += time.time() - t1
                 counts["projects"] += _remove_project_tree(pc, p["id"], sid, counts["notes"])
+    if docs_left:
+        counts["notes"].append(f"Documents: {docs_left} test project folder(s) left for the next run to delete (after "
+                               f"{t_docs:.0f} s)")
+    timings["documents"], timings["projects"] = t_docs, time.time() - t_part - t_docs
+    t_part = time.time()
     say(50, "projects removed")
     if not kinds and not fixture_ids:            # Release 5.5's self-test data, named for the run (discovery_projects_check)
         n = conn.execute(text("DELETE FROM core.discovery_projects WHERE name LIKE :n"), {"n": f"self\\_test\\_{sid}\\_%"})
@@ -644,9 +680,13 @@ def purge(conn, run_id: int, by: str, kinds: list[str] | None = None, fixture_id
             with contextlib.suppress(Exception):  # noqa: BLE001 - no drawn views, or the views service is off
                 from .. import views_client as vc
                 vc.delete_model(m["g"], by)
-        counts["history_versions"] = _purge_models(conn, [int(m["id"]) for m in ok], by)
+        slow: list[tuple[str, float]] = []
+        counts["history_versions"] = _purge_models(conn, [int(m["id"]) for m in ok], by, slow)
+        counts["notes"] += [f"slow: {t} {sec:.0f} s" for t, sec in sorted(slow, key=lambda x: -x[1])[:5]]
         counts["models"] = len(ok)
         counts["model_backups"] = model_backups_gone([m["g"] for m in ok], counts["notes"])
+    timings["models"] = time.time() - t_part
+    counts["timings"] = {k: round(v, 1) for k, v in timings.items()}
     say(90, "models removed")
     with store.tests(conn) as tc:
         if rows:
@@ -680,6 +720,10 @@ def clean_leftovers(engine, this_run: int, by: str, log, stale_hours: int = 6) -
     total = {"runs": 0, "models": 0, "projects": 0, "service_accounts": 0, "credentials": 0, "closed": len(stale)}
     if not runs:
         log("no test data left from earlier runs" + (f" (closed {len(stale)} stopped run(s))" if stale else ""))
+        try:                       # the folders an earlier run's end left in Documents for lack of time (D1380)
+            sweep_documents(log)
+        except Exception as exc:  # noqa: BLE001 - Documents off or slow: tried again on the next run
+            log(f"Documents: the test folders left by earlier runs are not cleaned yet: {str(exc)[:200]}")
         return total
     log(f"removing the test data left by {len(runs)} earlier run(s): {', '.join(map(str, runs))}")
     for run in runs:

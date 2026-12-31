@@ -74,7 +74,7 @@ class _Eng:
 def test_each_run_removes_its_test_data_at_the_end(monkeypatch):
     from eax.testing import fixtures as fx
     calls, said = [], []
-    monkeypatch.setattr(fx, "purge", lambda conn, rid, by: calls.append((rid, by)) or
+    monkeypatch.setattr(fx, "purge", lambda conn, rid, by, **k: calls.append((rid, by)) or
                         {"models": 2, "projects": 1, "service_accounts": 3, "credentials": 3})
     out = fx.remove_at_end(_Eng(), 7, said.append)
     assert calls == [(7, "self-test (end of run)")] and out["models"] == 2 and "test data removed" in said[-1]

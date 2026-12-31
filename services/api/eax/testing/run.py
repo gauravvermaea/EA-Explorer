@@ -1547,9 +1547,11 @@ def _close(engine, r: Run, error: str = "", stopped: str = "") -> int:
         state = store.finish(conn, r.id, error, stopped)
         if not (error or stopped) and repeat.mark_followed_up(conn, r.id):
             print("Every repeated check passes now: the earlier run is marked as followed up.", flush=True)
-    if getattr(r, "repo", None) is not None:          # the run's test data goes now, however it ended (R2.11)
-        fixtures.remove_at_end(r.repo, r.id, lambda m: print(m, flush=True))
+    # the report and the summary first, then the run's test data removed (D1380; the server's full test, 31 Dec 2026: the
+    # end of the run took 70 minutes before its report was written, the removal first): the results are out at once,
+    # and each part says how long it took, so a slow one is named
     files, points = {}, []
+    t0 = time.time()
     try:
         with engine.connect() as conn:
             files, points = coverage_for(conn, r)
@@ -1557,6 +1559,8 @@ def _close(engine, r: Run, error: str = "", stopped: str = "") -> int:
             (r.dir / "report.xlsx").write_bytes(report.to_xlsx(conn, r.id, files, points))
     except Exception as exc:  # noqa: BLE001 - the results are in the database whatever happens to the files
         print(f"the report files could not be written: {exc}", flush=True)
+    print(f"the end of the run: the report written in {time.time() - t0:.0f} s", flush=True)
+    t0 = time.time()
     try:                                             # the run's summary kept in its row, beside its files (D825)
         from . import run_summary
         with engine.begin() as conn:                 # outcome "none": the counts and health, no result rows read
@@ -1564,6 +1568,11 @@ def _close(engine, r: Run, error: str = "", stopped: str = "") -> int:
             run_summary.save(conn, r.id, run_summary.make(store.run_detail(conn, r.id, "none"), r.dir, times), r.dir)
     except Exception as exc:  # noqa: BLE001 - the report has it all; only the summary is missing
         print(f"the run's summary could not be kept: {exc}", flush=True)
+    print(f"the end of the run: the summary kept in {time.time() - t0:.0f} s", flush=True)
+    if getattr(r, "repo", None) is not None:          # the run's test data goes now, however it ended (R2.11)
+        t0 = time.time()
+        fixtures.remove_at_end(r.repo, r.id, lambda m: print(m, flush=True))
+        print(f"the end of the run: its test data removed in {time.time() - t0:.0f} s", flush=True)
     from .. import filestore
     if filestore.in_database():                      # no local file system (R2.44, D635): the run's folder into the store
         try:
