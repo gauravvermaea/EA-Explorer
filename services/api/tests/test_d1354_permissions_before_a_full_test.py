@@ -66,7 +66,7 @@ def tree(owners: dict[str, tuple[int, int, int]], files: dict[str, tuple[int, in
 R = Path("/i")
 FINE = {"/i/work": (ME, MY_GROUP, 0o755), "/i/work/tests": (ME, MY_GROUP, 0o755), "/i/work/logs": (ME, MY_GROUP, 0o755),
         "/i/work/config-history": (ME, MY_GROUP, 0o755), "/i/logs": (ME, MY_GROUP, 0o755), "/i/docs": (ME, MY_GROUP, 0o755),
-        "/i/work/backups": (ME, MY_GROUP, 0o777), "/i/work/backups/application": (10001, 10001, 0o755),
+        "/i/work/backups": (10001, MY_GROUP, 0o2770), "/i/work/backups/application": (10001, MY_GROUP, 0o2770),
         "/i/work/backups/infrastructure": (0, 0, 0o755)}            # ops' (root's): the API never writes there
 FILES = {"/i/work/eaexplorer.env": (ME, MY_GROUP, 0o600), "/i/docs/estate.md": (ME, MY_GROUP, 0o644),
          "/i/work/config-history/eaexplorer.env.1.secrets": (ME, MY_GROUP, 0o600)}
@@ -88,7 +88,7 @@ def test_the_servers_29_dec_findings_are_each_found():
     got = P.problems(R, setting, ME, MY_GROUP, **tree(bad, files))
     text = "\n".join(got)
     assert "EAX_BACKUP_DIR (/i/work/backups): the API (uid 10001) may not write in 2 folder(s)" in text
-    assert "sudo chmod -R a+rwX /i/work/backups" in text
+    assert f"sudo chown -R 10001:{MY_GROUP} /i/work/backups" in text                 # the API's and yours (D1371)
     assert "work/config-history/: " in text and "may not write in it (it is uid 0's)" in text
     assert "docs/estate.md: " in text and "sudo chown 1000:1000 /i/docs/estate.md" in text
     assert "may not read 1 file(s), e.g. eaexplorer.env.2.x.y" in text

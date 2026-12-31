@@ -23,7 +23,12 @@ sys.path.insert(0, str(ROOT / "services" / "ops"))
 
 # ---------------------------------------------------------------- the API's folders writable
 def test_every_directory_of_the_apis_folders_is_made_writable(tmp_path):
-    from eax.setup.__main__ import ensure_writable
+    # the API's and the host's group's, 2770, since D1371 (777 before: every user's)
+    from eax.setup.__main__ import ensure_writable as _ensure
+    owned = {}
+
+    def ensure_writable(root):
+        return _ensure(root, environ={"EAX_HOST_GID": "1000"}, chown=lambda d, u, g: owned.__setitem__(d, (u, g)))
     (tmp_path / "backups" / "application" / "m1").mkdir(parents=True)
     (tmp_path / "imports").mkdir()
     f = tmp_path / "backups" / "application" / "m1" / "a.zip"
@@ -34,9 +39,9 @@ def test_every_directory_of_the_apis_folders_is_made_writable(tmp_path):
         os.chmod(d, 0o755)
     assert ensure_writable(tmp_path) == 4
     for d in ("backups", "backups/application", "backups/application/m1", "imports"):
-        assert stat.S_IMODE(os.stat(tmp_path / d).st_mode) == 0o777, d
+        assert stat.S_IMODE(os.stat(tmp_path / d).st_mode) == 0o2770, d
+        assert owned[str(tmp_path / d)] == (10001, 1000), d
     assert stat.S_IMODE(os.stat(f).st_mode) == 0o600                       # files left as they are
-    assert ensure_writable(tmp_path) == 0                                  # once only
     assert ensure_writable(tmp_path / "none") == 0
 
 

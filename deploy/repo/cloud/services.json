@@ -746,6 +746,7 @@
         "EAX_DATA_ROOT": "${EAX_DATA_ROOT:-}",
         "EAX_DOCS_DIR": "${EAX_DOCS_DIR:-}",
         "EAX_EXPORT_DIR": "${EAX_EXPORT_DIR:-}",
+        "EAX_HOST_GID": "${EAX_HOST_GID:-}",
         "EAX_IMPORT_DIR": "${EAX_IMPORT_DIR:-}",
         "EAX_LOGS_DIR": "${EAX_LOGS_DIR:-}",
         "EAX_REPORTS_DIR": "${EAX_REPORTS_DIR:-}",

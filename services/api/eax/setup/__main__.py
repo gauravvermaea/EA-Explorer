@@ -187,26 +187,53 @@ def ensure_web_log_folder(folder: Path) -> None:
         print(f"EA Explorer setup WARNING: the web log's folder {folder} could not be made ({exc})", file=sys.stderr)
 
 
-def ensure_writable(root: Path) -> int:
-    """The folders the API writes in (backups, imports, exports, mounted under root, D1353): each and every directory
-    in it writable by every user, as logs/web (R5.6). On Linux a folder made on the host (eax init, a cleanup) belongs
-    to the host's user and the API, which does not run as root (uid 10001), could not write in it: the server's full
-    test of 29 Dec 2026 failed every model backup, and every model delete (it backs the model up first), with
-    "Permission denied: '/data/backups/application'". Files are left as they are: the API makes its own, and the host's
-    user can still tidy them, as it owns the folders' parent. On Windows and macOS (Docker Desktop) this changes
+API_UID = 10001          # services/api/Dockerfile: the API's user, which writes the backups, imports and exports
+SHARED_MODE = 0o2770     # the API and the group read, write and go in; nobody else; new files and folders keep the group
+
+
+def shared_gid(top: Path, environ=os.environ) -> int:
+    """The group that shares the folders with the API (D1371): EAX_SHARED_GID when set (a share's or an SFTP account's
+    group), else the host user's (EAX_HOST_GID, given by the launcher), else the folder's own group (made on the host)."""
+    for key in ("EAX_SHARED_GID", "EAX_HOST_GID"):
+        v = (environ.get(key) or "").strip()
+        if v.isdigit():
+            return int(v)
+    return os.stat(top).st_gid
+
+
+def ensure_writable(root: Path, environ=os.environ, chown=os.chown, chmod=os.chmod) -> int:
+    """The folders the API writes in (backups, imports, exports, mounted under root): each directory the API's (uid
+    10001) and the sharing group's, mode 2770 (D1371). On Linux a folder made on the host belongs to the host's user,
+    and the API could not write in it (the server's full test of 29 Dec 2026: "Permission denied: '/data/backups/
+    application'", D1353); D1353 made them 777, writable by every user of the computer, which SonarQube rightly refused
+    ("Make sure this permission is safe": anyone could read a backup, or put a tampered one there). Now only the API and
+    the group (the host user's: the DR drill, eax and a copy off the computer read them) may; the setgid bit gives what
+    the API makes there the group too. Files are left as they are. On Windows and macOS (Docker Desktop) this changes
     nothing. The number of directories changed."""
     changed = 0
     if not root.is_dir():
         return 0
     for top in sorted(p for p in root.iterdir() if p.is_dir()):
+        try:
+            gid = shared_gid(top, environ)
+        except OSError:
+            continue
         for d, subs, _files in os.walk(top):
             subs[:] = [x for x in subs if not os.path.islink(os.path.join(d, x))]
             try:
-                if os.stat(d).st_mode & 0o777 != 0o777:
-                    os.chmod(d, 0o777)
-                    changed += 1
-            except OSError as exc:
-                print(f"EA Explorer setup WARNING: {d} could not be made writable ({exc})", file=sys.stderr)
+                st = os.stat(d)
+            except OSError:
+                continue
+            owner_ok, mode_ok = (st.st_uid, st.st_gid) == (API_UID, gid), st.st_mode & 0o7777 == SHARED_MODE
+            # apart: a folder Docker Desktop shares from Windows or macOS may refuse an owner and still take a mode
+            for ok, do, what in ((owner_ok, lambda d=d, gid=gid: chown(d, API_UID, gid), f"given to {API_UID}:{gid}"),
+                                 (mode_ok, lambda d=d: chmod(d, SHARED_MODE), "set to 2770")):
+                if not ok:
+                    try:
+                        do()
+                    except OSError as exc:
+                        print(f"EA Explorer setup WARNING: {d} could not be {what} ({exc})", file=sys.stderr)
+            changed += not (owner_ok and mode_ok)
     return changed
 
 
@@ -254,7 +281,8 @@ def main() -> int:
     ensure_web_log_folder(Path(env("EAX_LOGS_MOUNT", "/eax-logs")) / "web")
     n = ensure_writable(Path(env("EAX_WRITABLE_MOUNT", "/eax-writable")))
     if n:
-        print(f"EA Explorer setup: {n} folder(s) for backups, imports and exports made writable for the API")
+        print(f"EA Explorer setup: {n} folder(s) for backups, imports and exports shared by the API and the host's group "
+              "(2770, D1371)")
     made = ensure_allow_files(Path(env("EAX_PROXY_DIR", "/eax-proxy")) / "allow")
     print(f"EA Explorer setup: IP allow lists {'made (everyone may come in)' if made else 'present'}")
 

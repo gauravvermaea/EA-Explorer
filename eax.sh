@@ -5,6 +5,8 @@
 # (work/eaexplorer.env), the logs (work/logs) and laptop data (work/data: backups, imports, exports, tls).
 set -euo pipefail
 cd "$(dirname "$0")"
+# the host user's group: the setup step shares the backups, imports and exports with it and the API only (D1371)
+export EAX_HOST_GID="${EAX_HOST_GID:-$(id -g)}"
 WORK_DIR=work
 ENV_FILE=work/eaexplorer.env
 # work/compose-project: this installation's own Docker name (R5.6-B2: a DR copy beside the original keeps its own
@@ -59,6 +61,50 @@ WAIT_ALL=""
 _args=()
 for _a in "$@"; do if [ "$_a" = --wait-all ]; then WAIT_ALL=1; else _args+=("$_a"); fi; done
 set -- "${_args[@]}"
+
+# ------------------------------------------------------------------ the operators' group (D1372)
+# Owner, 31 Dec 2026: "add to scripts everytime we run them in .sh to add current user to eax-operators and also in
+# the end of setup call out to add other users to this". The backups, imports and exports are the API's and one group's
+# (2770, D1371); on Linux that group is eax-operators (EAX_OPERATORS_GROUP), so everyone who operates EA Explorer here
+# may read and replace the backups and nobody else may. Each run: the group made and this user put in it, with sudo only
+# when it asks for no password (sudo -n: never a prompt, never a stop; nohup runs too); otherwise said once, on the
+# commands that start EA Explorer, with what to run. The group shares the folders only once this session has it (a new
+# member has it at the next log-in): until then, this user's own group, so the backups are never out of this user's reach.
+EAX_OPERATORS_GROUP="${EAX_OPERATORS_GROUP:-eax-operators}"
+OPS_TOLD=""
+operators_say() {   # said only on the commands that start EA Explorer, once
+  case "$CMD" in init|up|clean-restart|clean-restart-full-test|clean-full-test|clean-up|restart) ;; *) return 0 ;; esac
+  [ -n "$OPS_TOLD" ] && return 0; OPS_TOLD=1; warn "$*"
+}
+operators_group() {
+  [ "$(uname -s)" = Linux ] && command -v getent >/dev/null 2>&1 || return 0
+  [ "$(id -u)" -ne 0 ] || return 0
+  local me g gid; me=$(id -un); g="$EAX_OPERATORS_GROUP"
+  if ! getent group "$g" >/dev/null 2>&1; then
+    sudo -n groupadd "$g" >/dev/null 2>&1 || {
+      operators_say "The group $g (who may operate EA Explorer here, D1372) is not there yet: sudo groupadd $g && sudo usermod -aG $g $me, then log in again."
+      return 0; }
+  fi
+  if ! getent group "$g" | cut -d: -f4 | tr ',' '\n' | grep -qx "$me" && ! id -nG "$me" | tr ' ' '\n' | grep -qx "$g"; then
+    sudo -n usermod -aG "$g" "$me" >/dev/null 2>&1 || {
+      operators_say "$me is not in $g (who may operate EA Explorer here, D1372): sudo usermod -aG $g $me, then log in again."
+      return 0; }
+  fi
+  gid=$(getent group "$g" 2>/dev/null | cut -d: -f3)
+  [ -n "$gid" ] || return 0                 # not readable: this user's own group, as before
+  if id -G | tr ' ' '\n' | grep -qx "$gid"; then
+    export EAX_HOST_GID="$gid"      # the folders shared with the operators (unless EAX_SHARED_GID says otherwise)
+  else
+    operators_say "$me is in $g from the next log-in (or now, in this window: newgrp $g); until then the backups stay $me's own group's."
+  fi
+}
+operators_group
+operators_others() {   # the end of a start: who else may operate it, and how to add them
+  [ "$(uname -s)" = Linux ] && getent group "$EAX_OPERATORS_GROUP" >/dev/null 2>&1 || return 0
+  local who; who=$(getent group "$EAX_OPERATORS_GROUP" | cut -d: -f4)
+  echo "Who may operate EA Explorer here (read and replace its backups, imports and exports): the group $EAX_OPERATORS_GROUP (${who:-nobody yet})."
+  echo "  To add someone: sudo usermod -aG $EAX_OPERATORS_GROUP <their user>  (they log in again; then ./eax.sh up shares the folders with them)."
+}
 
 # ------------------------------------------------------------------ help
 # The help is read from eaxcli/help.txt, the one source for every form of eax (D331; tests/test_eax_help.py):
@@ -974,7 +1020,9 @@ case "$CMD" in
     # EA Explorer Lite runs on Windows only for now (owner, 3 Dec 2026: "Lite runs on windows only for now"; D1086)
     for a in "$@"; do [ "$a" = "lite" ] && { err "EA Explorer Lite runs on Windows only for now: on Linux or macOS, ./eax.sh init laptop (EA Explorer for one machine)."; exit 1; }; done
     # R6-C1 (D743): --certificate or --password, asked when neither is given; one Python program for every form (D500)
-    exec "$BASH" ./eaxpy.sh "$@" ;;
+    rc=0; "$BASH" ./eaxpy.sh "$@" || rc=$?
+    [ "$rc" -eq 0 ] && operators_others      # who else may operate it (D1372)
+    exit "$rc" ;;
   check)
     docker version --format 'Docker {{.Server.Version}}' || { err "Docker is not running."; exit 1; }
     docker compose version
@@ -1006,6 +1054,7 @@ case "$CMD" in
     if ! "$BASH" ./eaxpy.sh permissions --api; then
       err "EA Explorer started, but its API may not write its backups, imports or exports (above): fix it, then ./eax.sh up"; exit 1
     fi
+    operators_others      # who else may operate it, and how to add them (D1372)
     if [ "$#" -gt 0 ]; then show_part_urls "$@"; else show_urls; show_logins; fi
     ;;
   start-later) start_later ;;

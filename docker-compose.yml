@@ -157,6 +157,7 @@ services:
     env_file: work/config.env     # the config file without its passwords and keys (R6-F1)
     environment:
       <<: *folders
+      EAX_HOST_GID: ${EAX_HOST_GID:-}   # the host user's group, given by eax: shares backups, imports, exports (D1371)
     volumes:
       - ${EAX_TLS_DIR:-eax-tls}:/tls
       - eax-rendered:/rendered

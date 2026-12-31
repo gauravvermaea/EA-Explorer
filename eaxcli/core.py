@@ -13,6 +13,23 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
 WORK = ROOT / "work"
+def host_gid() -> str:
+    """The group the setup step shares the backups, imports and exports with (D1371, D1372): eax-operators (or
+    EAX_OPERATORS_GROUP) when this session has it, as ./eax.sh gives it; else this user's own group. "" on Windows."""
+    if not hasattr(os, "getgid"):
+        return ""
+    try:
+        import grp
+        gid = grp.getgrnam(os.environ.get("EAX_OPERATORS_GROUP") or "eax-operators").gr_gid
+        if gid in os.getgroups():
+            return str(gid)
+    except (ImportError, KeyError, OSError):
+        pass
+    return str(os.getgid())
+
+
+if host_gid():                   # for docker compose: the setup step shares the folders with it (D1371, D1372)
+    os.environ.setdefault("EAX_HOST_GID", host_gid())
 ENV_FILE = WORK / "eaexplorer.env"
 ENV_REL = "work/eaexplorer.env"
 # work/compose-project: this installation's own Docker name (R5.6-B2: a DR copy beside the original keeps its own
