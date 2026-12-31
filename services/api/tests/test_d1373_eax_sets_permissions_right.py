@@ -48,7 +48,10 @@ def test_every_finding_comes_with_its_fix_as_a_command_never_a_shell_line():
     assert len(found) == 3
     assert ["chown", "-R", "1000:1000", "/i/work/dms"] in cmds
     assert ["chown", "1000:1000", "/i/work/dms/workers.env"] in cmds
-    assert ["chmod", "-R", "o=", "/i/work/backups"] in cmds
+    # an open folder the API reached only as "others": shared with it and the group, never only closed (09:48)
+    assert ["chown", "-R", "10001:1000", "/i/work/backups"] in cmds
+    assert ["chmod", "-R", "u=rwX,g=rwXs,o=", "/i/work/backups"] in cmds
+    assert ["chmod", "-R", "o=", "/i/work/backups"] not in cmds
     assert all(isinstance(c, list) and c[0] in ("chown", "chmod") for c in cmds)
 
 
@@ -128,3 +131,25 @@ def test_it_is_a_command_of_the_machine_itself_and_documented():
     assert "setup-groups" in command_tests.NOT_RUN
     assert "### setup-groups" in (REPO / "eaxcli" / "help.txt").read_text(encoding="utf-8")
     assert 'command == "setup-groups"' in (REPO / "eaxcli" / "main.py").read_text(encoding="utf-8")
+
+
+def test_the_servers_open_backups_end_the_apis_and_the_groups():
+    """The server, 31 Dec 2026, 09:48: work/backups was 777 and the user's; o= alone shut the API out."""
+    state = {"/i/work/backups": (ME, 1001, 0o777)}
+
+    def root(cmd, interactive):
+        st_ = state["/i/work/backups"]
+        if cmd[0] == "chown":
+            u, g = cmd[-2].split(":")
+            state["/i/work/backups"] = (int(u), int(g), st_[2])
+        elif cmd[-2] == "o=":
+            state["/i/work/backups"] = (st_[0], st_[1], st_[2] & 0o770)
+        else:
+            state["/i/work/backups"] = (st_[0], st_[1], 0o2770)
+        return True
+
+    def fs():
+        return tree(dict(FINE, **state), {})
+    left = P.fix_all(ROOT, lambda k, d: d, lambda s: None, ("api",), interactive=True, ids=(ME, 1001), run_root=root,
+                     stat=lambda p: fs()["stat"](p), walk=lambda p: fs()["walk"](p))
+    assert left == [] and state["/i/work/backups"] == (10001, 1001, 0o2770)

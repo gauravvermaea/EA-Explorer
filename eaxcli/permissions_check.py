@@ -120,8 +120,12 @@ def problems(root: Path, setting: Callable[[str, str], str], uid: int, gid: int,
         if open_:
             out.append(f"{key} ({top}): {len(open_)} folder(s) every user of this computer may write in, e.g. {open_[0]} "
                        "(a backup could be read or replaced): ./eax.sh up shares them with the API and your group only "
-                       f"(2770, D1371), or: sudo chmod -R o= {top}")
-            fix(["chmod", "-R", "o=", str(top)])
+                       f"(2770, D1371), or: sudo chown -R {API_UID}:{gid} {top} && sudo chmod -R u=rwX,g=rwXs,o= {top}")
+            if not bad:     # shared with the API and the group, never only closed to others: o= alone shut the API
+                # out of a folder it reached only as "others" (D1373; the server, 31 Dec 2026, 09:48). With bad, its fix
+                # above does the same.
+                fix(["chown", "-R", f"{API_UID}:{gid}", str(top)])
+                fix(["chmod", "-R", "u=rwX,g=rwXs,o=", str(top)])
     if "mine" not in parts:
         return out
     # this user's folders and files
@@ -206,14 +210,18 @@ def fix_all(root: Path, setting: Callable[[str, str], str], say: Callable[[str],
         return check(root, setting, say, ids=(uid, gid), parts=parts, **kw)
     tty = sys.stdin.isatty() if interactive is None else interactive
     seen: list[list[str]] = []
-    for c in cmds:
-        if c in seen:
-            continue
-        seen.append(c)
-        ok = run_root(c, tty)
-        say(f"Permissions (D1373): {'set right' if ok else 'NOT set right'}: sudo {' '.join(c)}")
-        if not ok and not tty:
-            say("  (sudo would ask for a password, and nobody is here to type it: run it yourself, then this again)")
+    for _round in range(3):                 # a fix may show the next (an owner first, then its mode): looked at again
+        for c in cmds:
+            if c in seen:
+                continue
+            seen.append(c)
+            ok = run_root(c, tty)
+            say(f"Permissions (D1373): {'set right' if ok else 'NOT set right'}: sudo {' '.join(c)}")
+            if not ok and not tty:
+                say("  (sudo would ask for a password, and nobody is here to type it: run it yourself, then this again)")
+        cmds = []
+        if not problems(Path(root), setting, uid, gid, parts=parts, fixes=cmds, **kw) or all(c in seen for c in cmds):
+            break
     return check(root, setting, say, ids=(uid, gid), parts=parts, **kw)
 
 
