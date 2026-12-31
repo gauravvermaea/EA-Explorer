@@ -145,7 +145,7 @@ def test_the_catalogue_has_15_paths_and_88_tutorials_in_10_phases():
     if where is None:
         pytest.skip("the EA-Explorer-Tutorials repository is not next to this one")
     cat = T.load(where)
-    assert len(cat["paths"]) == 15 and len(cat["tutorials"]) == 88          # with the Industry packs path (D1327)
+    assert len(cat["paths"]) == 15 and len(cat["tutorials"]) == 90          # with the Industry packs path (D1327), S-09 and S-10 (D1377)
     assert {t["phase"] for t in cat["tutorials"]} == set(range(2, 11)) and set(cat["phases"]) == {str(n) for n in range(1, 11)}
     assert T.check(cat, where, ROLES) == []
 

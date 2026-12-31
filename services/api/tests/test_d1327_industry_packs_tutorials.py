@@ -99,7 +99,7 @@ def test_the_catalogue_has_the_industry_packs_card_after_model_admin():
         assert by[tid]["slug"] == slug and by[tid]["phase"] == 10 and by[tid]["added"] == "2026-12-28"
     assert by["I-03"]["start"] == [TP.PACKAGE] and by["I-04"]["start"] == [TP.BOOK]
     assert by["I-01"]["start"] == by["I-02"]["start"] == []
-    assert "15 paths, 88 tutorials" in cat["about"] and len(cat["paths"]) == 15 and len(cat["tutorials"]) == 88
+    assert "15 paths, 90 tutorials" in cat["about"] and len(cat["paths"]) == 15 and len(cat["tutorials"]) == 90
 
 
 @pytest.mark.parametrize("tid", list(SLUGS))

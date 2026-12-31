@@ -257,6 +257,7 @@ def bash_path() -> str:
 
 
 def run_shell(cmd: list[str]) -> int:
+    """eax.sh setup-groups run in this window, so its sudo can ask for the password here (D1375); its exit code."""
     return subprocess.run(cmd, check=False).returncode
 
 

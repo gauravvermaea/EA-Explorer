@@ -105,6 +105,16 @@
   "go-back-to-a-tag": "https://www.youtube.com/watch?v=m786ih1EaYM",
   "hand-over-a-model": "https://www.youtube.com/watch?v=GRCLIKBChow",
   "import-settings": "https://www.youtube.com/watch?v=bdXnXIanZ8c",
+  "limit-who-can-reach-ea-explorer": "https://www.youtube.com/watch?v=4zgw4NXnHBM",
+  "list-the-administrators": "https://www.youtube.com/watch?v=0ltymO2zkY0",
+  "load-data-from-excel": "https://www.youtube.com/watch?v=dZ9pGAhhWv4",
+  "lock-a-model": "https://www.youtube.com/watch?v=qjsUt0W5hmg",
+  "log-a-governance-record": "https://www.youtube.com/watch?v=FSygzq6uHs4",
+  "make-a-blank-model": "https://www.youtube.com/watch?v=QWMAkfGdmUM",
+  "make-a-child-model": "https://www.youtube.com/watch?v=hh-OjfSwQgA",
+  "make-a-dr-pack": "https://www.youtube.com/watch?v=qrNb8-y0Ke8",
+  "make-a-gap-analysis": "https://www.youtube.com/watch?v=D6iF6DkSjCo",
+  "make-a-library-project": "https://www.youtube.com/watch?v=orA5-7Gips0",
   "try-ea-explorer-in-the-lab": "https://www.youtube.com/watch?v=lZHBs1GXwKI"
  },
  "guides": {
@@ -1030,6 +1040,56 @@
    "title": "How do I import settings from a file",
    "url": "https://www.youtube.com/watch?v=bdXnXIanZ8c",
    "id": "bdXnXIanZ8c"
+  },
+  "limit-who-can-reach-ea-explorer": {
+   "title": "How do I limit who can reach EA Explorer",
+   "url": "https://www.youtube.com/watch?v=4zgw4NXnHBM",
+   "id": "4zgw4NXnHBM"
+  },
+  "list-the-administrators": {
+   "title": "How do I list the administrators",
+   "url": "https://www.youtube.com/watch?v=0ltymO2zkY0",
+   "id": "0ltymO2zkY0"
+  },
+  "load-data-from-excel": {
+   "title": "How do I load data from Excel",
+   "url": "https://www.youtube.com/watch?v=dZ9pGAhhWv4",
+   "id": "dZ9pGAhhWv4"
+  },
+  "lock-a-model": {
+   "title": "How do I lock a model",
+   "url": "https://www.youtube.com/watch?v=qjsUt0W5hmg",
+   "id": "qjsUt0W5hmg"
+  },
+  "log-a-governance-record": {
+   "title": "How do I log a governance record",
+   "url": "https://www.youtube.com/watch?v=FSygzq6uHs4",
+   "id": "FSygzq6uHs4"
+  },
+  "make-a-blank-model": {
+   "title": "How do I make a blank model",
+   "url": "https://www.youtube.com/watch?v=QWMAkfGdmUM",
+   "id": "QWMAkfGdmUM"
+  },
+  "make-a-child-model": {
+   "title": "How do I make a child model",
+   "url": "https://www.youtube.com/watch?v=hh-OjfSwQgA",
+   "id": "hh-OjfSwQgA"
+  },
+  "make-a-dr-pack": {
+   "title": "How do I make a DR pack",
+   "url": "https://www.youtube.com/watch?v=qrNb8-y0Ke8",
+   "id": "qrNb8-y0Ke8"
+  },
+  "make-a-gap-analysis": {
+   "title": "How do I make a gap analysis",
+   "url": "https://www.youtube.com/watch?v=D6iF6DkSjCo",
+   "id": "D6iF6DkSjCo"
+  },
+  "make-a-library-project": {
+   "title": "How do I make a library project",
+   "url": "https://www.youtube.com/watch?v=orA5-7Gips0",
+   "id": "orA5-7Gips0"
   },
   "try-ea-explorer-in-the-lab": {
    "title": "How do I try EA Explorer in the Lab",

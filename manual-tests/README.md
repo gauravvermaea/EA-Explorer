@@ -29,6 +29,12 @@ first (sign in, connect your AI); then any area, in any order.
 | [12-workflows/](12-workflows) | the test model: a child merged back, changes flowing down with a clash, two people on one entity, a gap analysis, a document's versions, governance with two people |
 | [13-how-do-i-by-hand/](13-how-do-i-by-hand) | the test model: the How do I pages that need a second person, sign-off by others, a command on the machine, the reporting tool, a database login, a dropped file or an Excel workbook (D1210) |
 | [14-changes-for-everyone/](14-changes-for-everyone) | the test model: the How do I pages that change the installation, or what every project or model starts from, for everyone; each setting put back (D1210) |
+| [15-offline-install-pack/](15-offline-install-pack) | none: a release pack made on a machine with internet and installed on one with none, then an upgrade from a pack (D1196, D1377) |
+| [16-linux-server/](16-linux-server) | none: a new Linux server step by step: the disk, Docker, the install from the deploy repository, its name and certificate, a reboot, a nightly backup; tutorial S-01 followed (D1377) |
+| [17-upgrading/](17-upgrading) | the test model: the release before upgraded to the newest with a DR pack first, then the way back from the pack; tutorial S-05 followed (D1377) |
+| [18-backing-up/](18-backing-up) | the test model: every way of taking a backup, from the screen, the command line and Jenkins, on a schedule and stopped; tutorial S-04's backup part followed (D1377) |
+| [19-restoring/](19-restoring) | the test model: a model, a project, the databases and everything restored, a restore undone, a DR copy and the drill; tutorial S-04's restore and DR parts followed (D1377) |
+| [20-day-to-day-tutorials/](20-day-to-day-tutorials) | none: tutorials S-09 (the command line) and S-10 (Jenkins) done by hand; their commands, pipelines and fields are checked by a test too (D1377) |
 
 The test model, `protea-claims-model.zip` (32 entities, 34 relationships, ArchiMate 4, in EA Explorer's CSV import
 format), is uploaded on a model's Import and export tab. Each folder that needs it has its own copy; the copies are
