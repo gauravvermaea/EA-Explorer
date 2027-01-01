@@ -69,15 +69,17 @@
 <pre class="code"><code>./eax.sh upgrade --from &lt;VERSION&gt; --dr-test smoke --test smoke</code></pre>
 <h3 id="4-several-releases-behind">4. Several releases behind</h3>
 <p>One release at a time, never skipping one: <code>eax upgrade latest</code> goes through each release after <code>&lt;VERSION&gt;</code> in turn up to the newest (the DR check once, each release's upgrade with its own backup and check, then the test once); or step 3 again for each release, each time from the version just reached. Nothing older than 14.8.0 can be upgraded.</p>
-<h3 id="5-with-no-internet-from-a-release-pack">5. With no internet: from a release pack</h3>
+<h3 id="5-on-linux-from-a-release-before-19-6-0">5. On Linux, from a release before 19.6.0</h3>
+<p>Those releases keep their backup's copy of the config file where only their own containers can read it, so their own DR check stops with Permission denied (D1383). Once, at a terminal: <code>./eax.sh setup-groups</code> (it asks for the sudo password), then this one upgrade as root, <code>sudo ./eax.sh upgrade --from &lt;VERSION&gt; --dr-test smoke --test smoke</code>, then <code>./eax.sh setup-groups</code> again so the folders are shared as 19.6.0 keeps them. From 19.6.0 on, the upgrade runs as in step 3. Windows and macOS need none of this.</p>
+<h3 id="6-with-no-internet-from-a-release-pack">6. With no internet: from a release pack</h3>
 <p>A release pack made on a machine with internet and copied here (the Release packs guide): <code>eax upgrade --pack &lt;the pack&#x27;s folder&gt;</code> checks it, makes sure it is the next release after <code>&lt;VERSION&gt;</code>, loads its images and uses its files; the same DR check, upgrade and test, nothing downloaded (an installation made from the deploy repository).</p>
-<h3 id="6-roll-back-if-needed">6. Roll back if needed</h3>
+<h3 id="7-roll-back-if-needed">7. Roll back if needed</h3>
 <p>The release before: its code and its pre-upgrade backup put back. Work done since the upgrade is lost; the state you leave is backed up first and kept.</p>
 <p>Windows (PowerShell):</p>
 <pre class="code"><code>.\eax rollback</code></pre>
 <p>Linux or macOS:</p>
 <pre class="code"><code>./eax.sh rollback</code></pre>
-<h3 id="7-never-one-container-at-a-time">7. Never one container at a time</h3>
+<h3 id="8-never-one-container-at-a-time">8. Never one container at a time</h3>
 <p>Every container's version, PostgreSQL's too, changes only with a release and only through this upgrade: never an image pulled, replaced or upgraded by hand. A release that needs a new major PostgreSQL version moves the data as part of its own upgrade (D1155).</p>
     
     
