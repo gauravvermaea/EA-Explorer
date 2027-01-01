@@ -152,6 +152,11 @@ def test_the_attacks_must_be_refused(monkeypatch):
     monkeypatch.setattr(attacks, "send", fake)
     monkeypatch.setattr(attacks, "identity", lambda *a: None)
     monkeypatch.setattr(attacks, "uploads", lambda *a: None)
+    # the upload and sign-in attacks have tests of their own; here they must not reach a real Keycloak (D1395: the dev
+    # check of 1 Jan 2027 ran with Keycloak's password set and no Keycloak to answer)
+    from eax.testing import signin_check, upload_attacks
+    monkeypatch.setattr(upload_attacks, "run", lambda *a, **k: None)
+    monkeypatch.setattr(signin_check, "run", lambda *a, **k: None)
     attacks.run("http://api", {"architect": "t", "report-viewer": "r"}, {"model": "m", "other_model": "o"},
                 lambda n, o, d, ms: got.append((n, o, d)))
     by = {n: o for n, o, _ in got}
@@ -175,3 +180,18 @@ def test_it_runs_by_itself_and_fails_the_ci_job():
     assert '"security": ("High or critical security findings' in (REPO / "services/api/eax/alerts.py").read_text()
     assert "bandit==" in (REPO / "services/api/Dockerfile.test").read_text()
     assert '["security", "Security"]' in (REPO / "services/web/src/TestRuns.jsx").read_text()
+
+
+def test_the_sign_in_attack_says_keycloak_was_not_reached_rather_than_crashing():
+    # D1395: with Keycloak's password set and no Keycloak to answer, the attack suite stopped on a URLError
+    from eax.testing import signin_check
+
+    class Away:
+        token = ""
+
+        def sign_in(self):
+            raise OSError("[Errno -5] No address associated with hostname")
+    got = []
+    signin_check.run(lambda n, o, d, ms: got.append((n, o, d)), "", kc=Away())
+    assert got == [("attack: sign-in: Keycloak's settings", "skipped",
+                    "Keycloak's administrator could not sign in: [Errno -5] No address associated with hostname")]

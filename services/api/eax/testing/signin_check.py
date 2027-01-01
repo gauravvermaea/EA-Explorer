@@ -122,7 +122,7 @@ def run(record: Callable, sid: str = "", kc=None) -> None:
     try:
         if not kc.token:
             kc.sign_in()
-    except RuntimeError as exc:
+    except (RuntimeError, OSError) as exc:     # OSError: Keycloak not reached at all (D1395), said, never a crash
         record("attack: sign-in: Keycloak's settings", "skipped", f"Keycloak's administrator could not sign in: {exc}", 0)
         return
     s, realm, _h = kc._call("GET", "")

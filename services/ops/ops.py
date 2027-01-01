@@ -3520,8 +3520,8 @@ import testruns  # noqa: E402 - test runs (phase 36.1, D367)
 commandcentre.hooks.update(docker=docker, me=updates._me, read_config=_read_config, tickets=_tickets, tlock=_tlock,
                            idle_minutes=idle_minutes)
 import deploys  # noqa: E402 - deploying EA Explorer elsewhere from the page (phase 36, D555)
-import logsops  # noqa: E402 - the logs on disk: written every minute, read, backed up and cleaned (R2.30 to R2.32)
 import handback  # noqa: E402 - what this helper (root) leaves in work/ and logs/ given back to their owner (D1390)
+import logsops  # noqa: E402 - the logs on disk: written every minute, read, backed up and cleaned (R2.30 to R2.32)
 
 logsops.hooks.update(containers=containers, set_config=set_config_value)
 import footprint  # noqa: E402 - how much each container takes (R2.22)
