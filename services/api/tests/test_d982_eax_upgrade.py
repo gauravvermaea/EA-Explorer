@@ -152,14 +152,14 @@ def test_the_upgrade_test_is_skipped_not_failed_without_a_candidate(monkeypatch,
     monkeypatch.setattr(UT, "upgrade_folder", lambda root=None: tmp_path / "x-upgrade-test")
     ran = []
     monkeypatch.setattr(UT, "run", lambda t, frm, to: ran.append((frm, to)))
-    assert UT.main([], published=rel()) == 0 and ran == []                  # nothing published to upgrade from
+    assert UT.main([], published=rel(), linux=False) == 0 and ran == []                  # nothing published to upgrade from
     report = next((tmp_path / "tests").glob("upgrade-test-*/report.md")).read_text()
     assert "SKIPPED" in report and "no published release before" in report
     # no candidate of this version yet: not skipped any more, but upgraded to this code (D1195)
     to_code = []
     monkeypatch.setattr(UT, "run_all_to_code", lambda t, starts, published: to_code.append(starts))
     monkeypatch.setattr(UT, "code_label", lambda: "main (15.0.0, abc)")
-    UT.main([], published=rel("14.8.0"))
+    UT.main([], published=rel("14.8.0"), linux=False)
     assert to_code == [["14.8.0"]] and ran == []
 
 

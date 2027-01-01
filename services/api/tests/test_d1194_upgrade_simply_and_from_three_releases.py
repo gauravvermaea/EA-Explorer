@@ -260,11 +260,11 @@ def test_from_a_release_you_choose_all_the_way_up_to_main(monkeypatch, tmp_path)
     monkeypatch.setattr(UT, "run_all_to_code", lambda t, starts, published: chosen.append(starts))
     published = rel("17.1.1", "18.0.0", "18.0.1", "19.0.0", "19.0.1", "19.0.2")         # even once this version is out
     monkeypatch.setattr(UT, "version", lambda: "19.0.2")
-    UT.main(["--from", "18.0.0"], published=published)
+    UT.main(["--from", "18.0.0"], published=published, linux=False)
     assert chosen == [["18.0.0"]]
     assert UT.path_from(published, "18.0.0", UT.CODE) == ["18.0.1", "19.0.0", "19.0.1", "19.0.2", UT.CODE]
-    assert UT.main(["--from", "18.0.5"], published=published) == 1                       # not published
-    assert UT.main(["--from", "14.5.0"], published=published + rel("14.5.0")) == 1       # older than 14.8.0
+    assert UT.main(["--from", "18.0.5"], published=published, linux=False) == 1                       # not published
+    assert UT.main(["--from", "14.5.0"], published=published + rel("14.5.0"), linux=False) == 1       # older than 14.8.0
     assert chosen == [["18.0.0"]]
 
 

@@ -73,9 +73,9 @@ def env_for(project: str = PROJECT) -> dict:
 
 
 
-def newest_release(published: list[dict], ver: str) -> str:
-    """The newest published release before this code's version (pure)."""
-    starts = UT.starts_for(published, ver, 1)
+def newest_release(published: list[dict], ver: str, floor: str = "") -> str:
+    """The newest published release before this code's version (pure); floor or newer (D1383: on Linux)."""
+    starts = UT.starts_for(published, ver, 1, floor)
     return starts[0] if starts else ""
 
 
@@ -371,8 +371,9 @@ def write_report(t: Test, n: str, life: Life | None, skipped: str = "") -> bool:
     return passed
 
 
-def main(args: list[str], published=None) -> int:
-    """eax test lifecycle [--from <version>]: it asks nothing."""
+def main(args: list[str], published=None, linux: bool | None = None) -> int:
+    """eax test lifecycle [--from <version>]: it asks nothing. On Linux from UT.LINUX_FROM only (D1383)."""
+    floor = UT.linux_floor(linux)
     opt = lambda n: args[args.index(n) + 1] if n in args and args.index(n) + 1 < len(args) else ""  # noqa: E731
     rdir = WORK / "tests" / f"lifecycle-{datetime.now(UTC).strftime('%Y%m%dT%H%M%SZ')}"
     t = Test(lifecycle_folder(), rdir, True)
@@ -383,10 +384,14 @@ def main(args: list[str], published=None) -> int:
         t.rec("which release", False, str(exc))
         write_report(t, "", None)
         return 1
-    n = opt("--from") or newest_release(rel, version())
-    if not n:
-        write_report(t, "", None, f"no published release before {version()} to start from")
-        say("The lifecycle test is skipped: no published release before this code.", "yellow")
+    n = opt("--from") or newest_release(rel, version(), floor)
+    why = UT.cannot_start(n, floor) if n and floor else ""
+    if not n or why:
+        why = why or (f"no published release from {floor} to start from on Linux: the releases before it cannot upgrade "
+                      "themselves here (D1383); they are tested on Windows" if floor and newest_release(rel, version())
+                      else f"no published release before {version()} to start from")
+        write_report(t, n if why and n else "", None, why)
+        say(f"The lifecycle test is skipped: {why}.", "yellow")
         return 0
     say(f"The lifecycle test (D1198): {n} installed as a site installs it beside this one ({t.folder}), its DR pack, then "
         f"this code ({version()}), rolled back from the DR pack, the old backup on the new code, a full backup and "

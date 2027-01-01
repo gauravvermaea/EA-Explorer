@@ -98,6 +98,32 @@ ALSO_FROM: tuple[str, ...] = ()  # none since D1296 (was ("19",): 19.0.0 straigh
 # 19.6.1 since D1321: 19.5.0's and 19.6.0's eax upgrade went through eaxpy, which never ran the update the helper
 # prepared (the full test of 27 Dec 2026: "ok in 0 minutes", still 19.5.0); the release after 19.6.0 is the first that does
 HOST_UPDATE_FROM = "19.6.1"
+# the first release that can upgrade itself on a Linux computer (D1383; owner, 1 Jan 2027, 08:51: "Go for Option A"): the
+# releases before it save their backup's copy of the config file so that only their own containers can read it, and their
+# own DR check before an upgrade is refused ("Permission denied: .../config/eaexplorer.env", the server's full tests of 31
+# Dec 2026 and 1 Jan 2027). Their code is released and cannot change: on Linux the upgrade and lifecycle tests start from
+# this release; the older routes are tested on Windows, where Docker Desktop maps the owners
+LINUX_FROM = "19.6.0"
+
+
+def on_linux() -> bool:
+    """Whether this computer is a Linux one (not Windows or macOS)."""
+    return sys.platform.startswith("linux")
+
+
+def linux_floor(linux: bool | None = None) -> str:
+    """LINUX_FROM on a Linux computer, "" elsewhere (D1383)."""
+    return LINUX_FROM if (on_linux() if linux is None else linux) else ""
+
+
+def cannot_start(v: str, floor: str = "") -> str:
+    """Why an upgrade cannot start from v (pure): below the update floor (D982), or below floor, this computer's own
+    (D1383: LINUX_FROM on Linux); "" when it can."""
+    why = R.below_floor(v)
+    if why or not floor or not R.parse(v or "") or R.parse(R.base(v)) >= R.parse(floor):
+        return why
+    return (f"{v} cannot upgrade itself on Linux: its own DR check cannot read its backup's config file there (D1383); on "
+            f"Linux the upgrades are tested from {floor}, the older ones on Windows")
 
 
 def upgrade_folder(root: Path = ROOT) -> Path:
@@ -105,7 +131,7 @@ def upgrade_folder(root: Path = ROOT) -> Path:
     return root.parent / f"{root.name}-upgrade-test"
 
 
-def pick(published: list[dict], ver: str, frm: str = "", to: str = "") -> tuple[str, str, str]:
+def pick(published: list[dict], ver: str, frm: str = "", to: str = "", floor: str = "") -> tuple[str, str, str]:
     """The release before and the candidate (pure): (from, to, why skipped). published: GitHub Releases as
     releases.github_releases gives them."""
     finals = sorted({r["version"] for r in published if not R.is_rc(r["version"]) and R.parse(r["version"])}, key=R.parse)
@@ -114,8 +140,8 @@ def pick(published: list[dict], ver: str, frm: str = "", to: str = "") -> tuple[
         frm = before[-1] if before else ""
     if not frm:
         return "", "", f"no published release before {ver} to upgrade from"
-    if R.below_floor(frm):
-        return "", "", R.below_floor(frm)
+    if cannot_start(frm, floor):
+        return "", "", cannot_start(frm, floor)
     if not to:
         mine = [r["version"] for r in published if R.base(r["version"]) == R.base(ver)]
         to = max(mine, key=R.parse) if mine else ""
@@ -126,20 +152,22 @@ def pick(published: list[dict], ver: str, frm: str = "", to: str = "") -> tuple[
     return frm, to, ""
 
 
-def starts_for(published: list[dict], ver: str, n: int = STARTS) -> list[str]:
-    """The n newest published releases before ver that can be upgraded (14.8.0 or newer), newest first (pure, D1194)."""
+def starts_for(published: list[dict], ver: str, n: int = STARTS, floor: str = "") -> list[str]:
+    """The n newest published releases before ver that can be upgraded (14.8.0 or newer; floor or newer, D1383), newest
+    first (pure, D1194)."""
     finals = sorted({r["version"] for r in published if not R.is_rc(r["version"]) and R.parse(r["version"])}, key=R.parse)
-    before = [x for x in finals if R.parse(x) < R.parse(R.base(ver)) and not R.below_floor(x)]
+    before = [x for x in finals if R.parse(x) < R.parse(R.base(ver)) and not cannot_start(x, floor)]
     return list(reversed(before))[:max(n, 0)]
 
 
-def also_from(published: list[dict], ver: str, starts: list[str], majors: tuple[str, ...] = ALSO_FROM) -> list[str]:
+def also_from(published: list[dict], ver: str, starts: list[str], majors: tuple[str, ...] = ALSO_FROM,
+              floor: str = "") -> list[str]:
     """The first published release of each of majors (19: 19.0.0) that can be upgraded and is not a start already
     (pure, D1197, D1253: the first, so the whole of that release line is upgraded through to the latest)."""
     finals = sorted({r["version"] for r in published if not R.is_rc(r["version"]) and R.parse(r["version"])}, key=R.parse)
     out = []
     for m in majors:
-        mine = [x for x in finals if x.split(".")[0] == m and R.parse(x) < R.parse(R.base(ver)) and not R.below_floor(x)]
+        mine = [x for x in finals if x.split(".")[0] == m and R.parse(x) < R.parse(R.base(ver)) and not cannot_start(x, floor)]
         if mine and mine[0] not in starts and mine[0] not in out:
             out.append(mine[0])
     return out
@@ -152,9 +180,9 @@ def needs_bootstrap(cur: str, windows: bool | None = None) -> bool:
     return windows and bool(R.parse(cur)) and R.parse(cur) < R.parse(HOST_UPDATE_FROM)
 
 
-def to_code_starts(published: list[dict], ver: str, n: int = STARTS_TO_CODE) -> list[str]:
+def to_code_starts(published: list[dict], ver: str, n: int = STARTS_TO_CODE, floor: str = "") -> list[str]:
     """Before a release is published (D1195): the n newest published releases older than this code's version."""
-    return starts_for(published, ver, n)
+    return starts_for(published, ver, n, floor)
 
 
 def path_from(published: list[dict], frm: str, to: str) -> list[str]:
@@ -931,9 +959,11 @@ def tidy(t: Test) -> str:
     return test_folders.tidy(f, MARK, t.dir, dr=[beside(f, "upgrade-dr"), beside(f, "upgrade-temp")])
 
 
-def main(args: list[str], published=None) -> int:
+def main(args: list[str], published=None, linux: bool | None = None) -> int:
     """eax test upgrade [--from <version>] [--to <version>] [--starts N]: it asks nothing. --from without --to: from that
-    published release all the way up to this code, main (D1195)."""
+    published release all the way up to this code, main (D1195). On Linux from LINUX_FROM only (D1383; linux: this
+    computer's when None)."""
+    floor = linux_floor(linux)
     opt = lambda n: args[args.index(n) + 1] if n in args and args.index(n) + 1 < len(args) else ""  # noqa: E731
     rdir = WORK / "tests" / f"upgrade-test-{datetime.now(UTC).strftime('%Y%m%dT%H%M%SZ')}"
     t = Test(upgrade_folder(), rdir, True)
@@ -944,14 +974,14 @@ def main(args: list[str], published=None) -> int:
         t.rec("1 the published releases read", False, str(exc))
         write_report(t, "", "", "")
         return 1
-    frm, to, skipped = pick(rel, version(), opt("--from"), opt("--to"))
+    frm, to, skipped = pick(rel, version(), opt("--from"), opt("--to"), floor)
     newest = max((r["version"] for r in rel if not R.is_rc(r["version"]) and R.parse(r["version"])), key=R.parse, default="")
     chosen = opt("--from")
     if chosen and not opt("--to"):
         # from a release you choose all the way up to this code, main (D1195; owner, 14 Dec 2026, 17:16: "allow upgrades
         # testing to be done from a given source version all the way upto latets"; "latest being main")
         published_finals = {r["version"] for r in rel if not R.is_rc(r["version"])}
-        why = R.below_floor(chosen) or ("" if chosen in published_finals else f"{chosen} is not a published release")
+        why = cannot_start(chosen, floor) or ("" if chosen in published_finals else f"{chosen} is not a published release")
         if why:
             t.rec("1 which upgrades", False, why)
             write_report(t, chosen, "", "")
@@ -961,8 +991,15 @@ def main(args: list[str], published=None) -> int:
     if skipped and not opt("--to") and newest and (chosen or R.newer(version(), newest)):
         # before this version is published: from the two newest releases to this code (D1195)
         n = int(opt("--starts")) if opt("--starts").isdigit() else STARTS_TO_CODE
-        starts = [chosen] if chosen else to_code_starts(rel, version(), n)
-        also = [] if chosen else also_from(rel, version(), starts)
+        starts = [chosen] if chosen else to_code_starts(rel, version(), n, floor)
+        also = [] if chosen else also_from(rel, version(), starts, floor=floor)
+        if not starts + also:           # on Linux, no published release from LINUX_FROM yet (D1383)
+            why = (f"no published release from {floor} to upgrade from on Linux: the releases before it cannot upgrade "
+                   "themselves here (D1383); they are tested on Windows")
+            t.rec("1 which upgrade", None, why)
+            write_report(t, "", code_label(), why)
+            say(f"The upgrade test is skipped: {why}.", "yellow")
+            return 0
         here = code_label()
         t.rec(f"1 which upgrades: from {', '.join(starts + also)} to {here}", True)
         say(f"The upgrade test, to {here} from {', '.join(starts)} (D1195): this code's images built, "
@@ -984,8 +1021,8 @@ def main(args: list[str], published=None) -> int:
         say(f"The upgrade test is skipped: {skipped}.", "yellow")
         return 0
     n = int(opt("--starts")) if opt("--starts").isdigit() else STARTS
-    starts = [frm] if opt("--from") else (starts_for(rel, version(), n) or [frm])
-    also = [] if opt("--from") else also_from(rel, version(), starts)
+    starts = [frm] if opt("--from") else (starts_for(rel, version(), n, floor) or [frm])
+    also = [] if opt("--from") else also_from(rel, version(), starts, floor=floor)
     t.rec(f"1 which upgrades: from {', '.join(starts + also)} to {to}", True)
     say(f"The upgrade test, to {to} from {', '.join(starts)} (D1194): {starts[0]} one release up; "
         + ("; ".join(f"{s} straight to {to}, then one release at a time ({' -> '.join([s, *path_from(rel, s, to)])})"

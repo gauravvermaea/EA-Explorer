@@ -702,12 +702,12 @@ def runs_table(runs: list[dict], prefix: str) -> str:
         rate = r.get("pass_rate")
         rows.append(f'<tr><td><a href="{prefix}{html.escape(r["run"])}.html">{_when(r)}</a></td><td>{html.escape(str(r.get("version") or ""))}</td>'
                     f'<td>{html.escape(_build(b))}</td>'
-                    f'<td>{_result(r)}</td><td>{_n(t[1])}</td><td>{_rate_text(rate)}</td>'
+                    f'<td>{_result(r)}</td><td>{_n(t[1])}</td><td>{_rate_text(rate)}</td><td>{_n(int(t[3] or 0))}</td>'
                     f'<td>{"-" if cov is None else f"{cov:.1f}%"}</td><td>{"-" if api is None else f"{api} ms"}</td>'
                     f'<td>{_pa(whole, "app_peak_mb", "app_average_mb")}</td><td>{_pa(whole, "test_peak_mb", "test_average_mb")}</td>'
                     f'<td>{_n(r.get("minutes"))}</td></tr>')
     return ('<div class="table"><table class="test-runs"><thead><tr><th>Run</th><th>Version</th><th>Build</th><th>Result</th><th>Tests</th>'
-            '<th>Passed</th><th>Code coverage</th><th>API typical</th><th>EA Explorer memory, peak / average</th>'
+            '<th>Passed</th><th>Not passed</th><th>Code coverage</th><th>API typical</th><th>EA Explorer memory, peak / average</th>'
             '<th>Test containers\' memory, peak / average</th>'
             '<th>Minutes</th></tr></thead><tbody>' + "".join(rows)
             + "</tbody></table></div>")
@@ -806,6 +806,7 @@ def _passed_card(r: dict, bar: float, rate_text: str) -> str:
     whole = sum(1 for x in top if (x.get("passed_of") and x["passed_of"][0] == x["passed_of"][1] and x["passed_of"][1])
                 or (not x.get("passed_of") and x.get("ok")))
     head = (f'<p class="headline">{int(t[2]):,} of {int(t[2]) + int(t[3]):,} tests passed ({esc(rate_text)}) · '
+            f'{int(t[3]):,} not passed · '
             f'{whole} of {len(top)} steps passed in full</p>')
     return ('<section class="card wide passed-card"><h2>What passed</h2>' + head
             + ('<ul class="ticks">' + "".join(f"<li>{esc(x)}</li>" for x in full) + "</ul>" if full else "")
@@ -829,18 +830,20 @@ def run_html(r: dict, notes: set[str]) -> str:
         title = str(x.get("title") or "") + (f" (within the {x['within']})" if x.get("within") else "")
         when = [x.get("start") or "", x.get("end") or "", F.took(x["minutes"]) if x.get("minutes") is not None else ""]
         if x.get("skipped"):
-            cells = [title, "skipped", "", ""]
-        elif po and po[1]:
-            cells = [title, f"{po[0]:,}", f"{po[1]:,}", _share(po[0], po[1], bar)[0]]
+            cells = [title, "skipped", "", "", ""]
+        elif po and po[1]:     # the number not passed shown (owner, 1 Jan 2027, 07:22, D1382)
+            cells = [title, f"{po[0]:,}", f"{po[1] - po[0]:,}", f"{po[1]:,}", _share(po[0], po[1], bar)[0]]
         else:
-            cells = [title, "done" if x.get("ok") else "to look at", "", ""]
+            cells = [title, "done" if x.get("ok") else "to look at", "", "", ""]
         steps_rows.append("<tr>" + "".join(f"<td>{esc(c)}</td>" for c in [*cells, *when]) + "</tr>")
     t = r.get("tests") or {}
     tot = t.get("total") or ["Total", 0, 0, 0, 0]
     rate_text = _rate_text(r.get("pass_rate"))
-    steps = ("<tr><th>Step</th><th>Passed</th><th>Total</th><th>% passed</th><th>Start</th><th>End</th><th>Time</th></tr>"
+    steps = ("<tr><th>Step</th><th>Passed</th><th>Not passed</th><th>Total</th><th>% passed</th><th>Start</th><th>End</th>"
+             "<th>Time</th></tr>"
              + "".join(steps_rows)
-             + '<tr class="total"><td><b>Total</b></td>' + f"<td><b>{int(tot[2]):,}</b></td><td><b>{int(tot[2]) + int(tot[3]):,}</b></td>"
+             + '<tr class="total"><td><b>Total</b></td>' + f"<td><b>{int(tot[2]):,}</b></td><td><b>{int(tot[3]):,}</b></td>"
+             + f"<td><b>{int(tot[2]) + int(tot[3]):,}</b></td>"
              + f"<td><b>{esc(rate_text)}</b></td>"
              + f"<td><b>{esc(r.get('began_local') or '')}</b></td><td><b>{esc(r.get('ended_local') or '')}</b></td>"
              + f"<td><b>{esc(F.took(r['minutes']) if r.get('minutes') is not None else '')}</b></td></tr>")
@@ -856,8 +859,9 @@ def run_html(r: dict, notes: set[str]) -> str:
     if scr.get("percent") is not None:
         where.append(f"the screens {scr['percent']}% ({scr.get('covered')} of {scr.get('screens')}), bar {float(scr.get('bar') or F.BAR):g}%")
     trows = [*(t.get("rows") or []), *([t["total"]] if t.get("total") else [])]
-    tests = ("<table><tr><th>Test type</th><th>Tests</th><th>Passed</th><th>Skipped</th><th>% passed</th></tr>"
-             + "".join(f"<tr><td>{esc(str(x[0]))}</td><td>{int(x[1]):,}</td><td>{int(x[2]):,}</td><td>{int(x[4]):,}</td>"
+    tests = ("<table><tr><th>Test type</th><th>Tests</th><th>Passed</th><th>Not passed</th><th>Skipped</th><th>% passed</th></tr>"
+             + "".join(f"<tr><td>{esc(str(x[0]))}</td><td>{int(x[1]):,}</td><td>{int(x[2]):,}</td><td>{int(x[3]):,}</td>"
+                       f"<td>{int(x[4]):,}</td>"
                        f"<td>{esc(_share(int(x[2]), int(x[2]) + int(x[3]), bar)[0])}</td></tr>" for x in trows) + "</table>") if trows else ""
     cards = [_passed_card(r, bar, rate_text)]
     if tests:
@@ -922,6 +926,7 @@ def run_html(r: dict, notes: set[str]) -> str:
             pill = _pill("done", "good") if x.get("ok") else _pill("to look at", "warn")
         cards.append(f'<section class="card"><h2>{esc(x.get("title") or "")} {pill}</h2>'
                      + _cells([("passed", f"{po[0]:,} of {po[1]:,}" if po and po[1] else "-"),
+                               ("not passed", f"{po[1] - po[0]:,}" if po and po[1] else "-"),
                                ("time", F.took(x["minutes"]) if x.get("minutes") is not None else "-")]) + "</section>")
     notes_link = f' · <a href="../{esc(version)}.html">the release notes</a>' if version in notes else ""
     return (f'<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><title>EA Explorer {esc(version)} full test {_when(r)}</title>'

@@ -64,11 +64,15 @@ Linux or macOS:
 
 One release at a time, never skipping one: `eax upgrade latest` goes through each release after `<VERSION>` in turn up to the newest (the DR check once, each release's upgrade with its own backup and check, then the test once); or step 3 again for each release, each time from the version just reached. Nothing older than 14.8.0 can be upgraded.
 
-### 5. With no internet: from a release pack
+### 5. On Linux, from a release before 19.6.0
+
+Those releases keep their backup's copy of the config file where only their own containers can read it, so their own DR check stops with Permission denied (D1383). Once, at a terminal: `./eax.sh setup-groups` (it asks for the sudo password), then this one upgrade as root, `sudo ./eax.sh upgrade --from <VERSION> --dr-test smoke --test smoke`, then `./eax.sh setup-groups` again so the folders are shared as 19.6.0 keeps them. From 19.6.0 on, the upgrade runs as in step 3. Windows and macOS need none of this.
+
+### 6. With no internet: from a release pack
 
 A release pack made on a machine with internet and copied here (the Release packs guide): `eax upgrade --pack <the pack's folder>` checks it, makes sure it is the next release after `<VERSION>`, loads its images and uses its files; the same DR check, upgrade and test, nothing downloaded (an installation made from the deploy repository).
 
-### 6. Roll back if needed
+### 7. Roll back if needed
 
 The release before: its code and its pre-upgrade backup put back. Work done since the upgrade is lost; the state you leave is backed up first and kept.
 
@@ -84,6 +88,6 @@ Linux or macOS:
 ./eax.sh rollback
 ```
 
-### 7. Never one container at a time
+### 8. Never one container at a time
 
 Every container's version, PostgreSQL's too, changes only with a release and only through this upgrade: never an image pulled, replaced or upgraded by hand. A release that needs a new major PostgreSQL version moves the data as part of its own upgrade (D1155).
