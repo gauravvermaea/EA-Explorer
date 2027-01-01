@@ -337,11 +337,20 @@ def _shut(p) -> None:
         p.close()
 
 
+# a pop-up another line already tests (D1387): its own line in this sweep (a wizard's or a card's own title) or a journey
+# that opens it. It is not a test of its own: a second line for it was counted as skipped (the self-test of 1 Jan 2027:
+# 30 of the 37 skipped screen checks). The last line still counts it, as opened by its journey.
+ELSEWHERE = re.compile(r"its own line in the sweep|journey opens it|the merge journey|the trade-off journey|journeys open each")
+
+
 def each_popup(items: list[dict], shown: list[str]) -> list[tuple[str, str, str, int]]:
     """A line for every pop-up of the code (R: a journey for each pop-up): opened here (passed, its own line above
-    says how it did), opened elsewhere (skipped, with where), or not reached (warning: what it needs to show)."""
+    says how it did), opened elsewhere (skipped, with where: only what no automated line opens, such as Lite's or what is
+    opened by hand), or not reached (warning: what it needs to show). One another line tests has no line here (D1387)."""
     out = []
     for it in items:
+        if not (it["title"] and any(matches(it, s) for s in shown)) and ELSEWHERE.search(it.get("reach") or ""):
+            continue
         name = f"pop-up in the code: {it['file']}: {it['title'] or '(its title is set by what opens it)'}"
         if it["title"] and any(matches(it, s) for s in shown):
             out.append((name, "passed", "opened by the pop-up sweep (its own line says how it did)", 0))

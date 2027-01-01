@@ -212,15 +212,20 @@ def test_every_popup_of_the_code_gets_a_line_of_its_own():
     items = [{"file": "A.jsx", "title": "Upload a model", "alts": [], "reach": ""},
              {"file": "B.jsx", "title": "Decline this delivery", "alts": [], "reach": ""},
              {"file": "C.jsx", "title": "What is this ${t}?", "alts": [], "reach": "inside draw.io"},
-             {"file": "D.jsx", "title": "", "alts": [], "reach": "its title is set by what opens it"}]
+             {"file": "D.jsx", "title": "", "alts": [], "reach": "its title is set by what opens it"},
+             {"file": "E.jsx", "title": "", "alts": [], "reach": "a wizard's own name: it has its own line in the sweep"},
+             {"file": "F.jsx", "title": "Add a relationship", "alts": [], "reach": "the drawn-view journey opens it"}]
     lines = P.each_popup(items, ["Upload a model"])
+    # one another line tests (its own line in the sweep, or a journey) has no line of its own here (D1387)
     assert [(n, o) for n, o, _d, _ms in lines] == [
         ("pop-up in the code: A.jsx: Upload a model", "passed"),
         ("pop-up in the code: B.jsx: Decline this delivery", "warning"),
         ("pop-up in the code: C.jsx: What is this ${t}?", "skipped"),
         ("pop-up in the code: D.jsx: (its title is set by what opens it)", "skipped")]
     assert "test data" in lines[1][2] and lines[2][2] == "inside draw.io"
-    assert len(P.each_popup(P.inventory(), [])) == len(P.inventory())
+    inv = P.inventory()
+    assert len(P.each_popup(inv, [])) == len([x for x in inv if not P.ELSEWHERE.search(x.get("reach") or "")])
+    assert "opened by their journeys" in P.coverage_line(items, ["Upload a model"])[2]
 
 
 def test_the_sweep_runs_again_as_a_role_that_may_only_read():

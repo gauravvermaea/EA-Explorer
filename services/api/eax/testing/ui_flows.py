@@ -2862,6 +2862,31 @@ TRADEOFF_JOURNEYS: list[dict] = [
          {"expect": "Signed off"},
      ]},
 ]
+# the trade-off's pickers (D1387): Suggested criteria and the link pickers (Tradeoffs.jsx SuggestCriteria and LinkPicker: their
+# titles, Cancel), opened on a new trade-off of the run's project and put away, nothing linked
+TRADEOFF_JOURNEYS.append(
+    {"name": "project trade-off pickers: suggested criteria, what it answers, where a criterion comes from", "smoke": False,
+     "roles": ["architect"],
+     "refused": {"role": _RV, "open": "#/projects/{p}/tradeoffs", "disabled_or_absent": "+ New trade-off"},
+     "steps": [
+         {"open": "#/projects/{p}/tradeoffs", "expect": "Architecture trade-offs"},
+         {"click": "+ New trade-off", "opens": DIALOG},
+         {"fill": "The question being decided", "value": "self_test_{sid} to pickers {role}", "within": DIALOG},
+         {"click": "Make the trade-off", "within": DIALOG},
+         {"expect": "Criteria for selection", "timeout": 30000},
+         {"click": "Suggest from vision, principles and requirements", "opens": DIALOG},
+         {"expect": "Suggested criteria", "within": DIALOG},
+         {"click": "Cancel", "exact": True, "within": DIALOG},
+         {"click": "+ Link a key question or ask", "opens": DIALOG},
+         {"expect": "What does this trade-off answer?", "within": DIALOG},
+         {"click": "Cancel", "exact": True, "within": DIALOG},
+         {"click": "+ Add a criterion"},
+         {"fill": "Criterion 1 name", "value": "self_test_{sid} pickers cost {role}"},
+         {"click": "✎ Change", "opens": DIALOG},
+         {"expect": "Where does self_test_{sid} pickers cost {role} come from?", "within": DIALOG},
+         {"click": "Cancel", "exact": True, "within": DIALOG},
+         {"expect": "Criteria for selection"},
+     ]})
 JOURNEYS += TRADEOFF_JOURNEYS
 
 # XML exchange (Release 19.8, D1255; owner, 22 Dec 2026: "Ensure they have positive negetive, api and other kinds of tests"):
