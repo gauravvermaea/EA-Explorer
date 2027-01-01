@@ -757,15 +757,15 @@ def svg_chart(labels: list[tuple[str, str]], series: list[tuple[str, list]], uni
     for k in range(5):
         v = top * k / 4
         out.append(f'<line class="grid" x1="{PAD_L}" x2="{CHART_W - PAD_R}" y1="{y(v):.1f}" y2="{y(v):.1f}" stroke="#dde3ec"/>'
-                   f'<text class="tick" x="{PAD_L - 6}" y="{y(v) + 4:.1f}" text-anchor="end" font-size="11" fill="currentColor">'
+                   f'<text class="tick" x="{PAD_L - 6}" y="{y(v) + 4:.1f}" text-anchor="end" font-size="14" fill="currentColor">'
                    f'{esc(_axis_text(v, unit))}</text>')
         if right:
-            out.append(f'<text class="tick" x="{CHART_W - PAD_R + 6}" y="{y(25 * k, 100) + 4:.1f}" font-size="11" '
+            out.append(f'<text class="tick" x="{CHART_W - PAD_R + 6}" y="{y(25 * k, 100) + 4:.1f}" font-size="14" '
                        f'fill="currentColor">{25 * k}%</text>')
     for i, (rel, when) in enumerate(labels):
-        out.append(f'<text class="tick" x="{x(i):.1f}" y="{CHART_H - PAD_B + 16}" text-anchor="middle" font-size="11" '
+        out.append(f'<text class="tick" x="{x(i):.1f}" y="{CHART_H - PAD_B + 16}" text-anchor="middle" font-size="14" '
                    f'fill="currentColor">{esc(rel)}</text>'
-                   f'<text class="tick quiet" x="{x(i):.1f}" y="{CHART_H - PAD_B + 30}" text-anchor="middle" font-size="11" '
+                   f'<text class="tick quiet" x="{x(i):.1f}" y="{CHART_H - PAD_B + 30}" text-anchor="middle" font-size="14" '
                    f'fill="currentColor" opacity=".65">{esc(when)}</text>')
     nser = max(len(series), 1)
     bar = slot * 0.8 / nser
@@ -877,11 +877,12 @@ def trend_charts(runs: list[dict]) -> str:
     return ('<section class="trends" data-chart-kind="line"><h3>Trends</h3>'
             '<p class="chart-switch" role="group" aria-label="Chart kind"><button type="button" data-kind="line" '
             'aria-pressed="true">Lines</button><button type="button" data-kind="bar" aria-pressed="false">Bars</button></p>'
+            + '<div class="trend-grid">'                # two by two, the pie below them (owner, 1 Jan 2027, 13:35)
             + both(tests, "", "The tests: run, passed, not passed and skipped; % passed on the right", rate)
             + both(memory, "GB", "Memory: all containers, the tests and EA Explorer, peak and average")
             + both(cpu, "%", "CPU: all containers, the tests and EA Explorer, peak and average (a share of every CPU)")
             + both(cov, "%", "Code coverage: the API, the background jobs, all our code and the screens")
-            + pie_html + "</section>")
+            + "</div>" + pie_html + "</section>")
 
 
 def runs_table(runs: list[dict], prefix: str) -> str:

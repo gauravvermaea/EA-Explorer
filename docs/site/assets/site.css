@@ -243,7 +243,11 @@ a.lab-go { display: inline-block; padding: 9px 16px; border-radius: 8px; backgro
 .chart-switch button { margin-right: .4rem; padding: .25rem .8rem; border: 1px solid var(--line, #ccd); border-radius: 6px;
   background: transparent; color: inherit; cursor: pointer; }
 .chart-switch button[aria-pressed="true"] { background: var(--accent, #2563eb); border-color: var(--accent, #2563eb); color: #fff; }
-.trends .chart { margin: 1rem 0; }
+.trends .chart { margin: 1rem 0; min-width: 0; }
+.trends .trend-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0 28px; }   /* two by two (13:35) */
+.trends .pie-chart { display: flex; flex-direction: column; align-items: center; text-align: center; }
+.trends .pie-chart .legend { justify-content: center; }
+@media (max-width: 860px) { .trends .trend-grid { grid-template-columns: 1fr; } }
 .trends figcaption { font-weight: 600; margin-bottom: .3rem; }
 .trends svg.trend { width: 100%; max-width: 900px; height: auto; display: block; }
 .trends svg.pie { width: 220px; height: 220px; display: block; }
@@ -251,7 +255,7 @@ a.lab-go { display: inline-block; padding: 9px 16px; border-radius: 8px; backgro
 .trends[data-chart-kind="bar"] .as-bar { display: block; }
 .trends[data-chart-kind="bar"] .as-line { display: none; }
 .trends .grid { stroke: var(--line, #dde); stroke-width: 1; }
-.trends .tick { font-size: 11px; fill: currentColor; }
+.trends .tick { font-size: 14px; fill: currentColor; }   /* readable two by two (13:35) */
 .trends .tick.quiet { opacity: .65; }
 .trends polyline { fill: none; stroke-width: 2; }
 .trends polyline.right { stroke-dasharray: 5 3; }

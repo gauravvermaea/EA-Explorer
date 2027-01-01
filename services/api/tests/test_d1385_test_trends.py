@@ -21,6 +21,8 @@ def test_the_charts_are_above_the_list_of_runs(monkeypatch, tmp_path):
                   "CPU: all containers", "Code coverage:", "The newest run:", 'data-kind="line"', 'data-kind="bar"'):
         assert words in index, words
     assert index.count('<div class="as-line">') == 4 and index.count('<div class="as-bar">') == 4
+    grid = index[index.index('<div class="trend-grid">'):]
+    assert grid.index("Code coverage:") < grid.index("The newest run:")             # two by two, the pie below (13:35)
     assert "fail" not in W.trend_charts(W.test_runs()).lower()
 
 
