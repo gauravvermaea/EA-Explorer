@@ -90,9 +90,10 @@ def test_a_drawing_error_fails_the_dashboard():
 
 
 def test_the_suite_adds_them_to_each_dashboards_errors():
+    # each dashboard's answers and drawing read together (read_answers, D1381), before its verdict
+    assert 'errors += s.drawn() if hasattr(s, "drawn") else []' in inspect.getsource(R.read_answers)
     src = inspect.getsource(R.run)
-    assert 'errors += s.drawn() if hasattr(s, "drawn") else []' in src
-    assert src.index("s.drawn()") < src.index("outcome, detail = verdict(ms, errors, len(answers))")
+    assert src.index("errors, rows = read_answers(s, answers)") < src.index("outcome, detail = verdict(ms, errors, len(answers))")
     assert "every chart is drawn" in R.__doc__
 
 

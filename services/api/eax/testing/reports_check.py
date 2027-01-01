@@ -668,14 +668,16 @@ def run(base: str, tokens: dict[str, str], ids: dict[str, str], record: Record, 
                         if got is None:
                             continue
                         ms, answers = got
-                        errors, rows = [], []
-                        for status, body in answers:
-                            ok, why, got = chart_answer(status, body)
-                            if not ok:
-                                errors.append(why)
-                            rows += got
-                        # what the browser could not draw, though Superset answered (D1308)
-                        errors += s.drawn() if hasattr(s, "drawn") else []
+                        errors, rows = read_answers(s, answers)
+                        if busy_drawn(errors):    # a chart drew the front door's busy answer: asked again (D1381)
+                            log(f"reports: a chart of {title} drew a busy answer (HTTP 503 or the like): it opens again")
+                            try:
+                                s.page.wait_for_timeout(MAINT_EVERY_MS)
+                                ms, answers = open_dashboard(s, d, log, fired=fired)
+                                errors, rows = read_answers(s, answers)
+                            except Exception as exc:  # noqa: BLE001 - the first try's answers are kept
+                                if not browser_gone(str(exc)):
+                                    raise
                         if who == "report-viewer":
                             seen_models |= models_in(rows)
                             found |= names_in(rows)
@@ -823,6 +825,29 @@ class DashboardGuard:
         return False
 
 
+def read_answers(s, answers: list[tuple[int, str]]) -> tuple[list[str], list]:
+    """A dashboard's charts read: what went wrong (the answers, then what the browser could not draw though Superset
+    answered, D1308) and the rows they gave."""
+    errors, rows = [], []
+    for status, body in answers:
+        ok, why, got = chart_answer(status, body)
+        if not ok:
+            errors.append(why)
+        rows += got
+    errors += s.drawn() if hasattr(s, "drawn") else []
+    return errors, rows
+
+
+BUSY_SAID = re.compile(r"\b50[234]\b.*(service (temporarily )?unavailable|bad gateway|gateway time-?out)", re.IGNORECASE)
+
+
+def busy_drawn(errors: list[str]) -> bool:
+    """Whether everything that went wrong was a chart drawing the front door's busy answer (502, 503, 504; the server's
+    full test, 1 Jan 2027, SR-07: "SupersetApiError: 503 Service Temporarily Unavailable"), as busy() for the answers
+    (pure)."""
+    return bool(errors) and all(BUSY_SAID.search(e or "") for e in errors)
+
+
 def busy(answers: list[tuple[int, str]]) -> bool:
     """Whether Reports answered as a busy installation does, not as a report that is wrong: a chart's answer was the front
     door's 502, 503 (the maintenance page) or 504."""
@@ -835,6 +860,13 @@ def open_dashboard(s, d: dict, log: Callable[[str], None], guard=DashboardGuard,
     answers the browser did not keep (D1289, D1310), and up to BUSY_TRIES times more while Reports answers busy (D1345).
     The time and the answers; a browser closed under it raises. Why the guard closed Chromium, when it did, goes in fired."""
     g = guard(s, log)
+    if fired and getattr(g, "mb", 0):        # the second try, in a new Chromium (D1381)
+        used = g.used()
+        if used is not None and used > g.mb:
+            # the runner itself is still above the limit with Chromium new: closing it again would not bring it down, and
+            # closed the page as its charts were drawn (the server's full test, 1 Jan 2027); only the time is watched
+            g.mb = 0
+            log(f"reports: the runner holds {round(used)} MB with Chromium new: this try is watched for its time only")
     try:
         with g:
             return _open_watched(s, d, log, wait)

@@ -394,7 +394,9 @@ def run(t: Test) -> dict:
         made_backups.append(r.get("before", ""))
         t.check("EA Explorer answers again", t.wait(), "the API and sign-in are healthy")
         f3b = t.step("fingerprint after restoring B1 again", lambda: t.ops("fingerprint"))
-        c = same(f3, f3b, moving)
+        # compared with B1 itself, as the first restore is (D1381): what EA Explorer wrote after the first restore started
+        # (history rows, noted above) is not in B1, so a second restore rightly leaves it out
+        c = same(f1, f3b, moving)
         t.check("S8: the same backup restored twice loses nothing", not c["differ"], said(c), scenario="S8")
 
         r = t.step("restore B2 (full)", lambda: t.ops("restore", b2, "--what", "full"))
