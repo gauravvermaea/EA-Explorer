@@ -85,7 +85,18 @@ def plan(ids: dict[str, str]) -> tuple[list[dict], list[dict]]:
             S.st("a second journey, to compare", "post", f"{b}/journeys", AR, {"name": f"{t} journey 2"}),
             S.st("an operating model", "post", f"{b}/operating-models", AR, {"name": f"{t} operating model"}),
             S.st("a Monte Carlo study", "post", f"{b}/monte-carlo", AR, {"name": f"{t} study", "kind": "risk"},
-                 ok={200, 201}),
+                 ok={200, 201}, save="study"),
+            S.st("the study's inputs: one risk, its chance and its loss", "put", f"{b}/monte-carlo/{{study}}", AR,
+                 {"runs": 2000, "inputs": [{"name": f"{t} supplier fails", "chance": 0.3, "low": 1000, "likely": 5000,
+                                            "high": 20000, "source": "the self-test"}]}, ok={200}),
+            S.st("a Monte Carlo run of the study", "post", f"{b}/monte-carlo/{{study}}/run", AR, {}, ok={200, 201, 202}),
+            S.mc("a document class in phase A (an AI's call)", "add_document_class",
+                 {"project": p, "phase": "A", "name": f"{t} documents"}, who=AR, save="item", save_from="id"),
+            dict(S.st("a planned document in it (a title, its file to come: nothing for Documents to store)", "post",
+                      f"{b}/items/{{item}}/documents", AR, ok={200, 201}), form_only={"title": f"{t} planned document"}),
+            S.mc("a scenario assessment (an AI's call, confirmed)", "record_scenario_assessment",
+                 {"project": p, "title": f"{t} assessment", "scenarios": [{"model": m, "score": 6, "notes": "the self-test"}],
+                  "recommendation": "the self-test", "governance": "none"}, who=AR, confirm=True),
             S.st("a repository tag", "post", f"{b}/repo-tags", AR, {"name": f"{t} tag"}),
             S.st("a file of the project's own", "post", f"{b}/other-uploads", AR, ok={200, 201}, data="deliveries/good.xlsx"),
         ]
@@ -102,7 +113,11 @@ def _run(base: str, steps: list[dict], tokens: dict[str, str], saved: dict[str, 
             log(f"seed data: {s['what']}: {word} (an earlier step did not keep {', '.join(missing)})")
             continue
         try:
-            status, answer, _rq = S._do(base, s, tokens.get(s["who"]) or "", saved)
+            if s.get("form_only"):                 # a form with no file (a planned document), as the screen sends it
+                status, answer = S.upload_parts(base, S._fill(s["path"], saved), tokens.get(s["who"]) or "", {},
+                                                S._fill(s["form_only"], saved))
+            else:
+                status, answer, _rq = S._do(base, s, tokens.get(s["who"]) or "", saved)
             got, why = S.check(s, status, answer, saved)
             if got == "passed" and s.get("save"):
                 v = S._keep(s, answer, saved)

@@ -363,6 +363,18 @@ def each_popup(items: list[dict], shown: list[str]) -> list[tuple[str, str, str,
     return out
 
 
+# a page is open when EA Explorer's header shows, or, for a drawn view, its own full-screen page (D411: no header or menus;
+# D1388: the sweep waited for the header there, so the drawn view's pop-ups were skipped as "the page did not open")
+OPENED_JS = ("() => { const d = document.querySelector('.drawn-full');"
+             " if (d) return !d.innerText.includes('Opening the drawn view');"          # its model read, its page drawn
+             " return !!document.body && document.body.innerText.includes('EA Explorer'); }")
+
+
+def opened_page(page, timeout: int = 60000) -> None:
+    """Waits until the page opened shows EA Explorer's header or a drawn view's own page (D1388)."""
+    page.wait_for_function(OPENED_JS, timeout=timeout)
+
+
 # pages the page sweep does not open (they name an id other than the run's model and project) whose pop-ups are
 # checked all the same: the run's drawn view (its toolbar: Export, Rename, Versions, The stencil, Heat map, …)
 EXTRA_ROUTES = ["#/metamodel/{m}/drawn-views/{view}"]
@@ -438,7 +450,7 @@ def sweep(page, open_route: Callable[[str], None], routes: list[str], record: Re
             opened += 1
             page.goto("about:blank")
             open_route(route)
-            page.wait_for_selector("text=EA Explorer", timeout=60000)
+            opened_page(page)
             page.wait_for_timeout(1200)
             with contextlib.suppress(Exception):  # noqa: BLE001
                 page.wait_for_load_state("networkidle", timeout=6000)
@@ -486,7 +498,7 @@ def sweep(page, open_route: Callable[[str], None], routes: list[str], record: Re
             if page.evaluate("() => location.hash") != hash0 or state["wrote"] or seen.get("errors"):
                 page.goto("about:blank")                    # nothing carries over to the next pop-up
                 open_route(route)
-                page.wait_for_selector("text=EA Explorer", timeout=60000)
+                opened_page(page)
                 page.wait_for_timeout(800)
     with contextlib.suppress(Exception):  # noqa: BLE001
         page.unroute("**/api/**")

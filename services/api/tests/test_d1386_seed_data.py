@@ -44,15 +44,20 @@ def test_a_step_that_fails_is_said_and_the_rest_go_on(monkeypatch):
 
     def do(base, step, token, saved):
         calls.append(step["path"])
-        return (500, {"message": "no"}, "") if "tickets" in step["path"] else (201, {"id": "X1", "task": "T1"}, "")
+        if "tickets" in step["path"]:
+            return 500, {"message": "no"}, ""
+        return (200 if step.get("mcp") else 201), {"id": "X1", "task": "T1"}, ""
     monkeypatch.setattr(S, "_do", do)
     monkeypatch.setattr(S, "wait_for", lambda *a, **k: ("passed", "done"))
+    forms = []
+    monkeypatch.setattr(S, "upload_parts", lambda base, path, token, parts, fields: forms.append((path, parts, fields)) or (201, {}))
     made = SD.make("http://x", {"super-admin": "S", "architect": "A"}, IDS, said.append)
     assert any("a service desk ticket: not made" in m for m in said)
     assert any("kinds of test data made" in m for m in said)
     assert any("/tradeoffs" in c for c in calls)              # went on after the ticket
     SD.remove("http://x", {"super-admin": "S", "architect": "A", "report-viewer": "R"}, made, said.append)
     assert any("/reject" in c for c in calls) and not any("{ticket}" in c for c in calls)
+    assert forms and forms[0][1] == {} and forms[0][2]["title"].startswith("self_test_abc123")   # a planned document: no file
 
 
 def test_the_run_makes_it_before_the_matrix_and_takes_it_back_after():
@@ -77,3 +82,14 @@ def test_a_discovery_source_and_a_load_are_made_and_taken_back():
     taken = " ".join(f"{s['method']} {s['path']}" for s in back)
     assert "delete /api/v1/discovery-sources/{dsrc}" in taken and "delete /api/v1/loads/{load}" in taken
     assert any(s["path"] == "/api/v1/admin/optimisation" for s in steps)
+
+
+def test_a_monte_carlo_run_a_planned_document_and_a_scenario_assessment():
+    steps, _back = SD.plan(IDS)
+    what = [s["what"] for s in steps]
+    i = what.index("a Monte Carlo study")
+    assert what[i + 1].startswith("the study's inputs") and what[i + 2] == "a Monte Carlo run of the study"
+    assert steps[i + 2]["path"].endswith("/monte-carlo/{study}/run")
+    doc = next(s for s in steps if s.get("form_only"))
+    assert doc["path"].endswith("/items/{item}/documents") and "file" not in doc["form_only"]
+    assert any(s.get("mcp") == "record_scenario_assessment" and s.get("confirm") for s in steps)

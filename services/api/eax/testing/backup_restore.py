@@ -689,8 +689,9 @@ IDLE_EVERY = 5
 def busy() -> list[str]:
     """What the background is still doing that would change the data under a backup (empty when idle): a project's
     repository being built or waiting to be (its folders and template copies in Documents), a template library waiting
-    to load, and any job running or due within 15 minutes that is not a recurring one skipping its turn while quiet
-    (after a restore, a job waiting in the restored queue runs and changes the data the backup held).
+    to load, a document's file Documents is still storing (D1388), and any job running or due within 15 minutes that is
+    not a recurring one skipping its turn while quiet (after a restore, a job waiting in the restored queue runs and
+    changes the data the backup held).
 
     The owner's run, 16 Nov 2026, 23:09: B2 was taken while the test's new project's repository was still being built
     (45 of its documents); restored, the build carried on (128), so B2 never came back as it was taken."""
@@ -708,6 +709,11 @@ def busy() -> list[str]:
         n = conn.execute(text("SELECT count(*) FROM proj.template_library_uploads")).scalar()
         if n:
             out.append(f"{n} template librar{'y' if n == 1 else 'ies'} loading")
+        recent = [r[0] for r in conn.execute(text("""SELECT mayan_document_id FROM proj.documents
+                                                       WHERE mayan_document_id IS NOT NULL
+                                                         AND modified_at > now() - interval '2 hours'
+                                                       ORDER BY modified_at DESC LIMIT 50""")).all()]
+    out += storing(recent)
     with get_engine().begin() as conn:
         if conn.execute(text("SELECT to_regclass('jobs.procrastinate_jobs')")).scalar():
             for name, status in conn.execute(text("""SELECT task_name, status::text FROM jobs.procrastinate_jobs
@@ -718,6 +724,24 @@ def busy() -> list[str]:
                                                   {"runs": sorted(QUIET_RUNS)}).all():
                 out.append(f"the job {name} ({'running' if status == 'doing' else 'waiting'})")
     return out
+
+
+def storing(document_ids: list[int], latest=None) -> list[str]:
+    """The documents whose file Documents is still storing (D1388): uploaded, but with no stored file yet (Mayan stores
+    it in the background). The self-test of 1 Jan 2027, S7: B2 was taken in that moment, so the restored document had
+    no file and answered "still storing this file" for good. Documents not answering is not waited for here."""
+    if not document_ids:
+        return []
+    if latest is None:
+        from ..mayan import latest
+    waiting = 0
+    for d in document_ids:
+        try:
+            if not latest(d).get("file_id"):
+                waiting += 1
+        except Exception:  # noqa: BLE001 - Documents not answering, or the document gone: not a file being stored
+            continue
+    return [f"{waiting} document file{'s' if waiting != 1 else ''} being stored by Documents"] if waiting else []
 
 
 def idle(state: dict) -> dict:
