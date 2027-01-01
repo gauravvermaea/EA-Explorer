@@ -68,3 +68,12 @@ def test_a_calendar_and_a_sheet_are_read_in_the_runs_project():
     assert am.words_for(ep, {}) == {}
     sheet = {"path": "/api/v1/tracking-sheets/{scope}/{sid}", "method": "get", "words": {}}
     assert am.words_for(sheet, {"project": "P1"}) == {"scope": "P1"}
+
+
+def test_a_discovery_source_and_a_load_are_made_and_taken_back():
+    steps, back = SD.plan(IDS)
+    made = {s["save"] for s in steps if s.get("save")}
+    assert {"dsrc", "load"} <= made
+    taken = " ".join(f"{s['method']} {s['path']}" for s in back)
+    assert "delete /api/v1/discovery-sources/{dsrc}" in taken and "delete /api/v1/loads/{load}" in taken
+    assert any(s["path"] == "/api/v1/admin/optimisation" for s in steps)

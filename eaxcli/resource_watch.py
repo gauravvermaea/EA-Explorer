@@ -114,7 +114,9 @@ def sample(run=_docker, ncpu: int = 0, now: float | None = None, own: str | None
             test, test_cpu = test + used, test_cpu + c
         elif k == "app":
             app, app_cpu = app + used, app_cpu + c
-    share = (lambda x: round(x / ncpu, 1)) if ncpu else (lambda x: round(x, 1))
+    # a share of every CPU: docker stats' figures are read one container after another, so their sum can pass the whole
+    # machine for a moment (the full test of 31 Dec 2026: 105.7% of 16 CPUs); never more than all of them (D1385)
+    share = (lambda x: min(100.0, round(x / ncpu, 1))) if ncpu else (lambda x: round(x, 1))
     return {"t": round(now if now is not None else time.time(), 1), "mem_mb": round(mem, 1),
             "cpu": share(cpu), "app_mb": round(app, 1), "test_mb": round(test, 1),
             "app_cpu": share(app_cpu), "test_cpu": share(test_cpu),      # each group's CPU too (D1385)
@@ -142,6 +144,8 @@ class Watch:
 
     def once(self) -> dict | None:
         """One sample taken and added to the file; the sample, or None when Docker gave none or it could not be kept."""
+        if not self.ncpu:                  # Docker did not say at the start (busy): asked again, not summed as one CPU (D1385)
+            self.ncpu = cpus(self.run)
         s = sample(self.run, self.ncpu)
         if s is not None:
             s["cpus"] = self.ncpu

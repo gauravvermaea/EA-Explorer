@@ -84,3 +84,14 @@ def test_deep_reads_only_the_named_list():
     assert am._deep(data, ("id",), "entity_types") == "T"
     assert am._deep(data, ("id",)) == "M"
     assert am._deep({"a": [{"b": 1}]}, ("c",)) is None
+
+
+def test_a_lookup_for_one_path_only():
+    """The same name means something else elsewhere: a theme's slug for its style sheet, a font's for the font (D1386)."""
+    def call(base, method, path, token=None, timeout=60, size=1500):
+        if path == "/api/v1/branding":
+            return 200, json.dumps({"themes": [{"slug": "corporate"}], "fonts": [{"slug": "inter"}]})
+        return 404, ""
+    cache: dict = {}
+    assert am.discover("http://x", "/api/v1/branding/themes/{slug}.css", {}, "S", cache, call=call)["slug"] == "corporate"
+    assert am.discover("http://x", "/api/v1/branding/fonts/{slug}", {}, "S", cache, call=call)["slug"] == "inter"

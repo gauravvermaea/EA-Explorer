@@ -3,7 +3,8 @@ everything to increase coverage", 11:37: "Close them all in one go all the gaps"
 
 The self-test of 1 Jan 2027 skipped 97 API checks as having nothing to call them with: an endpoint such as
 /projects/{project}/tradeoffs/{tid} needs a trade-off, and the run had none. Before the matrix, this makes one of each
-kind in the run's own model and project, through the same calls the screens make (the API scenarios' own bodies), so the
+kind in the run's own model and project, through the same calls the screens make (the API scenarios' and the writes' own
+bodies), so the
 matrix finds their ids in their lists (api_matrix.discover). What lives in the run's model or project goes with them at
 the end of the run; what lives outside them (a ticket, a request, a metamodel draft, a merge request) is taken back right
 after the matrix (remove()). A step that cannot be made is said in the log and its endpoints stay skipped, saying what was
@@ -39,6 +40,15 @@ def plan(ids: dict[str, str]) -> tuple[list[dict], list[dict]]:
         ]
         back.append(S.st("the metamodel draft rejected", "post", "/api/v1/metamodel-drafts/{draft}/reject", SU,
                          {"reason": f"{t}: done with"}, ok={200}))
+        steps += [
+            S.st("a discovery source of the run's model (pushed to, reads nothing)", "post", f"{M}/discovery-sources", SU,
+                 {"name": f"{t} source", "kind": "push"}, ok={200, 201}, save="dsrc", save_from="id"),
+            S.st("an Excel load into the run's model, previewed and never added", "post", f"{M}/loads", AR, ok={200, 201, 202},
+                 data="deliveries/good.xlsx", save="load", save_from="load.id",
+                 until={"path": "/api/v1/loads/{load}", "status": ["previewed"], "seconds": 300}),
+        ]
+        back += [S.st("the discovery source deleted", "delete", "/api/v1/discovery-sources/{dsrc}", SU, ok={200, 204}),
+                 S.st("the load deleted before it is added", "delete", "/api/v1/loads/{load}", AR, ok={200, 204})]
         if other:
             steps += [
                 S.st("a gap analysis of the run's two models", "post", "/api/v1/gaps", SU,
@@ -50,6 +60,8 @@ def plan(ids: dict[str, str]) -> tuple[list[dict], list[dict]]:
             ]
             back.append(S.st("the merge request withdrawn", "post", "/api/v1/merge-requests/{mr}/withdraw", SU,
                              {"note": f"{t}: done with"}, ok={200, 201, 204}))
+    # the database measured for optimisation, as the writes do later (a report, kept as every run's is)
+    steps.append(S.st("an optimisation report", "post", "/api/v1/admin/optimisation", SU, {}, ok={200, 201, 202}))
     steps.append(S.st("a service desk ticket", "post", "/api/v1/service-desk/tickets", AR,
                       {"type": "other", "title": f"{t} request", "priority": "low", "fields": {"what": f"{t}: a test"}},
                       ok={200, 201}, save="ticket", save_from="id"))

@@ -120,6 +120,10 @@ LOOKUPS: dict[str, list[tuple[str, str, tuple[str, ...]]]] = {
     "request_id": [("/api/v1/models/{model_id}/merge-requests", "", ("request_id", "id", "guid"))],
     "ref": [("/api/v1/models/{model_id}/change-documents", "", ("ref", "id"))],
     "rid": [("/api/v1/governance", "", ("rid", "ref", "id", "guid"))],
+    "template_id": [("/api/v1/projects/library", "templates", ("template_id", "id"))],
+    # "<path>|<parameter>": for that path only, where the same name means something else elsewhere
+    "/api/v1/branding/themes/{slug}.css|slug": [("/api/v1/branding", "themes", ("slug", "code", "id"))],
+    "/api/v1/branding/fonts/{slug}|slug": [("/api/v1/branding", "fonts", ("slug", "code", "id"))],
 }
 
 
@@ -258,7 +262,7 @@ def discover(base: str, path: str, ids: dict[str, str], token: str, cache: dict,
             elif isinstance(item, (str, int)):
                 value = item
             tried.append(_said(where, cache, data))
-        for src, under, fields in LOOKUPS.get(key, []) if value is None and token else []:
+        for src, under, fields in (LOOKUPS.get(f"{path.split('?')[0]}|{key}") or LOOKUPS.get(key, [])) if value is None and token else []:
             there = fill(src, found)
             if not there:
                 tried.append(f"{src}: an id it needs is missing too")

@@ -72,3 +72,17 @@ def test_the_colours_are_on_the_svg_and_the_assets_carry_their_checksum(monkeypa
     assert '<rect class="s1" fill="#2563eb"' in bars
     assert 'fill="#16a34a"' in W.svg_pie([("passed", 9), ("skipped", 1)])
     assert re.fullmatch(r"\?v=[0-9a-f]{10}", W.asset_version("site.css")) and W.asset_version("favicon.svg") == ""
+
+
+def test_cpu_is_never_more_than_every_cpu_and_the_count_is_asked_again():
+    out = '{"Name": "eaexplorer-api-1", "MemUsage": "1GiB / 8GiB", "CPUPerc": "1700%"}'
+    assert RW.sample(lambda args: out, ncpu=16, now=1.0, own="eaexplorer")["cpu"] == 100.0
+    asked = []
+
+    def run(args):
+        asked.append(args[0])
+        return "8" if args[0] == "info" else out
+    w = RW.Watch(ROOT / "work" / "never-written.jsonl", run=run)
+    w.path = Path("/dev/null")
+    w.once()
+    assert "info" in asked and w.ncpu == 8
