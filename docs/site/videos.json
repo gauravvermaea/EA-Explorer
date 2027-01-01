@@ -115,6 +115,16 @@
   "make-a-dr-pack": "https://www.youtube.com/watch?v=qrNb8-y0Ke8",
   "make-a-gap-analysis": "https://www.youtube.com/watch?v=D6iF6DkSjCo",
   "make-a-library-project": "https://www.youtube.com/watch?v=orA5-7Gips0",
+  "make-a-migration-plan": "https://www.youtube.com/watch?v=3yRYcljkR-o",
+  "make-a-model-from-a-metamodel-workbook": "https://www.youtube.com/watch?v=31rIAPVxmoU",
+  "make-a-model-of-common-elements": "https://www.youtube.com/watch?v=WtThhRLV5Qk",
+  "make-a-pairing-key": "https://www.youtube.com/watch?v=Wy6SO0TUqDg",
+  "make-a-separate-copy": "https://www.youtube.com/watch?v=WaiSRtSVbME",
+  "make-a-service-account": "https://www.youtube.com/watch?v=R4-Dzk2r9vs",
+  "make-a-tracking-sheet": "https://www.youtube.com/watch?v=KkOrXMZfVQM",
+  "make-a-view": "https://www.youtube.com/watch?v=WiRf6VuFaFE",
+  "make-a-work-package-from-a-gap": "https://www.youtube.com/watch?v=kUUDzEbwwUg",
+  "map-a-customer-journey": "https://www.youtube.com/watch?v=SvjtGYkS4kw",
   "try-ea-explorer-in-the-lab": "https://www.youtube.com/watch?v=lZHBs1GXwKI"
  },
  "guides": {
@@ -1090,6 +1100,56 @@
    "title": "How do I make a library project",
    "url": "https://www.youtube.com/watch?v=orA5-7Gips0",
    "id": "orA5-7Gips0"
+  },
+  "make-a-migration-plan": {
+   "title": "How do I make a migration plan",
+   "url": "https://www.youtube.com/watch?v=3yRYcljkR-o",
+   "id": "3yRYcljkR-o"
+  },
+  "make-a-model-from-a-metamodel-workbook": {
+   "title": "How do I make a model from a metamodel workbook",
+   "url": "https://www.youtube.com/watch?v=31rIAPVxmoU",
+   "id": "31rIAPVxmoU"
+  },
+  "make-a-model-of-common-elements": {
+   "title": "How do I make a model of the common elements",
+   "url": "https://www.youtube.com/watch?v=WtThhRLV5Qk",
+   "id": "WtThhRLV5Qk"
+  },
+  "make-a-pairing-key": {
+   "title": "How do I make a pairing key",
+   "url": "https://www.youtube.com/watch?v=Wy6SO0TUqDg",
+   "id": "Wy6SO0TUqDg"
+  },
+  "make-a-separate-copy": {
+   "title": "How do I make a separate copy of a model",
+   "url": "https://www.youtube.com/watch?v=WaiSRtSVbME",
+   "id": "WaiSRtSVbME"
+  },
+  "make-a-service-account": {
+   "title": "How do I make a service account",
+   "url": "https://www.youtube.com/watch?v=R4-Dzk2r9vs",
+   "id": "R4-Dzk2r9vs"
+  },
+  "make-a-tracking-sheet": {
+   "title": "How do I make a tracking sheet",
+   "url": "https://www.youtube.com/watch?v=KkOrXMZfVQM",
+   "id": "KkOrXMZfVQM"
+  },
+  "make-a-view": {
+   "title": "How do I make your own view",
+   "url": "https://www.youtube.com/watch?v=WiRf6VuFaFE",
+   "id": "WiRf6VuFaFE"
+  },
+  "make-a-work-package-from-a-gap": {
+   "title": "How do I make a work package from a gap",
+   "url": "https://www.youtube.com/watch?v=kUUDzEbwwUg",
+   "id": "kUUDzEbwwUg"
+  },
+  "map-a-customer-journey": {
+   "title": "How do I map a customer journey",
+   "url": "https://www.youtube.com/watch?v=SvjtGYkS4kw",
+   "id": "SvjtGYkS4kw"
   },
   "try-ea-explorer-in-the-lab": {
    "title": "How do I try EA Explorer in the Lab",
