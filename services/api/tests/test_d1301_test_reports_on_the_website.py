@@ -90,7 +90,8 @@ def test_memory_and_cpu_are_published_as_figures():
     assert r["whole"]["average_cpu"] == 61.3 and r["whole"]["average_memory_mb"] == 6400.1
     assert r["steps"] == [{"title": "dev check", "peak_memory_mb": 5200.0, "average_memory_mb": None, "app_peak_mb": None,
                            "app_average_mb": None, "test_peak_mb": 900.0, "test_average_mb": None, "peak_cpu": 80.0,
-                           "average_cpu": 50.0}]
+                           "average_cpu": 50.0, "app_peak_cpu": None, "app_average_cpu": None,    # each group's CPU (D1385)
+                           "test_peak_cpu": None, "test_average_cpu": None}]
     s = _summary()
     s["resources"] = None
     assert P.public(s)["resources"] is None

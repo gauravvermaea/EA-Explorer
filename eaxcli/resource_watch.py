@@ -94,7 +94,7 @@ def sample(run=_docker, ncpu: int = 0, now: float | None = None, own: str | None
     out = run(["stats", "--no-stream", "--format", "{{json .}}"])
     if not out.strip():
         return None
-    mem = cpu = test = app = 0.0
+    mem = cpu = test = app = app_cpu = test_cpu = 0.0
     n = 0
     for line in out.splitlines():
         try:
@@ -111,11 +111,13 @@ def sample(run=_docker, ncpu: int = 0, now: float | None = None, own: str | None
         mem, cpu, n = mem + used, cpu + c, n + 1
         k = kind(st.get("Name") or "", own)
         if k == "test":
-            test += used
+            test, test_cpu = test + used, test_cpu + c
         elif k == "app":
-            app += used
+            app, app_cpu = app + used, app_cpu + c
+    share = (lambda x: round(x / ncpu, 1)) if ncpu else (lambda x: round(x, 1))
     return {"t": round(now if now is not None else time.time(), 1), "mem_mb": round(mem, 1),
-            "cpu": round(cpu / ncpu, 1) if ncpu else round(cpu, 1), "app_mb": round(app, 1), "test_mb": round(test, 1),
+            "cpu": share(cpu), "app_mb": round(app, 1), "test_mb": round(test, 1),
+            "app_cpu": share(app_cpu), "test_cpu": share(test_cpu),      # each group's CPU too (D1385)
             "containers": n}
 
 
@@ -194,7 +196,18 @@ def _figures(rows: list[dict]) -> dict:
             "test_average_mb": round(sum(s.get("test_mb") or 0 for s in rows) / len(rows), 1),
             "peak_cpu": busy.get("cpu"), "peak_cpu_at": _clock(busy["t"]),
             "average_cpu": round(sum(s.get("cpu") or 0 for s in rows) / len(rows), 1),
-            "average_memory_mb": round(sum(s.get("mem_mb") or 0 for s in rows) / len(rows), 1), "samples": len(rows)}
+            "average_memory_mb": round(sum(s.get("mem_mb") or 0 for s in rows) / len(rows), 1), "samples": len(rows),
+            **_group_cpu(rows)}
+
+
+def _group_cpu(rows: list[dict]) -> dict:
+    """The application's and the tests' CPU, peak and average (D1385); nothing for samples made before they were kept."""
+    out = {}
+    for g in ("app", "test"):
+        xs = [s[f"{g}_cpu"] for s in rows if isinstance(s.get(f"{g}_cpu"), (int, float))]
+        if xs:
+            out[f"{g}_peak_cpu"], out[f"{g}_average_cpu"] = max(xs), round(sum(xs) / len(xs), 1)
+    return out
 
 
 def summary(samples: list[dict], times: dict | None = None) -> dict | None:

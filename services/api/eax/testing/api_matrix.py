@@ -72,16 +72,87 @@ def _answer(status: int, body: str) -> str:
 
 
 def endpoints(spec: dict) -> list[dict]:
-    """(path, method, public) for every operation of an OpenAPI 3 document; public = no security asked."""
+    """(path, method, public, words) for every operation of an OpenAPI 3 document; public = no security asked; words:
+    a path parameter that takes one of a few words (its schema's enum, D1384: /admin/logs/web/{what}), its first."""
     default = spec.get("security")
     out = []
     for path, ops in (spec.get("paths") or {}).items():
+        shared = ops.get("parameters") if isinstance(ops.get("parameters"), list) else []
         for method, op in ops.items():
             if method.lower() not in ("get", "post", "put", "patch", "delete") or not isinstance(op, dict):
                 continue
             sec = op.get("security", default)
-            out.append({"path": path, "method": method.lower(), "public": not sec})
+            words = {}
+            for prm in [*shared, *(op.get("parameters") or [])]:
+                enum = (prm.get("schema") or {}).get("enum") if isinstance(prm, dict) and prm.get("in") == "path" else None
+                if enum:
+                    words[prm.get("name")] = str(enum[0])
+            out.append({"path": path, "method": method.lower(), "public": not sec, "words": words})
     return sorted(out, key=lambda e: (e["path"], e["method"]))
+
+
+# path parameters that take a word the code knows, not an id (D1384; the self-test of 1 Jan 2027 skipped them as having
+# nothing to call them with): the word each GET is called with, from its route's own code
+WORDS: dict[str, dict[str, str]] = {
+    "/api/v1/admin/db-maintenance/{what}": {"what": "locks"},              # api/admin.py DB_ACTIONS: GET locks
+    "/api/v1/admin/tests/suite-runs/{suite}": {"suite": "risky"},         # risky | replication
+    "/api/v1/repository/governance/{kind}": {"kind": "decisions"},        # org_repository.GOV_KINDS
+    "/api/v1/repository/measures/{what}": {"what": "completion"},         # completion, governance, turnaround, coverage
+    "/api/v1/repository/reference/{part}": {"part": "foundation"},        # foundation, common, industry, own
+    "/api/v1/operations/updates/versions/{channel}": {"channel": "prod"},  # prod, or rc when it is on
+    # "@project": the run's own project, where the seed data puts a sheet and an event (seed_data.py, D1386)
+    "/api/v1/tracking-sheets/{scope}": {"scope": "@project"},             # org, or a project
+    "/api/v1/tracking-sheets/{scope}/{sid}": {"scope": "@project"},
+    "/api/v1/tracking-sheets/{scope}/{sid}/xlsx": {"scope": "@project"},
+    "/api/v1/calendars/{cal}": {"cal": "@project"},                       # a project's calendar
+    "/api/v1/calendars/{cal}/ics": {"cal": "@project"},
+    "/api/v1/projects/{project}/canvases/{cid}/{act}": {"act": "export"},        # GET export?format=
+    "/api/v1/projects/{project}/journeys/{jid}/{act}": {"act": "export"},
+    "/api/v1/projects/{project}/operating-models/{mid}/{act}": {"act": "gaps"},  # GET gaps | export
+}
+# where an id is listed when the list one level up does not list it (D1384): the parameter, the list read (its ids
+# filled from the run's), the list's name in the answer ("" for any) and the fields that may hold the id, in order
+LOOKUPS: dict[str, list[tuple[str, str, tuple[str, ...]]]] = {
+    "type_id": [("/api/v1/models/{model_id}/metamodel", "entity_types", ("id",))],
+    "entity_type": [("/api/v1/models/{model_id}/metamodel", "entity_types", ("code", "name"))],
+    "source_id": [("/api/v1/models/{model_id}/discovery-sources", "", ("source_id", "id", "guid"))],
+    "load_id": [("/api/v1/models/{model_id}/loads", "", ("load_id", "id", "guid"))],
+    "request_id": [("/api/v1/models/{model_id}/merge-requests", "", ("request_id", "id", "guid"))],
+    "ref": [("/api/v1/models/{model_id}/change-documents", "", ("ref", "id"))],
+    "rid": [("/api/v1/governance", "", ("rid", "ref", "id", "guid"))],
+}
+
+
+def words_for(ep: dict, ids: dict[str, str] | None = None) -> dict[str, str]:
+    """The words an endpoint's path parameters take (pure, D1384): its enums, then WORDS for a GET; "@key" is the run's
+    own ids[key] (left out when the run has none)."""
+    out = {**(ep.get("words") or {}), **(WORDS.get(ep["path"], {}) if ep.get("method") == "get" else {})}
+    for k, v in list(out.items()):
+        if v.startswith("@"):
+            if (ids or {}).get(v[1:]):
+                out[k] = str(ids[v[1:]])
+            else:
+                del out[k]
+    return out
+
+
+def _deep(data, fields: tuple[str, ...], under: str = "", inside: bool = False):
+    """The first value of one of fields in a dict anywhere in data (pure): in a list called under when it is given."""
+    if isinstance(data, dict):
+        if (inside or not under):
+            for f in fields:
+                if data.get(f) not in (None, "", [], {}):
+                    return data[f] if isinstance(data[f], (str, int)) else None
+        for k, v in data.items():
+            got = _deep(v, fields, under, inside or (bool(under) and k == under and isinstance(v, list)))
+            if got is not None:
+                return got
+    elif isinstance(data, list):
+        for v in data:
+            got = _deep(v, fields, under, inside)
+            if got is not None:
+                return got
+    return None
 
 
 def fill(path: str, ids: dict[str, str]) -> str | None:
@@ -146,11 +217,23 @@ def in_area(path: str, area: str) -> bool:
 Record = Callable[..., None]
 
 
-def discover(base: str, path: str, ids: dict[str, str], token: str, cache: dict, call=call) -> dict[str, str]:
+def _read(base: str, where: str, token: str, cache: dict, call) -> str:
+    """A list read once as the Super Admin ("" when it did not answer 200); its status kept in cache["status"]."""
+    if where not in cache:
+        status, body = call(base, "get", where, token, size=None)
+        cache[where] = body if status == 200 else ""
+        cache.setdefault("status", {})[where] = status
+    return cache[where]
+
+
+def discover(base: str, path: str, ids: dict[str, str], token: str, cache: dict, call=call,
+             why: dict | None = None) -> dict[str, str]:
     """The ids an endpoint's path needs that the run's own ids do not have (R3.13: 219 checks were skipped as "a path
     parameter the run's fixtures cannot fill"): each from the list one level up, read once as a Super Admin (GET
     /projects/{project}/documents gives the {doc} of /projects/{project}/documents/{doc}); the first item's own name for
-    it, else its id, guid, key, code or name. Reads only; nothing is made. Returns ids with what was found."""
+    it, else its id, guid, key, code or name; a list in it that names it itself, however deep (D1384); else where
+    LOOKUPS says it is listed. Reads only; nothing is made. Returns ids with what was found; why (when given) gets, for
+    each id still missing, what was read and what it held (D1384: so the report says what is there to fix)."""
     found = dict(ids)
     for name in re.findall(r"\{([^}]+)\}", path):
         key = name.split(":")[-1]
@@ -158,24 +241,54 @@ def discover(base: str, path: str, ids: dict[str, str], token: str, cache: dict,
             continue
         prefix = path[:path.index("{" + name + "}")].rstrip("/")
         where = fill(prefix, found)
-        if not where or not token:
-            return found
-        if where not in cache:
-            status, body = call(base, "get", where, token, size=None)
-            cache[where] = body if status == 200 else ""
-        item = _first_item(cache[where])
-        value = None
-        if isinstance(item, dict):
-            for k in (key, key.removesuffix("_id"), "id", "guid", "key", "code", "name", "file", "username"):
-                if item.get(k) not in (None, ""):
-                    value = item[k]
-                    break
-        elif isinstance(item, (str, int)):
-            value = item
+        value, tried = None, []
+        if where and token:
+            body = _read(base, where, token, cache, call)
+            try:
+                data = json.loads(body) if body else None
+            except ValueError:
+                data = None
+            value = _deep(data, (key,)) if data is not None else None        # a list that names it, however deep
+            item = _first_item(body) if value is None else None
+            if isinstance(item, dict):
+                for k in (key, key.removesuffix("_id"), "id", "guid", "key", "code", "name", "file", "username"):
+                    if item.get(k) not in (None, ""):
+                        value = item[k]
+                        break
+            elif isinstance(item, (str, int)):
+                value = item
+            tried.append(_said(where, cache, data))
+        for src, under, fields in LOOKUPS.get(key, []) if value is None and token else []:
+            there = fill(src, found)
+            if not there:
+                tried.append(f"{src}: an id it needs is missing too")
+                continue
+            body = _read(base, there, token, cache, call)
+            try:
+                data = json.loads(body) if body else None
+            except ValueError:
+                data = None
+            value = _deep(data, fields, under) if data is not None else None
+            tried.append(_said(there, cache, data))
+            if value is not None:
+                break
         if value is None:
+            if why is not None:
+                why[key] = "; ".join(tried) or "no list to read it from"
             return found
         found[key] = str(value)
     return found
+
+
+def _said(where: str, cache: dict, data) -> str:
+    """What a list read held, in a few words (pure): its status, or empty, or the names its answer has."""
+    status = (cache.get("status") or {}).get(where)
+    if status != 200:
+        return f"{where}: {status}"
+    if not data:
+        return f"{where}: empty"
+    keys = sorted(data)[:6] if isinstance(data, dict) else sorted(data[0])[:6] if isinstance(data, list) and isinstance(data[0], dict) else []
+    return f"{where}: none in it ({', '.join(keys)})" if keys else f"{where}: none in it"
 
 
 def _first_item(body: str):
@@ -208,19 +321,22 @@ def run(base: str, spec: dict, tokens: dict[str, str], ids: dict[str, str], othe
     found_cache: dict[str, str] = {}
     super_token = tokens.get("super-admin") or tokens.get("user_super_admin") or ""
     for ep in eps:
-        path = fill(ep["path"], ids)
+        mine = {**ids, **words_for(ep, ids)}           # the words a parameter takes (D1384)
+        path = fill(ep["path"], mine)
+        why: dict[str, str] = {}
         if path is None and ep["method"] == "get":     # an id the run's fixtures do not have: found from its list (R3.13)
-            path = fill(ep["path"], discover(base, ep["path"], ids, super_token, found_cache))
+            path = fill(ep["path"], discover(base, ep["path"], mine, super_token, found_cache, call=call, why=why))
         elif path is None:                             # a write: an id that is not there, so even a wrong refusal
             path = re.sub(r"\{([^}]+)\}", lambda m: fill("{" + m.group(1).split(":")[-1] + "}", ids) or NOTHING,
                           ep["path"])  # changes nothing
         label = f"{ep['method'].upper()} {ep['path']}"
         if path is None:
             missing = [n.split(":")[-1] for n in re.findall(r"\{([^}]+)\}", ep["path"])
-                       if fill("{" + n.split(":")[-1] + "}", ids) is None]
-            jobs.append((f"{label}: skipped", lambda m=missing: (
-                "skipped", f"the test data has no {', '.join('{' + x + '}' for x in m)} to call it with (none listed one level up)",
-                "", "")))
+                       if fill("{" + n.split(":")[-1] + "}", mine) is None]
+            read = "; ".join(f"{{{k}}}: {v}" for k, v in why.items())
+            jobs.append((f"{label}: skipped", lambda m=missing, r=read: (
+                "skipped", f"the test data has no {', '.join('{' + x + '}' for x in m)} to call it with (none listed one level up)"
+                + (f". Read: {r[:400]}" if r else ""), "", "")))
             continue
         if ep["method"] == "get" and STREAM.search(ep["path"]):
             # a download or a live stream: without a token, and as the role with none (bounded read); not every role

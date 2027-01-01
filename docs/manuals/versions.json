@@ -326,22 +326,19 @@
    ]
   },
   "20-upgrade": {
-   "version": 4,
-   "date": "15 Dec 2026",
-   "for": "19.5.0",
-   "fingerprint": "1ee89a164eaa4b23f75ceeda5e958651d16aea57c60e8d173391da3d11692380",
+   "version": 5,
+   "date": "1 Jan 2027",
+   "for": "19.6.0",
+   "fingerprint": "706219252917697b209aaf1c0c60dc13070a3fe6fb0dacf36dc7f764af15e47d",
    "chapters": {
-    "Upgrades and rollbacks": "fbe8e8f1a95c07a37d208d6e30c7dab660fc90d44491c7a988a25d0bde8ab59a",
+    "Upgrades and rollbacks": "20613aa023feaae8a55cf5d9b42667eb827cef86e172e9b68fd6feab945b8b53",
     "From a git release": "4a224bb87d06b36be6be0915cd0e90a44089c1d9136fa1e026336a255686c045",
     "With no internet: from a release pack": "abd00a03a3e9988ce3e07fa13b76fc438557b229834666f8610e7705110b058f",
     "By hand, from the latest code": "3e97fe7df3c817d50602a2866ec687d01bbaac0c54594629d9f97e2a044a6116",
     "Signed releases": "8a192021b617ec8e91ab026cddc3c35a53d4ec635ed4959d3328be71dbc1dd9a"
    },
    "changed": [
-    "Upgrades and rollbacks",
-    "From a git release",
-    "With no internet: from a release pack",
-    "By hand, from the latest code"
+    "Upgrades and rollbacks"
    ]
   },
   "21-troubleshooting": {

@@ -75,8 +75,9 @@ def test_heavy_reads_are_checked_bounded_and_writes_never_touch_real_ids(monkeyp
 def test_what_still_cannot_be_called_says_which_id_is_missing(monkeypatch):
     monkeypatch.setattr(am, "call", lambda *a, **k: (404, ""))
     rows = _jobs(_spec(("/api/v1/surveys/{sid}/results", ["get"])), {}, {"super-admin": "S"}, am.call)
+    # and what was read, so the report says what to fix (D1384)
     assert rows == [("GET /api/v1/surveys/{sid}/results: skipped", "skipped",
-                     "the test data has no {sid} to call it with (none listed one level up)")]
+                     "the test data has no {sid} to call it with (none listed one level up). Read: {sid}: /api/v1/surveys: 404")]
 
 
 def test_persist_is_mounted_in_a_runner_the_helper_starts():

@@ -688,6 +688,176 @@ def _n(v) -> str:
     return "-" if v is None else (f"{v:,}" if isinstance(v, int) else f"{v:.1f}" if isinstance(v, float) else html.escape(str(v)))
 
 
+# the trends above the test runs (owner, 1 Jan 2027, 11:36: "a graph showing trends (in line graph / bar graph users
+# choice)", D1385): the tests, memory and CPU, the coverage, by release and time, and the newest run as a pie. Drawn here as
+# SVG (no script library); each chart as lines and as bars, the reader's choice kept by site.js. Nothing says failed
+# (D1301): "not passed".
+TREND_RUNS = 20
+CHART_W, CHART_H, PAD_L, PAD_R, PAD_T, PAD_B = 720, 260, 56, 56, 16, 54
+
+
+def _label(r: dict) -> tuple[str, str]:
+    """A run's x-axis label: its release, and its date and time (UTC)."""
+    t = str(r.get("started_at") or "")
+    return str(r.get("version") or ""), (f"{t[8:10]}/{t[5:7]} {t[11:16]}" if len(t) >= 16 else "")
+
+
+def _nice(top: float) -> float:
+    """A round top for an axis (pure)."""
+    if top <= 0:
+        return 1.0
+    step = 10 ** (len(str(int(top))) - 1)
+    for m in (1, 2, 2.5, 5, 10):
+        if top <= m * step:
+            return m * step
+    return 10 * step
+
+
+def _axis_text(v: float, unit: str) -> str:
+    if unit == "%":
+        return f"{v:g}%"
+    if unit == "GB":
+        return f"{v:g} GB"
+    return f"{int(v):,}" if v >= 1 else f"{v:g}"
+
+
+def svg_chart(labels: list[tuple[str, str]], series: list[tuple[str, list]], unit: str, kind: str,
+              right: tuple[str, list] | None = None, title: str = "") -> str:
+    """One chart as SVG (pure): labels (release, time) along the bottom; series [(name, values)] on the left axis in
+    unit, as lines or bars (kind); right: one more series on a 0 to 100% axis at the right, always a line. A value
+    missing (None) is left out. Each series has its class (s1, s2...) for site.css's colours."""
+    esc = html.escape
+    n = len(labels)
+    vals = [v for _nm, xs in series for v in xs if isinstance(v, (int, float))]
+    top = _nice(max(vals) if vals else 1)
+    w_in, h_in = CHART_W - PAD_L - PAD_R, CHART_H - PAD_T - PAD_B
+    slot = w_in / max(n, 1)
+    x = lambda i: PAD_L + slot * (i + 0.5)  # noqa: E731
+    y = lambda v, t=top: PAD_T + h_in - (v / t) * h_in  # noqa: E731
+    out = [f'<svg class="trend" viewBox="0 0 {CHART_W} {CHART_H}" role="img" aria-label="{esc(title)}">']
+    for k in range(5):
+        v = top * k / 4
+        out.append(f'<line class="grid" x1="{PAD_L}" x2="{CHART_W - PAD_R}" y1="{y(v):.1f}" y2="{y(v):.1f}"/>'
+                   f'<text class="tick" x="{PAD_L - 6}" y="{y(v) + 4:.1f}" text-anchor="end">{esc(_axis_text(v, unit))}</text>')
+        if right:
+            out.append(f'<text class="tick" x="{CHART_W - PAD_R + 6}" y="{y(25 * k, 100) + 4:.1f}">{25 * k}%</text>')
+    for i, (rel, when) in enumerate(labels):
+        out.append(f'<text class="tick" x="{x(i):.1f}" y="{CHART_H - PAD_B + 16}" text-anchor="middle">{esc(rel)}</text>'
+                   f'<text class="tick quiet" x="{x(i):.1f}" y="{CHART_H - PAD_B + 30}" text-anchor="middle">{esc(when)}</text>')
+    nser = max(len(series), 1)
+    bar = slot * 0.8 / nser
+    for j, (name, xs) in enumerate(series, start=1):
+        pts = [(i, v) for i, v in enumerate(xs) if isinstance(v, (int, float))]
+        if kind == "bar":
+            for i, v in pts:
+                left = x(i) - slot * 0.4 + (j - 1) * bar
+                out.append(f'<rect class="s{j}" x="{left:.1f}" y="{y(v):.1f}" width="{max(bar - 1, 1):.1f}" '
+                           f'height="{PAD_T + h_in - y(v):.1f}"><title>{esc(name)}: {esc(_axis_text(v, unit))}</title></rect>')
+        else:
+            if len(pts) > 1:
+                out.append(f'<polyline class="s{j}" points="' + " ".join(f"{x(i):.1f},{y(v):.1f}" for i, v in pts) + '"/>')
+            out += [f'<circle class="s{j}" cx="{x(i):.1f}" cy="{y(v):.1f}" r="3"><title>{esc(name)}: '
+                    f'{esc(_axis_text(v, unit))}</title></circle>' for i, v in pts]
+    if right:
+        name, xs = right
+        k = len(series) + 1
+        pts = [(i, v) for i, v in enumerate(xs) if isinstance(v, (int, float))]
+        if len(pts) > 1:
+            out.append(f'<polyline class="s{k} right" points="' + " ".join(f"{x(i):.1f},{y(v, 100):.1f}" for i, v in pts) + '"/>')
+        out += [f'<circle class="s{k}" cx="{x(i):.1f}" cy="{y(v, 100):.1f}" r="3"><title>{esc(name)}: {v:g}%</title></circle>'
+                for i, v in pts]
+    out.append("</svg>")
+    return "".join(out)
+
+
+def _legend(names: list[str], cls: str = "s") -> str:
+    return ('<p class="legend">' + "".join(f'<span><i class="{cls}{j}"></i>{html.escape(nm)}</span>'
+                                           for j, nm in enumerate(names, start=1)) + "</p>")
+
+
+def svg_pie(parts: list[tuple[str, int]], title: str = "") -> str:
+    """A pie of parts [(name, count)] (pure): each slice its class (p1 passed, p2 not passed, p3 skipped), its count and
+    share in its title."""
+    import math
+    total = sum(c for _n, c in parts if c > 0)
+    cx = cy = 110
+    rad = 100
+    out = [f'<svg class="pie" viewBox="0 0 220 220" role="img" aria-label="{html.escape(title)}">']
+    if not total:
+        return out[0] + "</svg>"
+    a = -math.pi / 2
+    for j, (name, c) in enumerate(parts, start=1):
+        if c <= 0:
+            continue
+        tip = f"<title>{html.escape(name)}: {c:,} ({c * 100 / total:.2f}%)</title>"
+        if c == total:
+            out.append(f'<circle class="p{j}" cx="{cx}" cy="{cy}" r="{rad}">{tip}</circle>')
+            break
+        b = a + 2 * math.pi * c / total
+        big = 1 if b - a > math.pi else 0
+        x1, y1, x2, y2 = cx + rad * math.cos(a), cy + rad * math.sin(a), cx + rad * math.cos(b), cy + rad * math.sin(b)
+        out.append(f'<path class="p{j}" d="M{cx},{cy} L{x1:.1f},{y1:.1f} A{rad},{rad} 0 {big} 1 {x2:.1f},{y2:.1f} Z">{tip}</path>')
+        a = b
+    out.append("</svg>")
+    return "".join(out)
+
+
+def _fig(r: dict, *keys):
+    v = r
+    for k in keys:
+        v = v.get(k) if isinstance(v, dict) else None
+    return v if isinstance(v, (int, float)) else None
+
+
+def _in_gb(mb):
+    return round(mb / 1024, 2) if isinstance(mb, (int, float)) else None
+
+
+def trend_charts(runs: list[dict]) -> str:
+    """The four charts above the list of runs (D1385): runs newest first, the newest TREND_RUNS drawn oldest to newest."""
+    rs = list(reversed(runs[:TREND_RUNS]))
+    if not rs:
+        return ""
+    labels = [_label(r) for r in rs]
+    tot = [((r.get("tests") or {}).get("total") or ["", 0, 0, 0, 0]) for r in rs]
+    tests = [("tests run", [int(t[2] or 0) + int(t[3] or 0) for t in tot]), ("passed", [int(t[2] or 0) for t in tot]),
+             ("not passed", [int(t[3] or 0) for t in tot]), ("skipped", [int(t[4] or 0) for t in tot])]
+    rate = ("% passed", [r.get("pass_rate") if isinstance(r.get("pass_rate"), (int, float)) else None for r in rs])
+    w = [((r.get("resources") or {}).get("whole") or {}) for r in rs]
+    memory = [(nm, [_in_gb(x.get(k)) for x in w]) for nm, k in (
+        ("all containers, peak", "peak_memory_mb"), ("all containers, average", "average_memory_mb"),
+        ("the tests, peak", "test_peak_mb"), ("the tests, average", "test_average_mb"),
+        ("EA Explorer, peak", "app_peak_mb"), ("EA Explorer, average", "app_average_mb"))]
+    cpu = [(nm, [x.get(k) if isinstance(x.get(k), (int, float)) else None for x in w]) for nm, k in (
+        ("all containers, peak", "peak_cpu"), ("all containers, average", "average_cpu"),
+        ("the tests, peak", "test_peak_cpu"), ("the tests, average", "test_average_cpu"),
+        ("EA Explorer, peak", "app_peak_cpu"), ("EA Explorer, average", "app_average_cpu"))]
+    cov = [("the API", [_fig(r, "coverage", "figures", "api") for r in rs]),
+           ("the background jobs", [_fig(r, "coverage", "figures", "jobs") for r in rs]),
+           ("all our code", [_fig(r, "coverage", "figures", "percent") for r in rs]),
+           ("the screens", [_fig(r, "coverage", "screen_figures", "percent") for r in rs])]
+
+    def both(series, unit, title, right=None):
+        names = [nm for nm, _x in series] + ([right[0] + " (right)"] if right else [])
+        return (f'<figure class="chart"><figcaption>{html.escape(title)}</figcaption>'
+                + f'<div class="as-line">{svg_chart(labels, series, unit, "line", right, title)}</div>'
+                + f'<div class="as-bar">{svg_chart(labels, series, unit, "bar", right, title)}</div>'
+                + _legend(names) + "</figure>")
+    last = tot[-1]
+    pie = [("passed", int(last[2] or 0)), ("not passed", int(last[3] or 0)), ("skipped", int(last[4] or 0))]
+    pie_html = ('<figure class="chart pie-chart"><figcaption>The newest run: '
+                + html.escape(" ".join(labels[-1])) + "</figcaption>" + svg_pie(pie, "The newest run")
+                + _legend([f"{nm}: {c:,}" for nm, c in pie], "p") + "</figure>")
+    return ('<section class="trends" data-chart-kind="line"><h3>Trends</h3>'
+            '<p class="chart-switch" role="group" aria-label="Chart kind"><button type="button" data-kind="line" '
+            'aria-pressed="true">Lines</button><button type="button" data-kind="bar" aria-pressed="false">Bars</button></p>'
+            + both(tests, "", "The tests: run, passed, not passed and skipped; % passed on the right", rate)
+            + both(memory, "GB", "Memory: all containers, the tests and EA Explorer, peak and average")
+            + both(cpu, "%", "CPU: all containers, the tests and EA Explorer, peak and average (a share of every CPU)")
+            + both(cov, "%", "Code coverage: the API, the background jobs, all our code and the screens")
+            + pie_html + "</section>")
+
+
 def runs_table(runs: list[dict], prefix: str) -> str:
     """A row a run: when, version, result, tests, share passed, coverage, API typical time, peak memory, minutes; each opening its own page."""
     if not runs:
@@ -969,7 +1139,7 @@ def release_pages(notes: list[Path], runs: list[dict]) -> list[Page]:
            f'<p class="criteria"><strong>Pass criteria: 95% of the tests, and every smoke check.</strong> {html.escape(pass_criteria())}</p>'
            '<p class="quiet">Each release\'s full test, as its summary page prints it: the steps, the tests by kind and the code '
            'coverage. Newest first.</p>'
-           + runs_table(runs[:KEEP], "tests/")
+           + trend_charts(runs) + runs_table(runs[:KEEP], "tests/")
            + (f'<p><a href="tests/archive.html">Older test runs ({len(older_runs)})</a></p>' if older_runs else "") + "</div>")
     out = [Page("releases/index.html", "Releases", "What came in each release, newest first, and each release's test report. "
                 "EA Explorer tells every installation about a new release on System Admin › Updates.", "releases/index.html",

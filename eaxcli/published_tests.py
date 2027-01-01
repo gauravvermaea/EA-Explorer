@@ -134,7 +134,7 @@ def api_times(a) -> dict | None:
 
 
 MEMORY_KEYS = ("peak_memory_mb", "average_memory_mb", "app_peak_mb", "app_average_mb", "test_peak_mb", "test_average_mb",
-               "peak_cpu", "average_cpu")
+               "peak_cpu", "average_cpu", "app_peak_cpu", "app_average_cpu", "test_peak_cpu", "test_average_cpu")  # D1385
 
 
 def build(b) -> dict | None:

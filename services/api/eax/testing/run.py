@@ -1185,7 +1185,10 @@ def _repeat_detailed(r: Run, p: dict, spec: dict, tokens: dict[str, str], test_t
         mcp_check.run(API, tokens, ids, r.recorder("mcp"))
     if p["api"]:
         r.log(f"API: the {len(p['api'])} failed endpoint check(s) again")
+        from . import seed_data  # the same test data as the first run had (D1386)
+        seeded = seed_data.make(API, test_tokens, ids, r.log)
         api_matrix.run(API, spec, test_tokens, ids, ids.get("other_model"), r.recorder("api"), area=area, only=set(p["api"]))
+        seed_data.remove(API, test_tokens, seeded, r.log)
     if p["writes"]:
         r.log(f"API writes: up to the last failed one ({len(p['writes'])} to repeat)")
         api_writes.run(API, test_tokens, ids, r.recorder("api"), area=area, only=set(p["writes"]))
@@ -1348,10 +1351,13 @@ def cmd_run(args) -> int:
                               read_only_token=lambda: fixtures.read_only_mcp_token(repo, run, by))
             if "api" in suites:
                 r.log(f"API: every endpoint{f' of {area}' if area else ''}, as {', '.join(test_tokens)}")
+                from . import seed_data  # one of each kind of data the endpoints read (D1386)
+                seeded = seed_data.make(API, test_tokens, ids, r.log)
                 api_matrix.run(API, spec, test_tokens, ids, ids.get("other_model"), r.recorder("api"), area=area)
                 r.log("API writes, area by area, inside the run's own fixtures (and the same writes refused)")
                 r.counts.update({f"writes {k}": v for k, v in api_writes.run(API, test_tokens, ids, r.recorder("api"),
                                                                               area=area).items()})
+                seed_data.remove(API, test_tokens, seeded, r.log)
                 saved_cases(r, tokens, ids)                # the API test harness's saved cases (R3.16)
                 if not area or area in ("models", "projects"):
                     creation_tests(r, tokens, ids)           # models and projects made every way (D1007)

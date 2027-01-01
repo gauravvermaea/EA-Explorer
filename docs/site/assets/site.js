@@ -123,6 +123,26 @@
     fpick(faq.querySelector('.role-tabs button[data-tab="' + fstart + '"]') ? fstart : "all");
   }
 
+  // The test runs' trends (D1385): lines or bars, the reader's choice, kept in this browser (without a script: lines)
+  document.querySelectorAll(".trends").forEach(function (box) {
+    var show = function (kind) {
+      box.setAttribute("data-chart-kind", kind);
+      box.querySelectorAll(".chart-switch button").forEach(function (b) {
+        b.setAttribute("aria-pressed", b.getAttribute("data-kind") === kind ? "true" : "false");
+      });
+    };
+    var kept = null;
+    try { kept = window.localStorage.getItem("eax-site-charts"); } catch (e) { /* storage off: lines */ }
+    show(kept === "bar" ? "bar" : "line");
+    box.querySelectorAll(".chart-switch button").forEach(function (b) {
+      b.addEventListener("click", function () {
+        var kind = b.getAttribute("data-kind");
+        show(kind);
+        try { window.localStorage.setItem("eax-site-charts", kind); } catch (e) { /* storage off */ }
+      });
+    });
+  });
+
   // How do I: tabs by role and a filter over the tiles (works without them too: every role's tiles one after another)
   var howto = document.querySelector(".howto");
   if (howto) {
