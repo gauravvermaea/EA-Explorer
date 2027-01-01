@@ -64,3 +64,44 @@ def test_a_clean_command_hands_work_back_before_it_checks_the_permissions():
     back, check = block.index("-exec chown -h $(id -u):$(id -g)"), block.index('"$BASH" ./eaxpy.sh permissions --mine')
     assert back < check and "sudo find" not in block and "sudo chown" not in block
     assert "! -path '/w/backups'" in block and 'uname -s)" = Linux' in block
+
+
+# ---------------------------------------------------------------- the Command centre's and the schedules' runs
+def _cmdrun():
+    import importlib
+    sys.path.insert(0, str(ROOT))
+    return importlib.import_module("eaxcli.cmdrun")
+
+
+def test_a_command_run_as_root_hands_back_what_it_made(tmp_path, monkeypatch):
+    # the full test of 1 Jan 2027: work/images made by the monthly images check (run as root), then
+    # eax images check --no-tell: Permission denied: work/images/check-20270101T130213Z.json
+    R = _cmdrun()
+    work, logs = _tree(tmp_path)
+    (work / "images").mkdir()
+    (work / "images" / "check-1.json").write_text("{}", encoding="utf-8")
+    real = os.stat
+
+    def stat(p, *a, **k):
+        st = real(p, *a, **k)
+        return SimpleNamespace(st_uid=1000, st_gid=1000) if str(p).endswith("eaexplorer.env") else st
+    monkeypatch.setattr(R.os, "stat", stat)
+    changed = []
+    n = R.hand_back(tmp_path, chown=lambda p, u, g: changed.append((Path(p).relative_to(tmp_path).as_posix(), u, g)),
+                    lstat=_rooted({"images", "check-1.json", "a.zip", "x.pem", "2027-01-01.log"}), euid=lambda: 0)
+    got = {p for p, _u, _g in changed}
+    assert {"work/images", "work/images/check-1.json", "logs/containers/api/2027-01-01.log"} <= got
+    assert not any(p.startswith(("work/backups", "work/data")) for p in got)
+    assert n >= 3 and all((u, g) == (1000, 1000) for _p, u, g in changed)
+
+
+def test_a_command_run_not_as_root_changes_nothing(tmp_path):
+    R = _cmdrun()
+    calls = []
+    assert R.hand_back(tmp_path, chown=lambda *a: calls.append(a), euid=lambda: 1000) == 0 and calls == []
+
+
+def test_every_run_hands_back_however_it_ends():
+    import inspect
+    src = inspect.getsource(_cmdrun().run)
+    assert "finally:" in src and "hand_back(root)" in src

@@ -58,8 +58,54 @@ def _safety_home(root: Path) -> Path:
     return persist.folder(root) / "safety-backups" / "commands"
 
 
+# what a run as root hands back (D1390): the host user's folders under the installation (work/ without the backups and
+# the containers' data, the logs, the docs with the estate diagrams)
+HAND_BACK = ("work", "logs", "docs")
+HAND_BACK_SKIP = ("work/backups", "work/data")
+
+
+def hand_back(root: Path = ROOT, chown=os.lchown, lstat=os.lstat, euid=os.geteuid) -> int:
+    """What this run, as root, made in the host user's folders given to the config file's owner (D1390): the Command
+    centre's and the schedules' runs are a container as root, and a folder one made (work/images, by the monthly images
+    check) was then root's, so the host's eax could not write in it (the full test of 1 Jan 2027: eax images check,
+    Permission denied). Nothing when not root, or when the config file is root's (Docker Desktop). How many changed."""
+    if euid() != 0:
+        return 0
+    try:
+        st = os.stat(root / "work" / "eaexplorer.env")
+    except OSError:
+        return 0
+    if st.st_uid == 0:
+        return 0
+    skip = {str(root / s) for s in HAND_BACK_SKIP}
+    n = 0
+    for part in HAND_BACK:
+        top = root / part
+        if not top.is_dir():
+            continue
+        for here, dirs, files in os.walk(top, followlinks=False):
+            dirs[:] = [d for d in dirs if os.path.join(here, d) not in skip]
+            for name in [here, *(os.path.join(here, x) for x in [*dirs, *files])]:
+                try:
+                    if lstat(name).st_uid == 0:
+                        chown(name, st.st_uid, st.st_gid)
+                        n += 1
+                except OSError:
+                    continue
+    return n
+
+
 def run(run_id: str, who: str, argv: list[str], root: Path = ROOT, source: str = "command centre") -> int:
-    """Runs one eax command for the Command centre or a schedule, its output and status kept."""
+    """Runs one eax command for the Command centre or a schedule, its output and status kept; what it made as root
+    handed back to the installation's owner at the end, however it ended (D1390)."""
+    try:
+        return _run(run_id, who, argv, root, source)
+    finally:
+        hand_back(root)
+
+
+def _run(run_id: str, who: str, argv: list[str], root: Path, source: str) -> int:
+    """The run itself (see run)."""
     argv = C.with_yes(C.check_argv(argv))
     wipe = C.kind_of_argv(argv) == "wipe"
     schedule = os.environ.get("EAX_SCHEDULE", "")
