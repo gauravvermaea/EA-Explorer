@@ -39,9 +39,8 @@ def test_the_notes_name_what_is_new_and_how_to_update():
         assert words in notes, words
 
 
-def test_the_front_pages_name_it():
-    assert "**Latest release: [19.6.0](releases/19.6.0.md)**" in _read(REPO / "README.md")
+def test_the_releases_page_keeps_it():
+    # the newest release's own test names the front pages' latest (19.6.1 since 1 Jan 2027: test_d1392)
     rel = _read(REPO / "releases" / "README.md")
-    assert "| 19.6 | [19.6.0](19.6.0.md) |" in rel and "Now: version 19.6.0 (Release 19.6)" in " ".join(rel.split())
+    assert "| 19.6 | [19.6.0](19.6.0.md) |" in rel
     assert rel.index("| 19.5 |") < rel.index("| 19.6 |")
-    assert _read(REPO / "docs" / "capabilities.md").splitlines()[0].endswith("(version 19.6.0)")

@@ -61,6 +61,15 @@ This file adds what those don't: how the owner likes to work with Claude, and th
    The script used for 18.0.0 is `work/release-18.0.0.ps1` (publishes only; -Restart, -Test when wanted) (copy it for the next release; work/ can be deleted, so
    the steps above are the record).
 
+## Hand-over, 1 Jan 2027, 16:30 (pick up from here)
+
+- **Releases**: 19.6.0 published 24 Dec 2026. **19.6.1 accepted 1 Jan 2027** (D1392): version 19.6.1, migration 0161_release_19_6_1,
+  notes releases/19.6.1.md. The owner publishes it with `documentation\release-19.6.1\publish-19.6.1.ps1` (one script, Lite
+  included; `-From N` to carry on). When he says it is released, nothing else to mark: releases/README.md already says released.
+- **The test server** (Linux, `gaurav@server`, `~/EA-Explorer`, read from the laptop as `Z:\EA-Explorer`; never written):
+  `EAX_FULL_PUBLISH=0 nohup bash ./eax.sh clean-restart-full-test > ~/full-test.out 2>&1 &`, then on the laptop
+  `.\eax publish-results Z:\EA-Explorer`. The next run is the first with D1384 to D1391.
+
 ## Hand-over, 23 Dec 2026, 13:45 (pick up from here)
 
 - **Videos next, after the owner publishes 19.6.0** (owner, 13:30 to 13:35): `videos\make-videos.ps1` films the How do I videos still to make (the two longer ones, make-an-architecture-trade-off and design-an-operating-model, from `videos\howdoi_more.py`, plus nine new pages), then the 15 demos, then copies them to the video site (EA-Explorer-Videos: `videos\how-do-i\<page>\`, `videos\Demos\<name>\`, shrunk under 95 MB first) and pushes it. Every scene now shows the screen's working area, not the menu, and scrolls to what a step names (make_all.py WORK, SHOW). `videos\EA Explorer YouTube videos.xlsx` has the YouTube text for every How do I (plus Tags, Playlist, State), a Demos tab and a Still to do tab. publish_videos.py puts the demos in the playlist "EA Explorer demos". Seven AI How do I pages have no steps and so no video: the owner to decide.
