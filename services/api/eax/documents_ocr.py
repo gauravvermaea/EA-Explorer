@@ -207,6 +207,21 @@ def tick(conn, values: dict, now_local: time | None = None) -> dict:
     return state
 
 
+def keep_off(conn) -> int:
+    """Every minute while OCR is off (D1394): any OCR job that reached Documents' queue all the same is cleared, and every
+    document type set to read nothing again. At a start OCR off clears the queue once (apply_at_start), but a type made
+    after that (a pack's upload, D1097) reads with Documents' default, OCR on: the server's full test of 1 Jan 2027 waited
+    at "OCR is off, but Documents still has 56708 page(s) queued to read" with the new starter packs' books, and the full
+    test waits for Documents to finish reading before it starts (D1097), so it never began. Returns the jobs cleared."""
+    q = queue()
+    if not (q["waiting"] or q["parked"]):
+        return 0
+    mayan.set_auto_ocr(False)
+    n = clear()
+    stopped(conn, n)
+    return n
+
+
 def status(conn, values: dict) -> dict:
     """What everyone sees: on or off, the window, and how far it has got."""
     state = _read(conn)

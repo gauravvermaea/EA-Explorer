@@ -262,3 +262,23 @@ def test_everyone_signed_in_sees_it_and_admins_have_a_documents_tab():
     page = _src(WEB / "DocumentsAdmin.jsx")
     assert 'apiFetch("/api/v1/documents-ocr")' in page and "useOcr(5000)" in page and "useOcr(30000)" in page
     assert 'disabled={!mine}' in page                             # only a Super Admin changes it
+
+
+# ---------------------------------------------------------------- OCR off: nothing left queued (D1394)
+def test_ocr_off_clears_what_was_queued_all_the_same_every_minute(broker, calls):
+    # the server's full test of 1 Jan 2027: "OCR is off, but Documents still has 56708 page(s) queued to read", and the
+    # full test waits for Documents to finish reading before it starts (D1097), so it never began
+    conn = _Conn()
+    assert docr.keep_off(conn) == 7445
+    assert "ocr" not in broker.db[0] and broker.db[0] == {"converters": 9}          # only the OCR queues went
+    assert [c for c in calls if c[0] == "PATCH"]                                     # every type told to read nothing
+    assert docr.status(conn, {"documents_ocr": False})["state"] == "off"
+    calls.clear()
+    assert docr.keep_off(conn) == 0 and calls == []                                  # nothing queued: nothing asked
+
+
+def test_the_minute_job_keeps_it_off_while_off():
+    jobs = _src(API / "eax" / "jobs.py")
+    body = jobs[jobs.index("def documents_ocr_tick("):jobs.index("# ---------------------------------------------------------------- surveys")]
+    assert "docr.tick(conn, values)" in body and "docr.keep_off(conn)" in body
+    assert body.index("if values.get(\"documents_ocr\")") < body.index("docr.keep_off(conn)")

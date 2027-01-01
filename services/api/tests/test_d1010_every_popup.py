@@ -286,6 +286,9 @@ class FakePage:
     def wait_for_selector(self, *_a, **_k):
         pass
 
+    def wait_for_function(self, *_a, **_k):     # opened_page waits for the header or a drawn view's page (D1388)
+        pass
+
     def wait_for_timeout(self, *_a):
         pass
 
@@ -352,7 +355,9 @@ def test_the_sweep_opens_the_popup_presses_empty_and_nothing_is_saved():
     assert page.routes_answered[0][1]["fields"][0]["label"] == "Name"
     assert got[0][0] == "pop-up: A new survey (#/surveys, '＋ New survey')"
     assert got[-1][0] == "pop-ups opened"
-    assert sum(1 for g in got if g[0].startswith("pop-up in the code: ")) == len(P.inventory())
+    # a line for every pop-up of the code, except one another line already tests (D1387: ELSEWHERE, not shown here)
+    assert sum(1 for g in got if g[0].startswith("pop-up in the code: ")) == \
+        sum(1 for it in P.inventory() if not P.ELSEWHERE.search(it.get("reach") or ""))
 
 
 def test_the_sweep_fails_a_popup_whose_refusal_shows_nowhere():

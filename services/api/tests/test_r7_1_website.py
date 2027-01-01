@@ -96,7 +96,8 @@ def test_the_site_can_be_copied_anywhere_and_works_offline():
 
 def test_the_app_serves_the_site_and_links_it():
     front = (SITE_ROOT / "index.html").read_text(encoding="utf-8")       # the home page itself, no release folder (D1113)
-    assert '<body data-root="">' in front and 'src="assets/site.js"' in front   # index.html#to=<page> still opens it (site.js)
+    # index.html#to=<page> still opens it (site.js); the assets carry their version since D1385 (site.js?v=<hash>)
+    assert '<body data-root="">' in front and re.search(r'src="assets/site\.js(\?v=[0-9a-f]+)?"', front)
     assert (SITE_ROOT / "404.html").read_text(encoding="utf-8") == W.moved_page()
     assert not [d.name for d in SITE_ROOT.iterdir() if d.is_dir() and re.fullmatch(r"\d+\.\d+\.\d+|dev", d.name)]
     nginx = (REPO / "services/web/nginx/default.conf.template").read_text()

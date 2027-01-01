@@ -36,7 +36,7 @@ def test_the_notes_name_what_is_new_and_how_to_update():
     assert notes.startswith("# EA Explorer 19.6.1")
     for words in ("the stabilisation release", "upgrades from 19.6.0", "setup-groups", "eax kill",
                   "eax publish-results", "On Linux, from a release before 19.6.0", "EA Explorer Lite",
-                  "D1271 to D1392"):
+                  "D1271 to D1394", "OCR off stays off"):
         assert words in notes, words
 
 

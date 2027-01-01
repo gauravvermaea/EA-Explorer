@@ -571,7 +571,7 @@ def documents_ocr(on: bool) -> None:
 @app.task(name="eax.documents_ocr_tick", queue="default", queueing_lock="documents_ocr_tick", lock="documents_ocr_tick")
 def documents_ocr_tick(timestamp: int) -> None:
     """Every minute while OCR is on: its window kept (the pages waiting held outside it, put back inside) and how far it
-    has got recorded for everyone to see (D903)."""
+    has got recorded for everyone to see (D903). While it is off: any OCR job queued all the same cleared (D1394)."""
     from . import documents_ocr as docr
     from . import settings as S
     try:
@@ -579,6 +579,10 @@ def documents_ocr_tick(timestamp: int) -> None:
             values = S.values(conn)
             if values.get("documents_ocr"):
                 docr.tick(conn, values)
+            else:
+                n = docr.keep_off(conn)
+                if n:
+                    log.info("documents OCR: off, %s OCR job(s) queued all the same cleared", n)
     except Exception as exc:  # noqa: BLE001 - looked at again in a minute
         log.warning("documents OCR: progress not read (%s)", exc)
 
