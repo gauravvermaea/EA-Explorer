@@ -435,6 +435,25 @@
     "sql/0154_r19_8_xml_exchange.sql": "e9d176715c75634191d940c73c758b987c6c54baaa606efb96b614a8f34309a0",
     "sql/0155_release_19_6_0.sql": "afb4dc7e762bfdd94554c41cce0f76f0e35d708218439d54a02200d47b3d53a0"
    }
+  },
+  {
+   "version": "19.6.1",
+   "from": "19.6.0",
+   "head": "0161_release_19_6_1",
+   "files": {
+    "versions/0156_r19_9_database_owner.py": "9f9cdcb77f4dcbe8babde6facded545cec5c053184ad0011b4cfca03a14b1e3e",
+    "versions/0157_r19_9_impact_analysis.py": "279f80d4db8ac62756c1ece126c778ce4c15c596a557ffa38c79f4d9395757ca",
+    "versions/0158_r19_9_demos_suite.py": "96c87872696d015b9015a238626d447c4d559e2d7639ae122fbf3f0150b5c234",
+    "versions/0159_r19_9_sync_batch_ids.py": "737502285a53721ecf30f4cbcad7dc78feb855ca2b76f35d96bbee4a5a80f260",
+    "versions/0160_r19_9_dr04_counted_once.py": "c716a6d462883dd9d2cbb9d52797b13aae3e4a0621a0919935a7fab02c4270d4",
+    "versions/0161_release_19_6_1.py": "69130e7feb86caab2c00812d48ddb876dabbdb2f0fc34340ed68d1bde518021a",
+    "sql/0156_r19_9_database_owner.sql": "ddc907a356950f1586c2ad46822d27c36d611ea44618d5056179babfe4d6cce2",
+    "sql/0157_r19_9_impact_analysis.sql": "47ca6942555293f17bc98ebd3b9c0940653a1941d9a0f3695c588eb8341218b1",
+    "sql/0158_r19_9_demos_suite.sql": "78cf7887f226391530dd8e52548258c468819ccd3006125bbe8e8c56a111cf0a",
+    "sql/0159_r19_9_sync_batch_ids.sql": "02322abc8e17095a0ae805c8f43b0e97a26a5306dfdd96f37cad827a81ee594f",
+    "sql/0160_r19_9_dr04_counted_once.sql": "b4b1955085593f6b8beb380f0973c3321825d262342e18107862d5288d813fd0",
+    "sql/0161_release_19_6_1.sql": "243538fc63b5cbe6cf0e7fc34ec2ca7670c43eb6b5418f522e7e69f429e129cc"
+   }
   }
  ]
 }
