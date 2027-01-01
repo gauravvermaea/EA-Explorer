@@ -3521,6 +3521,7 @@ commandcentre.hooks.update(docker=docker, me=updates._me, read_config=_read_conf
                            idle_minutes=idle_minutes)
 import deploys  # noqa: E402 - deploying EA Explorer elsewhere from the page (phase 36, D555)
 import logsops  # noqa: E402 - the logs on disk: written every minute, read, backed up and cleaned (R2.30 to R2.32)
+import handback  # noqa: E402 - what this helper (root) leaves in work/ and logs/ given back to their owner (D1390)
 
 logsops.hooks.update(containers=containers, set_config=set_config_value)
 import footprint  # noqa: E402 - how much each container takes (R2.22)
@@ -3586,6 +3587,7 @@ if __name__ == "__main__":
     threading.Thread(target=testruns.auto_build_loop, daemon=True).start()   # the test runner built when missing (D570)
     threading.Thread(target=start_after_setup_loop, daemon=True).start()     # Reports after its set-up (R2.23)
     logsops.start()                       # every container's log to its file of the day, every minute (R2.32)
+    handback.start()                      # root's files in work/ and logs/ given to the config file's owner (D1390)
     threading.Thread(target=hostwatch.loop, daemon=True).start()   # container alerts, every minute (R2.19)
     terminals = ThreadingHTTPServer(("0.0.0.0", TERMINAL_PORT), TerminalHandler)
     terminals.daemon_threads = True

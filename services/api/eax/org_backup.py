@@ -16,6 +16,7 @@ from __future__ import annotations
 
 import json
 import zipfile
+from contextlib import nullcontext
 from typing import Any
 
 from sqlalchemy import text
@@ -30,7 +31,8 @@ PROJ_TABLES = {   # proj table: (rows kept, the key they are put back by; None: 
     "project_templates": ("SELECT * FROM proj.project_templates WHERE NOT builtin ORDER BY code", "code"),
     # the organisation's operating model templates (Release 17, D1109), put back by their guid
     "operating_model_templates": ("SELECT * FROM proj.operating_model_templates ORDER BY id", "guid"),
-    "org_ref_folders": ("SELECT * FROM proj.org_ref_folders ORDER BY id", None),
+    # its key is the folder's path: the table has no id (migration 0030), so ORDER BY id failed every backup (D1389)
+    "org_ref_folders": ("SELECT * FROM proj.org_ref_folders ORDER BY path", None),
     "org_ref_entries": ("SELECT * FROM proj.org_ref_entries ORDER BY id", None),
     "org_ref_versions": ("SELECT * FROM proj.org_ref_versions ORDER BY id", None),
 }
@@ -57,6 +59,19 @@ def _cols(conn, schema: str, table: str) -> dict[str, str]:
                                              {"s": schema, "t": table})}
 
 
+def _read(conn, sql: str) -> list[dict]:
+    """One table's rows, read in a savepoint of its own (D1389): a table an older installation does not have gives []
+    and leaves the transaction usable, so the tables after it are still read (a failed read without one aborted the
+    transaction: the reference library's entries and versions came back empty and their files were left out)."""
+    begin = getattr(conn, "begin_nested", None)
+    sp = begin() if callable(begin) else nullcontext()
+    try:
+        with sp:
+            return pj._rows(conn, sql)
+    except Exception:  # noqa: BLE001 - a table an older installation does not have
+        return []
+
+
 def write(z: zipfile.ZipFile, core, pc) -> dict:
     """The organisation part into an open zip; returns what it holds (counts, and what was left out and why)."""
     from . import library_client as lc
@@ -65,10 +80,7 @@ def write(z: zipfile.ZipFile, core, pc) -> dict:
     for t, (sql, _k) in CORE_TABLES.items():
         data[t] = pj._rows(core, sql)
     for t, (sql, _k) in PROJ_TABLES.items():
-        try:
-            data[t] = pj._rows(pc, sql)
-        except Exception:  # noqa: BLE001 - a table an older installation does not have
-            data[t] = []
+        data[t] = _read(pc, sql)
     from . import personal as P
     for t, (sql, _k) in PERSONAL_TABLES.items():
         try:

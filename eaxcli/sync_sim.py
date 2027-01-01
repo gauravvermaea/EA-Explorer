@@ -240,7 +240,7 @@ class Sink:
 
         ctx = ssl.SSLContext(ssl.PROTOCOL_TLS_SERVER)
         ctx.load_cert_chain(self.crt, self.key_file)
-        self.server = ThreadingHTTPServer(("0.0.0.0", self.port), H)   # noqa: S104 - the containers reach it through the host
+        self.server = QuietServer(("0.0.0.0", self.port), H)   # noqa: S104 - the containers reach it through the host
         self.server.socket = ctx.wrap_socket(self.server.socket, server_side=True)
         threading.Thread(target=self.server.serve_forever, daemon=True).start()
 
@@ -250,6 +250,22 @@ class Sink:
             self.server.shutdown()
             self.server.server_close()
             self.server = None
+
+
+DROPPED = (BrokenPipeError, ConnectionResetError, ConnectionAbortedError, ssl.SSLEOFError, TimeoutError)
+
+
+class QuietServer(ThreadingHTTPServer):
+    """The simulated Site 2's server, quiet when the other side simply closed its connection (D1391): Site 1 (the API)
+    closes a kept-alive connection when a batch is done, and the standard server printed each as "Exception occurred
+    during processing of request" with a traceback (45 in the full test of 1 Jan 2027, every check passed). Anything
+    else is still printed as before."""
+
+    def handle_error(self, request, client_address) -> None:
+        """Nothing printed for a connection the other side closed; the standard traceback for anything else."""
+        if isinstance(sys.exc_info()[1], DROPPED):
+            return
+        super().handle_error(request, client_address)
 
 
 # ---------------------------------------------------------------- the source: Site 1

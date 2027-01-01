@@ -18,6 +18,7 @@ COPY brtest.py /app/brtest.py
 COPY commandcentre.py /app/commandcentre.py
 COPY deploys.py /app/deploys.py
 COPY logsops.py /app/logsops.py
+COPY handback.py /app/handback.py
 COPY footprint.py /app/footprint.py
 COPY estate_ops.py /app/estate_ops.py
 COPY hostwatch.py /app/hostwatch.py

@@ -1018,6 +1018,14 @@ case "$CMD" in
     export EAX_BUILD_PULL=1   # the last step builds on fresh base images (R3.12, D673)
     # no full test running here: a clean command would wipe what it uses (D1357; the server, 30 Dec 2026: three at once)
     EAX_TYPED=./eax.sh "$BASH" ./eaxpy.sh no-full-test "$CMD" || { err "$CMD did not start: a full test is running here (above); nothing was touched."; exit 1; }
+    # what a container (root) left in work/ given back to this user first, through Docker, so no sudo is asked: the
+    # cleanup deletes it all anyway (D1390; the server, 1 Jan 2027: "work/db owned by root" stopped the start). Not
+    # work/backups: the cleanup removes those with a container, and the API's folders there are set by the setup step
+    if [ "$(uname -s)" = Linux ] && [ -d "$WORK_DIR" ]; then
+      docker run --rm -v "$(pwd)/$WORK_DIR:/w" --entrypoint sh "${EAX_IMAGE_POSTGRES:-postgres:17-alpine}" \
+        -c "find /w -xdev -user 0 ! -path '/w/backups' ! -path '/w/backups/*' -exec chown -h $(id -u):$(id -g) {} +" \
+        >/dev/null 2>&1 || true
+    fi
     # and may this user write (and so clean) its folders? A root-owned folder in work/ stops the cleanup half-way (D1355)
     "$BASH" ./eaxpy.sh permissions --mine || { err "$CMD did not start: this user may not write where it must (above); nothing was touched. ./eax.sh setup-groups sets it right (D1373)."; exit 1; }
     for step in "${steps[@]}"; do
