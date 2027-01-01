@@ -58,3 +58,15 @@ def test_the_switch_is_kept_in_site_js():
     assert 'querySelectorAll(".trends")' in js and '"eax-site-charts"' in js
     css = (ROOT / "docs/site/assets/site.css").read_text(encoding="utf-8")
     assert re.search(r'\.trends\[data-chart-kind="bar"\] \.as-bar \{ display: block; \}', css)
+
+
+def test_the_colours_are_on_the_svg_and_the_assets_carry_their_checksum(monkeypatch, tmp_path):
+    """Owner, 1 Jan 2027, 13:09: "The graphs are all in black color": a browser that kept the site.css of before drew
+    every line and bar black. The colours are on the SVG itself, and the pages ask for site.css?v=<checksum>."""
+    W, pages = _builder(monkeypatch, tmp_path, runs=2, notes=0)
+    svg = W.svg_chart([("1", ""), ("2", "")], [("a", [1, 2]), ("b", [2, 1])], "", "line")
+    assert 'stroke="#2563eb"' in svg and 'fill="none"' in svg and 'fill="#16a34a"' in svg
+    bars = W.svg_chart([("1", "")], [("a", [1])], "", "bar")
+    assert '<rect class="s1" fill="#2563eb"' in bars
+    assert 'fill="#16a34a"' in W.svg_pie([("passed", 9), ("skipped", 1)])
+    assert re.fullmatch(r"\?v=[0-9a-f]{10}", W.asset_version("site.css")) and W.asset_version("favicon.svg") == ""

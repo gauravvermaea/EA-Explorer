@@ -63,6 +63,17 @@ SITE = ROOT / "services" / "web" / "public" / "site"   # the one copy, with no r
 # page names its address there (rel=canonical), the newest copy is the one search engines are pointed at, and
 # sitemap.xml lists its pages for Google Search Console
 SITE_URL = "https://gauravvermaea.github.io/EA-Explorer/"
+def asset_version(name: str) -> str:
+    """"?v=<its checksum>" for a style sheet or script of docs/site/assets, "" for anything else: a browser that kept an
+    older copy fetches the new one as soon as it changes (D1385; owner, 1 Jan 2027, 13:09: "The graphs are all in black
+    color", drawn with the site.css of before)."""
+    import hashlib
+    f = SRC / "assets" / name
+    if not name.endswith((".css", ".js")) or not f.is_file():
+        return ""
+    return "?v=" + hashlib.sha256(f.read_bytes().replace(b"\r\n", b"\n")).hexdigest()[:10]
+
+
 # EA Explorer's mark (D1114): the tab's icon and the header's, from docs/site/assets (the same files as the application's)
 ICONS = ("favicon.svg", "favicon-32.png", "favicon.ico", "apple-touch-icon.png")
 DESCRIPTION = ("EA Explorer: a free, open-source enterprise architecture platform you run yourself: ArchiMate 4 and "
@@ -693,6 +704,14 @@ def _n(v) -> str:
 # SVG (no script library); each chart as lines and as bars, the reader's choice kept by site.js. Nothing says failed
 # (D1301): "not passed".
 TREND_RUNS = 20
+# each series' colour, also written on the SVG itself (the owner, 1 Jan 2027, 13:09: "The graphs are all in black
+# color": a browser that kept the old site.css drew every line and bar black), the pie's passed, not passed and skipped
+SERIES_COLOURS = ("#2563eb", "#16a34a", "#dc7a0a", "#8b5cf6", "#0891b2", "#db2777", "#64748b")
+PIE_COLOURS = ("#16a34a", "#dc7a0a", "#94a3b8")
+
+
+def _c(j: int) -> str:
+    return SERIES_COLOURS[(j - 1) % len(SERIES_COLOURS)]
 CHART_W, CHART_H, PAD_L, PAD_R, PAD_T, PAD_B = 720, 260, 56, 56, 16, 54
 
 
@@ -737,13 +756,17 @@ def svg_chart(labels: list[tuple[str, str]], series: list[tuple[str, list]], uni
     out = [f'<svg class="trend" viewBox="0 0 {CHART_W} {CHART_H}" role="img" aria-label="{esc(title)}">']
     for k in range(5):
         v = top * k / 4
-        out.append(f'<line class="grid" x1="{PAD_L}" x2="{CHART_W - PAD_R}" y1="{y(v):.1f}" y2="{y(v):.1f}"/>'
-                   f'<text class="tick" x="{PAD_L - 6}" y="{y(v) + 4:.1f}" text-anchor="end">{esc(_axis_text(v, unit))}</text>')
+        out.append(f'<line class="grid" x1="{PAD_L}" x2="{CHART_W - PAD_R}" y1="{y(v):.1f}" y2="{y(v):.1f}" stroke="#dde3ec"/>'
+                   f'<text class="tick" x="{PAD_L - 6}" y="{y(v) + 4:.1f}" text-anchor="end" font-size="11" fill="currentColor">'
+                   f'{esc(_axis_text(v, unit))}</text>')
         if right:
-            out.append(f'<text class="tick" x="{CHART_W - PAD_R + 6}" y="{y(25 * k, 100) + 4:.1f}">{25 * k}%</text>')
+            out.append(f'<text class="tick" x="{CHART_W - PAD_R + 6}" y="{y(25 * k, 100) + 4:.1f}" font-size="11" '
+                       f'fill="currentColor">{25 * k}%</text>')
     for i, (rel, when) in enumerate(labels):
-        out.append(f'<text class="tick" x="{x(i):.1f}" y="{CHART_H - PAD_B + 16}" text-anchor="middle">{esc(rel)}</text>'
-                   f'<text class="tick quiet" x="{x(i):.1f}" y="{CHART_H - PAD_B + 30}" text-anchor="middle">{esc(when)}</text>')
+        out.append(f'<text class="tick" x="{x(i):.1f}" y="{CHART_H - PAD_B + 16}" text-anchor="middle" font-size="11" '
+                   f'fill="currentColor">{esc(rel)}</text>'
+                   f'<text class="tick quiet" x="{x(i):.1f}" y="{CHART_H - PAD_B + 30}" text-anchor="middle" font-size="11" '
+                   f'fill="currentColor" opacity=".65">{esc(when)}</text>')
     nser = max(len(series), 1)
     bar = slot * 0.8 / nser
     for j, (name, xs) in enumerate(series, start=1):
@@ -751,27 +774,30 @@ def svg_chart(labels: list[tuple[str, str]], series: list[tuple[str, list]], uni
         if kind == "bar":
             for i, v in pts:
                 left = x(i) - slot * 0.4 + (j - 1) * bar
-                out.append(f'<rect class="s{j}" x="{left:.1f}" y="{y(v):.1f}" width="{max(bar - 1, 1):.1f}" '
+                out.append(f'<rect class="s{j}" fill="{_c(j)}" x="{left:.1f}" y="{y(v):.1f}" width="{max(bar - 1, 1):.1f}" '
                            f'height="{PAD_T + h_in - y(v):.1f}"><title>{esc(name)}: {esc(_axis_text(v, unit))}</title></rect>')
         else:
             if len(pts) > 1:
-                out.append(f'<polyline class="s{j}" points="' + " ".join(f"{x(i):.1f},{y(v):.1f}" for i, v in pts) + '"/>')
-            out += [f'<circle class="s{j}" cx="{x(i):.1f}" cy="{y(v):.1f}" r="3"><title>{esc(name)}: '
+                out.append(f'<polyline class="s{j}" fill="none" stroke="{_c(j)}" stroke-width="2" points="'
+                           + " ".join(f"{x(i):.1f},{y(v):.1f}" for i, v in pts) + '"/>')
+            out += [f'<circle class="s{j}" fill="{_c(j)}" cx="{x(i):.1f}" cy="{y(v):.1f}" r="3"><title>{esc(name)}: '
                     f'{esc(_axis_text(v, unit))}</title></circle>' for i, v in pts]
     if right:
         name, xs = right
         k = len(series) + 1
         pts = [(i, v) for i, v in enumerate(xs) if isinstance(v, (int, float))]
         if len(pts) > 1:
-            out.append(f'<polyline class="s{k} right" points="' + " ".join(f"{x(i):.1f},{y(v, 100):.1f}" for i, v in pts) + '"/>')
-        out += [f'<circle class="s{k}" cx="{x(i):.1f}" cy="{y(v, 100):.1f}" r="3"><title>{esc(name)}: {v:g}%</title></circle>'
+            out.append(f'<polyline class="s{k} right" fill="none" stroke="{_c(k)}" stroke-width="2" stroke-dasharray="5 3" points="'
+                       + " ".join(f"{x(i):.1f},{y(v, 100):.1f}" for i, v in pts) + '"/>')
+        out += [f'<circle class="s{k}" fill="{_c(k)}" cx="{x(i):.1f}" cy="{y(v, 100):.1f}" r="3"><title>{esc(name)}: {v:g}%</title></circle>'
                 for i, v in pts]
     out.append("</svg>")
     return "".join(out)
 
 
 def _legend(names: list[str], cls: str = "s") -> str:
-    return ('<p class="legend">' + "".join(f'<span><i class="{cls}{j}"></i>{html.escape(nm)}</span>'
+    colour = (lambda j: PIE_COLOURS[(j - 1) % len(PIE_COLOURS)]) if cls == "p" else _c
+    return ('<p class="legend">' + "".join(f'<span><i class="{cls}{j}" style="background:{colour(j)}"></i>{html.escape(nm)}</span>'
                                            for j, nm in enumerate(names, start=1)) + "</p>")
 
 
@@ -791,12 +817,12 @@ def svg_pie(parts: list[tuple[str, int]], title: str = "") -> str:
             continue
         tip = f"<title>{html.escape(name)}: {c:,} ({c * 100 / total:.2f}%)</title>"
         if c == total:
-            out.append(f'<circle class="p{j}" cx="{cx}" cy="{cy}" r="{rad}">{tip}</circle>')
+            out.append(f'<circle class="p{j}" fill="{PIE_COLOURS[(j - 1) % 3]}" cx="{cx}" cy="{cy}" r="{rad}">{tip}</circle>')
             break
         b = a + 2 * math.pi * c / total
         big = 1 if b - a > math.pi else 0
         x1, y1, x2, y2 = cx + rad * math.cos(a), cy + rad * math.sin(a), cx + rad * math.cos(b), cy + rad * math.sin(b)
-        out.append(f'<path class="p{j}" d="M{cx},{cy} L{x1:.1f},{y1:.1f} A{rad},{rad} 0 {big} 1 {x2:.1f},{y2:.1f} Z">{tip}</path>')
+        out.append(f'<path class="p{j}" fill="{PIE_COLOURS[(j - 1) % 3]}" d="M{cx},{cy} L{x1:.1f},{y1:.1f} A{rad},{rad} 0 {big} 1 {x2:.1f},{y2:.1f} Z">{tip}</path>')
         a = b
     out.append("</svg>")
     return "".join(out)
@@ -1692,7 +1718,7 @@ def render(page: Page, pages: list[Page], sources: dict[str, str]) -> str:
     tools = ('<p class="page-tools"><button type="button" class="print">Print or save as PDF</button></p>'
              if page.printable else "")
     edition = (f'<p class="edition quiet small">{html.escape(GV.stamp(page.edition))}</p>' if page.edition else "")
-    asset = lambda name: _rel(page.out, f"assets/{name}")
+    asset = lambda name: _rel(page.out, f"assets/{name}") + asset_version(name)  # noqa: E731
     return f"""<!doctype html>
 <html lang="en-GB">
 <head>

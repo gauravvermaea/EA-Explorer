@@ -250,7 +250,9 @@ def test_the_themes_are_the_applications_own():
     pick = W._theme_pick()
     assert '<option value="">Your computer\'s</option>' in pick and pick.count("<option") == len(W.THEME_NAMES) + 1
     head = W.render(W.Page("index.html", "EA Explorer", "", "index.html"), [], {})
-    assert '<link rel="stylesheet" href="assets/themes.css">' in head and '<script src="assets/theme.js"></script>' in head
+    # each with its checksum when it is one of docs/site/assets, so a browser never keeps an old copy (D1385)
+    assert re.search(r'<link rel="stylesheet" href="assets/themes\.css(\?v=\w+)?">', head)
+    assert re.search(r'<script src="assets/theme\.js(\?v=\w+)?"></script>', head)
     assert head.index("assets/theme.js") < head.index("<body")                     # chosen before the page is drawn
     js = (REPO / "docs/site/assets/theme.js").read_text(encoding="utf-8")
     assert "localStorage" in js and "try" in js and re.search(r"\^\[a-z0-9-\]\{1,40\}\$", js)
