@@ -387,10 +387,18 @@ def _lessons(base: str, token: str, sid: str, root: dict, cat: dict, files: dict
     tutorials_packs.py), on models of the run's own made from its starting files."""
     from . import tutorials_lessons as tl
     from . import tutorials_packs as tp
+    # a lesson that breaks is one failure with why, never the end of the run (D1396: a space in an address stopped the
+    # whole self-test at I-03 on 1 Jan 2027, every suite after the tutorials not run)
+    t1 = time.time()
     try:
         _grid_lessons(base, token, sid, root, cat, files, rec, register, tl, doer)
-    finally:
+    except Exception as exc:  # noqa: BLE001 - kept as the lessons' failure, the run goes on
+        rec("M-07 and M-08: the lessons", "failed", f"they stopped: {type(exc).__name__}: {str(exc)[:400]}", t1)
+    t1 = time.time()
+    try:
         tp.run(base, token, sid, cat, files, rec, register, doer)
+    except Exception as exc:  # noqa: BLE001 - kept as the lessons' failure, the run goes on
+        rec("I-01 to I-04: the lessons", "failed", f"they stopped: {type(exc).__name__}: {str(exc)[:400]}", t1)
 
 
 def _grid_lessons(base: str, token: str, sid: str, root: dict, cat: dict, files: dict[str, bytes], rec, register: Register, tl,

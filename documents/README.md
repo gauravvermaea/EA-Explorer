@@ -27,7 +27,7 @@ changes, and only the newest is kept.
 | 17 | [An example project, end to end](EA-Explorer-17-example-project-v3.pdf) | 3 | 8 Dec 2026 | Architects and Project Admins learning EA Explorer |
 | 18 | [Guide to testing the installation](EA-Explorer-18-testing-the-installation-v4.pdf) | 4 | 19 Dec 2026 | IT Admins and Super Admins checking an installation works |
 | 19 | [Guide to testing backup and DR](EA-Explorer-19-testing-backup-and-dr-v3.pdf) | 3 | 8 Dec 2026 | Super Admins and IT Admins proving that backups and DR work |
-| 20 | [Upgrade guide](EA-Explorer-20-upgrade-v5.pdf) | 5 | 1 Jan 2027 | Super Admins and IT Admins upgrading EA Explorer |
+| 20 | [Upgrade guide](EA-Explorer-20-upgrade-v6.pdf) | 6 | 2 Jan 2027 | Super Admins and IT Admins upgrading EA Explorer |
 | 21 | [Troubleshooting guide for administrators](EA-Explorer-21-troubleshooting-v4.pdf) | 4 | 13 Dec 2026 | IT Admins and Super Admins finding out what is wrong |
 | 22 | [AI and MCP user guide](EA-Explorer-22-ai-and-mcp-v3.pdf) | 3 | 8 Dec 2026 | Everyone who works with EA Explorer through an AI assistant |
 | 23 | [Setting up Keycloak with your directory or identity provider](EA-Explorer-23-keycloak-identity-v3.pdf) | 3 | 8 Dec 2026 | Super Admins and User Admins connecting sign-in to the organisation's directory |

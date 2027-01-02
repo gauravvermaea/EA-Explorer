@@ -1991,9 +1991,14 @@ def _write_code_and_config(folder: str, version: str) -> None:
         elif os.path.isfile(src):
             os.makedirs(os.path.dirname(os.path.join(code, rel)) or code, exist_ok=True)
             shutil.copy2(src, os.path.join(code, rel))
+    owned_like(cfg)
     for n in ("eaexplorer.env", "services.env"):
         if os.path.isfile(os.path.join(WORK, n)):
             shutil.copy2(os.path.join(WORK, n), os.path.join(cfg, n))
+            # the host's user makes the DR pack from this backup (eax dr-pack): a copy kept private (0600, as the file)
+            # and root's could not be read (the server's lifecycle test of 2 Jan 2027, L2: "Permission denied:
+            # .../config/eaexplorer.env"); the config file's owner's, as every copy of it (D1353, D1399)
+            owned_like(os.path.join(cfg, n))
 
 
 def _parts(folder: str) -> dict:

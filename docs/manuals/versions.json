@@ -326,12 +326,12 @@
    ]
   },
   "20-upgrade": {
-   "version": 5,
-   "date": "1 Jan 2027",
-   "for": "19.6.0",
-   "fingerprint": "706219252917697b209aaf1c0c60dc13070a3fe6fb0dacf36dc7f764af15e47d",
+   "version": 6,
+   "date": "2 Jan 2027",
+   "for": "19.6.1",
+   "fingerprint": "7481d1406a54b09af95108d463bb40066d4f5398f53e3b87347c37b4d314f5be",
    "chapters": {
-    "Upgrades and rollbacks": "20613aa023feaae8a55cf5d9b42667eb827cef86e172e9b68fd6feab945b8b53",
+    "Upgrades and rollbacks": "06e8b861e5498ace5bc0498e55c7a312b61f700d580d53608f06e03eed54dea1",
     "From a git release": "4a224bb87d06b36be6be0915cd0e90a44089c1d9136fa1e026336a255686c045",
     "With no internet: from a release pack": "abd00a03a3e9988ce3e07fa13b76fc438557b229834666f8610e7705110b058f",
     "By hand, from the latest code": "3e97fe7df3c817d50602a2866ec687d01bbaac0c54594629d9f97e2a044a6116",

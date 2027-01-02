@@ -26,6 +26,20 @@ if [ -z "$_plain" ] && [ -t 1 ] && [ -z "${NO_COLOR:-}" ] && [ -z "${EAX_NO_COLO
   C_RED=$'\033[31m'; C_GREEN=$'\033[32m'; C_YELLOW=$'\033[33m'; C_CYAN=$'\033[36m'; C_GREY=$'\033[90m'; C_OFF=$'\033[0m'
 fi
 err()     { printf '%s\n' "${C_RED}ERROR: $*${C_OFF}"; }
+# What a container (root) left in work/ and logs/ given back to this user, through Docker, so no sudo is asked (D1390,
+# D1398). On Linux only; never work/backups (the backup container's and the API's, set by setup-groups) and, unless
+# "all" is given (the clean commands, which delete it anyway), never work/data (the containers' own data folders).
+# An older release's helper ran as root and left them root's: 19.6.0 to 19.6.1 on the server, 1 Jan 2027, did not start.
+hand_back_root() {
+  [ "$(uname -s)" = Linux ] || return 0
+  local skip="! -path '/i/work/backups' ! -path '/i/work/backups/*'"
+  [ "${1:-}" = all ] || skip="$skip ! -path '/i/work/data' ! -path '/i/work/data/*'"
+  local dirs="" d
+  for d in "$WORK_DIR" logs; do [ -d "$d" ] && dirs="$dirs /i/$d"; done
+  [ -n "$dirs" ] || return 0
+  docker run --rm -v "$(pwd):/i" --entrypoint sh "${EAX_IMAGE_POSTGRES:-postgres:17-alpine}" \
+    -c "find $dirs -xdev -user 0 $skip -exec chown -h $(id -u):$(id -g) {} +" >/dev/null 2>&1 || true
+}
 warn()    { printf '%s\n' "${C_YELLOW}$*${C_OFF}"; }
 ok()      { printf '%s\n' "${C_GREEN}$*${C_OFF}"; }
 heading() { printf '%s\n' "${C_CYAN}$*${C_OFF}"; }
@@ -1018,14 +1032,9 @@ case "$CMD" in
     export EAX_BUILD_PULL=1   # the last step builds on fresh base images (R3.12, D673)
     # no full test running here: a clean command would wipe what it uses (D1357; the server, 30 Dec 2026: three at once)
     EAX_TYPED=./eax.sh "$BASH" ./eaxpy.sh no-full-test "$CMD" || { err "$CMD did not start: a full test is running here (above); nothing was touched."; exit 1; }
-    # what a container (root) left in work/ given back to this user first, through Docker, so no sudo is asked: the
-    # cleanup deletes it all anyway (D1390; the server, 1 Jan 2027: "work/db owned by root" stopped the start). Not
-    # work/backups: the cleanup removes those with a container, and the API's folders there are set by the setup step
-    if [ "$(uname -s)" = Linux ] && [ -d "$WORK_DIR" ]; then
-      docker run --rm -v "$(pwd)/$WORK_DIR:/w" --entrypoint sh "${EAX_IMAGE_POSTGRES:-postgres:17-alpine}" \
-        -c "find /w -xdev -user 0 ! -path '/w/backups' ! -path '/w/backups/*' -exec chown -h $(id -u):$(id -g) {} +" \
-        >/dev/null 2>&1 || true
-    fi
+    # what a container (root) left in work/ and logs/ given back to this user first, through Docker, so no sudo is
+    # asked: the cleanup deletes it all anyway (D1390; the server, 1 Jan 2027: "work/db owned by root" stopped the start)
+    hand_back_root all
     # and may this user write (and so clean) its folders? A root-owned folder in work/ stops the cleanup half-way (D1355)
     "$BASH" ./eaxpy.sh permissions --mine || { err "$CMD did not start: this user may not write where it must (above); nothing was touched. ./eax.sh setup-groups sets it right (D1373)."; exit 1; }
     for step in "${steps[@]}"; do
@@ -1079,7 +1088,9 @@ case "$CMD" in
   up)
     shift
     # who may write where, on Linux (D1355): this user's folders and files before anything starts; nothing on Windows
-    # or macOS. A place that fails stops the start, with the command that sets it right
+    # or macOS. A place that fails stops the start, with the command that sets it right. What an older release's helper
+    # (root) left in work/ and logs/ is given back first (D1398: 19.6.0's work/db, work/dms, work/tests and logs/)
+    hand_back_root
     "$BASH" ./eaxpy.sh permissions --mine || { err "EA Explorer was not started: this user may not write where it must (above). ./eax.sh setup-groups sets it right (D1373)."; exit 1; }
     "$BASH" ./eaxpy.sh secrets fill || true      # a newer release's new settings first, their passwords made here (R6)
     # the industry packs first (D584): new or changed files from the pack sources; quick when nothing changed; never fatal

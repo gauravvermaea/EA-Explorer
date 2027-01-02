@@ -23,6 +23,7 @@ from __future__ import annotations
 import io
 import re
 import time
+import urllib.parse
 import zipfile
 from collections.abc import Callable
 
@@ -82,19 +83,26 @@ def _change(base, token, mid, op: str, **fields) -> tuple[int, dict]:
     return st, (out if isinstance(out, dict) else {"error": str(out)})
 
 
+def _grid(mid, type_name: str) -> str:
+    """The grid's address of a type, its name encoded as a browser does (D1396): "Application Component" has a space,
+    and a space in an address stopped the tutorials suite at I-03 (the server's full test of 1 Jan 2027: URL can't
+    contain control characters)."""
+    return f"/api/v1/models/{mid}/grids/entities/{urllib.parse.quote(type_name, safe='')}"
+
+
 def _codes(base, token, mid, type_name: str) -> dict[str, str]:
     """The grid's columns of a type: attribute name -> code."""
-    st, grid = call(base, "GET", f"/api/v1/models/{mid}/grids/entities/{type_name}", token)
+    st, grid = call(base, "GET", _grid(mid, type_name), token)
     return {a["name"]: a["code"] for a in (grid.get("attributes") or [])} if st == 200 and isinstance(grid, dict) else {}
 
 
 def _save(base, token, mid, type_name: str, rows: list[dict]) -> tuple[int, dict]:
-    st, out = call(base, "POST", f"/api/v1/models/{mid}/grids/entities/{type_name}", token, {"rows": rows}, timeout=300)
+    st, out = call(base, "POST", _grid(mid, type_name), token, {"rows": rows}, timeout=300)
     return st, (out if isinstance(out, dict) else {"error": str(out)})
 
 
 def _entities(base, token, mid, type_name: str) -> dict[str, dict]:
-    st, grid = call(base, "GET", f"/api/v1/models/{mid}/grids/entities/{type_name}", token)
+    st, grid = call(base, "GET", _grid(mid, type_name), token)
     return {r["name"]: r for r in (grid.get("rows") or [])} if st == 200 and isinstance(grid, dict) else {}
 
 

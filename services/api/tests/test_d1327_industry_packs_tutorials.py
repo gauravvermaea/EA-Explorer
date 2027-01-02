@@ -20,6 +20,7 @@ import importlib.util
 import io
 import re
 import sys
+import urllib.parse
 import zipfile
 from pathlib import Path
 
@@ -196,7 +197,7 @@ class Server:
             mid = "m-copy"
             self.models[mid] = list(self.models[body["source"]]) if body.get("copy") == "content" else []
             return 201, {"model": {"id": mid, "kind": "project"}}
-        m = re.match(r"/api/v1/models/([^/]+)/grids/entities/(.+)", path)
+        m = re.match(r"/api/v1/models/([^/]+)/grids/entities/(.+)", urllib.parse.unquote(path))   # as the API reads it (D1396)
         if m and method == "GET":
             mid, kind = m.groups()
             names = self.models.get(mid, []) if kind == "Capability" else [f"app {i}" for i in range(TP.APPLICATIONS)]
@@ -363,4 +364,6 @@ def test_the_screens_follow_words_that_are_on_the_screens():
 def test_the_tutorials_suite_runs_the_industry_packs_lessons_even_without_m07():
     src = Path(TC.__file__).read_text(encoding="utf-8")
     assert "tutorials_packs as tp" in src and "tp.run(base, token, sid, cat, files, rec, register, doer)" in src
-    assert "finally:" in src.split("def _lessons")[1].split("def _grid_lessons")[0]
+    # M-07's lessons stopping does not stop I-01 to I-04: each part is kept apart, a failure with why (D1396)
+    part = src.split("def _lessons")[1].split("def _grid_lessons")[0]
+    assert part.index("_grid_lessons(") < part.index("except Exception") < part.index("tp.run(")

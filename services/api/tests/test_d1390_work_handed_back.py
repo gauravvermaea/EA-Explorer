@@ -58,12 +58,44 @@ def test_the_helper_starts_it_and_its_image_carries_it():
     assert "COPY handback.py /app/handback.py" in (ROOT / "services" / "ops" / "Dockerfile").read_text(encoding="utf-8")
 
 
+def _sh() -> str:
+    return (ROOT / "eax.sh").read_text(encoding="utf-8")
+
+
+def test_the_hand_back_is_one_function_on_linux_only_never_the_backups():
+    sh = _sh()
+    fn = sh[sh.index("hand_back_root() {"):]
+    fn = fn[:fn.index("\n}\n")]
+    assert '[ "$(uname -s)" = Linux ] || return 0' in fn and "-exec chown -h $(id -u):$(id -g)" in fn
+    assert "! -path '/i/work/backups' ! -path '/i/work/backups/*'" in fn
+    assert '[ "${1:-}" = all ] || skip="$skip ! -path \'/i/work/data\'' in fn      # data kept unless a clean deletes it
+    assert 'for d in "$WORK_DIR" logs' in fn and "sudo" not in fn
+
+
 def test_a_clean_command_hands_work_back_before_it_checks_the_permissions():
-    sh = (ROOT / "eax.sh").read_text(encoding="utf-8")
+    sh = _sh()
     block = sh[sh.index("  clean-run|clean-debug|clean-restart|clean-restart-full-test)"):]
-    back, check = block.index("-exec chown -h $(id -u):$(id -g)"), block.index('"$BASH" ./eaxpy.sh permissions --mine')
+    back, check = block.index("hand_back_root all"), block.index('"$BASH" ./eaxpy.sh permissions --mine')
     assert back < check and "sudo find" not in block and "sudo chown" not in block
-    assert "! -path '/w/backups'" in block and 'uname -s)" = Linux' in block
+
+
+def test_every_start_hands_back_what_an_older_release_left_before_it_checks():
+    # D1398: the server's upgrade test of 1 Jan 2027, 19.6.0 to 19.6.1: "work/tests/, logs/, work/dms/, work/db/ ...
+    # (it is uid 0's)", and EA Explorer was not started
+    sh = _sh()
+    up = sh[sh.index("\n  up)\n"):]
+    up = up[:up.index("\n    ;;\n")]
+    assert up.index("hand_back_root\n") < up.index('"$BASH" ./eaxpy.sh permissions --mine')
+
+
+def test_the_upgrades_guide_says_what_to_do_on_linux_up_to_19_6_1():
+    import importlib
+    sys.path.insert(0, str(ROOT))
+    setup = importlib.import_module("eaxcli.setup")
+    md = " ".join(setup.markdown("upgrades").split())
+    assert "### 5. On Linux, from 19.6.1 or earlier" in md and "From 19.6.2 on, the upgrade runs as in step 3" in md
+    assert "D1398" in md and "D1399" in md and "sudo ./eax.sh upgrade" in md
+    assert " ".join((ROOT / "docs" / "guides" / "upgrades.md").read_text(encoding="utf-8").split()) == md
 
 
 # ---------------------------------------------------------------- the Command centre's and the schedules' runs

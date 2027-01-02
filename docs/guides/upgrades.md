@@ -64,9 +64,9 @@ Linux or macOS:
 
 One release at a time, never skipping one: `eax upgrade latest` goes through each release after `<VERSION>` in turn up to the newest (the DR check once, each release's upgrade with its own backup and check, then the test once); or step 3 again for each release, each time from the version just reached. Nothing older than 14.8.0 can be upgraded.
 
-### 5. On Linux, from a release before 19.6.0
+### 5. On Linux, from 19.6.1 or earlier
 
-Those releases keep their backup's copy of the config file where only their own containers can read it, so their own DR check stops with Permission denied (D1383). Once, at a terminal: `./eax.sh setup-groups` (it asks for the sudo password), then this one upgrade as root, `sudo ./eax.sh upgrade --from <VERSION> --dr-test smoke --test smoke`, then `./eax.sh setup-groups` again so the folders are shared as 19.6.0 keeps them. From 19.6.0 on, the upgrade runs as in step 3. Windows and macOS need none of this.
+Those releases keep their backup's copy of the config file where only root can read it, so their own DR check before the upgrade stops with Permission denied (D1383, D1399), and 19.6.0 also leaves root's files that 19.6.1's start refuses (D1398). Once, at a terminal: `./eax.sh setup-groups` (it asks for the sudo password), then this one upgrade as root, `sudo ./eax.sh upgrade --from <VERSION> --dr-test smoke --test smoke`, then `./eax.sh setup-groups` again so the folders are shared as EA Explorer keeps them. From 19.6.2 on, the upgrade runs as in step 3. Windows and macOS need none of this.
 
 ### 6. With no internet: from a release pack
 

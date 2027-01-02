@@ -196,10 +196,10 @@
    "title": "Upgrade guide",
    "audience": "Super Admins and IT Admins upgrading EA Explorer",
    "purpose": "Upgrading EA Explorer, either directly from a release on git (Updates, or eax update) or by getting the latest code by hand and upgrading; choosing channels, and rolling an update back.",
-   "file": "EA-Explorer-20-upgrade-v5.pdf",
-   "bytes": 604064,
-   "version": 5,
-   "date": "1 Jan 2027"
+   "file": "EA-Explorer-20-upgrade-v6.pdf",
+   "bytes": 603905,
+   "version": 6,
+   "date": "2 Jan 2027"
   },
   {
    "id": "21-troubleshooting",

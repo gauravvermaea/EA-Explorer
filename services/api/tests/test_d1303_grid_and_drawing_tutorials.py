@@ -17,6 +17,7 @@ from __future__ import annotations
 import importlib.util
 import re
 import sys
+import urllib.parse
 from pathlib import Path
 
 import pytest
@@ -167,7 +168,7 @@ class Server:
 
     def __call__(self, base, method, path, token, body=None, timeout=60):
         self.calls.append((method, path, body))
-        tail = path.split("/models/m1/", 1)[-1]
+        tail = urllib.parse.unquote(path.split("/models/m1/", 1)[-1])   # as the API reads it: a space sent as %20 (D1396)
         if tail == "metamodel/changes":
             op = body["op"]
             if op == "entity_type.create":
@@ -347,7 +348,7 @@ def test_both_lessons_pass_on_a_server_that_does_what_the_lessons_say(monkeypatc
     assert server.attrs["Channel Kind"]["values"] == TL.KINDS and server.mappings == [(TL.TYPE, "Serving", "Business Process")]
     assert len([e for e in server.ents.values() if e["type"] == TL.TYPE]) == 8
     assert server.ents["Fax Line"]["values"]["channel_kind"] == "Phone" and server.ents["WhatsApp"]["values"]["owner"] == "Digital Channels"
-    paste = [b for m, p, b in server.calls if m == "POST" and p.endswith(f"grids/entities/{TL.TYPE}") and len(b["rows"]) == 7][0]
+    paste = [b for m, p, b in server.calls if m == "POST" and urllib.parse.unquote(p).endswith(f"grids/entities/{TL.TYPE}") and len(b["rows"]) == 7][0]
     assert [r.get("name") for r in paste["rows"][1:]] == [r[0] for r in F.M07_ROWS]           # the file's rows, in order
     assert paste["rows"][0]["id"] == server.ents["WhatsApp"]["id"] and paste["rows"][0]["row_version"] == 1
 

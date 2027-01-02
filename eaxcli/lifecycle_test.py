@@ -371,9 +371,16 @@ def write_report(t: Test, n: str, life: Life | None, skipped: str = "") -> bool:
     return passed
 
 
+# the first release whose own DR pack can be made on Linux (D1399): the lifecycle test's L2 is the release's own eax
+# dr-pack, and until 19.6.2 its backup kept the config file's copy root's and private (the server's full test of 2 Jan
+# 2027: 19.6.0, "Permission denied: .../config/eaexplorer.env"). Released code cannot change: on Linux the lifecycle
+# starts from this release (the upgrade test, which never makes the old release's DR pack, from UT.LINUX_FROM)
+LINUX_LIFECYCLE_FROM = "19.6.2"
+
+
 def main(args: list[str], published=None, linux: bool | None = None) -> int:
-    """eax test lifecycle [--from <version>]: it asks nothing. On Linux from UT.LINUX_FROM only (D1383)."""
-    floor = UT.linux_floor(linux)
+    """eax test lifecycle [--from <version>]: it asks nothing. On Linux from LINUX_LIFECYCLE_FROM only (D1383, D1399)."""
+    floor = LINUX_LIFECYCLE_FROM if UT.linux_floor(linux) else ""
     opt = lambda n: args[args.index(n) + 1] if n in args and args.index(n) + 1 < len(args) else ""  # noqa: E731
     rdir = WORK / "tests" / f"lifecycle-{datetime.now(UTC).strftime('%Y%m%dT%H%M%SZ')}"
     t = Test(lifecycle_folder(), rdir, True)
@@ -387,8 +394,8 @@ def main(args: list[str], published=None, linux: bool | None = None) -> int:
     n = opt("--from") or newest_release(rel, version(), floor)
     why = UT.cannot_start(n, floor) if n and floor else ""
     if not n or why:
-        why = why or (f"no published release from {floor} to start from on Linux: the releases before it cannot upgrade "
-                      "themselves here (D1383); they are tested on Windows" if floor and newest_release(rel, version())
+        why = why or (f"no published release from {floor} to start from on Linux: the releases before it cannot make "
+                      "their own DR pack here (D1383, D1399); they are tested on Windows" if floor and newest_release(rel, version())
                       else f"no published release before {version()} to start from")
         write_report(t, n if why and n else "", None, why)
         say(f"The lifecycle test is skipped: {why}.", "yellow")

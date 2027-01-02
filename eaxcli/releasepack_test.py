@@ -76,6 +76,11 @@ def knows_packs(v: str) -> bool:
     return bool(R.parse(v)) and not R.newer(FIRST_PACK, v)
 
 
+def files_beside() -> Path:
+    """Where step 5 makes this code's deploy files: a folder beside this one, never inside it (D1399)."""
+    return ROOT.parent / f"{ROOT.name}-pack-files"
+
+
 def make_here(t: Test, out: Path, published: list[str]) -> Path | None:
     """A pack of this code (step 5): its deploy files, its images built here and saved, the published releases plus
     this version, checksums; the same layout as eax release-pack make."""
@@ -83,8 +88,17 @@ def make_here(t: Test, out: Path, published: list[str]) -> Path | None:
     pack = out / P.pack_name(v)
     remove_tree(pack)
     (pack / "images").mkdir(parents=True)
+    # made beside this folder, then moved into the pack: deploy_repo.py writes only outside the code's own folder, and
+    # the pack is in work/tests (the server's full test of 2 Jan 2027: "The deploy repository is another folder, not
+    # this one or inside it", D1399)
+    made = files_beside()
+    remove_tree(made)
     code, outp = t.sh("this code's deploy files", [sys.executable, str(ROOT / "tools" / "deploy_repo.py"), "--to",
-                                                    str(pack / "files")], cwd=ROOT, seconds=900)
+                                                    str(made)], cwd=ROOT, seconds=900)
+    if code == 0:
+        shutil.move(str(made), str(pack / "files"))
+    else:
+        remove_tree(made)
     if not t.rec("5 a pack of this code: its deploy files", code == 0, _last(outp)):
         return None
     if not code_images(t):
