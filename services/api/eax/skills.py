@@ -146,13 +146,20 @@ def set_mine(conn, user, skills, togaf_roles=None, togaf_levels=None) -> dict:
 def _users() -> list[dict]:
     """Every user in the realm (Keycloak). Without Keycloak nobody can sign in anyway, so there is no fallback (owner,
     9 Nov 2026): the repository says the sign-in service is not answering."""
+    import time
+
     from . import keycloak_admin as kc
     out, first = [], 0
     while True:
-        try:
-            page = kc.users(first=first, limit=100)
-        except Exception as exc:  # noqa: BLE001
-            raise EditError("The sign-in service (Keycloak) is not answering, so the list of users cannot be read.", 503) from exc
+        for attempt in range(3):       # a busy Keycloak asked again, twice, before saying so (D1400: one such moment in
+            try:                       # the full test of 2 Jan 2027 failed skills_by_togaf_role)
+                page = kc.users(first=first, limit=100)
+                break
+            except Exception as exc:  # noqa: BLE001
+                if attempt == 2:
+                    raise EditError("The sign-in service (Keycloak) is not answering, so the list of users cannot be "
+                                    "read.", 503) from exc
+                time.sleep(2)
         out += page
         if len(page) < 100 or first > 5000:
             break

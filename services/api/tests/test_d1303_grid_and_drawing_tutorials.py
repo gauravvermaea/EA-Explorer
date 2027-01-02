@@ -180,7 +180,7 @@ class Server:
                 return 200, {"result": {}}
             if op == "mapping.add":
                 self.mappings.append((body["source_type"], body["relationship_type"], body["target_type"]))
-                return 200, {"note": "Allowed Claims Channel serves Business Process"}
+                return 200, {"note": "Allowed Claims Channel serves Process"}
         if tail.startswith("grids/entities/"):
             t = tail.split("/")[-1]
             if method == "GET":
@@ -204,7 +204,7 @@ class Server:
         if tail == "changes/commit":
             return 200, {"number": 1}
         if tail == "drawn-views/setup":
-            codes = {"Claims Channel": "claims_channel", "Business Process": "business_process"}
+            codes = {"Claims Channel": "claims_channel", "Process": "process"}
             return 200, {"types": {c: {"name": n} for n, c in codes.items()},
                          "allowed": [[codes[s], r.lower(), codes[t]] for s, r, t in self.mappings]}
         if tail == "drawn-views/generate":
@@ -218,7 +218,7 @@ class Server:
             d = body["args"]["data"]
             src = next(e for e in self.ents.values() if e["id"] == d["source"])
             if src["type"] != TL.TYPE and not self.allow_back:
-                return 400, {"message": "Business Process may not serve Claims Channel."}
+                return 400, {"message": "Process may not serve Claims Channel."}
             self.lines.append({"source": d["source"], "target": d["target"], "type": "serving", "committed": True})
             return 200, {"committed": True}
         if tail == "drawn-views/resync":
@@ -340,12 +340,12 @@ def test_both_lessons_pass_on_a_server_that_does_what_the_lessons_say(monkeypatc
     assert [g[0] for g in got] == ["M-07 the type of M-01 and M-02", f"M-07 pastes {TL.FILE} into the grid",
                                    "M-07 refuses the channel kind outside the list", "M-07 saves the row put right",
                                    "M-07 filters the grid", "M-07 undoes a change",
-                                   "M-07 commits eight claims channels", "M-08 allows Claims Channel to serve a Business Process",
+                                   "M-07 commits eight claims channels", "M-08 allows Claims Channel to serve a Process",
                                    "M-08 the drawing offers the type and its line", "M-08 places the channels and Lodge Claim",
                                    "M-08 draws three Serving lines", "M-08 refuses a line the metamodel does not allow",
                                    "M-08 the drawing shows the three lines, committed"]
     assert all(g[1] == "passed" for g in got), [g for g in got if g[1] != "passed"]
-    assert server.attrs["Channel Kind"]["values"] == TL.KINDS and server.mappings == [(TL.TYPE, "Serving", "Business Process")]
+    assert server.attrs["Channel Kind"]["values"] == TL.KINDS and server.mappings == [(TL.TYPE, "Serving", TL.SERVED)]
     assert len([e for e in server.ents.values() if e["type"] == TL.TYPE]) == 8
     assert server.ents["Fax Line"]["values"]["channel_kind"] == "Phone" and server.ents["WhatsApp"]["values"]["owner"] == "Digital Channels"
     paste = [b for m, p, b in server.calls if m == "POST" and urllib.parse.unquote(p).endswith(f"grids/entities/{TL.TYPE}") and len(b["rows"]) == 7][0]

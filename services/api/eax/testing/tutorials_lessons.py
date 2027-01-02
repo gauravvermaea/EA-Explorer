@@ -9,10 +9,10 @@ tutorial's loads are, D1138; never through the API when the browser cannot be us
         (M-01, M-02). The rows of m-07-claims-channels.xlsx are saved through the grid's own call
         (POST /models/<m>/grids/entities/<type>), with WhatsApp's owner changed: every row is saved but Fax Line, whose
         channel kind is not in the list; it is put right (Phone) and saved; the eight channels are committed.
-  M-08  Your own type on a drawing: Claims Channel is allowed to serve a Business Process (mapping.add, Serving); the
+  M-08  Your own type on a drawing: Claims Channel is allowed to serve a Process (mapping.add, Serving); the
         process Lodge Claim is added; a drawn view of WhatsApp, Mobile App, Call Centre and Lodge Claim is made in the
         views service; the three Serving lines are drawn as the drawing makes them (drawn-views/change,
-        relationship.create); the view's resync shows the three lines, committed. A Business Process may not serve a
+        relationship.create); the view's resync shows the three lines, committed. A Process may not serve a
         Claims Channel: that line is refused.
 
 One result each, "tutorial: M-07 <what>" and "tutorial: M-08 <what>". Run by tutorials_check.run when the catalogue
@@ -30,6 +30,9 @@ from collections.abc import Callable
 from .api_writes import call
 
 TYPE = "Claims Channel"
+# the type a Claims Channel serves: in ArchiMate 4 one Process for every layer (seed/archimate4.py), so the lesson names
+# the Process type (D1400: the lesson named a type ArchiMate 4 does not have, and the test, following it, was refused)
+SERVED = "Process"
 KINDS = ["Digital", "Phone", "Broker", "In person"]
 FILE = "m-07-claims-channels.xlsx"
 WRONG, RIGHT = "Fax Line", "Phone"             # the row whose channel kind is outside the list, and what it is put right to
@@ -236,27 +239,27 @@ def drawing_lesson(base: str, token: str, mid: str, rec: Rec, screens=None) -> N
     t0 = time.time()
     no = _no_screens(screens)
     if no:
-        rec("M-08 allows Claims Channel to serve a Business Process", "failed", no, t0)
+        rec("M-08 allows Claims Channel to serve a Process", "failed", no, t0)
         return
-    why = screens.add_mapping(mid, TYPE, "Serving", "Business Process")
+    why = screens.add_mapping(mid, TYPE, "Serving", SERVED)
     st, setup = call(base, "GET", f"/api/v1/models/{mid}/drawn-views/setup", token)
     types = (setup.get("types") or {}) if isinstance(setup, dict) else {}
     code = next((k for k, v in types.items() if (v or {}).get("name") == TYPE), "")
     allowed = (setup.get("allowed") or []) if isinstance(setup, dict) else []
     ok = not why and bool(code) and any(a[0] == code and a[2] for a in allowed if isinstance(a, list) and len(a) == 3)
-    rec("M-08 allows Claims Channel to serve a Business Process", "passed" if ok else "failed",
-        "+ Mapping: Claims Channel serves Business Process, saved" if ok else (why or f"the metamodel does not allow it: {allowed}")[:300], t0)
+    rec("M-08 allows Claims Channel to serve a Process", "passed" if ok else "failed",
+        "+ Mapping: Claims Channel serves Process, saved" if ok else (why or f"the metamodel does not allow it: {allowed}")[:300], t0)
     if why:
         return
     rec("M-08 the drawing offers the type and its line", "passed" if ok else "failed",
         f"{TYPE} ({code}) among the shapes, with Serving" if ok else f"answered {st}; {TYPE} in the shapes: {bool(code)}", t0)
 
     t1 = time.time()                                   # Lodge Claim, as N-02 leaves it
-    st, out = _save(base, token, mid, "Business Process", [{"name": PROCESS, "description": "A customer lodges a claim"}])
+    st, out = _save(base, token, mid, SERVED, [{"name": PROCESS, "description": "A customer lodges a claim"}])
     if st == 200 and all(r.get("ok") for r in out.get("rows") or []):
         _commit(base, token, mid, "M-08: Lodge Claim (N-02 in the lesson)")
     ids = {n: (_entities(base, token, mid, TYPE).get(n) or {}).get("id") for n in CHANNELS}
-    ids[PROCESS] = (_entities(base, token, mid, "Business Process").get(PROCESS) or {}).get("id")
+    ids[PROCESS] = (_entities(base, token, mid, SERVED).get(PROCESS) or {}).get("id")
     if not all(ids.values()):
         rec("M-08 places the channels and Lodge Claim", "failed", f"not found: {[n for n, i in ids.items() if not i]}", t1)
         return

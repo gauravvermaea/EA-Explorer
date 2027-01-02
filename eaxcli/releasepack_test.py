@@ -91,11 +91,18 @@ def make_here(t: Test, out: Path, published: list[str]) -> Path | None:
     # made beside this folder, then moved into the pack: deploy_repo.py writes only outside the code's own folder, and
     # the pack is in work/tests (the server's full test of 2 Jan 2027: "The deploy repository is another folder, not
     # this one or inside it", D1399)
+    # deploy_repo.py writes into a clone of the deploy repository only (it checks for .git): an empty repository is
+    # made there and its .git taken away before the files go into the pack (the server, 2 Jan 2027: "... is not a git
+    # repository", D1400)
     made = files_beside()
     remove_tree(made)
-    code, outp = t.sh("this code's deploy files", [sys.executable, str(ROOT / "tools" / "deploy_repo.py"), "--to",
-                                                    str(made)], cwd=ROOT, seconds=900)
+    made.mkdir(parents=True)
+    code, outp = t.sh("an empty repository for the deploy files", ["git", "init", "-q", str(made)], seconds=120)
     if code == 0:
+        code, outp = t.sh("this code's deploy files", [sys.executable, str(ROOT / "tools" / "deploy_repo.py"), "--to",
+                                                        str(made)], cwd=ROOT, seconds=900)
+    if code == 0:
+        remove_tree(made / ".git")
         shutil.move(str(made), str(pack / "files"))
     else:
         remove_tree(made)

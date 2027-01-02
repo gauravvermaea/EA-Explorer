@@ -127,7 +127,10 @@ def upload_package(base: str, token: str, sid: str, rec: Rec, register: Register
     if why or not mid:
         rec("I-03 uploads the package as a model of your own", "failed", why or "no model opened", t0)
         return None
-    caps, apps = _entities(base, token, mid, "Capability"), _entities(base, token, mid, "Application Component")
+    # the package's data is loaded in the background after the model opens, as a model made from another is copied
+    # (I-04): waited for, not read at once (D1400: "0 capabilities, 0 applications" the moment the model opened)
+    caps = _wait_capabilities(base, token, mid, CAPABILITIES)
+    apps = _entities(base, token, mid, "Application Component")
     ok = len(caps) == CAPABILITIES and len(apps) == APPLICATIONS
     rec("I-03 uploads the package as a model of your own", "passed" if ok else "failed",
         f"{name}: {len(caps)} capabilities, {len(apps)} applications", t0)

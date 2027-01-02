@@ -121,14 +121,17 @@ export default function Grid({
     // cells: [{ key (item), col, value }]
     if (!cells.length) return;
     setItems((list) => {
+      // a cell set to what it already holds is no change and no undo step: Enter commits an edit and the editor's
+      // blur commits it again, and that second, empty step made one Ctrl+Z take back nothing (D1400)
       const before = [];
       const next = list.map((it) => {
-        const mine = cells.filter((x) => x.key === it.key);
+        const mine = cells.filter((x) => x.key === it.key && it.cur[x.col] !== x.value);
         if (!mine.length) return it;
         const cur = { ...it.cur };
         mine.forEach((x) => { before.push({ key: it.key, col: x.col, value: it.cur[x.col] }); cur[x.col] = x.value; });
         return { ...it, cur, error: "" };
       });
+      if (!before.length) return list;
       undo.current.push({ kind: "cells", before });
       return next;
     });
